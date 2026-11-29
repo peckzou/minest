@@ -97361,9 +97361,26 @@ var Ve = (function(_Component) {
     commit(true);
     S.status = 'suspended'; var saved = save(); emit('exit');
     liveEnd(false); paint();
-    Promise.all([saved, logRecord.flush()]).then(function () {
-      coach('reply', 'Saved — say “start studying” to pick up again 📌', 'nod', 3200);
-    }, function () { coach('reply', 'Progress not saved. Keep this page open and try again.', 'wave', 5000); });
+    Promise.all([saved, logRecord.flush()]).then(studyExitSaved, offerStudySaveRetry);
+  }
+  function studyExitSaved() {
+    coach('reply', 'Saved — say “start studying” to pick up again 📌', 'nod', 3200);
+  }
+  function offerStudySaveRetry() {
+    var toast = GlassUI.toast('Progress not saved. Keep this page open and tap Retry to save it on this device.', { tone: 'error', duration: 0 });
+    var retry = document.createElement('button');
+    retry.type = 'button'; retry.textContent = 'Retry';
+    retry.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer;white-space:nowrap;flex:none';
+    retry.onclick = function (e) {
+      e.stopPropagation();
+      retry.disabled = true; retry.textContent = 'Retrying…';
+      return Promise.all([sessionRecord.flush(), logRecord.flush()]).then(function () {
+        toast.click();
+        GlassUI.toast('Study progress saved on this device.');
+        studyExitSaved();
+      }, function () { retry.disabled = false; retry.textContent = 'Retry'; });
+    };
+    toast.appendChild(retry);
   }
   function pause() { if (running()) { lastAct = 0; paintTime(); emit('pause'); } }
   var lastSkip = 0;

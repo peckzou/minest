@@ -85,3 +85,22 @@ test('Journal returns success only after a write, and retries the same entry aft
  const deleting=context.unanswer('p',entry.id);jobs[2].resolve();await deleting;a.equal(context.answers('p').length,0);
  const restoring=context.saveAnswer(false,'p',entry);jobs[3].resolve();await restoring;a.equal(context.answers('p')[0].text,'draft');
 });
+test('exiting Learning Path offers Retry when saving fails and confirms only after both records flush',async()=>{
+ const page=fs.readFileSync('iphone.html','utf8'),messages=[],coach=[],button={style:{}};
+ const start=page.indexOf('  function exit() {\n    if (!S) return;\n    clearInterval(transT)');
+ const toast={appendChild(el){a.equal(el,button);},click(){this.closed=true;}};
+ let session=gate(),log=gate();
+ const context={S:{},transT:0,clearInterval(){},closeCard(){},leaveStage(){},commit(){},emit(){},liveEnd(){},paint(){},
+  save:()=>Promise.reject(Error('quota')),sessionRecord:{flush:()=>session.promise},logRecord:{flush:()=>log.promise},
+  document:{createElement:()=>button},GlassUI:{toast(message){messages.push(message);return toast;}},
+  coach:(_kind,message)=>coach.push(message)};
+ vm.runInNewContext(page.slice(start,page.indexOf('  function pause()',start)),context);
+ context.exit();log.resolve();await new Promise(resolve=>setImmediate(resolve));
+ a.match(messages[0],/Progress not saved.*tap Retry/);a.equal(button.textContent,'Retry');a.deepEqual(coach,[]);
+ log=gate();let retry=button.onclick({stopPropagation(){}});session.reject(Error('quota'));log.resolve();await retry;
+ a.equal(button.disabled,false);a.equal(toast.closed,undefined);a.deepEqual(coach,[]);
+ session=gate();log=gate();retry=button.onclick({stopPropagation(){}});
+ session.resolve();await Promise.resolve();a.deepEqual(coach,[]);a.equal(button.disabled,true);
+ log.resolve();await retry;
+ a.equal(toast.closed,true);a.match(coach[0],/^Saved/);
+});
