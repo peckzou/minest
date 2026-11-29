@@ -106,7 +106,8 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next}={}){
  const staged=local(pendingKey);
  let value=staged?staged.value:local(legacy),dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
  const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
- const replay=(disk,journal)=>disk==null?journal.value:merge(disk,journal.value,journal.base);
+ const applyEdit=(disk,edit)=>disk==null?edit.value:merge(disk,edit.value,edit.base);
+ const replay=(disk,journal)=>journal.edits?journal.edits.reduce(applyEdit,disk):applyEdit(disk,journal);
  const ready=db.read(key).then(raw=>{
   if(dirty)return;
   const pending=pendingEntry(),disk=readDisk(raw);
@@ -117,7 +118,11 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next}={}){
   const edit=JSON.parse(JSON.stringify({value:next,base}));
   const previous=pendingEntry();
   value=edit.value;
-  return saveJournal(previous?{value:replay(previous.journal.value,edit),base:previous.journal.base}:edit,previous?.raw);
+  if(!previous)return saveJournal(edit);
+  const pending=previous.journal;
+  const combined={value:applyEdit(pending.value,edit)};
+  if(edit.base!==undefined)combined.edits=[...(pending.edits||[pending]),edit];
+  return saveJournal(combined,previous.raw);
  }
  function saveJournal(journal,previousRaw){
   dirty=true;retry=()=>saveJournal(journal,previousRaw);

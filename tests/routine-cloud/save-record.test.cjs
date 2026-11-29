@@ -69,6 +69,20 @@ test('replaying a stale board journal merges the edit against its original base 
  a.deepEqual(recovered.get(),expect);
  await recovered.flush();a.deepEqual(f.data(),expect);
 });
+test('a pending stale-tab edit does not undo a deletion made from a newer board baseline',async()=>{
+ const one={id:'one',title:'One',columns:[]},two={id:'two',title:'Two',columns:[]};
+ const current=[one,two],f=stores(current);
+ const options={merge:(disk,next,base)=>mergeBoard(base,next,disk,true)};
+ const stalled={...f.db,update:()=>new Promise(()=>{})};
+ const stale=D.record(f.storage,stalled,'boards',options),newer=D.record(f.storage,stalled,'boards',options);
+ await Promise.all([stale.ready,newer.ready]);
+ const renamed={...one,title:'Renamed'};
+ stale.set([renamed],[one]);
+ newer.set([one],current);
+ const recovered=D.record(f.storage,f.db,'boards',options);await recovered.ready;
+ await recovered.flush();
+ a.deepEqual(f.data(),[renamed]);
+});
 test('Journal returns success only after a write, and retries the same entry after failure',async()=>{
  const page=fs.readFileSync('iphone.html','utf8'),rows=new Map(),jobs=[];
  const section=(start,end)=>page.slice(page.indexOf(start),page.indexOf(end,page.indexOf(start)));
