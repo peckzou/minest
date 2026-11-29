@@ -43690,10 +43690,10 @@ var STORAGE_THEME_MODE_KEY = "focusboard_theme_mode_v7";
 // canonical copy now lives in IndexedDB (typically hundreds of MB+ quota) —
 // see the mount-time load effect and the rewritten auto-persist effect below.
 var IDB_DB_NAME = "focusboard_idb_v1";
-var IDB_STORE_NAME = "kv";
 var IDB_BOARDS_RECORD_KEY = "boards";
 
-var boardsRecord = window.MinestDurable.record(localStorage, window.MinestDurable.database(window.indexedDB, IDB_DB_NAME), IDB_BOARDS_RECORD_KEY, { legacy: STORAGE_BOARDS_KEY });
+var boardsDatabase = window.MinestDurable.database(window.indexedDB, IDB_DB_NAME);
+var boardsRecord = window.MinestDurable.record(localStorage, boardsDatabase, IDB_BOARDS_RECORD_KEY, { legacy: STORAGE_BOARDS_KEY });
 var minestBoardsBootDone, minestBoardsBoot = new Promise(function(r) { minestBoardsBootDone = r; setTimeout(r, 6000); });
 function idbGetBoards() { return boardsRecord.ready.then(function() { return boardsRecord.get(); }); }
 
@@ -84899,15 +84899,11 @@ function minestMergeBoards(primary, extra) {
 }
 /* 53.84 · the boards as the cloud last had them (IndexedDB 'cloudBase'): with it a merge can tell who changed what */
 function minestCloudBaseSet(boards) {
-  return openBoardsIdb().then(function(db) { return new Promise(function(res) {
-    try { var tx = db.transaction(IDB_STORE_NAME, 'readwrite'); tx.objectStore(IDB_STORE_NAME).put(JSON.stringify(boards || []), 'cloudBase'); tx.oncomplete = res; tx.onerror = res; } catch (e) { res(); }
-  }); }).catch(function() {});
+  return boardsDatabase.update('cloudBase', function() { return JSON.stringify(boards || []); }).catch(function() {});
 }
 window.MinestBoardBase = minestCloudBaseGet;
 function minestCloudBaseGet() {
-  return openBoardsIdb().then(function(db) { return new Promise(function(res) {
-    try { var q = db.transaction(IDB_STORE_NAME, 'readonly').objectStore(IDB_STORE_NAME).get('cloudBase'); q.onsuccess = function() { try { res(q.result ? JSON.parse(q.result) : null); } catch (e) { res(null); } }; q.onerror = function() { res(null); }; } catch (e) { res(null); }
-  }); }).catch(function() { return null; });
+  return boardsDatabase.read('cloudBase').then(function(raw) { return raw ? JSON.parse(raw) : null; }).catch(function() { return null; });
 }
 function minestSame(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 /* three-way merge of boards → lists → cards against `base`: a thing only one side changed takes that side; a thing both
