@@ -27,6 +27,28 @@ test('a rejected local write cannot report saved; retry commits the same draft w
  f.offline(false);await record.flush();
  a.equal(record.unsafe(),false);a.deepEqual(f.data(),{step:3});
 });
+test('an IndexedDB-only save supersedes an earlier journal-only save',async()=>{
+ const f=stores(),make=()=>D.record(f.storage,f.db,'study');
+ const writer=make();await writer.ready;
+ f.offline(true);await writer.set({step:1});
+ f.offline(false);f.quota(true);await writer.set({step:2});
+ const reload=make();await reload.ready;
+ a.deepEqual(reload.get(),{step:2});
+});
+test('committing an IndexedDB-only save does not clear a newer journal from another tab',async()=>{
+ const f=stores(),make=()=>D.record(f.storage,f.db,'study');
+ const writer=make();await writer.ready;
+ f.offline(true);await writer.set({step:1});
+ const hold=gate();f.block(hold);f.offline(false);f.quota(true);
+ const committing=writer.set({step:2});
+ f.quota(false);
+ const other=D.record(f.storage,{...f.db,update:()=>new Promise(()=>{})},'study');
+ other.set({step:3});
+ hold.resolve();await committing;
+ const reload=make();await reload.ready;
+ a.deepEqual(reload.get(),{step:3});
+ await reload.flush();
+});
 test('board transactions merge changes from two stale tabs, including deletion',async()=>{
  const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);
  const options={merge:(disk,next,base)=>mergeBoard(base,next,disk,true)};

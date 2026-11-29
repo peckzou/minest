@@ -102,30 +102,32 @@ return {ready,getItem,setItem,flush:async()=>{await ready;await Promise.all(Arra
 function record(storage,db,key,{legacy=key,merge=(_old,next)=>next}={}){
  const pendingKey='minest.durable.pending:'+key;
  const local=k=>{try{return JSON.parse(storage.getItem(k));}catch(e){return null;}};
+ const pendingEntry=()=>{try{const raw=storage.getItem(pendingKey);return raw?{raw,journal:JSON.parse(raw)}:null;}catch(e){return null;}};
  const staged=local(pendingKey);
  let value=staged?staged.value:local(legacy),dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
  const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
  const replay=(disk,journal)=>disk==null?journal.value:merge(disk,journal.value,journal.base);
  const ready=db.read(key).then(raw=>{
   if(dirty)return;
-  const pending=local(pendingKey),disk=readDisk(raw);
-  if(pending){value=replay(disk,pending);saveJournal(pending);}
+  const pending=pendingEntry(),disk=readDisk(raw);
+  if(pending){value=replay(disk,pending.journal);saveJournal(pending.journal,pending.raw);}
   else if(raw!==undefined)value=disk;
  }).catch(()=>{});
  function set(next,base){
   const edit=JSON.parse(JSON.stringify({value:next,base}));
-  const previous=local(pendingKey);
+  const previous=pendingEntry();
   value=edit.value;
-  return saveJournal(previous?{value:replay(previous.value,edit),base:previous.base}:edit);
+  return saveJournal(previous?{value:replay(previous.journal.value,edit),base:previous.journal.base}:edit,previous?.raw);
  }
- function saveJournal(journal){
-  dirty=true;retry=()=>saveJournal(journal);
+ function saveJournal(journal,previousRaw){
+  dirty=true;retry=()=>saveJournal(journal,previousRaw);
   const raw=JSON.stringify(journal);
   let staged=false;
   try{storage.setItem(pendingKey,raw);staged=storage.getItem(pendingKey)===raw;}catch(e){}
   unsafe=!staged;
   const save=job.catch(()=>{}).then(()=>db.update(key,disk=>replay(readDisk(disk),journal))).then(saved=>{
-   try{if(staged&&storage.getItem(pendingKey)===raw)storage.removeItem(pendingKey);}catch(e){}
+   const committedJournal=staged?raw:previousRaw;
+   try{if(committedJournal!=null&&storage.getItem(pendingKey)===committedJournal)storage.removeItem(pendingKey);}catch(e){}
    return saved;
   },error=>{if(!staged)throw error;return journal.value;});
   job=save.then(saved=>{if(job===result){value=saved;dirty=false;unsafe=false;}return saved;});
