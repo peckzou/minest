@@ -8,6 +8,12 @@
 - Server ops live in `api/_minest/living-knowledge.mjs`, routed in `api/_minest/core.mjs` (`lk-extract`, `lk-ask`, `lk-compose`, `lk-link`, `lk-terms`, `lk-synthesize`).
   `MINEST_LK_CALLS_PER_10MIN` (optional, default 60) caps `lk-*` calls per caller in `api/minest/[op].mjs`.
 
+- The home tab (总览) is `js/lk-stage.js` + `lk-stage.css`: an SVG picture of the knowledge with three modes (关联 / 时间 / 综合). It has no unit tests; check it in a browser.
+- Cases shown above the stage are in `js/lk-cases.js`. Each case lives in its own IndexedDB store (`case-<id>-<n>`), never in the cloud or the user's library.
+
+- The home tab (总览) is `js/lk-stage.js` + `lk-stage.css`: an SVG picture of the knowledge with three modes (关联 / 时间 / 综合). It has no unit tests; check it in a browser.
+- Cases shown above the stage are in `js/lk-cases.js`. Each case lives in its own IndexedDB store (`case-<id>-<n>`), never in the cloud or the user's library.
+
 ## 2D knowledge graph
 - Source: `tools/living-knowledge-graph/` (React + d3-force, not deployed). Built output is committed in `living-knowledge/graph/`.
 - Build: `cd tools/living-knowledge-graph && npm install --legacy-peer-deps && npx tsc --noEmit && npm run build`,

@@ -16,7 +16,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var main = $('lk-main');
-  var store = null, ns = null, cloudOn = false, user = null, fb = null, unsubStore = null;
+  var store = null, ns = null, cloudOn = false, user = null, fb = null, fbDb = null, unsubStore = null;
   var ui = { tab: 'home', sel: { pages: null, decisions: null, sources: null, insights: null }, edit: false, draft: null, dirty: false, q: '', hist: null, showRev: null, cmp: null, imp: null, ingest: null, run: null, choice: {}, qa: null, qaHist: [], composing: null, link: null, ins: null, insBusy: null };
   // inside Minest's Knowledge page: ?embed=1 (no title link back), ?theme=light|dark (follows Knowledge's appearance)
   var EMBED = /[?&]embed=1\b/.test(location.search);
@@ -82,6 +82,7 @@
   function paintStatus() {
     var el = $('lk-status'), s = store ? store.status() : null, cls = '', txt;
     if (!s) txt = '打开中…';
+    else if (ui.caseId) txt = '案例 · 只在这台设备上';
     else if (!cloudOn) { txt = ns === 'guest' ? '仅这台设备（未登录）' : '连接云端中 · 改动先存本机'; cls = 'warn'; }
     else if (s.conflicts) { txt = s.conflicts + ' 个冲突待处理'; cls = 'bad'; }
     else if (s.syncing) txt = '同步中…';
@@ -98,7 +99,7 @@
     var ready = window.firebase && window.firebase.firestore ? Promise.resolve() : FB_SDK.reduce(function (p, s) { return p.then(function () { return loadScript(s); }); }, Promise.resolve());
     return ready.then(function () {
       fb = window.firebase; if (!fb.apps.length) fb.initializeApp(FB_CFG);
-      var db = fb.firestore();
+      var db = fb.firestore(); fbDb = db;
       // the same transport choice as Minest itself: WebKit may hold back Firestore's streamed replies
       if (!db.__lkTransport) {
         db.__lkTransport = true;
@@ -110,10 +111,10 @@
         user = u || null;
         if (u) {
           lsSet(LAST_UID, u.uid);
-          if (ns !== u.uid || !cloudOn) openStore(u.uid, S.firestoreCloud(db, u.uid)).then(offerGuest);
+          if (!ui.caseId && (ns !== u.uid || !cloudOn)) openStore(u.uid, S.firestoreCloud(db, u.uid)).then(offerGuest);
         } else {
           lsSet(LAST_UID, null);
-          if (ns !== 'guest') openStore('guest', null);
+          if (!ui.caseId && ns !== 'guest') openStore('guest', null);
         }
         paintStatus();
       });
@@ -128,7 +129,7 @@
   }
   // what was written here while signed out, brought into the account (never overwriting what the account has)
   function offerGuest() {
-    if (!user) return;
+    if (!user || ui.caseId) return;
     var guest = S.createStore({ local: S.idbLocal('minest.lk.v1:guest'), cloud: null });
     Promise.all([guest.list('page'), guest.list('decision')]).then(function (r) {
       var items = r[0].map(function (d) { return ['page', d]; }).concat(r[1].map(function (d) { return ['decision', d]; }));
@@ -168,6 +169,8 @@
   }
   function render() {
     if (!store) return;
+    if (stage) { stage.destroy(); stage = null; }
+    document.body.classList.toggle('lk-on-home', ui.tab === 'home');
     document.querySelectorAll('.lk-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === ui.tab)); });
     paintReviewCount(); paintChips();
     var askBtn = $('lk-ask-ai'); if (askBtn) askBtn.textContent = isLocal() ? '问知识库' : '问 AI';
@@ -243,42 +246,71 @@
       '<span class="lk-pv">' + o.pv + '</span><span class="lk-open">' + (o.open || '打开') + ' →</span></button>';
   }
   function tags(list) { return list.length ? '<span class="lk-tags">' + list.slice(0, 4).map(function (t) { return '<i>' + esc(t) + '</i>'; }).join('') + '</span>' : ''; }
+  /* 总览 is a picture now (lk-stage.js): the knowledge as dots and lines, with links, time and synthesis done on it.
+     Above it, the cases (lk-cases.js): small libraries made up to show what the knowledge can do. A case is opened in a
+     place of its own on this device ('case-<id>'), so nothing in it ever reaches the user's own knowledge or the cloud. */
+  var ST = window.MinestLKStage, CS = window.MinestLKCases, stage = null, CASE_SEEN = 'minest.lk.caseSeen', CASE_GEN = 'minest.lk.caseGen.';
+  var MINE_ART = '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M50 12 22 30v20h56V30z" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="36" r="5" fill="var(--accent)"/></svg>';
+  var DEMO_ART = '<svg viewBox="0 0 100 60" aria-hidden="true"><rect x="12" y="10" width="26" height="40" rx="4" fill="none" stroke="var(--mute)" stroke-width="2"/><path d="M18 20h14M18 28h14M18 36h9" stroke="var(--mute)" stroke-width="2" stroke-linecap="round"/><line x1="42" y1="30" x2="60" y2="18" class="d"/><line x1="42" y1="30" x2="62" y2="42" class="d"/><circle cx="66" cy="16" r="5" fill="var(--c1)"/><circle cx="68" cy="44" r="5" fill="var(--c2)"/><line x1="70" y1="20" x2="84" y2="30"/><circle cx="88" cy="32" r="4.5" fill="var(--c5)"/></svg>';
   function renderHome() {
-    return Promise.all([store.list('page'), store.list('source'), store.list('decision'), store.list('run'), store.list('relation'), store.list('insight')]).then(function (r) {
-      var pages = r[0].sort(by('updatedAt')), srcs = r[1].sort(by('createdAt')), decs = r[2].sort(by('updatedAt')), runs = r[3], rels = r[4].filter(liveRel);
-      cache.pages = {}; pages.forEach(function (p) { cache.pages[p.id] = p; });
-      var claims = pages.reduce(function (n, p) { return n + (p.claims || []).length; }, 0);
-      var conflicts = pages.reduce(function (n, p) { return n + (p.claims || []).filter(function (c) { return (c.conflictsWith || []).length; }).length; }, 0);
-      var links = pages.reduce(function (n, p) { return n + (p.links || []).filter(function (id) { return cache.pages[id]; }).length; }, 0) + rels.length;
-      var pend = AG ? AG.pendingCount(runs) : 0, last = runs.sort(by('startedAt'))[0];
-      var conf = decs.filter(function (d) { return d.state === 'Confirmed'; }).length, prop = decs.filter(function (d) { return d.state === 'Proposed'; }).length;
-      var cards = [
-        { to: 'pages', cc: 'var(--c1)', ic: IC.pages, name: '知识页', en: 'Knowledge Pages', line: '用 [[双链]] 把概念连起来，每次修改都留一版。',
-          pv: '<span class="big">' + pages.length + '<small>页</small> ' + claims + '<small>条说法</small></span>' + tags(pages.map(function (p) { return p.title; })) },
-        { to: 'sources', cc: 'var(--c2)', ic: IC.sources, name: '来源', en: 'Raw Sources', line: '网页、笔记、Markdown、Minest 卡片。原文永不修改。',
-          pv: '<span class="big">' + srcs.length + '<small>份</small></span>' + tags(srcs.map(function (s) { return s.title; })), open: srcs.length ? '打开' : '导入' },
-        { to: 'decisions', cc: 'var(--c3)', ic: IC.decisions, name: '决策', en: 'Decision Memory', line: '需求、选项、决定、理由。已确认的只有你能改。',
-          pv: '<span class="big">' + decs.length + '<small>个</small></span><span>' + conf + ' 已确认 · ' + prop + ' 提议中</span>' + tags(decs.map(function (d) { return d.title; })) },
-        { to: 'review', cc: 'var(--c4)', ic: IC.review, name: '审核', en: 'Knowledge Agent', line: '整理来源只提建议；你决定留下什么。',
-          pv: '<span class="big">' + pend + '<small>条待审核</small></span><span>' + (last ? '上次整理 ' + esc(when(last.startedAt)) : '还没有整理过') + '</span>' },
-        { to: 'graph', cc: 'var(--c5)', ic: IC.graph, name: '知识图谱', en: 'Knowledge Graph', line: '页面之间的链接与关系，矛盾会被标出来。',
-          pv: '<span class="big">' + pages.length + '<small>节点</small> ' + links + '<small>连接</small></span>' + (conflicts ? '<span style="color:var(--bad)">⚠️ ' + conflicts + ' 条说法有矛盾</span>' : '<span>没有矛盾</span>') }
-      ];
-      var recent = [].concat(
-        pages.map(function (p) { return { t: p.updatedAt, kind: '知识页', title: p.title, to: 'pages', id: p.id }; }),
-        decs.map(function (d) { return { t: d.updatedAt, kind: '决策 · ' + (STATE_NAMES[d.state] || d.state), title: d.title, to: 'decisions', id: d.id }; }),
-        srcs.map(function (s) { return { t: s.createdAt, kind: '来源', title: s.title, to: 'sources', id: s.id }; }),
-        r[5].map(function (n) { return { t: n.updatedAt, kind: '洞察 · ' + (INS_NAMES[n.status] || n.status), title: n.title, to: 'insights', id: n.id }; })
-      ).sort(function (a, b) { return b.t - a.t; }).slice(0, 8);
-      main.innerHTML = '<div class="lk-home-h"><h2><small>Living Knowledge</small>我的知识库</h2><span class="lk-note">在一张卡里做的，其他卡里都看得到。</span></div>' +
-        '<div class="lk-grid">' + cards.map(function (c, i) { return five(i, c); }).join('') + '</div>' +
-        (DEMO && L ? '<section class="lk-card lk-block lk-demo"><div><h3>演示：用《独立宣言》跑一遍全流程</h3><p class="lk-note">导入原文 → 本机整理（切句、词频、概念、排序、说法、关系，每一步都画出来）→ 审核 → 知识页 → 提问。全程在这台设备上完成，不联网，不调用 AI。</p>' +
-          (pages.length && srcs.some(function (x) { return x.title === DEMO.title; }) ? '<p class="lk-demo-q"><span class="lk-note">试着问：</span>' + DEMO.questions.map(function (q) { return '<button type="button" class="lk-chip" data-act="demo-ask" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</p>' : '') +
-          '</div><button type="button" class="lk-btn" data-act="demo">' + (srcs.some(function (x) { return x.title === DEMO.title; }) ? '再看一遍整理过程' : '开始演示') + '</button></section>' : '') +
-        '<section class="lk-card lk-block lk-recent"><h3>最近</h3>' + (recent.length ? '<ol>' + recent.map(function (x) {
-          return '<li><button type="button" data-act="go" data-to="' + x.to + '" data-id="' + esc(x.id) + '"><span class="lk-badge">' + esc(x.kind) + '</span><span>' + esc(x.title) + '</span><small>' + esc(when(x.t)) + '</small></button></li>';
-        }).join('') + '</ol>' : '<p class="lk-note">还没有内容。在上面输入一个词新建知识页，或者去“来源”导入一份资料。</p>') + '</section>';
+    return Promise.all([store.list('page'), store.list('decision'), store.list('relation')]).then(function (r) {
+      // the first time, with nothing written yet: a case is opened, so there is something to see and try
+      if (!ui.caseId && CS && !r[0].length && !r[1].length && !lsGet(CASE_SEEN)) return openCase('spatial-home');
+      var cur = ui.caseId || '', waiting = KL ? KL.pendingCount(r[2]) : 0;
+      var tile = function (id, art, title, line) {
+        return '<button type="button" class="st-case" data-act="case" data-id="' + esc(id) + '" aria-pressed="' + (cur === id) + '">' + art + '<b>' + esc(title) + '</b><span>' + esc(line) + '</span></button>';
+      };
+      main.innerHTML = '<div class="st-cases" role="group" aria-label="看哪一个">' +
+        tile('', MINE_ART, '我的知识库', cur ? '回到自己的知识' : r[0].length + r[1].length ? r[0].length + ' 页，' + r[1].length + ' 个决定' + (waiting ? '，' + waiting + ' 条待确认' : '') : '还是空的') +
+        (CS ? CS.list.map(function (c) { return tile(c.id, ST.art(c.art), c.title, c.line); }).join('') : '') +
+        (DEMO && L ? tile('declaration', DEMO_ART, '一份资料长成知识', '看《独立宣言》被整理的每一步') : '') + '</div>' +
+        (cur ? '<p class="st-note"><span>这是一个案例：只放在这台设备上，不会进你的知识库。随便点，改坏了也没关系。</span><button type="button" class="lk-btn ghost" data-act="case-reset">重新开始</button></p>' : '') +
+        '<div class="st" id="lk-stage"></div>';
+      if (!ST) return;
+      var c = cur && CS && CS.get(cur);
+      stage = ST.create($('lk-stage'), {
+        store: function () { return store; }, toast: toast, mode: ui.stageMode || (c ? c.mode : 'links'), autoplay: !!ui.caseFresh,
+        onMode: function (m) { ui.stageMode = m; },
+        opts: function () { return { local: isLocal(), transport: transport }; },
+        open: openNode,
+        go: function (what) {
+          if (what === 'graph') return setTab('graph');
+          ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.q = '';
+          if (what === 'import') { ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.imp = { title: '', url: '', text: '', cards: null, bid: '', cq: '', picked: {}, report: null }; return render(); }
+          ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.imp = null; startPage(null);
+        }
+      });
+      ui.caseFresh = false;
     });
+  }
+  function openNode(id) {
+    if (!guard()) return;
+    var nt = /^dc_/.test(id) ? 'decisions' : /^ins_/.test(id) ? 'insights' : 'pages';
+    ui.tab = nt; lsSet(TAB_KEY, nt); ui.sel[nt] = id; ui.ins = null; ui.imp = null; ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = '';
+    render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  // the user's own knowledge: the account's when signed in, this device's otherwise
+  function openMine() {
+    ui.caseId = null; ui.stageMode = null;
+    return user && fbDb ? openStore(user.uid, S.firestoreCloud(fbDb, user.uid)).then(offerGuest) : openStore(lsGet(LAST_UID) || 'guest', null);
+  }
+  function caseStore(id) { return CS.storeName(id) + '-' + (lsGet(CASE_GEN + id) || '1'); }
+  function openCase(id, again) {
+    if (!guard()) return;
+    ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.q = ''; ui.imp = null; ui.ins = null; ui.ingest = null; ui.run = null;
+    ui.sel = { pages: null, decisions: null, sources: null, insights: null };
+    if (!id) return openMine().then(function () { ui.tab = 'home'; return render(); });
+    lsSet(CASE_SEEN, '1');
+    if (again) { var old = 'minest.lk.v1:' + caseStore(id); lsSet(CASE_GEN + id, String((+lsGet(CASE_GEN + id) || 1) + 1)); setTimeout(function () { try { indexedDB.deleteDatabase(old); } catch (e) {} }, 3000); }
+    var name = caseStore(id), clock = { t: 0 };
+    var tmp = S.createStore({ local: S.idbLocal('minest.lk.v1:' + name), cloud: null, now: function () { return clock.t || Date.now(); } });
+    return tmp.ready().then(function () { return tmp.list('page'); }).then(function (ps) {
+      if (id === 'declaration' || ps.length) return;
+      return CS.build(id, tmp, clock);
+    }).then(function () {
+      ui.caseId = id; ui.stageMode = null; ui.caseFresh = true; ui.tab = 'home'; lsSet(TAB_KEY, 'home');
+      return openStore(name, null);
+    }).then(function () { if (id === 'declaration') { ui.caseFresh = false; runDemo(); } }, function (e) { ui.caseId = null; toast('案例没有打开：' + (e && e.message || e)); return openMine(); });
   }
   function paintChips() {
     if (!store) return;
@@ -1405,6 +1437,8 @@
       return;
     }
     if (act === 'gview') { lsSet(GVIEW_KEY, a.dataset.v); render(); return; }
+    if (act === 'case') { if ((a.dataset.id || '') !== (ui.caseId || '')) openCase(a.dataset.id || ''); return; }
+    if (act === 'case-reset') { if (ui.caseId) openCase(ui.caseId, true); return; }
     if (act === 'go') {
       if (!guard()) return;
       var dest = a.dataset.to; ui.tab = dest; lsSet(TAB_KEY, dest); ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.imp = null; ui.q = '';
@@ -1439,12 +1473,7 @@
     if (act === 'link-confirm' || act === 'link-reject' || act === 'link-restore') { decideLink(a.dataset.id, act === 'link-confirm' ? 'confirmed' : act === 'link-reject' ? 'rejected' : 'suggested'); return; }
     if (act === 'review-accept' || act === 'review-accept-close') { submitReview(act === 'review-accept' ? 'accept' : 'close'); return; }
     if (act === 'review-reject-all') { if (confirm('拒绝这次整理里所有还没处理的建议？')) submitReview('reject'); return; }
-    if (act === 'open-node') {
-      if (!guard()) return;
-      var nid = a.dataset.id, nt = /^dc_/.test(nid) ? 'decisions' : /^ins_/.test(nid) ? 'insights' : 'pages';
-      ui.tab = nt; lsSet(TAB_KEY, nt); ui.sel[nt] = nid; ui.ins = null; ui.imp = null; ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = '';
-      render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
-    }
+    if (act === 'open-node') { openNode(a.dataset.id); return; }
     if (act === 'ins-run') { runSynth(a.dataset.engine === 'local'); return; }
     if (act === 'ins-stop') { if (ui.ins && ui.ins.ctl) ui.ins.ctl.abort(); return; }
     if (act === 'ins-review' || act === 'ins-confirm' || act === 'ins-reject' || act === 'ins-draft') {
@@ -1593,7 +1622,7 @@
     return st && st.at ? ' 上一次后台整理：' + when(st.at) + (st.engine === 'cloud' ? ' · Minest AI' : ' · 本机') + (st.found ? ' · 提出 ' + st.found + ' 条' : ' · 没有新的建议') + '。' : '';
   }
   function slowTick() {
-    if (!LN || !KL || !store || slowBusy || document.visibilityState !== 'visible' || ui.edit || ui.dirty) return;
+    if (!LN || !KL || !store || slowBusy || ui.caseId || document.visibilityState !== 'visible' || ui.edit || ui.dirty) return;
     if ((ui.link && ui.link.running) || (ui.ins && ui.ins.running) || (ui.ingest && ui.ingest.running) || ui.insBusy || ui.composing) return;
     if (Date.now() - lastTouch < SLOW_IDLE) return;
     var st = store, name = ns;
@@ -1618,7 +1647,8 @@
      from anywhere, and nothing is written into the knowledge on a link's word alone. */
   function doCapture(payload) {
     if (!LN || !store) return Promise.resolve({ ok: false, error: '活知识还没有打开' });
-    return LN.capture(store, payload).then(function (res) {
+    // what is recorded from a conversation belongs to the user's own knowledge, never to a case
+    return Promise.resolve(ui.caseId ? openMine() : null).then(function () { return LN.capture(store, payload); }).then(function (res) {
       if (!res.ok) { toast('没有记下来：' + res.error); return res; }
       ui.tab = 'decisions'; lsSet(TAB_KEY, 'decisions'); ui.sel.decisions = res.decision.id;
       ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = ''; ui.imp = null; ui.ins = null;
