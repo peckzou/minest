@@ -37441,6 +37441,8 @@ var isDark = themeMode === 'dark';
   var cycleBoardCardMode = function() {
     var CYCLE = ['none', 'liq', 'smash', 'ink', 'ripple', 'holo', 'float', 'wave', 'list-wallet'];
     var next = CYCLE[(CYCLE.indexOf(boardCardMode) + 1) % CYCLE.length];
+    // Card FX leaving List Wallet closes it (tools/card-fx/apply.py): it stayed over the board
+    if (boardCardMode === 'list-wallet' && next !== 'list-wallet') { var lwx = document.querySelector('.apple-wallet-overlay.list-wallet .list-wallet-exit'); if (lwx) lwx.click(); }
     if (boardCardMode === 'ink' && next !== 'ink' && onUpdateBoard) {
       onUpdateBoard(Object.assign({}, board, { inkEnabled: false }));
     }
