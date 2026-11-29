@@ -17,7 +17,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var main = $('lk-main');
   var store = null, ns = null, cloudOn = false, user = null, fb = null, fbDb = null, unsubStore = null;
-  var ui = { tab: 'home', sel: { pages: null, decisions: null, sources: null, insights: null }, edit: false, draft: null, dirty: false, q: '', hist: null, showRev: null, cmp: null, imp: null, ingest: null, run: null, choice: {}, qa: null, qaHist: [], composing: null, link: null, ins: null, insBusy: null };
+  var ui = { tab: 'brain', sel: { pages: null, decisions: null, sources: null, insights: null }, edit: false, draft: null, dirty: false, q: '', hist: null, showRev: null, cmp: null, imp: null, ingest: null, run: null, choice: {}, qa: null, qaHist: [], composing: null, link: null, ins: null, insBusy: null };
   // inside Minest's Knowledge page: ?embed=1 (no title link back), ?theme=light|dark (follows Knowledge's appearance)
   var EMBED = /[?&]embed=1\b/.test(location.search);
   if (EMBED) document.documentElement.classList.add('lk-embed');
@@ -171,13 +171,15 @@
   function render() {
     if (!store) return;
     if (stage) { stage.destroy(); stage = null; }
+    if (brain) { brain.destroy(); brain = null; }
+    document.body.classList.toggle('lk-on-brain', ui.tab === 'brain');
     document.body.classList.toggle('lk-on-home', ui.tab === 'home');
     document.body.classList.toggle('lk-no-ask', ui.tab === 'decisions' || ui.tab === 'review');
     document.querySelectorAll('.lk-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === ui.tab)); });
     paintReviewCount(); paintChips();
     var askBtn = $('lk-ask-ai'); if (askBtn) askBtn.textContent = isLocal() ? '问知识库' : '问 AI';
     document.body.classList.toggle('lk-on-graph', ui.tab === 'graph');
-    var f = { home: renderHome, graph: renderGraph, pages: renderPages, decisions: renderDecisions, sources: renderSources, insights: renderInsights, review: renderReview, conflicts: renderConflicts, perms: renderPerms }[ui.tab] || renderPages;
+    var f = { brain: renderBrain, home: renderHome, graph: renderGraph, pages: renderPages, decisions: renderDecisions, sources: renderSources, insights: renderInsights, review: renderReview, conflicts: renderConflicts, perms: renderPerms }[ui.tab] || renderPages;
     return Promise.resolve(f()).then(function () {
       var t = main.querySelector('input.title[autofocus]');   // autofocus does not fire for HTML put in later
       if (t && document.activeElement !== t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
@@ -283,6 +285,65 @@
         }
       });
       ui.caseFresh = false;
+    });
+  }
+  /* 大脑: the wiki that keeps itself (lk-brain.js). It draws and asks; the three operations are done here, with the
+     functions the other pages use: a source is imported and organised (lk-import.js, lk-agent.js), what has its words in
+     the source is written at once when the user allowed it, links are looked for (lk-link.js) — and every operation
+     leaves a line in the log of this device. */
+  var BR = window.MinestLKBrain, brain = null, AUTO_KEY = 'minest.lk.auto.', LOG_KEY = 'minest.lk.log.';
+  var SAMPLE_ZH = { title: '间隔复习为什么有用', text: '间隔复习为什么有用\n\n遗忘曲线是艾宾浩斯在 1885 年提出的。遗忘曲线说明，刚学完的内容在第一天里忘得最快，之后越忘越慢。\n\n间隔复习是隔一段时间再复习同一份内容的方法。间隔复习的依据就是遗忘曲线：在快要忘记的时候复习，记忆保持得最久。\n\n主动回忆是不看答案、先自己想出来的练习方式。主动回忆和间隔复习一起用，效果比反复重读好得多。反复重读只会让人觉得熟悉，并不能让人记住。' };
+  // on unless the user turned it off: only what has its words in the source is written by itself; an inference always waits in 审核
+  function autoOn() { return lsGet(AUTO_KEY + ns) !== '0'; }
+  function brainLog(op, text) { var k = LOG_KEY + ns, a = []; try { a = JSON.parse(lsGet(k) || '[]'); } catch (e) {} a.push({ at: Date.now(), op: op, text: String(text).slice(0, 120) }); lsSet(k, JSON.stringify(a.slice(-80))); }
+  function brainIngest(inputs, onStep) {
+    var rep = { sources: 0, dup: 0, pages: 0, claims: 0, pending: 0, links: 0, wrote: false, failed: false, error: '' }, local = true, st = store;
+    return st.permissions().then(function (perms) {
+      local = isLocal() || !perms.allowAI;
+      return IM.importAll(st, inputs, { via: 'brain' });
+    }).then(function (r) {
+      rep.sources = r.added.length; rep.dup = r.duplicates.length;
+      if (r.errors.length && !r.added.length && !r.duplicates.length) { rep.failed = true; rep.error = r.errors[0]; return null; }
+      var ids = r.added.map(function (x) { return x.id; });
+      if (!ids.length) return null;
+      onStep('读完了，正在整理成说法和页面…');
+      return AG.ingest(st, agentOpts({ sourceIds: ids }, local));
+    }).then(function (run) {
+      if (!run) return;
+      var choice = {}, n = 0;
+      (run.proposals || []).forEach(function (g) { g.items.forEach(function (it) { if (it.status !== 'pending') return; n++; if (autoOn() && defaultChoice(it)) choice[it.key] = true; }); });
+      if (run.status === 'failed') { rep.failed = true; rep.error = (run.errors || [])[0] || '没有整理成功'; return; }
+      if (!Object.keys(choice).length) { rep.pending = n; return; }
+      onStep('把有原文出处的写进 wiki…');
+      return AG.apply(st, run.id, choice).then(function (a) { rep.pages = a.pages; rep.claims = a.claims + a.supports; rep.pending = n - Object.keys(choice).length; rep.wrote = true; });
+    }).then(function () {
+      if (rep.failed || !KL || !rep.wrote) return;
+      onStep('和已有的页连起来…');
+      return KL.suggest(st, { transport: transport, local: local, auto: true, maxCalls: 2, max: 24 }).then(function (k) { rep.links = k.suggested.length; }, function () {});
+    }).then(function () {
+      brainLog('ingest', (inputs[0].title || inputs[0].name || '资料') + (inputs.length > 1 ? ' 等 ' + inputs.length + ' 份' : '') + ' → ' + (rep.failed ? '失败' : rep.dup && !rep.sources ? '读过了' : rep.pages + ' 页 ' + rep.claims + ' 条' + (rep.pending ? '，' + rep.pending + ' 待审' : '')));
+      paintReviewCount(); return rep;
+    });
+  }
+  function renderBrain() {
+    main.innerHTML = '<div id="lk-brain"></div>';
+    if (!BR) return;
+    brain = BR.create($('lk-brain'), {
+      store: function () { return store; }, toast: toast,
+      engine: function () { return isLocal() ? 'local' : 'cloud'; }, auto: autoOn, setAuto: function (on) { lsSet(AUTO_KEY + ns, on ? '1' : '0'); },
+      log: function () { var a = []; try { a = JSON.parse(lsGet(LOG_KEY + ns) || '[]'); } catch (e) {} return Promise.resolve(a); },
+      ingest: brainIngest,
+      ask: function (q) { return AG.ask(store, q, agentOpts({})).then(function (a) { brainLog('query', q + ' → ' + (a.status === 'answered' ? (a.points || []).length + ' 点' : 'wiki 里没有')); return a; }); },
+      lint: function () {
+        return Promise.all([store.list('page'), store.list('decision'), store.list('source'), store.list('relation'), store.list('insight')]).then(function (r) {
+          var rep = window.MinestLKLint.lint({ pages: r[0], decisions: r[1], sources: r[2], relations: r[3], insights: r[4] });
+          brainLog('lint', '健康 ' + rep.score + (rep.items.length ? ' · ' + rep.items.length + ' 处要看' : ' · 没有问题')); return rep;
+        });
+      },
+      save: function (a) { if (!a || !guard()) return; ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; ui.imp = null; startPage(null, String(a.question || '').replace(/[?？。.!！]+$/, '').slice(0, 80), { type: 'note', markdown: AG.answerMarkdown(a) }); },
+      samples: function () { return [{ label: '间隔复习（中文）', inputs: [SAMPLE_ZH] }].concat(DEMO ? [{ label: '独立宣言（英文）', inputs: [{ text: DEMO.text, title: DEMO.title, url: DEMO.url }] }] : []); },
+      open: function (id) { if (/^src_/.test(id)) { if (!guard()) return; ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.sel.sources = id; ui.imp = null; ui.edit = false; return render(); } openNode(id); },
+      go: function (tab) { if (tab === 'brain') return; setTab(tab); }
     });
   }
   function openNode(id) {

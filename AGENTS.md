@@ -14,6 +14,8 @@
 - The home tab (总览) is `js/lk-stage.js` + `lk-stage.css`: an SVG picture of the knowledge with three modes (关联 / 时间 / 综合). It has no unit tests; check it in a browser.
 - Cases shown above the stage are in `js/lk-cases.js`. Each case lives in its own IndexedDB store (`case-<id>-<n>`), never in the cloud or the user's library.
 
+- The first tab (大脑) is `js/lk-brain.js` + `lk-brain.css`: ingest / query / lint on one screen, after Karpathy's LLM wiki. It only draws; the operations are `brainIngest` etc. in `lk-app.js`. The health check is `js/lk-lint.js` (pure, tested in `tests/living-knowledge/lint.test.mjs`).
+
 ## 2D knowledge graph
 - Source: `tools/living-knowledge-graph/` (React + d3-force, not deployed). Built output is committed in `living-knowledge/graph/`.
 - Build: `cd tools/living-knowledge-graph && npm install --legacy-peer-deps && npx tsc --noEmit && npm run build`,
