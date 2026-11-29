@@ -22,7 +22,8 @@
     root.innerHTML = '<article class="pp"><header class="pp-head"><span>第二大脑工程</span><span>LLM WIKI · MINEST · 个人知识库</span><span>卷 02</span></header>' +
       '<h1>会<mark>自己写</mark>的 Wiki</h1><p class="pp-sub">Karpathy 的 LLM Wiki 模式，放在 Minest 个人知识库里自己跑</p>' +
       '<p class="pp-chips"><span>' + FACE + '管家</span><span>你的知识库</span><span>LLM Wiki · A. Karpathy</span><span>raw/ + wiki/ + 规则</span></p>' +
-      '<nav class="pp-steps" aria-label="三种操作">' + [['ingest', '01', '摄入'], ['query', '02', '提问'], ['lint', '03', '体检']].map(function (o) { return '<button type="button" data-op="' + o[0] + '"><i>' + o[1] + '</i>' + o[2] + '</button>'; }).join('') + '</nav>' +
+      '<nav class="pp-steps" aria-label="十步">' + [['ingest', '摄入'], ['links', '关联'], ['time', '时间'], ['synth', '综合'], ['outline', '提纲'], ['coverage', '覆盖'], ['glossary', '术语'], ['review', '复习'], ['dups', '查重'], ['lint', '体检']].map(function (o, i) { return '<button type="button" data-step="' + o[0] + '" aria-pressed="' + (i === 0) + '"><i>' + ('0' + (i + 1)).slice(-2) + '</i>' + o[1] + '</button>'; }).join('') + '</nav>' +
+      (host.runEC ? '<p class="pp-tour"><button type="button" data-tour>用 EC-6 大纲跑一遍十步</button></p>' : '') +
       '<figure class="pp-fig"><div class="pp-grid">' +
       '<section class="pp-box pp-raw" tabindex="0" aria-label="raw：把文件拖到这里"><h4>raw/<small>你拥有</small></h4><ul></ul><p class="pp-foot">只读 · 不可改</p><div class="pp-drop">松手，交给管家</div></section>' +
       '<div class="pp-gut l"><i class="ar r" data-a="read">读取</i><i class="ar l" data-a="add">添加</i></div>' +
@@ -30,21 +31,41 @@
       '<i class="ar d" data-a="rule">遵循</i>' +
       '<section class="pp-bot"><div class="face">' + FACE + '</div><b>Minest 管家</b><span class="state">待命</span></section>' +
       '<i class="ar u" data-a="ask">提问</i>' +
-      '<form class="pp-box pp-you"><b>你</b><input type="text" id="pp-in" autocomplete="off" aria-label="粘贴资料、提问，或者输入 lint" placeholder="粘贴资料 · 提问 · 输入 lint"><input type="file" id="pp-file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,text/*"><small>策展 · 提问 · 阅读</small></form></div>' +
+      '<form class="pp-box pp-you"><b>你</b><input type="text" id="pp-in" autocomplete="off" aria-label="粘贴资料、提问，或者输入 lint" placeholder="粘贴资料读进去 · 输入 lint"><input type="file" id="pp-file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,text/*"><small>策展 · 确认 · 阅读</small></form></div>' +
       '<div class="pp-gut r"><i class="ar r" data-a="write">写入</i><i class="ar l" data-a="answer">作答</i></div>' +
       '<section class="pp-box pp-wiki"><h4>wiki/<small>管家拥有</small></h4><div class="pp-wtabs"><button type="button" data-w="index">index.md<small>目录</small></button><button type="button" data-w="log">log.md<small>只追加</small></button></div><div class="pp-tiles"></div><p class="pp-foot">E 概念 · D 决定 · I 洞察</p></section>' +
-      '</div><figcaption>图 1. 三层、三种操作。来源归你，wiki 归管家，规则由你们一起写。</figcaption></figure>' +
+      '</div><figcaption>图 1. 三层、十步。来源归你，wiki 归管家，规则由你们一起写。</figcaption></figure><section class="pp-eng" hidden></section>' +
       '<div class="pp-cols"><section class="pp-text"><div class="pp-out"></div></section>' +
       '<section class="pp-logbox"><h4>log.md<small>只追加</small></h4><pre></pre><p class="pp-cap">图 2. 每条一个前缀，整段历史都能 grep。</p></section></div>' +
       '<div class="pp-stats"></div><p class="pp-capc">图 3. 这套模式靠这几个数字运转。</p>' +
-      '<section class="pp-eng"><p class="pp-capc">图 4. 八个引擎：关联、时间、综合、提纲、覆盖、术语、复习、查重。直接在图上操作。</p></section></article>';
+      '</article>';
     var $ = function (q) { return root.querySelector(q); }, input = $('#pp-in'), raw = $('.pp-raw'), out = $('.pp-out');
     var RULES = (function () { var d = M.defaultSchema(); return [['结构', d.naming], ['规则', d.updateRules.join(' ')], ['引用', d.citation], ['冲突', d.conflicts]]; })();
 
 
     // the eight engines under the picture: the stage itself (lk-stage.js), in this look's colours
     var engEl = root.querySelector('.pp-eng'), engStage = null;
-    if (host.stage) { engEl.innerHTML = '<div class="st"></div>'; engStage = host.stage(engEl.querySelector('.st')); }
+    if (host.stage) { engEl.innerHTML = '<div class="st"></div><p class="pp-capc">图 1′. 第 02 到 09 步是八个引擎，直接在图上操作。</p>'; engStage = host.stage(engEl.querySelector('.st')); }
+
+    // ten steps: 摄入, the eight engines, 体检. An engine step shows the stage (lk-stage.js) in place of the picture.
+    var STEPS = [['ingest', '摄入'], ['links', '关联'], ['time', '时间'], ['synth', '综合'], ['outline', '提纲'], ['coverage', '覆盖'], ['glossary', '术语'], ['review', '复习'], ['dups', '查重'], ['lint', '体检']], ENG = { links: 1, time: 1, synth: 1, outline: 1, coverage: 1, glossary: 1, review: 1, dups: 1 };
+    function stepShow(k) {
+      s.step = k;
+      Array.prototype.forEach.call(root.querySelectorAll('[data-step]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-step') === k)); });
+      var eng = !!ENG[k]; root.querySelector('.pp-fig').hidden = eng; engEl.hidden = !eng;
+      if (eng && engStage) engStage.setMode(k);
+    }
+    function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+    /* all ten steps on two sources, one after the other: read both, look at each engine for a moment, then the check */
+    function tour(ec) {
+      if (s.touring) return; s.touring = true; root.classList.add('touring');
+      stepShow('ingest');
+      return Promise.resolve(ingest([{ text: ec.outline.text, title: ec.outline.title }], ec.outline.title)).then(function () { return wait(900); })
+        .then(function () { return ingest([{ text: ec.notes.text, title: ec.notes.title }], ec.notes.title); }).then(function () { return wait(1100); })
+        .then(function () { return Object.keys(ENG).reduce(function (p, k) { return p.then(function () { if (s.dead) return; stepShow(k); return wait(k === 'time' ? 3600 : 2400); }); }, Promise.resolve()); })
+        .then(function () { if (s.dead) return; stepShow('lint'); return lint(); })
+        .then(function () { s.touring = false; root.classList.remove('touring'); }, function () { s.touring = false; root.classList.remove('touring'); });
+    }
     function load() {
       return Promise.all([store.list('page'), store.list('source'), store.list('relation'), store.list('decision'), store.list('insight'), store.list('run'), host.log()]).then(function (r) {
         if (s.dead) return;
@@ -83,7 +104,7 @@
         '<div><h5>(b) index.md 现在管着</h5><b>' + d.sources.length + '<small>份来源 / ' + nodes.length + ' 页</small></b><span class="bar"><i style="transform:scaleX(' + Math.min(1, d.sources.length / 100) + ')"></i></span><p>约 100 份来源以内不用向量检索</p></div>' +
         '<div><h5>(c) 体检</h5><b>' + (s.lint ? s.lint.score : '–') + '<small>/ 100</small></b><span class="week">' + ['矛盾', '过期', '孤页', '缺页'].map(function (x, i) { var k = ['contradiction', 'stale', 'orphan', 'missing'][i], n = s.lint ? s.lint.counts[k] || 0 : 0; return '<i' + (n ? ' class="on"' : '') + '>' + x + (n ? ' ' + n : '') + '</i>'; }).join('') + '</span><p>' + (lastLint ? '上次 ' + ymd(lastLint.at) + ' ' + hm(lastLint.at) : '还没有体检过，点 03') + '</p></div>' +
         '<div><h5>(d) 你手打的链接</h5><b>' + hand + '<small>条</small></b><span class="spark"><i>管家找到 ' + auto + ' 条</i></span><p>链接由管家提出，你只确认</p></div>';
-      Array.prototype.forEach.call(root.querySelectorAll('.pp-steps button'), function (b) { b.setAttribute('aria-pressed', String(s.op.indexOf(b.getAttribute('data-op')) === 0)); });
+
     }
     // which arrows are at work, and what the agent says it is doing
     function flow(op) {
@@ -93,7 +114,7 @@
       $('.pp-raw').classList.toggle('act', op === 'ingest'); $('.pp-wiki').classList.toggle('act', op === 'ingest' || op === 'lint'); $('.pp-you').classList.toggle('act', op === 'query');
     }
     function say(html) { out.innerHTML = html; if (!reduce && out.animate) out.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
-    function intro() { say('<h3>三种操作</h3><p><b>摄入。</b>丢进一份来源，管家读完，写进摘要，更新目录，追加日志。一份来源会碰到好几个页面。</p><p><b>提问。</b>管家先读 index.md，再打开相关页面，带引用作答。好答案会存回成新页面，你的提问和来源一样会复利。</p><p><b>体检。</b>定期跑一遍健康检查，找矛盾、过期说法、孤页和缺失链接。</p>'); }
+    function intro() { say('<h3>十步</h3><p><b>01 摄入。</b>丢进一份来源，管家读完，写进摘要，更新目录，追加日志。一份来源会碰到好几个页面。</p><p><b>02–09 八个引擎。</b>关联、时间、综合，把知识连起来、回看、合成洞察；提纲、覆盖、术语、复习、查重，把它排成树、对照大纲、抽出术语、出成回忆卡、找出说了两遍的。都在这台设备上算。</p><p><b>10 体检。</b>跑一遍健康检查，找矛盾、过期说法、孤页和缺失链接。</p>'); }
     // the arrows are seen at work for a moment even when the work itself takes no time (the device's own engine)
     function held(p, ms) { var t0 = Date.now(); return p.then(function (v) { return new Promise(function (ok) { setTimeout(function () { ok(v); }, Math.max(0, (reduce ? 0 : ms) - (Date.now() - t0))); }); }); }
     function start(op) { s.busy = true; s.op = op; s.hits = {}; s.bad = {}; s.fresh = {}; flow(op); paint(); }
@@ -101,9 +122,9 @@
 
     function ingest(inputs, label) {
       if (s.busy || !inputs.length) return;
-      s.fresh = {}; start('ingest'); say('<h3>01 摄入</h3><p class="run">正在读 “' + esc(short(label, 24)) + '”…</p>');
+      stepShow('ingest'); s.fresh = {}; start('ingest'); say('<h3>01 摄入</h3><p class="run">正在读 “' + esc(short(label, 24)) + '”…</p>');
       var before = {}; (s.data ? s.data.pages : []).forEach(function (p) { before[p.id] = p.rev; });
-      held(host.ingest(inputs, function (t) { var p = out.querySelector('.run'); if (p) p.textContent = t; }), 1300).then(function (rep) {
+      return held(host.ingest(inputs, function (t) { var p = out.querySelector('.run'); if (p) p.textContent = t; }), 1300).then(function (rep) {
         done('ingest'); s.lint = null;
         return load().then(function () {
           s.data.pages.forEach(function (p) { if (before[p.id] !== p.rev) s.fresh[p.id] = 1; });
@@ -129,12 +150,12 @@
     }
     function lint() {
       if (s.busy) return;
-      start('lint'); say('<h3>03 体检</h3><p class="run">逐页检查：矛盾、过期、孤页、缺页…</p>');
+      stepShow('lint'); start('lint'); say('<h3>10 体检</h3><p class="run">逐页检查：矛盾、过期、孤页、缺页…</p>');
       var t0 = Date.now();
-      host.lint().then(function (rep) { return new Promise(function (ok) { setTimeout(function () { ok(rep); }, Math.max(0, (reduce ? 0 : 1200) - (Date.now() - t0))); }); }).then(function (rep) {
+      return host.lint().then(function (rep) { return new Promise(function (ok) { setTimeout(function () { ok(rep); }, Math.max(0, (reduce ? 0 : 1200) - (Date.now() - t0))); }); }).then(function (rep) {
         done('lint'); s.lint = rep;
         rep.items.forEach(function (it) { if (it.level !== 'low') it.ids.forEach(function (id) { s.bad[id] = 1; }); });
-        say('<h3>03 体检 <em>健康 ' + rep.score + ' / 100</em></h3>' + (rep.items.length ? '<ul class="lint">' + rep.items.slice(0, 5).map(function (it) { return '<li class="' + it.level + '"><b>' + LINT[it.kind] + '</b> ' + (it.ids[0] ? '<button type="button" data-id="' + esc(it.ids[0]) + '">' + esc(short(it.title, 20)) + '</button>' : esc(short(it.title, 20))) + '<span>' + esc(short(it.text, 50)) + '</span></li>'; }).join('') + '</ul>' + (rep.items.length > 5 ? '<p class="dim">还有 ' + (rep.items.length - 5) + ' 处。</p>' : '')
+        say('<h3>10 体检 <em>健康 ' + rep.score + ' / 100</em></h3>' + (rep.items.length ? '<ul class="lint">' + rep.items.slice(0, 5).map(function (it) { return '<li class="' + it.level + '"><b>' + LINT[it.kind] + '</b> ' + (it.ids[0] ? '<button type="button" data-id="' + esc(it.ids[0]) + '">' + esc(short(it.title, 20)) + '</button>' : esc(short(it.title, 20))) + '<span>' + esc(short(it.text, 50)) + '</span></li>'; }).join('') + '</ul>' + (rep.items.length > 5 ? '<p class="dim">还有 ' + (rep.items.length - 5) + ' 处。</p>' : '')
           : '<p>检查了 ' + rep.checked.pages + ' 页，没有发现矛盾、过期或孤立的内容。右边每一页都打了勾。</p>') + '<p class="acts"><button type="button" data-intro>好</button></p>');
         return load();
       });
@@ -143,7 +164,6 @@
       text = String(text || '').trim(); if (!text) return;
       input.value = '';
       if (/^(lint|体检|check)\b/i.test(text)) return lint();
-      if (/[?？]\s*$/.test(text) || (text.length < 60 && text.indexOf('\n') < 0)) return query(text);
       var title = short(text.split('\n')[0].replace(/^#+\s*/, ''), 40);
       ingest([{ text: text, title: title }], title);
     }
@@ -160,7 +180,8 @@
     root.addEventListener('click', function (e) {
       var t = e.target, b;
       if (t.closest('.pp-eng')) return;
-      if ((b = t.closest('.pp-steps [data-op]'))) { var k = b.getAttribute('data-op'); if (k === 'lint') return lint(); if (k === 'ingest') return $('#pp-file').click(); input.placeholder = '问它一个问题，回车'; return input.focus(); }
+      if (t.closest('[data-tour]')) return host.runEC();
+      if ((b = t.closest('.pp-steps [data-step]'))) { var k = b.getAttribute('data-step'); if (s.busy || s.touring) return; if (k === 'lint') return lint(); stepShow(k); if (k === 'ingest') $('#pp-file').click(); return; }
       if ((b = t.closest('[data-sample]'))) { var x = host.samples()[+b.getAttribute('data-sample')]; return ingest(x.inputs, x.inputs[0].title); }
       if ((b = t.closest('[data-rule]'))) { s.rule = +b.getAttribute('data-rule'); return paint(); }
       if ((b = t.closest('[data-w]'))) { s.tab = b.getAttribute('data-w'); return paint(); }
@@ -172,7 +193,7 @@
     });
     var tm = null, off = store.onChange(function (what) { if (!what || s.busy) return; clearTimeout(tm); tm = setTimeout(function () { if (!s.dead && !s.busy) { s.lint = null; load(); } }, 250); });
     intro(); flow('idle'); load();
-    return { destroy: function () { s.dead = true; if (engStage) engStage.destroy(); if (off) off(); clearTimeout(tm); }, submit: submit };
+    return { tour: tour, destroy: function () { s.dead = true; if (engStage) engStage.destroy(); if (off) off(); clearTimeout(tm); }, submit: submit };
   }
   window.MinestLKPaper = { create: create };
 })();

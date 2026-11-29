@@ -344,8 +344,10 @@
       open: function (id) { if (/^src_/.test(id)) { if (!guard()) return; ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.sel.sources = id; ui.imp = null; ui.edit = false; return render(); } openNode(id); },
       go: function (tab) { if (tab === 'brain') return; setTab(tab); },
       data: libData, scene: sceneCtx,
+      runEC: EC ? function () { if (!guard()) return; ui.ecBrain = true; openCase('ec6-run', true); } : null,
       stage: function (el) { return ST ? ST.create(el, stageHost(ui.caseId && CS && CS.get(ui.caseId))) : null; }
     });
+    if (ui.ecBrain && brain && brain.tour) { ui.ecBrain = false; var bt = brain; setTimeout(function () { if (brain === bt) bt.tour(EC); }, 500); }
   }
   /* 首页: the first page. One box takes anything — a source to read, a thought to keep, a question — and under it is
      what waits for the user, what changed lately, and what the health check found. Nothing here is a second copy of
@@ -614,7 +616,7 @@
       return CS.build(id, tmp, clock);
     }).then(function () {
       ui.caseId = id; ui.stageMode = null; ui.caseFresh = true;
-      if (id === 'ec6-run') { ui.tab = 'home'; } else { ui.tab = 'brain'; lsSet(LOOK_KEY, 'engines'); }
+      if (id === 'ec6-run') { ui.tab = ui.ecBrain ? 'brain' : 'home'; } else { ui.tab = 'brain'; lsSet(LOOK_KEY, 'engines'); }
       return openStore(name, null);
     }).then(function () { if (id === 'declaration') { ui.caseFresh = false; runDemo(); } }, function (e) { ui.caseId = null; toast('案例没有打开：' + (e && e.message || e)); return openMine(); });
   }

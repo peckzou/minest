@@ -21,6 +21,8 @@
 - 引擎 tab: five on-device engines in `js/lk-engines.js` (outline, coverage, glossary, review cards, duplicates; pure, tested in `tests/living-knowledge/engines.test.mjs`), drawn as scenes by `js/lk-scenes.js` + `lk-scenes.css` (`lk-tools.js` now only makes the tab strip). The same scenes are modes of the stage and sit under the console and the paper figure. The EC-6 walk-through (`js/lk-ec6.js`, `ecRun` in `lk-app.js`) runs all steps in its own case store `case-ec6-run-<n>`.
 - 大脑 tab has three looks: the three engines (关联 / 时间 / 综合, `lk-stage.js`, the default), the console and the paper figure. 本地模式 in the navigation is the same choice as the engine in 设置 (`minest.lk.engine`).
 
+- The console and the paper figure have ten steps: 摄入, the eight engines (the stage shown in place of the picture), 体检. `tour(EC)` in both runs all ten on the EC-6 outline in the `ec6-run` case.
+
 ## 2D knowledge graph
 - Source: `tools/living-knowledge-graph/` (React + d3-force, not deployed). Built output is committed in `living-knowledge/graph/`.
 - Build: `cd tools/living-knowledge-graph && npm install --legacy-peer-deps && npx tsc --noEmit && npm run build`,

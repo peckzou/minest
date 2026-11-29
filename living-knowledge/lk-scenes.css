@@ -92,3 +92,11 @@
 .br-eng .st-modes, .br-eng .st-seg, .pp-eng .st-modes, .pp-eng .st-seg { border-radius: 10px; } .br-eng .st-modes button, .pp-eng .st-modes button { border-radius: 7px; }
 .pp-eng .st-scene { border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); } .pp-eng .st-dock { margin-top: 14px; } .pp-eng .st-modes { border: 1.5px solid var(--ink); }
 .br-eng .lk-btn, .pp-eng .lk-btn { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .br-eng .lk-btn.ghost, .pp-eng .lk-btn.ghost { background: var(--panel); color: var(--ink); border-color: var(--line); }
+
+/* ten steps: an engine step shows the stage in place of the picture, without the stage's own row of modes */
+.br-eng .st-modes, .pp-eng .st-modes { display: none; } .br-eng { padding: 14px; border-top: 0; border-bottom: 1px solid var(--line); } .pp-eng { margin-top: 0; padding-top: 0; border-top: 0; }
+.br-ops { gap: 6px; } .br-ops button[data-step] { grid-template-columns: auto auto; padding: 6px 12px 6px 9px; column-gap: 7px; } .br-ops button[data-step] i { grid-row: auto; }
+.br-tour { margin-left: auto; padding: 6px 14px; border: 1px solid var(--pk); background: none; color: var(--pk); border-radius: 10px; cursor: pointer; font-weight: 700; } .br-auto { margin-left: 0; }
+.br.touring .br-tour, .pp.touring .pp-tour button { opacity: .5; pointer-events: none; }
+.pp-steps { flex-wrap: wrap; row-gap: 6px; } .pp-steps button { padding: 6px 15px; }
+.pp-tour { margin: 0 0 12px; text-align: center; } .pp-tour button { padding: 4px 16px; border: 1.5px dashed var(--ru); border-radius: 999px; background: none; cursor: pointer; font: 700 12.5px var(--mono); }
