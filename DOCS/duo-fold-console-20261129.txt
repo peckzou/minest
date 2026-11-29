@@ -32,5 +32,13 @@ Checked in headless Chrome (669 × 951, hinge reported as half folded, EC-6 Scie
   - every key of the left column (13), the tool row (16) and the right menu (5) pressed at level 1: each one does
     something, except Undo / Redo with nothing to undo; Tiles → Undo → Redo → Undo changes the island each time.
   - node --test tests/duo-fold/*.cjs (4).
-Not checked: levels 5–6 (the sample island has no display to open), a real Duo (touch, the real hinge, safe areas),
-the bottom-sheet and side-panel forms of the console on other devices, and nothing is deployed.
+  - levels 5 and 6 (tools/duo-fold/walk-levels.cjs: a bookshelf placed in the first room, filled by Smart Display and
+    confirmed, then one card opened by a double tap): no key cut or covered, the scene whole. What is reported:
+    the centre's two-line descriptions end in "…", and the Done checkbox at level 6 is 22 px.
+    At level 6 the left column has other keys, so the tool row keeps Land / Walk in / Undo and scrolls, with its fade.
+  - a pop-out (Tools ▾, Smart ▾) is put away by a real tap on the scene or on the console's header.
+    (The first check said it was not: that check sent a made-up event the page's own handler ignores.)
+Seen and not explained: in some headless runs Spatial Home opened by itself over the whole screen a few seconds after
+level 4 — also on the untouched iPhoneDuo-v2.2.html snapshot, so not from this change. No key press preceded it.
+Not checked: a real Duo (touch, the real hinge, safe areas), the bottom-sheet and side-panel forms of the console on
+other devices, and nothing is deployed.
