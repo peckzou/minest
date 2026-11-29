@@ -26,4 +26,4 @@ if(local.workspaceGroups&&remote.workspaceGroups){var groups=new Map();remote.wo
 /* 2026-11-26 · built-in boards (EC6 Outline / Glossary): per-card edits, newest stamp wins, other devices' cards kept */
 if(local.builtinEdits&&typeof local.builtinEdits==='object'&&remote.builtinEdits&&typeof remote.builtinEdits==='object'){var be={};[remote.builtinEdits,local.builtinEdits].forEach(function(src){Object.keys(src).forEach(function(bid){var m=src[bid];if(!m||typeof m!=='object')return;var o=be[bid]||(be[bid]={});Object.keys(m).forEach(function(id){var x=m[id];if(!x||typeof x.e!=='string')return;if(!o[id]||(Number(x.t)||0)>(Number(o[id].t)||0))o[id]=x;});});});out.builtinEdits=be;}
 return out;}
-w.MinestSyncReconcile={prepare:prepare,merge:reconcile,applyAccepted:async function(p){var r=await unpack(p,'routine');if(r&&w.MinestRoutine&&w.MinestRoutine.confirm)w.MinestRoutine.confirm(r);}};})(window);
+w.MinestSyncReconcile={prepare:prepare,merge:reconcile,mergeLearning:learnMerge,applyAccepted:async function(p){var r=await unpack(p,'routine');if(r&&w.MinestRoutine&&w.MinestRoutine.confirm)w.MinestRoutine.confirm(r);}};})(window);

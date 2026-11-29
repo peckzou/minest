@@ -1,0 +1,53 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const D=require('../../tools/storage/durable.js'),mergeBoard=require('../../tools/cloud-transport/board-merge.js');
+const gate=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
+function stores(initial){
+ const values=new Map();let data=initial,quota=false,offline=false,block=null,queue=Promise.resolve();
+ return {
+  storage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>{if(quota)throw Error('quota');values.set(k,v);},removeItem:k=>values.delete(k)},
+  db:{read:async()=>data,update:(_k,fn)=>(queue=queue.catch(()=>{}).then(async()=>{if(block)await block.promise;if(offline)throw Error('IDB unavailable');return data=fn(data);}))},
+  quota:v=>{quota=v;},offline:v=>{offline=v;},block:v=>{block=v;},data:()=>data
+ };
+}
+test('the local journal supersedes older disk data on reload before a transaction commits',async()=>{
+ const f=stores({step:1}),hold=gate();f.block(hold);
+ const make=()=>D.record(f.storage,f.db,'study');const first=make();await first.ready;
+ const save=first.set({step:2});const reload=make();await reload.ready;
+ a.deepEqual(reload.get(),{step:2});a.deepEqual(f.data(),{step:1});
+ hold.resolve();await Promise.all([save,reload.flush()]);
+ a.deepEqual(f.data(),{step:2});
+ await reload.set(null);
+ const ended=make();await ended.ready;a.equal(ended.get(),null);
+});
+test('a rejected local write cannot report saved; retry commits the same draft when storage returns',async()=>{
+ const f=stores();f.quota(true);f.offline(true);
+ const record=D.record(f.storage,f.db,'study');await record.ready;
+ await a.rejects(record.set({step:3}),/IDB unavailable/);
+ a.equal(record.unsafe(),true);a.deepEqual(record.get(),{step:3});
+ f.offline(false);await record.flush();
+ a.equal(record.unsafe(),false);a.deepEqual(f.data(),{step:3});
+});
+test('board transactions merge changes from two stale tabs, including deletion',async()=>{
+ const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);
+ const A=D.record(f.storage,f.db,'boards'),B=D.record(f.storage,f.db,'boards');
+ const merge=(disk,next)=>mergeBoard(base,next,disk,true);
+ await Promise.all([A.ready,B.ready]);
+ await Promise.all([A.set([{...base[0],title:'Edited'},base[1]],merge),B.set([base[0]],merge)]);
+ a.deepEqual(f.data(),[{...base[0],title:'Edited'}]);
+});
+test('Journal returns success only after a write, and retries the same entry after failure',async()=>{
+ const page=fs.readFileSync('iphone.html','utf8'),rows=new Map(),jobs=[];
+ const section=(start,end)=>page.slice(page.indexOf(start),page.indexOf(end,page.indexOf(start)));
+ const context={KN:()=>({get:k=>rows.get(k),keys:p=>[...rows.keys()].filter(k=>k.startsWith(p)&&rows.get(k)!=null),
+  set(k,v){const job=gate();jobs.push(job);return job.promise.then(()=>rows.set(k,v));}}),
+  window:{},log:()=>{}};
+ vm.runInNewContext(section('  function answers(id)','  function fav(')+
+  section('  var pendingAnswer = new Map();','  // ================================================================== grow (explainable'),context);
+ const first=context.answer('p','draft',{});jobs[0].reject(Error('quota'));await a.rejects(first,/quota/);
+ let saved=false;
+ const second=context.answer('p','draft',{}).then(r=>{saved=true;return r;});
+ await Promise.resolve();a.equal(saved,false);
+ jobs[1].resolve();const {entry}=await second;a.equal(entry.text,'draft');a.equal(context.answers('p').length,1);
+ const deleting=context.unanswer('p',entry.id);jobs[2].resolve();await deleting;a.equal(context.answers('p').length,0);
+ const restoring=context.saveAnswer(false,'p',entry);jobs[3].resolve();await restoring;a.equal(context.answers('p')[0].text,'draft');
+});

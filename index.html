@@ -90,7 +90,7 @@ if(typeof module==='object'&&module.exports)module.exports=create;else root.Mine
 
 /* Transaction-complete persistence; never removes existing Safari data to make space. */
 (function(root){'use strict';
-function database(idb){let opened;function open(){return opened||(opened=new Promise((resolve,reject)=>{if(!idb)return reject(Error('IndexedDB unavailable'));let expired=false,timer=setTimeout(()=>{expired=true;opened=null;reject(Error('本机数据库打开超时'));},10000),q=idb.open('minest.durable.v1',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=()=>{clearTimeout(timer);opened=null;reject(q.error);};q.onblocked=()=>{clearTimeout(timer);opened=null;expired=true;reject(Error('本机数据库被其他页面阻塞'));};q.onsuccess=()=>{clearTimeout(timer);if(expired){q.result.close();return;}q.result.onversionchange=()=>{q.result.close();opened=null;};resolve(q.result);};}));}
+function database(idb,name='minest.durable.v1'){let opened;function open(){return opened||(opened=new Promise((resolve,reject)=>{if(!idb)return reject(Error('IndexedDB unavailable'));let expired=false,timer=setTimeout(()=>{expired=true;opened=null;reject(Error('本机数据库打开超时'));},10000),q=idb.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=()=>{clearTimeout(timer);opened=null;reject(q.error);};q.onblocked=()=>{clearTimeout(timer);opened=null;expired=true;reject(Error('本机数据库被其他页面阻塞'));};q.onsuccess=()=>{clearTimeout(timer);if(expired){q.result.close();return;}q.result.onversionchange=()=>{q.result.close();opened=null;};resolve(q.result);};}));}
 function transaction(key,reduce){return open().then(db=>new Promise((resolve,reject)=>{let tx=db.transaction('kv',reduce?'readwrite':'readonly'),store=tx.objectStore('kv'),request=store.get(key),value,timer=setTimeout(()=>{try{tx.abort();}catch(e){}reject(Error('本机保存事务超时'));},10000);request.onsuccess=()=>{try{value=reduce?reduce(request.result):request.result;if(reduce)store.put(value,key);}catch(e){reject(e);tx.abort();}};tx.oncomplete=()=>{clearTimeout(timer);resolve(value);};tx.onabort=tx.onerror=()=>{clearTimeout(timer);reject(tx.error||Error('本机事务未完成'));};}));}
 return {read:key=>transaction(key),update:transaction,all:()=>open().then(db=>new Promise((resolve,reject)=>{let tx=db.transaction('kv','readonly'),out={},q=tx.objectStore('kv').openCursor();q.onsuccess=()=>{let c=q.result;if(c){out[c.key]=c.value;c.continue();}};tx.oncomplete=()=>resolve(out);tx.onabort=tx.onerror=()=>reject(tx.error||Error('读取本机数据库失败'));}))};}
 function createCache(storage,db,onError){let memory=new Map(),jobs=new Set(),failed=new Map();
@@ -99,25 +99,77 @@ function getItem(key){if(memory.has(key))return memory.get(key);return storage.g
 function setItem(key,value){value=String(value);memory.set(key,value);let localOK=false;try{storage.setItem(key,value);localOK=storage.getItem(key)===value;}catch(e){}
 let job=db.update(key,()=>value).then(result=>{failed.delete(key);return result;}).catch(e=>{if(!localOK){failed.set(key,e);if(onError)onError(e);throw e;}});jobs.add(job);job.then(()=>{jobs.delete(job);},()=>jobs.delete(job));job.catch(()=>{});return job;}
 return {ready,getItem,setItem,flush:async()=>{await ready;await Promise.all(Array.from(jobs));if(failed.size)throw failed.values().next().value;},database:db};}
+function record(storage,db,key,{legacy=key,merge=(_old,next)=>next}={}){
+ const pendingKey='minest.durable.pending:'+key;
+ const local=k=>{try{return JSON.parse(storage.getItem(k));}catch(e){return null;}};
+ const staged=local(pendingKey);
+ let value=staged?staged.value:local(legacy),dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
+ const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
+ const ready=db.read(key).then(raw=>{
+  if(dirty)return;
+  const pending=local(pendingKey),disk=readDisk(raw);
+  if(pending){value=disk==null?pending.value:merge(disk,pending.value);set(value);}
+  else if(raw!==undefined)value=disk;
+ }).catch(()=>{});
+ function set(next,reconcile=merge){
+  next=JSON.parse(JSON.stringify(next));
+  value=next;dirty=true;retry=()=>set(next,reconcile);
+  let journal=next;
+  const previous=local(pendingKey);
+  if(previous)journal=reconcile(previous.value,next);
+  const raw=JSON.stringify({value:journal});
+  let staged=false;
+  try{storage.setItem(pendingKey,raw);staged=storage.getItem(pendingKey)===raw;}catch(e){}
+  unsafe=!staged;
+  const save=job.catch(()=>{}).then(()=>db.update(key,disk=>{
+   disk=readDisk(disk);
+   return disk==null?journal:reconcile(disk,journal);
+  })).then(saved=>{
+   try{if(staged&&storage.getItem(pendingKey)===raw)storage.removeItem(pendingKey);}catch(e){}
+   return saved;
+  },error=>{if(!staged)throw error;return journal;});
+  job=save.then(saved=>{if(job===result){value=saved;dirty=false;unsafe=false;}return saved;});
+  const result=job;result.catch(()=>{});
+  return result;
+ }
+ return {ready,get:()=>value,set,unsafe:()=>unsafe,flush:()=>dirty?job.catch(()=>retry()):job};
+}
 function routine(o) {
  const E=o.envelope;
+ const key='liquid-routine.envelope.v2';
+ const actor=o.actor+':'+(globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2));
  let current=null,view=null,confirmed=null,queue=Promise.resolve(),error=null,writing=0,editing=0,hydrated=false;
  const migrate=x=>{if(!x)return null;let e=E.migrate(x);e.pending=!!x.pending;return e;};
  function covered(e,r){if(!r)return false;let m=E.merge(e,r);return E.stable(m.sync)===E.stable(r.sync)&&['tasks','routines','runs'].every(k=>E.stable(E.values(m.state,k))===E.stable(E.values(r.state,k)));}
  function combine(a,b){if(!a)return migrate(b);if(!b)return migrate(a);let e=E.merge(a,b);e.pending=!!(a.pending||b.pending);return e;}
  function changed(){if(o.status)o.status({saving:editing>0,error:error&&String(error.message||error)});}
  function applyState(){const raw=JSON.stringify(current.state);if(view!==raw){view=raw;if(o.apply)o.apply(raw);}return raw;}
+ function readLocal(){const raw=o.storage.getItem(key);return raw?migrate(JSON.parse(raw)):null;}
+ function stage(snapshot){
+  let local;
+  try{local=readLocal();}catch(e){}
+  const out=combine(snapshot,local);
+  out.pending=!covered(out,confirmed);
+  const raw=JSON.stringify(out);
+  o.storage.setItem(key,raw);
+  if(o.storage.getItem(key)!==raw)throw Error('本机保存未确认');
+  return out;
+ }
  let ready=(async()=>{let legacy,localError;
-  try{let raw=o.storage.getItem('liquid-routine.envelope.v2');if(raw)legacy=migrate(JSON.parse(raw));else {raw=o.storage.getItem('liquid-routine.v1');if(raw)legacy=migrate({state:JSON.parse(raw),at:Number(o.storage.getItem('liquid-routine.savedAt'))||0,pending:true});}}catch(e){localError=e;}
-  let disk;try{disk=await o.database.read('routine.envelope');}catch(e){if(!legacy)throw e;}
+  try{legacy=readLocal();if(!legacy){const raw=o.storage.getItem('liquid-routine.v1');if(raw)legacy=migrate({state:JSON.parse(raw),at:Number(o.storage.getItem('liquid-routine.savedAt'))||0,pending:true});}}catch(e){localError=e;}
+  let disk;try{disk=await o.database.read('routine.envelope');}catch(e){if(localError)throw localError;}
   if(!disk&&!legacy&&localError)throw localError;
-  current=combine(legacy,disk);hydrated=true;if(current&&current.pending)o.notify();changed();
+  current=combine(disk,legacy);
+  if(disk&&covered(current,disk))current.pending=!!disk.pending;
+  hydrated=true;if(current&&current.pending)o.notify();changed();
  })();ready.catch(e=>{error=e;changed();});
  function persist(snapshot,announce=false){
+  let staged;
+  try{staged=stage(snapshot);snapshot=staged;}catch(e){}
   writing++;if(announce)editing++;changed();
   let job=queue.catch(()=>{}).then(()=>o.database.update('routine.envelope',disk=>{
    let out=combine(disk,snapshot);out.pending=!covered(out,confirmed);return out;
-  }).catch(e=>{let raw=JSON.stringify(snapshot);o.storage.setItem('liquid-routine.envelope.v2',raw);if(o.storage.getItem('liquid-routine.envelope.v2')!==raw)throw e;return snapshot;})).then(saved=>{
+  }).catch(()=>stage(snapshot))).then(saved=>{
    const before=E.stable(current.state);current=combine(saved,current);current.pending=!covered(current,confirmed);error=null;
    const accepted=applyState();if(current.pending&&before!==E.stable(current.state))o.notify();return accepted;
   }).catch(e=>{error=e;throw e;}).finally(()=>{writing--;if(announce)editing--;changed();});
@@ -130,7 +182,8 @@ function routine(o) {
    if(!hydrated)throw Error('日程尚未完成恢复');
    let incoming=JSON.parse(raw),before=previous?JSON.parse(previous):view?JSON.parse(view):current?.state||incoming;
    if(current&&E.stable(before)===E.stable(incoming))return JSON.stringify(current.state);
-   current=E.edit(current||{state:incoming},before,incoming,o.actor,Date.now());current.pending=true;view=JSON.stringify(current.state);
+   try{current=combine(current,readLocal());}catch(e){}
+   current=E.edit(current||{state:incoming},before,incoming,actor,Date.now());current.pending=true;view=JSON.stringify(current.state);
    persist(migrate(current),true);o.notify();return view;
   },
   cloud(){if(!hydrated)throw Error('日程尚未完成恢复');return current?{v:2,at:current.at,clock:current.clock,state:current.state,sync:current.sync}:null;},
@@ -148,7 +201,7 @@ function routine(o) {
   read(){return current;}
  };
 }
-const api={database,createCache,routine};if(typeof module==='object'&&module.exports)module.exports=api;else {root.MinestDurable=api;const db=database(root.indexedDB);root.MinestDurableStorage=createCache(root.localStorage,db);}
+const api={database,createCache,record,routine};if(typeof module==='object'&&module.exports)module.exports=api;else {root.MinestDurable=api;const db=database(root.indexedDB);root.MinestDurableStorage=createCache(root.localStorage,db);}
 })(typeof window!=='undefined'?window:this);
 
 /* Authoritative durable Routine snapshot. Absence is never a remote deletion. */
@@ -349,7 +402,7 @@ if(local.workspaceGroups&&remote.workspaceGroups){var groups=new Map();remote.wo
 /* 2026-11-26 · built-in boards (EC6 Outline / Glossary): per-card edits, newest stamp wins, other devices' cards kept */
 if(local.builtinEdits&&typeof local.builtinEdits==='object'&&remote.builtinEdits&&typeof remote.builtinEdits==='object'){var be={};[remote.builtinEdits,local.builtinEdits].forEach(function(src){Object.keys(src).forEach(function(bid){var m=src[bid];if(!m||typeof m!=='object')return;var o=be[bid]||(be[bid]={});Object.keys(m).forEach(function(id){var x=m[id];if(!x||typeof x.e!=='string')return;if(!o[id]||(Number(x.t)||0)>(Number(o[id].t)||0))o[id]=x;});});});out.builtinEdits=be;}
 return out;}
-w.MinestSyncReconcile={prepare:prepare,merge:reconcile,applyAccepted:async function(p){var r=await unpack(p,'routine');if(r&&w.MinestRoutine&&w.MinestRoutine.confirm)w.MinestRoutine.confirm(r);}};})(window);
+w.MinestSyncReconcile={prepare:prepare,merge:reconcile,mergeLearning:learnMerge,applyAccepted:async function(p){var r=await unpack(p,'routine');if(r&&w.MinestRoutine&&w.MinestRoutine.confirm)w.MinestRoutine.confirm(r);}};})(window);
 
 /* Bounded first-party Firebase transport for Mac browsers. No credentials are persisted here. */
 (function(){
@@ -457,7 +510,7 @@ function entries(){var seen=new Set(),all=[];devices().forEach(function(d){(d.ev
 function reportLocalSave(c,text){if(!C.categories.includes(c))return;text=String(text||'').slice(0,600);if(localSaveMessages[c]===text)return;localSaveMessages[c]=text;render();}
 function reportSyncError(error){var text=String(error&&error.message||error&&error.code||error||'同步失败，请稍后重试').slice(0,600);if(syncError===text)return;syncError=text;render();}
 function clearSyncError(){if(syncError){syncError='';render();}}
-function status(c){if(/^本机(?:日程|词表)未保存/.test(localSaveMessages[c]||''))return {key:'error',label:'本机保存失败'};var s=engine.status(c);return {key:s,label:{confirmed:'云端已确认此版本',pending:'本机有更新 · 待确认',error:'同步失败 · 可重试',unknown:uid?'等待版本确认':'未登录 · 仅本机',unavailable:'此入口尚未加载数据'}[s]};}
+function status(c){if(/^本机(?:看板|日程|词表)未保存/.test(localSaveMessages[c]||''))return {key:'error',label:'本机保存失败'};var s=engine.status(c);return {key:s,label:{confirmed:'云端已确认此版本',pending:'本机有更新 · 待确认',error:'同步失败 · 可重试',unknown:uid?'等待版本确认':'未登录 · 仅本机',unavailable:'此入口尚未加载数据'}[s]};}
 function selectOptions(values,current){return values.map(function(v){return '<option value="'+esc(v[0])+'"'+(current===v[0]?' selected':'')+'>'+esc(v[1])+'</option>';}).join('');}
 function render(){if(!ui||!ui.open)return;var scroll=ui.querySelector('.ms-body')&&ui.querySelector('.ms-body').scrollTop||0,focus=ui.contains(document.activeElement)?document.activeElement.getAttribute('data-ms-filter'):null,s=engine.snapshot(),ds=devices(),es=entries(),visible=es.filter(function(e){return (filter.category==='all'||e.category===filter.category)&&(filter.device==='all'||e.deviceId===filter.device)&&(filter.kind==='all'||e.kind===filter.kind);}),pending=C.categories.filter(function(c){return engine.status(c)==='pending';}).length;
  ui.innerHTML='<header class="ms-header"><div><span class="ms-eyebrow">MINEST · SYNC CENTER</span><h1 id="ms-title">数据同步管理</h1><p>每类数据，每台设备，每一次更新。</p></div><button type="button" data-ms="close" class="ms-icon" aria-label="关闭数据同步管理">×</button></header><div class="ms-body"><section class="ms-overview"><div class="ms-connection"><i class="'+(uid&&navigator.onLine?'on':'')+'"></i><span>'+(!navigator.onLine?'当前离线':uid?'已连接 Minest 账号':'尚未登录同步账号')+'</span><small>'+esc(device.label)+' · 此设备</small></div><div class="ms-stats"><div><b>04</b><span>数据类型</span></div><div><b>'+ds.length+'</b><span>已记录的设备</span></div><div><b>'+pending+'</b><span>待云端确认</span></div></div><div class="ms-actions"><button type="button" data-ms="sync" '+(!uid||!navigator.onLine||busy?'disabled':'')+' class="ms-primary">'+(busy?'正在核对…':'立即核对同步')+'</button><button type="button" data-ms="account">'+(uid?'账号与连接设置':'登录 Minest 账号')+'</button><button type="button" data-ms="export">导出记录</button></div><p class="ms-note" role="status">'+esc(syncError||message||historyError||s.storageError||(!uid?'登录同一账号后，才可查看其他设备上传的记录。':historyCache?'跨设备列表尚未获服务器确认，缓存不代表设备已同步。':'更新记录来自真实同步事件；没有记录的设备不会被推测为已同步。'))+'</p></section><section aria-label="四类数据" class="ms-domains">'+C.categories.map(function(c){var d=s.domains[c]||{},st=status(c),unit=c==='boards'?'个看板':c==='routine'?'个活动':c==='teaching'?'个词表':'项视图配置';return '<article class="ms-domain"><div class="ms-domain-head"><span class="ms-glyph '+c+'">'+glyphs[c]+'</span><div><h2>'+names[c]+'</h2><p>'+scope[c]+'</p></div><strong>'+(d.version?d.count:'—')+'<small>'+unit+'</small></strong></div><span class="ms-status '+st.key+'">'+st.label+'</span><dl><div><dt>本机变更</dt><dd>'+date(d.localAt)+'</dd></div><div><dt>上传确认</dt><dd>'+date(d.uploadAt)+'</dd></div><div><dt>云端核对</dt><dd>'+date(d.cloudAt)+'</dd></div></dl>'+(d.error?'<p class="ms-error">'+esc(d.error)+'</p>':'')+(localSaveMessages[c]?'<p class="ms-local-save '+(st.key==='error'?'ms-error':'ms-note')+'" role="status">'+esc(localSaveMessages[c])+'</p>':'')+'<button type="button" data-ms="category" data-category="'+c+'" class="ms-text-button">查看更新记录 ↗</button></article>';}).join('')+'</section><section class="ms-section"><div class="ms-section-heading"><h2>设备与平台</h2><span>以最近联系时间排序</span></div><div class="ms-devices">'+ds.map(function(d){return '<article class="ms-device"><span class="ms-device-icon">'+(/iPhone|Android/.test(d.platform)?'▯':'▱')+'</span><div><h3>'+esc(d.label)+(d.id===device.id?'<em>此设备</em>':'')+'</h3><p>'+ (d.id===device.id?'此刻打开':('最近联系 '+date(d.lastSeen)))+' · '+(d.id===device.id?'本机记录':historyCache?'缓存记录':'服务器已确认记录')+'</p><div class="ms-device-domains">'+C.categories.map(function(c){var v=(d.domains||{})[c]||{};return '<span>'+names[c]+' <b>'+date(v.uploadAt||v.cloudAt)+'</b></span>';}).join('')+'</div></div></article>';}).join('')+'</div></section><section class="ms-section"><div class="ms-section-heading"><h2>更新记录</h2><span>'+visible.length+' 条</span></div><div class="ms-filters"><label>数据类型<select data-ms-filter="category">'+selectOptions([['all','全部数据']].concat(C.categories.map(function(c){return [c,names[c]];})),filter.category)+'</select></label><label>设备<select data-ms-filter="device">'+selectOptions([['all','全部设备']].concat(ds.map(function(d){return [d.id,d.label+(d.id===device.id?'（此设备）':'')];})),filter.device)+'</select></label><label>事件<select data-ms-filter="kind">'+selectOptions([['all','全部事件']].concat(Object.keys(kinds).map(function(k){return [k,kinds[k]];})),filter.kind)+'</select></label></div><div class="ms-events">'+(visible.length?visible.slice(0,120).map(function(e){return '<article class="ms-event"><span class="ms-event-dot '+esc(e.kind)+'"></span><div><h3>'+names[e.category]+' <span>'+esc(kinds[e.kind]||e.kind)+'</span></h3><p>'+esc(e.device)+(e.sourceDevice?' ← '+esc(e.sourceDevice):'')+(e.code?' · '+esc(e.code):'')+'</p></div><time>'+date(e.at)+'</time></article>';}).join(''):'<div class="ms-empty">尚无匹配的更新记录<p>本次升级后开始记录；旧版没有留下的历史不会补造。</p></div>')+'</div></section><footer class="ms-footnote">每台设备保留最近 40 条云端记录、本机最近 80 条。时间为设备本地时钟，可能存在时钟差；“上传确认”以服务器写入成功为准，并不等于其他设备已经应用。My World 仅包含已接入同步的知识视图与展架配置；3D 缓存、临时恢复快照不在同步范围。</footer></div>';
@@ -43640,50 +43693,9 @@ var IDB_DB_NAME = "focusboard_idb_v1";
 var IDB_STORE_NAME = "kv";
 var IDB_BOARDS_RECORD_KEY = "boards";
 
-function openBoardsIdb() {
-  return new Promise(function(resolve, reject) {
-    if (!window.indexedDB) { reject(new Error("IndexedDB unavailable")); return; }
-    var req = indexedDB.open(IDB_DB_NAME, 1);
-    req.onupgradeneeded = function() {
-      var db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
-        db.createObjectStore(IDB_STORE_NAME);
-      }
-    };
-    req.onsuccess = function() { resolve(req.result); };
-    req.onerror = function() { reject(req.error); };
-  });
-}
-
-/* 2026-11-26: settles once this device's own boards (IndexedDB) are loaded, at most 6 s after start */
+var boardsRecord = window.MinestDurable.record(localStorage, window.MinestDurable.database(window.indexedDB, IDB_DB_NAME), IDB_BOARDS_RECORD_KEY, { legacy: STORAGE_BOARDS_KEY });
 var minestBoardsBootDone, minestBoardsBoot = new Promise(function(r) { minestBoardsBootDone = r; setTimeout(r, 6000); });
-function idbGetBoards() {
-  return openBoardsIdb().then(function(db) {
-    return new Promise(function(resolve, reject) {
-      try {
-        var tx = db.transaction(IDB_STORE_NAME, "readonly");
-        var store = tx.objectStore(IDB_STORE_NAME);
-        var req = store.get(IDB_BOARDS_RECORD_KEY);
-        req.onsuccess = function() { resolve(req.result || null); };
-        req.onerror = function() { reject(req.error); };
-      } catch (err) { reject(err); }
-    });
-  });
-}
-
-function idbSetBoards(boardsValue) {
-  return openBoardsIdb().then(function(db) {
-    return new Promise(function(resolve, reject) {
-      try {
-        var tx = db.transaction(IDB_STORE_NAME, "readwrite");
-        var store = tx.objectStore(IDB_STORE_NAME);
-        store.put(boardsValue, IDB_BOARDS_RECORD_KEY);
-        tx.oncomplete = function() { resolve(); };
-        tx.onerror = function() { reject(tx.error); };
-      } catch (err) { reject(err); }
-    });
-  });
-}
+function idbGetBoards() { return boardsRecord.ready.then(function() { return boardsRecord.get(); }); }
 
 var DEFAULT_SYSTEM_BOARDS = [{"id": "board-peck-v1", "title": "Peck Learning System v1", "deadline": "2026-12-17 23:59:59", "background": "#e5ede4", "showLabelNames": false, "labelDefinitions": [{"id": "l-green", "color": "#10b981", "name": "Loop & Memory", "pattern": "solid"}, {"id": "l-blue", "color": "#0a84ff", "name": "Connected Text", "pattern": "solid"}, {"id": "l-orange", "color": "#f97316", "name": "Output Engine", "pattern": "solid"}, {"id": "l-red", "color": "#ef4444", "name": "Spelling Focus", "pattern": "solid"}, {"id": "l-purple", "color": "#8b5cf6", "name": "Phonology", "pattern": "solid"}], "archivedCards": [{"id": "arch-1", "title": "Diagnostic Pre-Assessment Baseline", "desc": "Formative baseline scores before starting EC-6 competencies review", "originalColId": "col-lm", "archivedAt": 1726700000000, "labels": ["l-green"], "checklistItems": []}], "columns": [{"id": "col-lm", "title": "Learning Map", "pinned": true, "color": "#10b981", "showCardCount": true, "cards": [{"id": "c-loop", "title": "Learning Loop", "labels": ["l-green"], "cover": {"type": "image", "value": "https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800&auto=format&fit=crop&q=80", "title": "City Skyline"}, "complete": false, "hasStack": true, "isStackExpanded": false, "checklistItems": [{"id": "chk-1", "text": "Input Comprehension", "done": false}, {"id": "chk-2", "text": "Pattern Synthesis", "done": false}, {"id": "chk-3", "text": "Active Encoding", "done": false}, {"id": "chk-4", "text": "Retrieval Attempt", "done": false}, {"id": "chk-5", "text": "Error Reflection", "done": false}], "stack": [{"id": "sub-1", "title": "Visual Memory Anchor", "labels": ["l-green"], "complete": false}, {"id": "sub-2", "title": "Active Synthesis", "labels": ["l-green"], "complete": false}, {"id": "sub-3", "title": "Retrieval Grid", "labels": ["l-green"], "complete": false}, {"id": "sub-4", "title": "Error Isolation Protocol", "labels": ["l-green"], "complete": false}]}, {"id": "c-schema", "title": "Schema Synthesis Engine", "labels": ["l-green"], "complete": false}, {"id": "c-dual", "title": "Dual Coding Taxonomy", "labels": ["l-green"], "complete": false}, {"id": "c-spacing", "title": "Spaced Interval Schedule", "labels": ["l-green"], "complete": false}, {"id": "c-metacog", "title": "Metacognitive Calibration", "labels": ["l-green"], "complete": false}, {"id": "c-reflection", "title": "Deep Review Journal", "labels": ["l-green"], "complete": false}]}, {"id": "col-engine", "title": "English / EC-6 Engine", "pinned": false, "color": "#0a84ff", "showCardCount": true, "cards": [{"id": "c-conn", "title": "Connected Text", "cover": {"type": "color", "value": "#3b82f6"}, "labels": ["l-blue"], "complete": false, "hasStack": true, "isStackExpanded": false, "stack": [{"id": "sub-c1", "title": "Syntax & Sentence Frames", "labels": ["l-blue"], "complete": false}, {"id": "sub-c2", "title": "Discourse Markers in Expository Prose", "labels": ["l-blue"], "complete": false}, {"id": "sub-c3", "title": "Cohesion & Anaphora Resolution", "labels": ["l-blue"], "complete": false}]}, {"id": "c-output", "title": "Output", "labels": ["l-orange"], "complete": false, "hasStack": true, "isStackExpanded": true, "stack": [{"id": "sub-o1", "title": "Dictation / Spelling", "labels": ["l-orange", "l-red"], "complete": false}, {"id": "sub-o2", "title": "Speaking", "labels": ["l-orange"], "complete": false}, {"id": "sub-o3", "title": "Writing", "labels": ["l-orange"], "complete": false}, {"id": "sub-o4", "title": "EC-6 Application", "labels": ["l-orange"], "complete": false}]}, {"id": "c-word-rec", "title": "Word Recognition", "labels": ["l-green"], "complete": true}, {"id": "c-phonemic", "title": "Phonemic Awareness", "labels": ["l-purple"], "complete": false}, {"id": "c-syntax", "title": "Syntax & Grammar Scaffolds", "labels": ["l-blue"], "complete": false}, {"id": "c-guided", "title": "Guided Reading Miscue Analysis", "labels": ["l-blue"], "complete": false}, {"id": "c-tpr", "title": "Total Physical Response (TPR)", "labels": ["l-green"], "complete": false}, {"id": "c-tier", "title": "Vocabulary Tier 2 & 3 Matrix", "labels": ["l-blue"], "complete": false}, {"id": "c-esl", "title": "ESL Sheltered Instruction", "labels": ["l-blue"], "complete": false}, {"id": "c-bics", "title": "BICS to CALP Transition", "labels": ["l-purple"], "complete": false}, {"id": "c-sight", "title": "Sight Word Automaticity", "labels": ["l-green"], "complete": false}, {"id": "c-morpho", "title": "Morphological Decoding", "labels": ["l-purple"], "complete": false}, {"id": "c-fluency", "title": "Fluency Rate Rubric", "labels": ["l-blue"], "complete": false}, {"id": "c-stems", "title": "Reading Comprehension Stems", "labels": ["l-blue"], "complete": false}, {"id": "c-clues", "title": "Context Clues Taxonomy", "labels": ["l-blue"], "complete": false}, {"id": "c-records", "title": "Diagnostic Running Records", "labels": ["l-blue"], "complete": false}, {"id": "c-tickets", "title": "Formative Exit Tickets", "labels": ["l-green"], "complete": false}, {"id": "c-elps", "title": "ELPS Alignment Tracker", "labels": ["l-purple"], "complete": false}]}, {"id": "col-foundations", "title": "Foundations & Pedagogy", "pinned": false, "color": "#10b981", "showCardCount": true, "cards": [{"id": "c-dev-stages", "title": "Child Development & Learning Stages", "cover": {"type": "link", "value": "https://tea.texas.gov", "domain": "tea.texas.gov", "title": "Texas Educator Standards"}, "labels": ["l-green"], "complete": false}, {"id": "c-scaffolding", "title": "Zone of Proximal Development & Scaffolding", "labels": ["l-green"], "complete": false}, {"id": "c-norms", "title": "Classroom Norms & PBIS Protocols", "labels": ["l-green"], "complete": true}]}, {"id": "col-review", "title": "Review & Practice Tests", "pinned": false, "color": "#bf5af2", "showCardCount": true, "cards": [{"id": "c-tExES-diag", "title": "Official TExES EC-6 Diagnostic Exam", "color": "#8b5cf6", "labels": ["l-orange"], "complete": false}, {"id": "c-teks-align", "title": "State TEKS Competency Matrix", "labels": ["l-blue"], "complete": false}]}]},{"id": "board-ec6-learning-plan", "title": "EC-6 Learning Plan", "deadline": "2026-12-17 23:59:59", "background": "#0f172a", "showLabelNames": true, "labelDefinitions": [{"id": "l-core", "color": "#4bce97", "name": "Core Concept", "description": "Foundational TEKS competency", "pattern": "solid"}, {"id": "l-reading", "color": "#579dff", "name": "Literacy & ELA", "description": "Phonics, guided reading, fluency", "pattern": "stripe"}, {"id": "l-math", "color": "#9f8fef", "name": "Math & Logic", "description": "Numbers, operations, spatial reasoning", "pattern": "dots"}, {"id": "l-science", "color": "#fea362", "name": "Science & Tech", "description": "Scientific inquiry and life systems", "pattern": "diagonal"}, {"id": "l-review", "color": "#f87168", "name": "High Priority Review", "description": "Must revisit before December exam", "pattern": "grid"}], "columns": [{"id": "col-foundations", "title": "Foundations & Pedagogy", "background": "#1e293b", "color": "#30d158", "showCardCount": true, "pinned": true, "cards": [{"id": "c-dev", "title": "Child Development & Learning Stages (Ages 4-12)", "desc": "Piaget stages of cognitive development, Erikson psychosocial crisis, and Vygotsky ZPD scaffolding.", "labels": ["l-core"], "background": "#fbfaf7", "complete": false, "mastery": 4, "targetBoardId": "board-ec6-vocabulary", "checklistItems": [{"id": "chk-1", "text": "Piaget: Preoperational vs Concrete Operational", "done": true}, {"id": "chk-2", "text": "Vygotsky: Scaffolding and MKO concepts", "done": true}, {"id": "chk-3", "text": "Language Acquisition: BICS vs CALP", "done": false}]}, {"id": "c-esl", "title": "ESL & Bilingual Teaching Competencies", "desc": "Strategies for English language learners, sheltered instruction, visual scaffolding, and culturally responsive pedagogy.", "labels": ["l-core", "l-reading"], "background": "#fbfaf7", "complete": false, "mastery": 3, "checklistItems": [{"id": "chk-esl-1", "text": "SIOP Model components", "done": true}, {"id": "chk-esl-2", "text": "Total Physical Response (TPR)", "done": false}]}, {"id": "c-culture", "title": "Classroom Norms & Climate Setup", "desc": "Positive behavioral interventions and supports (PBIS), routines, and parent communication protocols.", "labels": ["l-core"], "background": "#fbfaf7", "complete": true, "mastery": 5, "checklistItems": [{"id": "chk-cult-1", "text": "Proactive classroom procedures", "done": true}, {"id": "chk-cult-2", "text": "Restorative justice practices", "done": true}]}]}, {"id": "col-reading-math", "title": "Core Subjects: Literacy & Math", "background": "#1e293b", "color": "#0a84ff", "showCardCount": true, "pinned": false, "cards": [{"id": "c-phonics", "title": "Phonological Awareness & Phonics (EC-6)", "desc": "Phonemic segmentation, onset-rime, morphemic analysis, and systematic synthetic phonics instruction.", "labels": ["l-reading", "l-review"], "background": "#fbfaf7", "complete": false, "mastery": 4, "hasStack": true, "isStackExpanded": false, "stack": [{"id": "c-phonics-sub1", "title": "Phoneme Blending & Segmentation Routines", "desc": "Elkonin sound boxes and auditory discrimination exercises.", "labels": ["l-reading"], "complete": true, "mastery": 5}, {"id": "c-phonics-sub2", "title": "Onset & Rime Word Families", "desc": "Teaching common rimes and orthographic analogizing.", "labels": ["l-reading"], "complete": false, "mastery": 4}, {"id": "c-phonics-sub3", "title": "Syllable Types: Open, Closed, VCe, R-controlled", "desc": "Systematic syllable division rules (VCCV, VCV).", "labels": ["l-reading"], "complete": false, "mastery": 3}], "checklistItems": [{"id": "chk-pho-1", "text": "Phoneme isolation drills", "done": true}, {"id": "chk-pho-2", "text": "Grapheme-phoneme mapping cards", "done": false}]}, {"id": "c-guided-reading", "title": "Guided Reading & Running Records", "desc": "Miscue analysis (MSV: Meaning, Syntax, Visual), running record error rates, and reading comprehension levels.", "labels": ["l-reading"], "background": "#fbfaf7", "complete": false, "mastery": 3, "targetBoardId": "board-learning-map", "checklistItems": [{"id": "chk-gr-1", "text": "Calculate accuracy percentage", "done": true}, {"id": "chk-gr-2", "text": "Fluency rubric scoring", "done": false}]}, {"id": "c-math-teks", "title": "Elementary Mathematics TEKS Standards", "desc": "CRA model: Concrete (manipulatives) → Representational (drawings) → Abstract (algorithms).", "labels": ["l-math"], "background": "#fbfaf7", "complete": false, "mastery": 4, "checklistItems": [{"id": "chk-m-1", "text": "Base-ten blocks place value", "done": true}, {"id": "chk-m-2", "text": "Fraction bar equivalency", "done": false}]}]}, {"id": "col-science-ss", "title": "Science & Social Studies", "background": "#1e293b", "color": "#ff9f0a", "showCardCount": true, "pinned": false, "cards": [{"id": "c-science-lab", "title": "5E Instructional Model for Science", "desc": "Engage, Explore, Explain, Elaborate, Evaluate in hands-on STEM investigations.", "labels": ["l-science"], "background": "#fbfaf7", "complete": false, "mastery": 3, "checklistItems": [{"id": "chk-5e-1", "text": "Design inquiry lab station", "done": true}, {"id": "chk-5e-2", "text": "Safety protocols & MSDS symbols", "done": false}]}, {"id": "c-texas-history", "title": "Texas History & Cultural Geography", "desc": "Six flags of Texas, indigenous groups, Battle of San Jacinto, and Texas constitution.", "labels": ["l-core"], "background": "#fbfaf7", "complete": false, "mastery": 4, "targetBoardId": "board-ec6-vocabulary"}]}, {"id": "col-exam-prep", "title": "Review & Practice Tests", "background": "#1e293b", "color": "#bf5af2", "showCardCount": true, "pinned": false, "cards": [{"id": "c-mock-1", "title": "Official TExES EC-6 Practice Exam 1", "desc": "Full length diagnostic test covering all 5 domain competencies.", "labels": ["l-review"], "background": "#fbfaf7", "complete": false, "mastery": 4, "checklistItems": [{"id": "chk-mk-1", "text": "Domain I: ELA & Reading (50 Qs)", "done": true}, {"id": "chk-mk-2", "text": "Domain II: Mathematics (40 Qs)", "done": true}, {"id": "chk-mk-3", "text": "Domain III: Social Studies (30 Qs)", "done": false}, {"id": "chk-mk-4", "text": "Domain IV: Science (35 Qs)", "done": false}]}]}]}, {"id": "board-ec6-vocabulary", "title": "EC-6 Vocabulary Library", "deadline": "2026-12-17 23:59:59", "background": "#0b1320", "showLabelNames": true, "labelDefinitions": [{"id": "l-term", "color": "#579dff", "name": "Literacy Term", "description": "Key vocabulary for reading science", "pattern": "stripe"}, {"id": "l-ped", "color": "#4bce97", "name": "Pedagogy Term", "description": "Classroom instruction vocabulary", "pattern": "solid"}], "columns": [{"id": "col-vocab-lit", "title": "Linguistic & Literacy Terms", "background": "#162233", "color": "#0a84ff", "showCardCount": true, "pinned": true, "cards": [{"id": "v-phoneme", "title": "Phoneme vs Morpheme", "desc": "Phoneme is smallest unit of sound (/k/). Morpheme is smallest unit of meaning (un-break-able).", "labels": ["l-term"], "complete": false, "mastery": 5, "targetBoardId": "board-ec6-learning-plan"}, {"id": "v-pragmatics", "title": "Pragmatics & Syntax", "desc": "Syntax governs sentence structure and word order. Pragmatics governs social context of language.", "labels": ["l-term"], "complete": false, "mastery": 4}, {"id": "v-orthography", "title": "Orthographic Mapping", "desc": "The mental process readers use to store written words for immediate, effortless retrieval.", "labels": ["l-term"], "complete": false, "mastery": 4}]}, {"id": "col-vocab-ped", "title": "Pedagogy & Classroom Terms", "background": "#162233", "color": "#30d158", "showCardCount": true, "pinned": false, "cards": [{"id": "v-zpd", "title": "Zone of Proximal Development (ZPD)", "desc": "The difference between what a learner can do without help and what they can achieve with guidance.", "labels": ["l-ped"], "complete": false, "mastery": 5}, {"id": "v-diff", "title": "Differentiated Instruction", "desc": "Tailoring instruction to meet individual needs: content, process, products, or learning environment.", "labels": ["l-ped"], "complete": false, "mastery": 4}, {"id": "v-assess", "title": "Formative vs Summative Assessment", "desc": "Formative is assessment FOR learning (exit tickets). Summative is assessment OF learning (final exams).", "labels": ["l-ped"], "complete": true, "mastery": 5}]}]}, {"id": "board-learning-map", "title": "Learning Map", "deadline": "2026-12-17 23:59:59", "background": "#0a1518", "showLabelNames": true, "labelDefinitions": [{"id": "l-stage", "color": "#4bce97", "name": "Stage", "description": "Active learning cycle phase", "pattern": "solid"}], "columns": [{"id": "col-lm-1", "title": "1. Input Stage", "background": "#132428", "color": "#30d158", "showCardCount": true, "pinned": true, "cards": [{"id": "lm-c1", "title": "Authentic Material Immersion", "desc": "Acquire core concepts from original textbook sources, TEA releases, and instructional videos.", "labels": ["l-stage"], "complete": false, "mastery": 4, "targetBoardId": "board-ec6-learning-plan"}]}, {"id": "col-lm-2", "title": "2. Organize & Synthesize", "background": "#132428", "color": "#0a84ff", "showCardCount": true, "pinned": false, "cards": [{"id": "lm-c2", "title": "Knowledge Mapping & Schema Building", "desc": "Organize isolated facts into interrelated cognitive networks.", "labels": ["l-stage"], "complete": false, "mastery": 4}]}, {"id": "col-lm-3", "title": "3. Active Retrieval", "background": "#132428", "color": "#bf5af2", "showCardCount": true, "pinned": false, "cards": [{"id": "lm-c3", "title": "Flashcard Drills without Source Reference", "desc": "Test recall using the 3D Active Recall Drill mode.", "labels": ["l-stage"], "complete": false, "mastery": 5}]}, {"id": "col-lm-4", "title": "4. Application & Teaching", "background": "#132428", "color": "#ff9f0a", "showCardCount": true, "pinned": false, "cards": [{"id": "lm-c4", "title": "Lesson Plan Design & Scenario Solving", "desc": "Apply concepts to real teaching scenarios.", "labels": ["l-stage"], "complete": false, "mastery": 3}]}, {"id": "col-lm-5", "title": "5. Review & Repair", "background": "#132428", "color": "#ff375f", "showCardCount": true, "pinned": false, "cards": [{"id": "lm-c5", "title": "Error Log Analysis & Weak Spot Reinforcement", "desc": "Revisit mastery level 1-2 cards until mastery reaches 4-5.", "labels": ["l-stage"], "complete": false, "mastery": 4}]}]}];
 var EC6_FACTORY_BOARDS = [
@@ -84763,10 +84775,13 @@ function minestCloudWriter() {
   return dev + ' ' + br;
 }
 async function minestCloudPayload(boards, extra) {
+  if (typeof boardsRecord !== "undefined") await boardsRecord.flush();
   var builtinEdits = null; try { builtinEdits = minestBuiltinEditsPayload(boards); } catch (e) {}
   if (Array.isArray(boards)) boards = boards.filter(function(b) { return !b || (b.id !== 'board-ec6-outline' && b.id !== 'board-ec6-glossary'); });
   if(window.MinestDurableStorage)await window.MinestDurableStorage.ready;
   if(window.MinestRoutine&&window.MinestRoutine.flush)await window.MinestRoutine.flush();
+  if(window.MinestKnowledge&&window.MinestKnowledge.flush)await window.MinestKnowledge.flush();
+  if(window.MinestLearn&&window.MinestLearn.flush)await window.MinestLearn.flush();
   var now = Date.now();
   var base = Object.assign({}, extra, { clientUpdatedAt: now, writer: minestCloudWriter(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
   base.workspaceGroups = window.MinestWorkspaceCloud.snapshot();
@@ -85623,26 +85638,55 @@ var Be = function() {
   var cloudFlushRef = (0, _.useRef)(null), cloudSeenRef = (0, _.useRef)(null), cloudLatestRef = (0, _.useRef)(null), cloudReadyRef = (0, _.useRef)(false);
   var cloudKickState = (0, _.useState)(0), cloudKick = cloudKickState[0], setCloudKick = cloudKickState[1];
   var idbSaveTokenRef = (0, _.useRef)(0);
+  var localBoardSaveRef = (0, _.useRef)(null);
+  var previousBoardsRef = (0, _.useRef)(boards);
+  var initialBoardSeed = (0, _.useRef)(boards);
+  var persistedBoardsRef = (0, _.useRef)(boards);
   var storageQuotaWarnedRef = (0, _.useRef)(false);
 
   // Auto-persist local. 4.8: boards now save to IndexedDB instead of
   // localStorage (see the comment by IDB_DB_NAME above) — a board with
   // thousands of cards can exceed localStorage's ~5-10MB quota and silently
   // fail to save, whereas IndexedDB's quota is typically hundreds of MB+.
-  (0, _.useEffect)(function() {
+  (0, _.useLayoutEffect)(function() {
+    var previous = previousBoardsRef.current;
+    previousBoardsRef.current = boards;
+    if (previous === boards) return;
+    if (isRemoteUpdateRef.current === boards && idbSaveTokenRef.current === 0 && boardsRecord.get() && previous === initialBoardSeed.current) {
+      persistedBoardsRef.current = boards; return;
+    }
     var myToken = ++idbSaveTokenRef.current;
-    idbSetBoards(boards).then(function() {
+    var write = boardsRecord.ready.then(function() {
+      var base = persistedBoardsRef.current;
+      return boardsRecord.set(boards, function(disk, next) { return minestMerge3(base, next, disk, true); });
+    });
+    localBoardSaveRef.current = write;
+    write.then(function() {
+      persistedBoardsRef.current = boards;
       if (idbSaveTokenRef.current !== myToken) return;
       storageQuotaWarnedRef.current = false;
+      if (window.MinestSyncManagement) window.MinestSyncManagement.reportLocalSave('boards', '');
     }).catch(function() {
       if (idbSaveTokenRef.current !== myToken) return;
       setSyncStatus("error");
+      if (window.MinestSyncManagement) window.MinestSyncManagement.reportLocalSave('boards', '本机看板未保存。请保留页面并重试，或在看板选择器导出 JSON 备份。');
       if (!storageQuotaWarnedRef.current) {
         storageQuotaWarnedRef.current = true;
         GlassUI.toast("⚠️ Could not save your boards to this device's local storage. Your current changes exist only in memory: closing or reloading this tab right now could lose them. Please back up your boards immediately (Board Picker → JSON Backup).");
       }
     });
   }, [boards]);
+
+  (0, _.useEffect)(function() {
+    var warn = function(e) { if (boardsRecord.unsafe()) { e.preventDefault(); e.returnValue = ''; } };
+    var retry = function() { boardsRecord.flush().then(function() {
+      storageQuotaWarnedRef.current = false;
+      if (window.MinestSyncManagement) window.MinestSyncManagement.reportLocalSave('boards', '');
+    }, function() {}); };
+    window.addEventListener('beforeunload', warn);
+    window.addEventListener('online', retry);
+    return function() { window.removeEventListener('beforeunload', warn); window.removeEventListener('online', retry); };
+  }, []);
 
   // Sync entire boards hierarchy to Apple Watch & Widgets
   (0, _.useEffect)(function() {
@@ -85742,6 +85786,7 @@ var Be = function() {
         });
       },
       // Minest Knowledge · Endless: change one board; open a card's (or a stacked card's) details on its board
+      flushBoards: function() { return localBoardSaveRef.current || Promise.resolve(); },
       updateBoard: function(boardId, fn) { setBoards(function(list) { return list.map(function(b) { return b.id === boardId ? fn(b) : b; }); }); },
       removeBoard: function(boardId) { setBoards(function(list) { var left = list.filter(function(b) { return b.id !== boardId; }); return left.length ? left : list; }); },
       addBoard: function(board, select) { setBoards(function(list) { return list.concat([board]); }); if (select) setTimeout(function() { setActiveBoardId(board.id); }, 30); },
@@ -96471,7 +96516,9 @@ var Ve = (function(_Component) {
   var SKEY = 'minest.learn.session.v2', LKEY = 'minest.learn.log.v1', CKEY = 'minest.learn.settings.v1', PKEY = 'minest.learn.pathType.v1', RTKEY = 'minest.learn.rt.v1';
   var NAMES = { flash: 'Flash', quick: 'Quick Test', voiceQuiz: 'Voice Quiz', shadow: 'Read Aloud', reflash: 'Second Look', summary: 'Summary' };
   var INTENTS = { auto: '✨ Recommended', review: '🔁 Review', 'new': '🆕 New', read: '🗣 Read aloud', voice: '🎧 Voice only' };
-  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  var sessionRecord = window.MinestDurable.record(localStorage, window.MinestDurableStorage.database, SKEY);
+  var logRecord = window.MinestDurable.record(localStorage, window.MinestDurableStorage.database, LKEY, { merge: window.MinestSyncReconcile.mergeLearning });
+  function load(k, d) { try { var v = k === SKEY ? sessionRecord.get() : k === LKEY ? logRecord.get() : JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function dayKey(t) { return E.dayKey(t || Date.now()); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -96587,7 +96634,22 @@ var Ve = (function(_Component) {
   if (S && (S.status === 'running' || S.status === 'paused')) S.status = 'suspended';   // a reload ends the live part, not the round
   if (S && Date.now() - (S.updatedAt || 0) > 36 * 3600e3) S = null;
   var lastAct = 0, idleShown = false, lastSave = 0;
-  function save() { if (S) { S.updatedAt = Date.now(); store(SKEY, S); } else { try { localStorage.removeItem(SKEY); } catch (e) {} } }
+  var sessionEdited = false;
+  var recordsReady = Promise.all([sessionRecord.ready, logRecord.ready]).then(function () {
+    if (sessionEdited) return;
+    var restored = sessionRecord.get();
+    if (restored && Date.now() - (restored.updatedAt || 0) <= 36 * 3600e3) {
+      S = restored;
+      if (S.status === 'running' || S.status === 'paused') S.status = 'suspended';
+    } else S = null;
+    paint();
+  });
+  function save() {
+    sessionEdited = true;
+    if (S) S.updatedAt = Date.now();
+    return sessionRecord.set(S);
+  }
+  window.addEventListener('beforeunload', function (e) { if (sessionRecord.unsafe() || logRecord.unsafe()) { e.preventDefault(); e.returnValue = ''; } });
   function running() { return !!(S && S.status === 'running'); }
   function curStage() { return S && S.stages[S.si]; }
   function curAct() { var st = curStage(); return S && S.si >= S.stages.length ? 'summary' : st ? st.act : 'idle'; }
@@ -96618,7 +96680,7 @@ var Ve = (function(_Component) {
   function logSave(L) {
     Object.keys(L.devs).forEach(function (dv) { var days = (L.devs[dv] && L.devs[dv].days) || {}, keys = Object.keys(days).sort(); while (keys.length > 120) delete days[keys.shift()]; });
     L.sessions = L.sessions.slice(-50);
-    store(LKEY, L);
+    logRecord.set(L);
     if (!learnQuiet) try { window.dispatchEvent(new CustomEvent('minest:cloud-dirty', { detail: { domain: 'learning' } })); } catch (e) {}
   }
   function myDay(L, k) { var m = L.devs[DEV] || (L.devs[DEV] = { days: {} }); m.days = m.days || {}; return m.days[k] || (m.days[k] = { activeMs: 0, sessions: 0, byList: {}, bySubject: {} }); }
@@ -97297,9 +97359,11 @@ var Ve = (function(_Component) {
     clearInterval(transT); closeCard();
     leaveStage();
     commit(true);
-    S.status = 'suspended'; save(); emit('exit');
+    S.status = 'suspended'; var saved = save(); emit('exit');
     liveEnd(false); paint();
-    coach('reply', 'Saved — say “start studying” to pick up again 📌', 'nod', 3200);
+    Promise.all([saved, logRecord.flush()]).then(function () {
+      coach('reply', 'Saved — say “start studying” to pick up again 📌', 'nod', 3200);
+    }, function () { coach('reply', 'Progress not saved. Keep this page open and try again.', 'wave', 5000); });
   }
   function pause() { if (running()) { lastAct = 0; paintTime(); emit('pause'); } }
   var lastSkip = 0;
@@ -97366,6 +97430,7 @@ var Ve = (function(_Component) {
   setTimeout(scheduleReminder, 8000);
 
   window.MinestLearn = {
+    flush: function () { return recordsReady.then(function () { return Promise.all([sessionRecord.flush(), logRecord.flush()]); }); },
     start: start, next: next, skip: next, again: again, back: back, pause: pause, exit: exit, command: command,
     resume: function () { if (S && S.status !== 'done') { S.status = 'running'; emit('resume'); go(S.si); } },
     active: function () { return running(); },
@@ -101698,7 +101763,20 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
   /* 2026-11-26 · My World sync repair (tools/myworld/patch_myworld_sync.py): kept in the durable store too (localStorage
      alone can be cleared by iOS), and a change goes up with the next cloud save, which merges it per key with what the
      cloud has. Before, it was written straight to the doc outside the sync transport and never marked unsynced. */
-  function knSave() { var s = JSON.stringify(K); try { localStorage.setItem(KN_KEY, s); } catch (e) {} try { if (window.MinestDurableStorage) window.MinestDurableStorage.setItem(KN_KEY, s); } catch (e) {} }
+  function knMerge(a, b) {
+    var out = {};
+    ['h', 'off', 'o', 'm', 't', 'x'].forEach(function (m) {
+      out[m] = Object.assign({}, a[m]);
+      Object.keys(b[m] || {}).forEach(function (id) { var old = out[m][id], row = b[m][id]; if (row && (!old || row.t >= old.t)) out[m][id] = row; });
+    });
+    return out;
+  }
+  var knRecord = window.MinestDurable.record(localStorage, window.MinestDurableStorage.database, KN_KEY, { merge: knMerge });
+  function knSave() {
+    var job = knRecord.set(K);
+    job.then(function (saved) { K = knMerge(saved, K); }, function () {});
+    return job;
+  }
   var knTimer = 0;
   function knUp() { knTimer = 0; try { window.dispatchEvent(new CustomEvent('minest:cloud-dirty', { detail: { immediate: true, domain: 'myworld' } })); } catch (e) {} }
   function knPush() { if (knTimer) clearTimeout(knTimer); knTimer = setTimeout(knUp, 1200); }
@@ -101729,8 +101807,8 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     setDate: function (id, dt) { var v = { t: Date.now() }; if (dt) ['y', 'm', 'd', 'y2', 'm2', 'd2'].forEach(function (f) { if (typeof dt[f] === 'number' && isFinite(dt[f])) v[f] = dt[f]; }); K.t[id] = v; knSave(); knPush(); listeners.forEach(function (f) { try { f(); } catch (e) {} }); },
     // Learning Map / Wiki (Phases 5–6): any view setting by key ({v, t}; v null = removed), merged per key by time
     get: function (key) { var x = K.x[key]; return x && x.v != null ? x.v : null; },
-    set: function (key, v, quiet) { K.x[key] = { v: v == null ? null : v, t: Date.now() }; knSave(); knPush(); if (!quiet) listeners.forEach(function (f) { try { f(); } catch (e) {} }); },
-    setMany: function (map) { var t = Date.now(); Object.keys(map).forEach(function (k) { K.x[k] = { v: map[k] == null ? null : map[k], t: t }; }); knSave(); knPush(); listeners.forEach(function (f) { try { f(); } catch (e) {} }); },
+    set: function (key, v, quiet) { K.x[key] = { v: v == null ? null : v, t: Math.max(Date.now(), ((K.x[key] || {}).t || 0) + 1) }; var job = knSave(); knPush(); if (!quiet) listeners.forEach(function (f) { try { f(); } catch (e) {} }); return job; },
+    setMany: function (map) { var t = Date.now(); Object.keys(map).forEach(function (k) { K.x[k] = { v: map[k] == null ? null : map[k], t: t }; }); var job = knSave(); knPush(); listeners.forEach(function (f) { try { f(); } catch (e) {} }); return job; },
     // Portal: a card was opened (its details) — "viewed" only; mastery stays with the Learning Path (card.learn)
     seenAt: function (id) { var x = K.x['sn:' + id]; return x && x.v ? x.v : 0; },
     markSeen: function (id) { if (!id || (K.x['sn:' + id] && K.x['sn:' + id].v)) return; var t = Date.now(); K.x['sn:' + id] = { v: t, t: t }; knSave(); knPush(); listeners.forEach(function (f) { try { f(); } catch (e) {} }); },
@@ -101747,16 +101825,12 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       if (changed) { knSave(); if (ui.open) render(); listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
     }
   };
-  /* the durable copy may hold keys localStorage lost: take them in, and send them up if the cloud may not have them */
-  try {
-    var DS = window.MinestDurableStorage;
-    if (DS && DS.ready) DS.ready.then(function () {
-      var v = null; try { v = JSON.parse(DS.getItem(KN_KEY) || 'null'); } catch (e) {}
-      if (!v || typeof v !== 'object') return;
-      var before = JSON.stringify(K); window.MinestKnowledge._mergeCloud(v);
-      if (JSON.stringify(K) !== before) knPush();
-    });
-  } catch (e) {}
+  knRecord.ready.then(function () {
+    var stored = knRecord.get();
+    if (stored) { K = knMerge(K, stored); knPush(); }
+  });
+  window.MinestKnowledge.flush = knRecord.flush;
+  window.addEventListener('beforeunload', function (e) { if (knRecord.unsafe()) { e.preventDefault(); e.returnValue = ''; } });
 
   // ================================================================== view state (this device)
   var ST_KEY = 'minest.contents.v1';
@@ -108039,7 +108113,11 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
 
   // ================================================================== organize = write relationships (one update per board)
   function locate(b, cardId) { var hit = null; (b.columns || []).forEach(function (col) { (col.cards || []).forEach(function (c) { if (c && c.id === cardId) hit = { col: col, card: c }; }); }); return hit; }
-  function written(before) { var t0 = Date.now(); return new Promise(function (done) { (function wait() { if (A().boards() !== before || Date.now() - t0 > 900) done(); else requestAnimationFrame(wait); })(); }); }
+  function written(before, confirm) { var t0 = Date.now(); return new Promise(function (done, fail) { (function wait() {
+    if (A().boards() !== before) return done(confirm && A().flushBoards ? A().flushBoards() : undefined);
+    if (Date.now() - t0 > 900) return confirm ? fail(Error('Board edit not saved')) : done();
+    requestAnimationFrame(wait);
+  })(); }); }
   function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9一-鿿]+/g, ''); }
   // plan: [{item, to:[cardId...], newLists:[topic...]}] ; target world for new lists / the inbox: wbid
   function organize(plan, wbid, src, kind) {
@@ -108084,8 +108162,9 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     // +N / NEW until looked at
     Object.keys(news).forEach(function (cid) { var o = Object.assign({ n: 0, since: Date.now() }, KN().get('wn:' + cid) || {}); o.n += news[cid].n || 0; if (news[cid].isNew) o.isNew = true; side['wn:' + cid] = o; });
     side['wl:' + log.id] = slim(log);
-    KN().setMany(side); prune();
-    return written(before).then(function () { try { window.dispatchEvent(new CustomEvent('minest:kedit', { detail: { bid: wbid } })); } catch (e) {} return log; });
+    var sideSaved = KN().setMany(side); prune();
+    var confirm = src === 'inspiration';
+    return Promise.all([written(before, confirm), confirm ? sideSaved : undefined]).then(function () { try { window.dispatchEvent(new CustomEvent('minest:kedit', { detail: { bid: wbid } })); } catch (e) {} return log; });
   }
   function descOf(it) { var d = it.text && it.text !== it.title ? it.text : ''; if (it.link && d.indexOf(it.link) < 0) d = (d ? d + '\n' : '') + it.link; return d; }
   function slim(log) { return { id: log.id, at: log.at, src: log.src, kind: log.kind, items: log.items.slice(0, 300), lists: log.lists, created: log.created, stacks: log.stacks.slice(0, 900), note: log.note || '' }; }
@@ -117282,7 +117361,12 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
   // ================================================================== inspiration (daily · contextual · answers)
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function prompt(id) { return LIB.prompts.filter(function (p) { return p.id === id; })[0] || null; }
-  function answers(id) { return (KN() && KN().get('ins:ans:' + id)) || []; }
+  function answers(id) {
+    var kn = KN(); if (!kn) return [];
+    var prefix = 'ins:entry:' + id + ':';
+    var old = (kn.get('ins:ans:' + id) || []).filter(function (row) { return !kn.get('ins:deleted:' + id + ':' + row.at); });
+    return old.concat(kn.keys(prefix).map(function (k) { return kn.get(k); })).sort(function (a, b) { return a.at - b.at; });
+  }
   function fav(id) { return !!(KN() && KN().get('ins:fav:' + id)); }
   function log(id, kind) { var l = ((KN() && KN().get('ins:log')) || []).slice(-60); l.push({ at: Date.now(), id: id, kind: kind }); KN().set('ins:log', l, true); }
   // what the user already has → a prompt that fits it, with the reason in plain words (nothing is invented)
@@ -117320,17 +117404,43 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
   function skip() { var d = Object.assign({}, KN().get('ins:day') || {}, { date: today(), skipped: true }); KN().set('ins:day', d, true); log(d.id, 'skip'); }
   function unskip() { var d = Object.assign({}, KN().get('ins:day') || {}, { skipped: false }); KN().set('ins:day', d, true); }
   // an answer is the user's own words: kept with the prompt; only copied into My World (the Inbox) when they ask
+  var pendingAnswer = new Map();
   function answer(id, text, o) {
     o = o || {}; text = String(text || '').trim().slice(0, 4000); if (!text) return Promise.resolve(null);
-    var entry = { at: Date.now(), text: text, inbox: !!o.inbox };
-    KN().set('ins:ans:' + id, answers(id).concat([entry]).slice(-50), true); log(id, 'answer');
-    if (!o.inbox || !window.MinestCapture || !worlds().length) return Promise.resolve({ entry: entry });
-    var p = prompt(id), it = MinestCapture.makeItem(text, 'inspiration'); it.title = text.length > 80 ? text.slice(0, 77) + '…' : text; it.text = text + (p ? '\n\n— ' + p.text : '');
-    var a = A().board && A().board(), wb = a && worlds().some(function (x) { return x.b.id === a.id; }) ? a.id : worlds()[0].b.id;
-    return MinestCapture.organize([{ item: it, to: [] }], wb, 'inspiration', 'add').then(function (lg) { entry.log = lg && lg.id; return { entry: entry, log: lg }; });
+    var draft = id + '\n' + text;
+    var entry = pendingAnswer.get(draft) || { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2), at: Date.now(), text: text };
+    pendingAnswer.set(draft, entry);
+    return Promise.resolve(KN().set('ins:entry:' + id + ':' + entry.id, entry, true)).then(function () {
+      pendingAnswer.delete(draft); log(id, 'answer');
+      if (!o.inbox || !window.MinestCapture || !worlds().length) return { entry: entry };
+      var p = prompt(id), it = MinestCapture.makeItem(text, 'inspiration'); it.title = text.length > 80 ? text.slice(0, 77) + '…' : text; it.text = text + (p ? '\n\n— ' + p.text : '');
+      var a = A().board && A().board(), wb = a && worlds().some(function (x) { return x.b.id === a.id; }) ? a.id : worlds()[0].b.id;
+      return MinestCapture.organize([{ item: it, to: [] }], wb, 'inspiration', 'add').then(function (lg) {
+        if (lg) KN().set('ins:entry:' + id + ':' + entry.id, Object.assign({}, entry, { inbox: true }), true);
+        return { entry: entry, log: lg };
+      }, function () { return { entry: entry }; });
+    });
   }
-  function unanswer(id, at) { KN().set('ins:ans:' + id, answers(id).filter(function (a) { return a.at !== at; }), true); }
-  function favorite(id, on) { KN().set('ins:fav:' + id, on ? { at: Date.now() } : null, true); }
+  function saveAnswer(deleteButton, id, row) {
+    return Promise.resolve(row.id ? KN().set('ins:entry:' + id + ':' + row.id, deleteButton ? null : row, true)
+      : KN().set('ins:deleted:' + id + ':' + row.at, deleteButton ? true : null, true));
+  }
+  function unanswer(id, at) {
+    var row = answers(id).find(function (r) { return String(r.id || r.at) === String(at); });
+    return row ? saveAnswer(true, id, row) : Promise.resolve();
+  }
+  function favorite(id, on) { return Promise.resolve(KN().set('ins:fav:' + id, on ? { at: Date.now() } : null, true)); }
+  function notSaved() { toast('Not saved on this device. Keep this page open and try again.'); }
+  function answerMessage(r, inbox) {
+    return r.log ? 'Saved to your Inspiration journal and your Inbox' : 'Saved to your Inspiration journal' + (inbox ? ' (Inbox copy not saved)' : '');
+  }
+  function addUndo(el, undo, repaint) {
+    if (!el || !el.appendChild) return;
+    var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo';
+    u.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer;white-space:nowrap;flex:none';
+    u.onclick = function (ev) { ev.stopPropagation(); u.disabled = true; undo().then(function () { el.click(); toast('Undone'); repaint(); }, function () { u.disabled = false; notSaved(); }); };
+    el.appendChild(u);
+  }
 
   // ================================================================== grow (explainable, previewed, confirmed, undoable)
   function listsAll() { var out = []; worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { if (k && k.id && !isHead(k.id)) out.push({ bid: w.b.id, world: w.b.title, col: c.id, area: c.title, k: k }); }); }); }); return out; }
@@ -117478,7 +117588,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     var el = document.createElement('div'); el.className = 'mn-ins-editor-layer';
     el.style.cssText = 'position:fixed;inset:0;z-index:2147483300;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,8,20,.55);';
     el.innerHTML = '<div style="width:min(420px,calc(100vw - 40px));max-height:80dvh;overflow:auto;padding:18px;border-radius:20px;background:#1d2330;color:#f3f5f8;font:15px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 18px 44px rgba(0,0,0,.5)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><b>Daily Inspiration</b><button type="button" data-bded="cancel" aria-label="Close editor" style="border:0;background:none;color:inherit;font-size:20px;cursor:pointer">×</button></div><p style="margin:10px 0">' + esc(p.text) + '</p><textarea data-bded-text placeholder="A word, a sentence — or nothing at all" style="width:100%;min-height:110px;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;font:inherit"></textarea><label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px;opacity:.85"><input type="checkbox" data-bded-inbox> Also add it to My World (Inbox)</label><div style="display:flex;gap:8px"><button type="button" data-bded="save" style="flex:1;padding:11px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:700;cursor:pointer">Save</button><button type="button" data-bded="cancel" style="flex:1;padding:11px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:inherit;font-weight:700;cursor:pointer">Cancel</button></div></div>';
-    el.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-bded]'); if (!b && e.target !== el) return; if (e.target === el) { el.remove(); return; } var act = b.getAttribute('data-bded'); if (act === 'cancel') { el.remove(); return; } if (act === 'save') { var tx = el.querySelector('[data-bded-text]').value, ib = el.querySelector('[data-bded-inbox]').checked; if (!String(tx).trim()) { toast('Write a word or two — or Cancel.'); return; } answer(p.id, tx, { inbox: ib }).then(function () { el.remove(); toast(ib ? 'Saved to your Inspiration journal and your Inbox' : 'Saved to your Inspiration journal'); }); } });
+    el.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-bded]'); if (!b && e.target !== el) return; if (e.target === el) { el.remove(); return; } var act = b.getAttribute('data-bded'); if (act === 'cancel') { el.remove(); return; } if (act === 'save') { var tx = el.querySelector('[data-bded-text]').value, ib = el.querySelector('[data-bded-inbox]').checked; if (!String(tx).trim()) { toast('Write a word or two — or Cancel.'); return; } b.disabled = true; answer(p.id, tx, { inbox: ib }).then(function (r) { el.remove(); toast(answerMessage(r, ib)); }, function () { b.disabled = false; notSaved(); }); } });
     el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); el.remove(); } });
     document.body.appendChild(el);
     setTimeout(function () { var tx = el.querySelector('[data-bded-text]'); if (tx) tx.focus(); }, 60);
@@ -117492,14 +117602,15 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (a === 'save') {
       var box = b.closest('.ins-card'), txt = box.querySelector('[data-ins-text]').value, inbox = box.querySelector('[data-ins-inbox]').checked;
       if (!String(txt).trim()) return toast('Write a word or two — or Cancel.');
+      b.disabled = true;
       answer(p.id, txt, { inbox: inbox }).then(function (r) {
         card.answering = false; rerender();
-        var el = toast(inbox ? 'Saved to your Inspiration journal and your Inbox' : 'Saved to your Inspiration journal', { duration: 6000 });
-        if (el && el.appendChild && r) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer;white-space:nowrap;flex:none'; u.addEventListener('click', function (ev) { ev.stopPropagation(); el.click(); unanswer(p.id, r.entry.at); if (r.log && window.MinestCapture) MinestCapture.undo(r.log.id); toast('Undone'); rerender(); }); el.appendChild(u); }
-      }); return;
+        var el = toast(answerMessage(r, inbox), { duration: 6000 });
+        addUndo(el, function () { return unanswer(p.id, r.entry.id).then(function () { if (r.log && window.MinestCapture) return MinestCapture.undo(r.log.id); }); }, rerender);
+      }, function () { b.disabled = false; notSaved(); }); return;
     }
     if (a === 'explore') { log(p.id, 'explore'); return explore(p, d.ctx); }
-    if (a === 'later') { var on = !fav(p.id); favorite(p.id, on); toast(on ? 'Saved for later — it’s in the Library' : 'Removed from Saved'); return rerender(); }
+    if (a === 'later') { var on = !fav(p.id); return favorite(p.id, on).then(function () { toast(on ? 'Saved for later — it’s in the Library' : 'Removed from Saved'); rerender(); }, notSaved); }
     if (a === 'another') { another(); /* BATCH-D-D1b: in the Guide sheet, repaint the sheet instead of rerender-closing it */ if (b.closest('.mn-bulb')) { var _pop = document.querySelector('.mn-bulb'); var _tb = _pop && _pop.querySelector('[data-bulbtab="insp"]'); setTimeout(function () { if (_tb && _tb.isConnected) _tb.click(); }, 80); return; } return rerender(); }
     if (a === 'library') return library();
     if (a === 'skip') { skip(); rerender(); var el2 = toast('Skipped for today — see you tomorrow', { duration: 5000 }); if (el2 && el2.appendChild) { var u2 = document.createElement('button'); u2.type = 'button'; u2.textContent = 'Undo'; u2.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer'; u2.addEventListener('click', function (ev) { ev.stopPropagation(); el2.click(); unskip(); rerender(); }); el2.appendChild(u2); } }
@@ -117543,7 +117654,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     L.body.innerHTML = '<div class="ins-d"><div class="q">' + esc(p.text) + '</div>' + (L.ctx && L.ctx.reason ? '<div class="f">' + esc(L.ctx.reason) + '</div>' : '') + (p.followUp ? '<div class="f">' + esc(p.followUp) + '</div>' : '') +
       '<textarea class="ins-ta" data-dtext placeholder="Your answer — a word, a sentence, or nothing at all"></textarea><label class="ins-chk"><input type="checkbox" data-dinbox> Also add it to My World (Inbox)</label>' +
       '<div><button type="button" class="ins-go" data-dsave>Save answer</button>' + (p.action && p.action.type !== 'capture' ? '<button type="button" class="ins-go sec" data-dexplore>Explore</button>' : '') + '<button type="button" class="ins-go sec" data-dfav>' + (fav(p.id) ? '★ Saved' : 'Save for later') + '</button></div>' +
-      (as.length ? '<div style="font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:18px 2px 6px">My answers</div>' + as.map(function (a) { return '<div class="ins-ans"><small>' + esc(new Date(a.at).toLocaleDateString()) + (a.inbox ? ' · also in My World' : '') + '</small>' + esc(a.text) + '<button type="button" class="ins-go sec" style="height:28px;font-size:12px;margin-top:6px;padding:0 10px" data-dela="' + a.at + '">Delete</button></div>'; }).join('') : '') + '</div>';
+      (as.length ? '<div style="font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:18px 2px 6px">My answers</div>' + as.map(function (a) { return '<div class="ins-ans"><small>' + esc(new Date(a.at).toLocaleDateString()) + (a.inbox ? ' · also in My World' : '') + '</small>' + esc(a.text) + '<button type="button" class="ins-go sec" style="height:28px;font-size:12px;margin-top:6px;padding:0 10px" data-dela="' + esc(a.id || a.at) + '">Delete</button></div>'; }).join('') : '') + '</div>';
   }
   function drawGrow() {
     head('Grow My World', true); var gs = grow(); var dismissedMap = (KN() && KN().get('ins:growoff')) || {}; var dis = grow({ all: true }).filter(function (g) { var d = dismissedMap[g.id]; return d && !(typeof d === 'number' && Date.now() - d > 30 * 86400000); });
@@ -117560,10 +117671,21 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (t.closest('[data-grow]')) { L.view = 'grow'; return draw(); }
     if ((g = t.closest('[data-cat]'))) { L.cat = g.getAttribute('data-cat'); return draw(); }
     if ((g = t.closest('[data-open]'))) { L.pid = g.getAttribute('data-open'); try { L.ctx = JSON.parse(g.getAttribute('data-ctx') || 'null'); } catch (x) { L.ctx = null; } L.view = 'detail'; return draw(); }
-    if (t.closest('[data-dsave]')) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); answer(L.pid, tx, { inbox: ib }).then(function () { toast(ib ? 'Saved — also in your Inbox' : 'Saved to your Inspiration journal'); draw(); }); return; }
+    if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; answer(L.pid, tx, { inbox: ib }).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
     if (t.closest('[data-dexplore]')) { var p = prompt(L.pid), c = L.ctx; closeLib(); log(L.pid, 'explore'); setTimeout(function () { explore(p, c); }, 150); return; }
-    if (t.closest('[data-dfav]')) { favorite(L.pid, !fav(L.pid)); return draw(); }
-    if ((g = t.closest('[data-dela]'))) { var delAt = +g.getAttribute('data-dela'), gone = answers(L.pid).filter(function (a) { return a.at === delAt; })[0]; unanswer(L.pid, delAt); var dt = toast('Answer deleted', { destructive: true }); /* Batch G (B17+B18) */ if (gone && dt && dt.appendChild) { var du = document.createElement('button'); du.type = 'button'; du.textContent = 'Undo'; du.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer;white-space:nowrap;flex:none'; du.addEventListener('click', function (ev) { ev.stopPropagation(); dt.click(); var back = answers(L.pid).slice(); if (!back.some(function (a) { return a.at === gone.at; })) back.push(gone); back.sort(function (a, b) { return a.at - b.at; }); KN().set('ins:ans:' + L.pid, back.slice(-50), true); try { draw(); } catch (e) {} }); dt.appendChild(du); } return draw(); }
+    if (t.closest('[data-dfav]')) return favorite(L.pid, !fav(L.pid)).then(draw, notSaved);
+    if ((g = t.closest('[data-dela]'))) {
+      var pid = L.pid, answerId = g.getAttribute('data-dela');
+      var row = g._journalDelete || answers(pid).find(function (r) { return String(r.id || r.at) === answerId; });
+      if (!row) return;
+      g._journalDelete = row;
+      g.disabled = true;
+      saveAnswer(true, pid, row).then(function () {
+        addUndo(toast('Answer deleted', { destructive: true }), function () { return saveAnswer(false, pid, row); }, draw);
+        draw();
+      }, function () { g.disabled = false; notSaved(); });
+      return;
+    }
     if ((g = t.closest('[data-gback]'))) { var bk = Object.assign({}, KN().get('ins:growoff') || {}); delete bk[g.getAttribute('data-gback')]; KN().set('ins:growoff', bk, true); return draw(); }
     if ((g = t.closest('[data-goff]'))) { var off = Object.assign({}, KN().get('ins:growoff') || {}); off[g.getAttribute('data-goff')] = Date.now(); KN().set('ins:growoff', off, true); return draw(); }
     if ((g = t.closest('[data-gapply]'))) {
