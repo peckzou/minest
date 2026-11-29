@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'offline-manifest.json'
+CORE_LIST = ROOT / 'ios/Minest/offline-core.txt'     # url path <TAB> repository file, for ios/Minest/copy_offline_core.sh
 STARTS = ['ios/Minest/Minest/iphone18.0.html', 'ios/Minest/Minest/ipad.html']
 HOST = 'https://minest-app.vercel.app/'
 TEXT = {'.html', '.htm', '.js', '.mjs', '.css', '.json', '.svg'}
@@ -115,24 +116,29 @@ def build():
     packs = {'core': {'title': CORE_TITLE, 'files': []}}
     for name, p in PACKS.items():
         packs[name] = {'title': p['title'], 'files': []}
+    core = []
     for url_path, f in sorted(files.items()):
         if url_path.startswith('ios/') or url_path in {os.path.basename(x) for x in STARTS}:
             continue                              # the app's own pages are in the app already
-        packs[pack_of(url_path)]['files'].append([url_path, f.stat().st_size])
+        pk = pack_of(url_path)
+        packs[pk]['files'].append([url_path, f.stat().st_size])
+        if pk == 'core':
+            core.append('%s\t%s' % (url_path, os.path.relpath(f, ROOT)))
     for p in packs.values():
         p['bytes'] = sum(s for _, s in p['files'])
     digest = hashlib.sha256(json.dumps(packs, sort_keys=True).encode()).hexdigest()[:12]
-    return {'version': digest, 'note': 'tools/offline/build_manifest.py — do not edit by hand', 'packs': packs}
+    return {'version': digest, 'note': 'tools/offline/build_manifest.py — do not edit by hand', 'packs': packs}, '\n'.join(core) + '\n'
 
 
 def main():
-    m = build()
+    m, core_list = build()
     text = json.dumps(m, ensure_ascii=False, separators=(',', ':')) + '\n'
     if '--check' in sys.argv:
-        ok = OUT.exists() and OUT.read_text(encoding='utf-8') == text
+        ok = OUT.exists() and OUT.read_text(encoding='utf-8') == text and CORE_LIST.exists() and CORE_LIST.read_text(encoding='utf-8') == core_list
         print('offline-manifest.json is %s' % ('up to date' if ok else 'OUT OF DATE'))
         sys.exit(0 if ok else 1)
     OUT.write_text(text, encoding='utf-8')
+    CORE_LIST.write_text(core_list, encoding='utf-8')
     total = 0
     for name, p in m['packs'].items():
         total += p['bytes']
