@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a9dcff">
+<title>Minest · 水循环 20 款学习游戏</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="live-games/games20/games20.css?v=1">
+<style>html, body { margin: 0; height: 100%; background: #a9dcff; } .lang { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); z-index: 2147483100; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.8); font: 900 14px/1 "Nunito", system-ui, sans-serif; } .lang a { padding: 9px 12px; border-radius: 10px; color: #10243e; text-decoration: none; } .lang a[aria-current] { background: #10243e; color: #fff; } body.playing .lang { display: none; } noscript { display: block; padding: 40px; font: 700 18px system-ui; }</style>
+</head>
+<body>
+<noscript>这个页面需要 JavaScript 才能玩游戏。</noscript>
+<!-- ?role=student 只看十个学习游戏 · ?lang=en 英文词卡 · ?game=journey 直接开一个游戏 -->
+<nav class="lang" aria-label="词卡语言"><a href="?lang=zh" data-l="zh">中文词卡</a><a href="?lang=en" data-l="en">English cards</a></nav>
+<script src="live-games/games20/core.js?v=1"></script>
+<script src="live-games/games20/pack-water.js?v=1"></script>
+<script src="live-games/games20/learn.js?v=1"></script>
+<script src="live-games/games20/teach.js?v=1"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), lang = q.get('lang') === 'en' ? 'en' : 'zh', role = q.get('role') === 'student' ? 'student' : 'teacher';
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hans';
+  document.querySelectorAll('.lang a').forEach(function (a) { var p = new URLSearchParams(q); p.set('lang', a.dataset.l); p.delete('game'); a.href = '?' + p; if (a.dataset.l === lang) a.setAttribute('aria-current', 'true'); });
+  var G = window.MinestGames20, deck = G.deck(G.waterCycle.board(lang)), opts = { role: role, fixed: true };
+  G.hub(deck, opts);
+  if (q.get('game')) G.open(q.get('game'), deck, { onExit: function () { G.hub(deck, opts); } });
+  new MutationObserver(function () { var r = document.getElementById('mn-g20'); document.body.classList.toggle('playing', !!r && !r.classList.contains('g20-hub')); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+})();
+</script>
+</body>
+</html>

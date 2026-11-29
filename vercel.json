@@ -49,6 +49,10 @@
       "destination": "/iphone.html?play=1"
     },
     {
+      "source": "/games",
+      "destination": "/games.html"
+    },
+    {
       "source": "/vocab",
       "destination": "/vocab3d.html"
     },

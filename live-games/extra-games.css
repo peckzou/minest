@@ -200,3 +200,15 @@
 #mn-live-extra .lve-match{display:grid;grid-template-columns:1fr 1fr;gap:16px}#mn-live-extra .lve-column{display:flex;flex-direction:column;gap:12px}#mn-live-extra .lve-term,#mn-live-extra .lve-definition{min-height:78px;padding:12px;border:3px solid #ddd6fe;border-radius:18px;background:#fff;color:#2e1065;box-shadow:0 5px 0 #ddd6fe;overflow-wrap:anywhere;text-align:center}#mn-live-extra .lve-term.selected{border-color:#7c3aed;background:#ede9fe}#mn-live-extra .matched{opacity:.38;box-shadow:none!important;border-color:#22c55e!important;background:#dcfce7!important}#mn-live-extra .wrong{animation:lve-wrong .2s 2}
 #mn-live-extra .lve-notice{min-height:28px;font-weight:800;text-align:center;color:white}#mn-live-extra .lve-continue{display:block;margin:20px auto;padding:12px 24px;border:0;border-radius:16px;background:#fff;color:#6d28d9;font-weight:800}
 @keyframes lve-wrong{50%{transform:translateX(5px)}}@media(max-width:600px){#mn-live-extra{padding:12px 0}#mn-live-extra .d3-stage{padding:8px 12px 28px}#mn-live-extra .lve-match{gap:10px}#mn-live-extra .lve-term,#mn-live-extra .lve-definition{font-size:14px;padding:10px;min-height:90px}}
+
+/* 13.2 · Drag Matching: touch dragging, right and wrong pairs */
+#mn-live-extra .lve-term{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-weight:800}
+#mn-live-extra .lve-term small{display:block;font-size:.78em;font-weight:700;color:#7c3aed}
+#mn-live-extra .lve-definition{cursor:pointer}
+#mn-live-extra .lve-definition.over{border-color:#7c3aed;background:#ede9fe;transform:scale(1.03)}
+#mn-live-extra .lve-term.matched,#mn-live-extra .lve-definition.matched{border-color:#22c55e;background:#dcfce7;box-shadow:0 5px 0 #86efac;color:#14532d;cursor:default}
+#mn-live-extra .lve-term.wrong,#mn-live-extra .lve-definition.wrong{border-color:#ef4444;background:#fee2e2;animation:d3shake .4s}
+#mn-live-extra .lve-term.lifted{opacity:.35}
+#mn-live-extra .lve-ghost{position:fixed;left:0;top:0;z-index:2147483646;pointer-events:none;margin:0;box-shadow:0 14px 28px rgba(0,0,0,.3)}
+#mn-live-extra .lve-term:focus-visible,#mn-live-extra .lve-definition:focus-visible{outline:4px solid #fde047;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#mn-live-extra .lve-term.wrong,#mn-live-extra .lve-definition.wrong{animation:none}}
