@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="lk-brain.css">
 <link rel="stylesheet" href="lk-paper.css">
 <link rel="stylesheet" href="lk-shell.css">
+<link rel="stylesheet" href="lk-tools.css">
 </head>
 <body>
 <div class="app">
@@ -23,7 +24,7 @@
   <nav class="lk-tabs" role="tablist" aria-label="个人知识库">
     <button type="button" role="tab" data-tab="today" aria-selected="false" style="--cc:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>首页</button>
     <button type="button" role="tab" data-tab="brain" aria-selected="false" style="--cc:#ff6ec7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l6 7-6 11-6-11z"/><path d="M6 10h12M12 3v18"/></svg>大脑</button>
-    <button type="button" role="tab" data-tab="home" aria-selected="false" style="--cc:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>工作台</button>
+    <button type="button" role="tab" data-tab="home" aria-selected="false" style="--cc:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>引擎</button>
     <button type="button" role="tab" data-tab="graph" aria-selected="false" style="--cc:var(--c5)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.2 7.1l7.4.6M7 8.3l2.2 7.4M16.6 10l-5 6.3"/></svg>图谱</button>
     <p class="nav-g">内容</p>
     <button type="button" role="tab" data-tab="pages" aria-selected="false" style="--cc:var(--c1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-1.5z"/><path d="M8 7h6M8 11h4"/></svg>知识页</button>
@@ -36,6 +37,7 @@
     <p class="nav-g nav-sp"></p>
     <button type="button" role="tab" data-tab="perms" aria-selected="false" style="--cc:var(--c5)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>设置</button>
   </nav>
+  <button type="button" class="nav-local" id="lk-local" aria-pressed="true" title="开着：全部在这台设备上完成，不联网，不发送任何内容"><i></i><span><b>本地模式</b><small>不联网，不发送任何内容</small></span></button>
   <div class="nav-foot">
     <span class="lk-pill" id="lk-status" role="status" aria-live="polite">打开中…</span>
     <div class="nav-acts">
@@ -71,6 +73,9 @@
 <script src="js/lk-stage.js"></script>
 <script src="js/lk-views.js"></script>
 <script src="js/lk-lint.js"></script>
+<script src="js/lk-engines.js"></script>
+<script src="js/lk-ec6.js"></script>
+<script src="js/lk-tools.js"></script>
 <script src="js/lk-brain.js"></script>
 <script src="js/lk-paper.js"></script>
 <script src="js/lk-app.js"></script>
