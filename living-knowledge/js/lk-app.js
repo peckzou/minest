@@ -119,8 +119,18 @@
       });
     }).catch(function () { fb = null; paintStatus(); toast('连不上登录服务（离线？）· 现在的改动先存在这台设备上'); });
   }
+  // in the Minest app this page has a web view of its own (MinestPageViewController); it answers two questions: sign in, the boards
+  function nativePage() { try { return window.webkit.messageHandlers.minestPage || null; } catch (e) { return null; } }
+  function signInNative(h) {
+    return h.postMessage({ action: 'googleSignIn' }).then(function (c) {
+      if (!c || c.cancelled) return;
+      if (!c.idToken && !c.accessToken) throw new Error('没有收到登录凭证');
+      return fb.auth().signInWithCredential(fb.auth.GoogleAuthProvider.credential(c.idToken || null, c.accessToken || null));
+    }).catch(function (e) { toast('登录没有成功（' + ((e && (e.code || e.message)) || e || '未知') + '）'); });
+  }
   function signIn() {
     if (!fb) return;
+    var h = nativePage(); if (h) return signInNative(h);
     var pr = new fb.auth.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
     fb.auth().signInWithPopup(pr).catch(function (e) {
       toast('这里登录没有成功（' + ((e && e.code) || '未知') + '）。请先在 Minest 主页登录，再回到这一页。');
@@ -1439,7 +1449,13 @@
       runImport([{ text: x.text, title: x.title.trim(), url: x.url.trim() }], function (rep) { if (!rep.errors.length) { x.text = ''; x.title = ''; x.url = ''; } });
       return;
     }
-    if (act === 'imp-boards') { ui.imp.cards = IM.listCards(readBoards()); render(); return; }
+    if (act === 'imp-boards') {
+      var nh = nativePage(), imp = ui.imp;
+      if (!nh) { imp.cards = IM.listCards(readBoards()); render(); return; }
+      nh.postMessage({ action: 'boards' }).then(function (t) { return JSON.parse(t); }).catch(function () { return readBoards(); })
+        .then(function (bs) { if (ui.imp !== imp) return; imp.cards = IM.listCards(bs); render(); });
+      return;
+    }
     if (act === 'imp-all-shown') {
       var y = ui.imp; y.cards.filter(function (c) { return (!y.bid || c.bid === y.bid) && matches(y.cq, [c.title, c.list]); }).slice(0, 300).forEach(function (c) { y.picked[c.bid + '|' + c.cardId] = true; });
       render(); return;
