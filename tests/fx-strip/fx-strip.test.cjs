@@ -23,7 +23,7 @@ assert(/window\.FBFX\.setMode\(next\)/.test(dock) && /__cycleCoverCardMode\(\)/.
 // 3 · the strip's modes are the page's modes, in the page's order
 const grab = (re, s) => eval((s.match(re) || [])[1]);
 const STRIP = vm.runInNewContext(js.replace(/^\(function \(\) \{\n  if \(window\.MinestFxStrip\) return;/, '(function () {').replace(/\n  window\.MinestFxStrip = \{[\s\S]*$/, '\n  return { LIGHT: LIGHT, BOARD: BOARD, COVER: COVER }; })()'),
-  { window: {}, document: { addEventListener() {} }, addEventListener() {}, matchMedia: () => ({ matches: false }), Date, Math });
+  { window: { addEventListener() {} }, document: { addEventListener() {} }, addEventListener() {}, matchMedia: () => ({ matches: false }), Date, Math });
 const ids = a => JSON.parse(JSON.stringify(a.map(m => m[0])));
 assert.deepStrictEqual(ids(STRIP.LIGHT), grab(/var MODES = (\['none', 'lasers'[^\]]*\]);/, page), 'Light FX: the nine modes FBFX has');
 assert.deepStrictEqual(ids(STRIP.BOARD), grab(/var CYCLE = (\['none', 'liq'[^\]]*\]);/, page).filter(m => m !== 'list-wallet'), 'Card FX: the board modes but List Wallet (2026-11-29)');

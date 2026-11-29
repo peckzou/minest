@@ -208926,6 +208926,13 @@ html.mnh-tw .mn-fxs-ring{border-color:#111}
     shut = null; return !!s.by.closest(ENTRY[k]);
   }
   addEventListener('resize', function () { if (kind) close(); });
+  // the Dock's own Card FX (and the Looks fan, which taps it) opens the strip before the Dock forwards the tap: in
+  // landscape the Dock forwards it to the top bar's Card FX, which steps instead (that button on its own is unchanged)
+  window.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('.mn-bdock .mn-bapp[aria-label^="Card FX"]');
+    if (!b || !window.MinestFxStrip || !window.MinestFxStrip.toggle('card', b)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
 
   window.MinestFxStrip = {
     // the Dock's Light FX / Card FX call this first; false = nothing to pick from here, the button keeps its old step
