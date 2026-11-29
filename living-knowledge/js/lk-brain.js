@@ -32,12 +32,12 @@
     var store = host.store(), s = { dead: false, cards: [], data: null, op: '', status: 'idle', busy: false, lint: null, answer: null, call: null, log: [], t: 0, raf: 0, w: 800, h: 500, hover: false };
     root.innerHTML = '<div class="br"><header class="br-top"><span class="br-tag">BRAIN</span><div class="br-h"><b>SECOND BRAIN · LLM WIKI</b><small>你只管丢资料；读、连、归档、巡检由它来做</small></div>' +
       '<dl class="br-stats"><div><dt>知识页</dt><dd data-k="pages">0</dd></div><div><dt>来源</dt><dd data-k="sources">0</dd></div><div><dt>关联</dt><dd data-k="links">0</dd></div><div><dt>健康</dt><dd data-k="score" class="hl">–</dd></div></dl></header>' +
-      '<nav class="br-ops" aria-label="十步">' + [['ingest', '摄入'], ['links', '关联'], ['time', '时间'], ['synth', '综合'], ['outline', '提纲'], ['coverage', '覆盖'], ['glossary', '术语'], ['review', '复习'], ['dups', '查重'], ['lint', '体检']].map(function (o, i) { return '<button type="button" data-step="' + o[0] + '" aria-pressed="' + (i === 0) + '"><i>' + ('0' + (i + 1)).slice(-2) + '</i><b>' + o[1] + '</b></button>'; }).join('') +
-      (host.runEC ? '<button type="button" class="br-tour" data-tour>用 EC-6 大纲跑一遍</button>' : '') +
+      '<nav class="br-ops" aria-label="三步">' + [['ingest', '摄入'], ['organize', '整理'], ['lint', '体检']].map(function (o, i) { return '<button type="button" data-step="' + o[0] + '" aria-pressed="' + (i === 0) + '"><i>' + ('0' + (i + 1)).slice(-2) + '</i><b>' + o[1] + '</b></button>'; }).join('') +
+      (host.runEC ? '<button type="button" class="br-tour" data-tour>用 EC-6 大纲跑一遍三步</button>' : '') +
       '<label class="br-auto"><input type="checkbox" id="br-auto"> <span>有原文出处的说法直接写入</span></label></nav>' +
-      '<div class="br-scene" tabindex="0" aria-label="第二大脑：把文件拖到这里"><canvas></canvas><div class="br-cards"></div>' +
+      '<div class="br-scene" tabindex="0" aria-label="第二大脑：把文件拖到这里"><canvas></canvas><div class="br-cards"></div><div class="br-sats"></div>' +
       '<div class="br-core"><div class="br-gem">' + GEM + '</div><b>SECOND BRAIN</b><span data-k="notes">0 页</span></div>' +
-      '<div class="br-call" hidden></div><div class="br-drop">松手，把它交给大脑</div></div><section class="br-eng" hidden></section>' +
+      '<div class="br-call" hidden></div><div class="br-drop">松手，把它交给大脑</div></div><section class="br-eng" hidden></section><button type="button" class="br-back" data-step="back" hidden>回到大脑</button>' +
       '<form class="br-term"><span class="br-ps">~/minest ›</span><input type="text" id="br-in" autocomplete="off" spellcheck="false" aria-label="命令行：粘贴资料、提问，或者输入 lint" placeholder="粘贴一段资料读进去 · 输入 lint 体检">' +
       '<input type="file" id="br-file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,text/*"><span class="br-status" role="status">EMPTY BRAIN</span></form>' +
       '<div class="br-panels">' + [['query', '1/ 引擎', 'local'], ['vault', '2/ 来源库', 'raw/'], ['index', '3/ 索引', 'index.md'], ['log', '4/ 日志', 'log.md'], ['graph', '5/ 关联', 'graph'], ['kinds', '6/ 分类', 'types'], ['agent', '7/ 管家', 'agent'], ['health', '8/ 体检', 'lint']].map(function (p) {
@@ -51,11 +51,12 @@
 
 
     // ten steps: 摄入, the eight engines, 体检. An engine step shows the stage (lk-stage.js) in place of the picture.
-    var STEPS = [['ingest', '摄入'], ['links', '关联'], ['time', '时间'], ['synth', '综合'], ['outline', '提纲'], ['coverage', '覆盖'], ['glossary', '术语'], ['review', '复习'], ['dups', '查重'], ['lint', '体检']], ENG = { links: 1, time: 1, synth: 1, outline: 1, coverage: 1, glossary: 1, review: 1, dups: 1 };
+    var STEPS = [['ingest', '摄入'], ['organize', '整理'], ['lint', '体检']], ENG = { links: 1, time: 1, synth: 1, clusters: 1, outline: 1, coverage: 1, conflicts: 1, dups: 1 };
     function stepShow(k) {
       s.step = k;
       Array.prototype.forEach.call(root.querySelectorAll('[data-step]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-step') === k)); });
-      var eng = !!ENG[k]; root.querySelector('.br-scene').hidden = eng; engEl.hidden = !eng;
+      if (k === 'back') k = 'organize';
+      var eng = !!ENG[k]; root.querySelector('.br-scene').hidden = eng; engEl.hidden = !eng; root.querySelector('.br-back').hidden = !eng;
       if (eng && engStage) engStage.setMode(k);
     }
     function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
@@ -65,9 +66,32 @@
       stepShow('ingest');
       return Promise.resolve(ingest([{ text: ec.outline.text, title: ec.outline.title }], ec.outline.title)).then(function () { return wait(900); })
         .then(function () { return ingest([{ text: ec.notes.text, title: ec.notes.title }], ec.notes.title); }).then(function () { return wait(1100); })
-        .then(function () { return Object.keys(ENG).reduce(function (p, k) { return p.then(function () { if (s.dead) return; stepShow(k); return wait(k === 'time' ? 3600 : 2400); }); }, Promise.resolve()); })
+        .then(function () { if (!s.dead) return organize(); }).then(function () { return wait(1600); })
         .then(function () { if (s.dead) return; stepShow('lint'); return lint(); })
         .then(function () { s.touring = false; root.classList.remove('touring'); }, function () { s.touring = false; root.classList.remove('touring'); });
+    }
+
+    var SATS = [['links', '关联'], ['time', '时间'], ['synth', '综合'], ['clusters', '归类'], ['outline', '提纲'], ['coverage', '覆盖'], ['conflicts', '矛盾'], ['dups', '查重']];
+    function satIcon(k) { var SC = window.MinestLKScenes, ST = window.MinestLKStage; return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ((SC && SC.IC[k]) || (ST && ST.IC[k]) || '') + '</svg>'; }
+    // the eight engines stand round the brain; while it organises, each lights up in turn and shows what it made
+    var satsEl = root.querySelector('.br-sats');
+    satsEl.innerHTML = SATS.map(function (x) { return '<button type="button" class="br-sat" data-step="' + x[0] + '" aria-label="' + x[1] + '"><i>' + satIcon(x[0]) + '</i><b>' + x[1] + '</b><em></em></button>'; }).join('');
+    function placeSats() {
+      var R = Math.min(s.w, s.h) * 0.2 + 26 + (s.w < 560 ? 30 : 46), kx = s.w > s.h ? 1.25 : 1;
+      Array.prototype.forEach.call(satsEl.children, function (b, i) { var a = -Math.PI / 2 + i * Math.PI / 4, x = s.w / 2 + Math.cos(a) * R * kx, y = s.h / 2 + Math.sin(a) * R; b.__x = x; b.__y = y; b.style.left = (x - 30).toFixed(0) + 'px'; b.style.top = (y - 30).toFixed(0) + 'px'; });
+    }
+    function satSet(k, state, n) { var b = satsEl.querySelector('[data-step="' + k + '"]'); if (!b) return; b.className = 'br-sat ' + state; if (n != null) b.querySelector('em').textContent = n; s.beam = state === 'run' ? b : null; if (reduce) paint(0); }
+    /* 02 整理: all eight engines, one after the other, on the whole library (host.organize in lk-app.js) */
+    function organize() {
+      if (s.busy) return;
+      stepShow('organize'); setOp('organize'); busy(true); setStatus('ORGANIZING', 'run'); type('organize --all');
+      Array.prototype.forEach.call(satsEl.children, function (b) { b.className = 'br-sat'; b.querySelector('em').textContent = ''; });
+      show('<small>02/03 · 整理</small><h3>八个引擎依次运行</h3><p class="step">准备…</p>');
+      return host.organize(function (k, state, n, text) { satSet(k, state, n); var p = call.querySelector('.step'); if (p && text) p.textContent = text; }).then(function (out) {
+        busy(false); s.beam = null; s.lint = null; setStatus('ORGANIZED', 'done');
+        show('<small>02/03 · 整理</small><h3>整理好了<em>' + (out.links ? out.links.n : 0) + '<u>条新连上</u></em></h3><p>点大脑周围任意一个引擎，看它做出来的东西。</p><div class="br-acts"><button type="button" data-x>好</button></div>');
+        input.value = ''; return load();
+      }, function (e) { busy(false); s.beam = null; setStatus('FAILED', 'warn'); show('<small>整理</small><h3>没有整理成</h3><p>' + esc(e && e.message || e) + '</p><div class="br-acts"><button type="button" data-x>好</button></div>'); });
     }
     function load() {
       return Promise.all([store.list('page'), store.list('source'), store.list('relation'), store.list('decision'), store.list('insight'), store.list('run'), host.log()]).then(function (r) {
@@ -128,6 +152,8 @@
         ctx.strokeStyle = 'rgba(190,170,255,' + (i % 8 ? 0.28 : 0.6) + ')'; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
       }
       ctx.strokeStyle = s.busy ? 'rgba(255,110,199,.95)' : 'rgba(255,110,199,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.stroke();
+      // the engine at work: a beam from it into the brain, with a spark running along it
+      if (s.beam) { var bx = s.beam.__x, by = s.beam.__y, k2 = (t * 1.4) % 1; ctx.strokeStyle = 'rgba(255,110,199,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(cx, cy); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx + (cx - bx) * k2, by + (cy - by) * k2, 4, 0, 6.2832); ctx.fill(); ctx.lineWidth = 1; }
       // while it works: a sweep goes round
       if (s.busy) { var sa = t * 1.6; var g = ctx.createConicGradient ? ctx.createConicGradient(sa, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(255,110,199,.28)'); g.addColorStop(0.12, 'rgba(255,110,199,0)'); g.addColorStop(1, 'rgba(255,110,199,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 2.9, 0, 6.2832); ctx.fill(); } }
       // small squares drifting: one for each source
@@ -147,6 +173,7 @@
       var r = scene.getBoundingClientRect(); if (r.width < 40) return;
       var d = Math.min(2, window.devicePixelRatio || 1); s.w = r.width; s.h = r.height;
       cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+      placeSats();
       if (reduce) { place(0); paint(0); }
     }
 
@@ -159,7 +186,7 @@
     function paintPanels() {
       var d = s.data, P = function (k, html, on) { var e = root.querySelector('.br-p[data-p="' + k + '"]'); e.querySelector('div').innerHTML = html; e.classList.toggle('on', !!on); };
       var a = s.answer;
-      var EG = window.MinestLKEngines, eg = EG ? [{ name: '待确认的关联', v: d.relations.filter(function (r) { return M.relationStatus(r) === 'suggested'; }).length, step: 'links' }, { name: '洞察', v: d.insights.length, step: 'synth' }, { name: '术语', v: EG.glossary(d).length, step: 'glossary' }, { name: '回忆卡', v: EG.cards(d).length, step: 'review' }, { name: '重复', v: EG.duplicates(d).length, step: 'dups' }] : [];
+      var EG = window.MinestLKEngines, eg = EG ? [{ name: '待确认的关联', v: d.relations.filter(function (r) { return M.relationStatus(r) === 'suggested'; }).length, step: 'links' }, { name: '洞察', v: d.insights.length, step: 'synth' }, { name: '分组', v: EG.clusters(d).groups.length, step: 'clusters' }, { name: '可能矛盾', v: EG.conflicts(d).length, step: 'conflicts' }, { name: '重复', v: EG.duplicates(d).length, step: 'dups' }] : [];
       P('query', eg.length ? '<ul class="br-bars">' + eg.map(function (r) { var mx = Math.max.apply(null, eg.map(function (x) { return x.v; }).concat([1])); return '<li data-step="' + r.step + '"><span>' + r.name + '</span><i><u style="transform:scaleX(' + Math.max(0.03, r.v / mx) + ')"></u></i><em>' + r.v + '</em></li>'; }).join('') + '</ul>' : '', !!ENG[s.step]);
       P('vault', d.sources.length ? '<ul class="br-list">' + d.sources.slice().sort(function (x, y) { return (y.createdAt || 0) - (x.createdAt || 0); }).slice(0, 6).map(function (x) { return '<li data-src="' + esc(x.id) + '"><b>' + esc(x.kind) + '</b>' + esc(short(x.title || x.id, 22)) + '</li>'; }).join('') + '</ul><p class="dim">' + d.sources.length + ' 份 · 只读，永不修改</p>' : '<p class="dim">raw/ 是空的。把文件拖到大脑上。</p>', s.op === 'ingest');
       var byType = {}; d.pages.forEach(function (p) { byType[p.type || 'note'] = (byType[p.type || 'note'] || 0) + 1; });
@@ -185,11 +212,11 @@
     function ingest(inputs, label) {
       if (s.busy || !inputs.length) return;
       stepShow('ingest'); setOp('ingest'); busy(true); setStatus('READING', 'run'); type('ingest ' + label);
-      show('<small>01/10 · 摄入</small><h3>' + esc(short(label, 26)) + '</h3><p class="step">正在读…</p>');
+      show('<small>01/03 · 摄入</small><h3>' + esc(short(label, 26)) + '</h3><p class="step">正在读…</p>');
       return host.ingest(inputs, function (text) { var p = call.querySelector('.step'); if (p) p.textContent = text; }).then(function (rep) {
         busy(false); s.lint = null;
         setStatus(rep.failed ? 'FAILED' : rep.wrote ? 'INDEXED' : rep.pending ? 'TO REVIEW' : 'NOTHING NEW', rep.failed ? 'warn' : 'done');
-        show('<small>01/10 · 摄入</small><h3>' + esc(short(label, 22)) + '<em>' + (rep.claims + rep.pending) + '<u>条说法</u></em></h3>' +
+        show('<small>01/03 · 摄入</small><h3>' + esc(short(label, 22)) + '<em>' + (rep.claims + rep.pending) + '<u>条说法</u></em></h3>' +
           '<p>' + (rep.failed ? esc(rep.error) : rep.dup && !rep.sources ? '这份资料以前读过，没有新的内容。' : '写入 ' + rep.pages + ' 页、' + rep.claims + ' 条说法' + (rep.links ? '，找到 ' + rep.links + ' 条可能的关联' : '') + (rep.pending ? '；另有 ' + rep.pending + ' 条等你审核' : '') + '。') + '</p>' +
           '<div class="br-acts">' + (rep.pending ? '<button type="button" data-go="review">去审核</button>' : '') + (rep.links ? '<button type="button" data-go="review">看关联</button>' : '') + '<button type="button" data-x>好</button></div>');
         input.value = ''; input.placeholder = '再丢一份，或者点上面的任一步';
@@ -216,12 +243,12 @@
     function lint() {
       if (s.busy) return;
       stepShow('lint'); setOp('lint'); busy(true); setStatus('CHECKING', 'run'); type('lint --all');
-      show('<small>10/10 · 体检</small><h3>逐页检查</h3><p class="step">矛盾、过期、孤立、缺页…</p>');
+      show('<small>03/03 · 体检</small><h3>逐页检查</h3><p class="step">矛盾、过期、孤立、缺页…</p>');
       var t0 = Date.now();
       return host.lint().then(function (rep) { return new Promise(function (ok) { setTimeout(function () { ok(rep); }, Math.max(0, (reduce ? 0 : 1100) - (Date.now() - t0))); }); }).then(function (rep) {
         busy(false); s.lint = rep;
         setStatus('HEALTH ' + rep.score, rep.score >= 80 ? 'done' : 'warn');
-        show('<small>10/10 · 体检</small><h3>健康<em>' + rep.score + '<u>/ 100</u></em></h3>' + (rep.items.length ? '<ul class="lint">' + rep.items.slice(0, 5).map(function (it) {
+        show('<small>03/03 · 体检</small><h3>健康<em>' + rep.score + '<u>/ 100</u></em></h3>' + (rep.items.length ? '<ul class="lint">' + rep.items.slice(0, 5).map(function (it) {
           return '<li class="' + it.level + '"><b>' + LINT[it.kind] + '</b><button type="button"' + (it.ids[0] ? ' data-id="' + esc(it.ids[0]) + '"' : '') + '>' + esc(short(it.title, 22)) + '</button><span>' + esc(short(it.text, 46)) + '</span></li>'; }).join('') + '</ul>' + (rep.items.length > 5 ? '<p class="dim">还有 ' + (rep.items.length - 5) + ' 处</p>' : '')
           : '<p>检查了 ' + rep.checked.pages + ' 页，没有发现矛盾、过期或孤立的内容。</p>') + '<div class="br-acts"><button type="button" data-x>好</button></div>');
         var bad = {}; rep.items.forEach(function (it) { if (it.level !== 'low') it.ids.forEach(function (id) { bad[id] = 1; }); });
@@ -253,7 +280,7 @@
       if (e.target.closest('.br-eng')) return;
       if (e.target.closest('[data-tour]')) return host.runEC();
       var sp = e.target.closest('[data-step]');
-      if (sp) { var k = sp.getAttribute('data-step'); if (s.busy || s.touring) return; hide(); if (k === 'lint') return lint(); stepShow(k); if (k === 'ingest' && sp.closest('.br-ops')) $('#br-file').click(); return; }
+      if (sp) { var k = sp.getAttribute('data-step'); if (s.busy || s.touring) return; hide(); if (k === 'lint') return lint(); if (k === 'organize') return organize(); stepShow(k); if (k === 'ingest' && sp.closest('.br-ops')) $('#br-file').click(); return; }
       if (e.target.closest('[data-x]')) return hide();
       var sm = e.target.closest('[data-sample]'); if (sm) { var x = host.samples()[+sm.getAttribute('data-sample')]; return ingest(x.inputs, x.inputs[0].title); }
       if (e.target.closest('[data-save]')) return host.save(s.lastAnswer);

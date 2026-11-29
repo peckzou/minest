@@ -13,8 +13,8 @@
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var COLOR = { concept: 'var(--c1)', person: 'var(--c4)', event: 'var(--c4)', project: 'var(--c2)', topic: 'var(--c5)', howto: 'var(--c3)', note: '#9aa0b8' };
   var LV = { full: '讲到了', part: '提到一点', none: '还没有' };
-  var NAMES = [['outline', '提纲'], ['coverage', '覆盖'], ['glossary', '术语'], ['review', '复习'], ['dups', '查重']];
-  var IC = { outline: '<path d="M5 5h14M9 10h10M9 15h10M13 20h6"/><path d="M5 5v10h2M5 10h2"/>', coverage: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>', glossary: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/>',
+  var NAMES = [['clusters', '归类'], ['outline', '提纲'], ['coverage', '覆盖'], ['conflicts', '矛盾'], ['dups', '查重']];
+  var IC = { clusters: '<circle cx="8" cy="9" r="4.5"/><circle cx="16.5" cy="15" r="3.5"/><circle cx="17" cy="6" r="2"/>', conflicts: '<path d="M13 3 6 13h5l-1 8 8-11h-5z"/>', outline: '<path d="M5 5h14M9 10h10M9 15h10M13 20h6"/><path d="M5 5v10h2M5 10h2"/>', coverage: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>', glossary: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/>',
     review: '<rect x="3" y="6" width="14" height="12" rx="2.5"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/>', dups: '<rect x="4" y="4" width="11" height="11" rx="2.5"/><rect x="9" y="9" width="11" height="11" rx="2.5"/>', yes: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', no: '<path d="M6 6l12 12M18 6L6 18"/>' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ic(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
@@ -95,9 +95,29 @@
       return '<li style="--i:' + i + ';--s:' + p.score + '">' + side(p.a, 'a') + '<i><b>' + Math.round(p.score * 100) + '</b>%</i>' + side(p.b, 'b') + '</li>'; }).join('') + '</ul>';
   }
 
-  var VIEW = { outline: outline, coverage: coverage, glossary: glossary, review: review, dups: dups };
+  // ---------------------------------------------------------------- 归类: groups as bubbles, the best-tied page in the middle
+  function clusters(el, d) {
+    var c = E.clusters(d); if (!c.groups.length && !c.alone.length) return none('还没有知识页。');
+    if (!c.groups.length) return none('还没有连在一起的页。先整理一次，这里就会分出组来。');
+    return '<p class="sc-sum">分成 <b>' + c.groups.length + '</b> 组，另有 <b>' + c.alone.length + '</b> 页还没有和谁连上。每一组以连得最多的那一页命名。</p><div class="cl">' + c.groups.map(function (g, gi) {
+      var n = g.pages.length, R = 54 + Math.min(40, n * 5), S = (R + 46) * 2;
+      return '<svg class="cl-g" style="--i:' + gi + '" viewBox="0 0 ' + S + ' ' + S + '" width="' + S + '" height="' + S + '" role="group" aria-label="' + esc(g.name) + ' 组，' + n + ' 页"><circle class="cl-b" cx="' + S / 2 + '" cy="' + S / 2 + '" r="' + (R + 22) + '"/>' +
+        g.pages.slice(1, 13).map(function (p, i, a) { var an = -Math.PI / 2 + i * 2 * Math.PI / a.length, x = S / 2 + Math.cos(an) * R, y = S / 2 + Math.sin(an) * R; return '<line class="cl-l" pathLength="1" style="--j:' + i + '" x1="' + S / 2 + '" y1="' + S / 2 + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><g class="cl-n" style="--j:' + i + ';--nc:' + (COLOR[p.kind] || COLOR.note) + '" data-open="' + esc(p.id) + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><circle r="9"/><text y="22" text-anchor="middle">' + esc(short(p.title, 6)) + '</text></g>'; }).join('') +
+        '<g class="cl-n hub" style="--nc:' + (COLOR[g.pages[0].kind] || COLOR.note) + '" data-open="' + esc(g.pages[0].id) + '" transform="translate(' + S / 2 + ',' + S / 2 + ')"><circle r="17"/><text y="34" text-anchor="middle">' + esc(short(g.name, 8)) + '</text></g></svg>'; }).join('') + '</div>' +
+      (c.alone.length ? '<p class="sc-h">还没有连上的</p><div class="ol-loose">' + c.alone.map(function (n, i) { return '<button type="button" data-open="' + esc(n.id) + '" style="--i:' + (i % 12) + ';--nc:' + (COLOR[n.kind] || COLOR.note) + '"><i></i>' + esc(n.title) + '</button>'; }).join('') + '</div>' : '');
+  }
+  // ---------------------------------------------------------------- 矛盾: two blocks pushed apart
+  function conflicts(el, d) {
+    var x = E.conflicts(d); if (!x.length) return none('没有发现互相打架的说法。');
+    var tag = { marked: '已标为矛盾', link: '你确认的矛盾', maybe: '可能矛盾' };
+    return '<p class="sc-sum">找到 <b>' + x.length + '</b> 处可能互相打架的说法：用词大半相同，一句肯定、一句否定。按用词比较，是不是真的矛盾由你判断。</p><ul class="dp cf">' + x.slice(0, 12).map(function (p, i) {
+      var side = function (s, k) { return '<button type="button" class="' + k + '" data-open="' + esc(s.pageId) + '"><small>' + esc(s.title) + '</small><span>' + esc(short(s.text, 70)) + '</span></button>'; };
+      return '<li style="--i:' + i + ';--s:.2">' + side(p.a, 'a') + '<i><b>≠</b>' + tag[p.kind] + '</i>' + side(p.b, 'b') + '</li>'; }).join('') + '</ul>';
+  }
+
+  var VIEW = { clusters: clusters, conflicts: conflicts, outline: outline, coverage: coverage, glossary: glossary, review: review, dups: dups };
   function render(which, el, d, ctx) {
-    if (!VIEW[which]) which = 'outline';
+    if (!VIEW[which] || which === 'glossary' || which === 'review') which = 'clusters';
     var st = el.__st && el.__st.which === which ? el.__st : (el.__st = { which: which });
     el.__d = d; el.__ctx = ctx;
     el.className = 'sc sc-' + which + (st.seen || reduce ? '' : ' fresh'); st.seen = true;
@@ -146,5 +166,5 @@
     card.addEventListener('pointerup', end); card.addEventListener('pointercancel', function () { d = null; card.style.transform = ''; });
   }
   function bar(cur, attr) { return NAMES.map(function (n) { return '<button type="button" ' + (attr || 'data-eng') + '="' + n[0] + '" aria-pressed="' + (n[0] === cur) + '">' + ic(IC[n[0]]) + '<span>' + n[1] + '</span></button>'; }).join(''); }
-  window.MinestLKScenes = { render: render, NAMES: NAMES, IC: IC, bar: bar, is: function (m) { return !!VIEW[m]; } };
+  window.MinestLKScenes = { render: render, NAMES: NAMES, IC: IC, bar: bar, is: function (m) { return !!VIEW[m] && m !== 'glossary' && m !== 'review'; } };
 })();

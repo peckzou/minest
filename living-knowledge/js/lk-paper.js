@@ -9,7 +9,7 @@
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var KIND = { note: '笔记', markdown: 'md', web: '网页', card: '卡片', chat: '对话', pdf: 'pdf' };
   var LINT = { contradiction: '互相矛盾', stale: '来源有新版', missing: '还没写的页', unsourced: '没有出处', duplicate: '重名', orphan: '孤立的页', pending: '等你决定' };
-  var BOT = { idle: '待命', ingest: '读取中', query: '回答中', lint: '体检中' };
+  var BOT = { idle: '待命', organize: '整理中', ingest: '读取中', query: '回答中', lint: '体检中' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function short(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   function ymd(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -22,8 +22,8 @@
     root.innerHTML = '<article class="pp"><header class="pp-head"><span>第二大脑工程</span><span>LLM WIKI · MINEST · 个人知识库</span><span>卷 02</span></header>' +
       '<h1>会<mark>自己写</mark>的 Wiki</h1><p class="pp-sub">Karpathy 的 LLM Wiki 模式，放在 Minest 个人知识库里自己跑</p>' +
       '<p class="pp-chips"><span>' + FACE + '管家</span><span>你的知识库</span><span>LLM Wiki · A. Karpathy</span><span>raw/ + wiki/ + 规则</span></p>' +
-      '<nav class="pp-steps" aria-label="十步">' + [['ingest', '摄入'], ['links', '关联'], ['time', '时间'], ['synth', '综合'], ['outline', '提纲'], ['coverage', '覆盖'], ['glossary', '术语'], ['review', '复习'], ['dups', '查重'], ['lint', '体检']].map(function (o, i) { return '<button type="button" data-step="' + o[0] + '" aria-pressed="' + (i === 0) + '"><i>' + ('0' + (i + 1)).slice(-2) + '</i>' + o[1] + '</button>'; }).join('') + '</nav>' +
-      (host.runEC ? '<p class="pp-tour"><button type="button" data-tour>用 EC-6 大纲跑一遍十步</button></p>' : '') +
+      '<nav class="pp-steps" aria-label="三步">' + [['ingest', '摄入'], ['organize', '整理'], ['lint', '体检']].map(function (o, i) { return '<button type="button" data-step="' + o[0] + '" aria-pressed="' + (i === 0) + '"><i>' + ('0' + (i + 1)).slice(-2) + '</i>' + o[1] + '</button>'; }).join('') + '</nav>' +
+      (host.runEC ? '<p class="pp-tour"><button type="button" data-tour>用 EC-6 大纲跑一遍三步</button></p>' : '') +
       '<figure class="pp-fig"><div class="pp-grid">' +
       '<section class="pp-box pp-raw" tabindex="0" aria-label="raw：把文件拖到这里"><h4>raw/<small>你拥有</small></h4><ul></ul><p class="pp-foot">只读 · 不可改</p><div class="pp-drop">松手，交给管家</div></section>' +
       '<div class="pp-gut l"><i class="ar r" data-a="read">读取</i><i class="ar l" data-a="add">添加</i></div>' +
@@ -34,7 +34,7 @@
       '<form class="pp-box pp-you"><b>你</b><input type="text" id="pp-in" autocomplete="off" aria-label="粘贴资料、提问，或者输入 lint" placeholder="粘贴资料读进去 · 输入 lint"><input type="file" id="pp-file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,text/*"><small>策展 · 确认 · 阅读</small></form></div>' +
       '<div class="pp-gut r"><i class="ar r" data-a="write">写入</i><i class="ar l" data-a="answer">作答</i></div>' +
       '<section class="pp-box pp-wiki"><h4>wiki/<small>管家拥有</small></h4><div class="pp-wtabs"><button type="button" data-w="index">index.md<small>目录</small></button><button type="button" data-w="log">log.md<small>只追加</small></button></div><div class="pp-tiles"></div><p class="pp-foot">E 概念 · D 决定 · I 洞察</p></section>' +
-      '</div><figcaption>图 1. 三层、十步。来源归你，wiki 归管家，规则由你们一起写。</figcaption></figure><section class="pp-eng" hidden></section>' +
+      '</div><figcaption>图 1. 三层、三步。来源归你，wiki 归管家，规则由你们一起写。</figcaption></figure><section class="pp-eng" hidden></section>' +
       '<div class="pp-cols"><section class="pp-text"><div class="pp-out"></div></section>' +
       '<section class="pp-logbox"><h4>log.md<small>只追加</small></h4><pre></pre><p class="pp-cap">图 2. 每条一个前缀，整段历史都能 grep。</p></section></div>' +
       '<div class="pp-stats"></div><p class="pp-capc">图 3. 这套模式靠这几个数字运转。</p>' +
@@ -45,13 +45,14 @@
 
     // the eight engines under the picture: the stage itself (lk-stage.js), in this look's colours
     var engEl = root.querySelector('.pp-eng'), engStage = null;
-    if (host.stage) { engEl.innerHTML = '<div class="st"></div><p class="pp-capc">图 1′. 第 02 到 09 步是八个引擎，直接在图上操作。</p>'; engStage = host.stage(engEl.querySelector('.st')); }
+    if (host.stage) { engEl.innerHTML = '<div class="st"></div><p class="pp-capc">图 1′. 八个引擎之一，直接在图上操作。<button type="button" data-step="back">回到图 1</button></p>'; engStage = host.stage(engEl.querySelector('.st')); }
 
     // ten steps: 摄入, the eight engines, 体检. An engine step shows the stage (lk-stage.js) in place of the picture.
-    var STEPS = [['ingest', '摄入'], ['links', '关联'], ['time', '时间'], ['synth', '综合'], ['outline', '提纲'], ['coverage', '覆盖'], ['glossary', '术语'], ['review', '复习'], ['dups', '查重'], ['lint', '体检']], ENG = { links: 1, time: 1, synth: 1, outline: 1, coverage: 1, glossary: 1, review: 1, dups: 1 };
+    var STEPS = [['ingest', '摄入'], ['organize', '整理'], ['lint', '体检']], ENG = { links: 1, time: 1, synth: 1, clusters: 1, outline: 1, coverage: 1, conflicts: 1, dups: 1 };
     function stepShow(k) {
       s.step = k;
       Array.prototype.forEach.call(root.querySelectorAll('[data-step]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-step') === k)); });
+      if (k === 'back') k = 'organize';
       var eng = !!ENG[k]; root.querySelector('.pp-fig').hidden = eng; engEl.hidden = !eng;
       if (eng && engStage) engStage.setMode(k);
     }
@@ -62,9 +63,24 @@
       stepShow('ingest');
       return Promise.resolve(ingest([{ text: ec.outline.text, title: ec.outline.title }], ec.outline.title)).then(function () { return wait(900); })
         .then(function () { return ingest([{ text: ec.notes.text, title: ec.notes.title }], ec.notes.title); }).then(function () { return wait(1100); })
-        .then(function () { return Object.keys(ENG).reduce(function (p, k) { return p.then(function () { if (s.dead) return; stepShow(k); return wait(k === 'time' ? 3600 : 2400); }); }, Promise.resolve()); })
+        .then(function () { if (!s.dead) return organize(); }).then(function () { return wait(1600); })
         .then(function () { if (s.dead) return; stepShow('lint'); return lint(); })
         .then(function () { s.touring = false; root.classList.remove('touring'); }, function () { s.touring = false; root.classList.remove('touring'); });
+    }
+
+    var SATS = [['links', '关联'], ['time', '时间'], ['synth', '综合'], ['clusters', '归类'], ['outline', '提纲'], ['coverage', '覆盖'], ['conflicts', '矛盾'], ['dups', '查重']];
+    function satIcon(k) { var SC = window.MinestLKScenes, ST = window.MinestLKStage; return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ((SC && SC.IC[k]) || (ST && ST.IC[k]) || '') + '</svg>'; }
+    /* 02 整理: all eight engines in a row; each is a tile that fills in as it finishes */
+    function tiles(res, at) { return '<div class="pp-engs">' + SATS.map(function (x) { var r = res[x[0]]; return '<button type="button" class="' + (r ? 'done' : at === x[0] ? 'run' : '') + '" data-step="' + x[0] + '"><i>' + satIcon(x[0]) + '</i><b>' + (r ? r.n : '·') + '</b><span>' + x[1] + '</span></button>'; }).join('') + '</div>'; }
+    function organize() {
+      if (s.busy) return;
+      stepShow('organize'); start('organize'); var res = {};
+      say('<h3>02 整理</h3>' + tiles(res, '') + '<p class="run">八个引擎依次运行…</p>');
+      return host.organize(function (k, state, n, text) { if (state === 'done') res[k] = { n: n }; var g = out.querySelector('.pp-engs'); if (g) g.outerHTML = tiles(res, state === 'run' ? k : ''); var q = out.querySelector('.run'); if (q && text) q.textContent = text; }).then(function () {
+        done('organize'); s.lint = null;
+        say('<h3>02 整理 <em>整理好了</em></h3>' + tiles(res, '') + '<p>点任意一格，看那个引擎做出来的东西。</p><p class="acts"><button type="button" data-go="review">看等你确认的</button><button type="button" data-intro>好</button></p>');
+        return load();
+      }, function (e) { done('organize'); say('<h3>02 整理 <em>没有整理成</em></h3><p>' + esc(e && e.message || e) + '</p>'); });
     }
     function load() {
       return Promise.all([store.list('page'), store.list('source'), store.list('relation'), store.list('decision'), store.list('insight'), store.list('run'), host.log()]).then(function (r) {
@@ -108,13 +124,13 @@
     }
     // which arrows are at work, and what the agent says it is doing
     function flow(op) {
-      var on = { ingest: ['add', 'read', 'rule', 'write'], query: ['ask', 'answer', 'rule'], lint: ['rule', 'write', 'answer'] }[op] || [];
+      var on = { organize: ['rule', 'write', 'answer'], ingest: ['add', 'read', 'rule', 'write'], query: ['ask', 'answer', 'rule'], lint: ['rule', 'write', 'answer'] }[op] || [];
       Array.prototype.forEach.call(root.querySelectorAll('.ar'), function (a) { a.classList.toggle('on', on.indexOf(a.getAttribute('data-a')) >= 0); });
       $('.pp-bot .state').textContent = BOT[op] || BOT.idle; $('.pp-bot').classList.toggle('busy', !!BOT[op] && op !== 'idle');
       $('.pp-raw').classList.toggle('act', op === 'ingest'); $('.pp-wiki').classList.toggle('act', op === 'ingest' || op === 'lint'); $('.pp-you').classList.toggle('act', op === 'query');
     }
     function say(html) { out.innerHTML = html; if (!reduce && out.animate) out.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
-    function intro() { say('<h3>十步</h3><p><b>01 摄入。</b>丢进一份来源，管家读完，写进摘要，更新目录，追加日志。一份来源会碰到好几个页面。</p><p><b>02–09 八个引擎。</b>关联、时间、综合，把知识连起来、回看、合成洞察；提纲、覆盖、术语、复习、查重，把它排成树、对照大纲、抽出术语、出成回忆卡、找出说了两遍的。都在这台设备上算。</p><p><b>10 体检。</b>跑一遍健康检查，找矛盾、过期说法、孤页和缺失链接。</p>'); }
+    function intro() { say('<h3>三步</h3><p><b>01 摄入。</b>丢进一份来源，管家读完，写成知识页，追加日志。</p><p><b>02 整理。</b>点一下，八个引擎依次运行：连上有原话为证的关联，合成一条洞察，分组，排提纲，对照大纲，找矛盾和重复。</p>' + tiles({}, '') + '<p><b>03 体检。</b>找过期说法、孤页和缺失链接。</p>'); }
     // the arrows are seen at work for a moment even when the work itself takes no time (the device's own engine)
     function held(p, ms) { var t0 = Date.now(); return p.then(function (v) { return new Promise(function (ok) { setTimeout(function () { ok(v); }, Math.max(0, (reduce ? 0 : ms) - (Date.now() - t0))); }); }); }
     function start(op) { s.busy = true; s.op = op; s.hits = {}; s.bad = {}; s.fresh = {}; flow(op); paint(); }
@@ -150,12 +166,12 @@
     }
     function lint() {
       if (s.busy) return;
-      stepShow('lint'); start('lint'); say('<h3>10 体检</h3><p class="run">逐页检查：矛盾、过期、孤页、缺页…</p>');
+      stepShow('lint'); start('lint'); say('<h3>03 体检</h3><p class="run">逐页检查：矛盾、过期、孤页、缺页…</p>');
       var t0 = Date.now();
       return host.lint().then(function (rep) { return new Promise(function (ok) { setTimeout(function () { ok(rep); }, Math.max(0, (reduce ? 0 : 1200) - (Date.now() - t0))); }); }).then(function (rep) {
         done('lint'); s.lint = rep;
         rep.items.forEach(function (it) { if (it.level !== 'low') it.ids.forEach(function (id) { s.bad[id] = 1; }); });
-        say('<h3>10 体检 <em>健康 ' + rep.score + ' / 100</em></h3>' + (rep.items.length ? '<ul class="lint">' + rep.items.slice(0, 5).map(function (it) { return '<li class="' + it.level + '"><b>' + LINT[it.kind] + '</b> ' + (it.ids[0] ? '<button type="button" data-id="' + esc(it.ids[0]) + '">' + esc(short(it.title, 20)) + '</button>' : esc(short(it.title, 20))) + '<span>' + esc(short(it.text, 50)) + '</span></li>'; }).join('') + '</ul>' + (rep.items.length > 5 ? '<p class="dim">还有 ' + (rep.items.length - 5) + ' 处。</p>' : '')
+        say('<h3>03 体检 <em>健康 ' + rep.score + ' / 100</em></h3>' + (rep.items.length ? '<ul class="lint">' + rep.items.slice(0, 5).map(function (it) { return '<li class="' + it.level + '"><b>' + LINT[it.kind] + '</b> ' + (it.ids[0] ? '<button type="button" data-id="' + esc(it.ids[0]) + '">' + esc(short(it.title, 20)) + '</button>' : esc(short(it.title, 20))) + '<span>' + esc(short(it.text, 50)) + '</span></li>'; }).join('') + '</ul>' + (rep.items.length > 5 ? '<p class="dim">还有 ' + (rep.items.length - 5) + ' 处。</p>' : '')
           : '<p>检查了 ' + rep.checked.pages + ' 页，没有发现矛盾、过期或孤立的内容。右边每一页都打了勾。</p>') + '<p class="acts"><button type="button" data-intro>好</button></p>');
         return load();
       });
@@ -179,9 +195,9 @@
     raw.addEventListener('drop', function (e) { e.preventDefault(); raw.classList.remove('over'); files(e.dataTransfer && e.dataTransfer.files); });
     root.addEventListener('click', function (e) {
       var t = e.target, b;
-      if (t.closest('.pp-eng')) return;
+      if (t.closest('.pp-eng') && !t.closest('[data-step]')) return;
       if (t.closest('[data-tour]')) return host.runEC();
-      if ((b = t.closest('.pp-steps [data-step]'))) { var k = b.getAttribute('data-step'); if (s.busy || s.touring) return; if (k === 'lint') return lint(); stepShow(k); if (k === 'ingest') $('#pp-file').click(); return; }
+      if ((b = t.closest('[data-step]'))) { var k = b.getAttribute('data-step'); if (s.busy || s.touring) return; if (k === 'lint') return lint(); if (k === 'organize') return organize(); stepShow(k); if (k === 'ingest') $('#pp-file').click(); return; }
       if ((b = t.closest('[data-sample]'))) { var x = host.samples()[+b.getAttribute('data-sample')]; return ingest(x.inputs, x.inputs[0].title); }
       if ((b = t.closest('[data-rule]'))) { s.rule = +b.getAttribute('data-rule'); return paint(); }
       if ((b = t.closest('[data-w]'))) { s.tab = b.getAttribute('data-w'); return paint(); }

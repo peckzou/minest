@@ -158,5 +158,45 @@
     return out.sort(function (x, y) { return y.score - x.score; }).slice(0, 40);
   }
 
-  return { outline: outline, points: points, coverage: coverage, glossary: glossary, cards: cards, grade: grade, due: due, duplicates: duplicates, STEPS: STEPS };
+  // ------------------------------------------------------------------ 归类
+  /* pages that are tied together (confirmed links, [[links]]) are one group, named after the page with the most ties
+     → { groups: [{ name, ids, pages: [{ id, title, kind }], ties }], alone: [page] }, the largest group first */
+  function clusters(d) {
+    var pages = d.pages || [], byId = {}, par = {}, deg = {};
+    pages.forEach(function (p) { byId[p.id] = p; par[p.id] = p.id; });
+    var find = function (x) { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    var tie = function (a, b) { if (!byId[a] || !byId[b] || a === b) return; deg[a] = (deg[a] || 0) + 1; deg[b] = (deg[b] || 0) + 1; par[find(a)] = find(b); };
+    (d.relations || []).filter(confirmed).forEach(function (r) { tie(r.from, r.to); });
+    pages.forEach(function (p) { (p.links || []).forEach(function (id) { tie(p.id, id); }); });
+    var g = {}; pages.forEach(function (p) { (g[find(p.id)] = g[find(p.id)] || []).push(p); });
+    var groups = [], alone = [];
+    Object.keys(g).forEach(function (k) {
+      var ps = g[k].sort(function (a, b) { return (deg[b.id] || 0) - (deg[a.id] || 0) || a.title.localeCompare(b.title); });
+      if (ps.length < 2) return alone.push({ id: ps[0].id, title: ps[0].title, kind: ps[0].type || 'note' });
+      groups.push({ name: ps[0].title, ids: ps.map(function (p) { return p.id; }), pages: ps.map(function (p) { return { id: p.id, title: p.title, kind: p.type || 'note', deg: deg[p.id] || 0 }; }), ties: ps.reduce(function (n, p) { return n + (deg[p.id] || 0); }, 0) / 2 });
+    });
+    groups.sort(function (a, b) { return b.pages.length - a.pages.length || a.name.localeCompare(b.name); });
+    return { groups: groups, alone: alone };
+  }
+  // ------------------------------------------------------------------ 矛盾
+  var NEG = /不|没|無|无|非|未|\b(?:not|no|never|cannot|without)\b|n't\b/i;
+  /* claims that may disagree: marked so already (conflictsWith, a confirmed "contradicts" link), or two claims that use
+     mostly the same words where one denies and the other does not. By words only: every pair is for the user to judge.
+     → [{ kind: 'marked' | 'link' | 'maybe', score, a: { pageId, title, text }, b: { … } }] */
+  function conflicts(d) {
+    var out = [], seen = {}, cs = [], byId = {};
+    (d.pages || []).forEach(function (p) { byId[p.id] = p; (p.claims || []).forEach(function (c) { cs.push({ pageId: p.id, title: p.title, text: flat(c.text), id: c.id, t: A.terms(c.text), neg: NEG.test(c.text), cw: c.conflictsWith || [] }); }); });
+    var side = function (c) { return { pageId: c.pageId, title: c.title, text: c.text }; };
+    cs.forEach(function (c) { c.cw.forEach(function (o) { var k = [c.id, o].sort().join('|'), x = cs.filter(function (y) { return y.id === o; })[0]; if (x && !seen[k]) { seen[k] = 1; out.push({ kind: 'marked', score: 1, a: side(c), b: side(x) }); } }); });
+    (d.relations || []).forEach(function (r) { if (r.type === 'contradicts' && confirmed(r) && byId[r.from] && byId[r.to]) out.push({ kind: 'link', score: 1, a: { pageId: r.from, title: byId[r.from].title, text: r.explanation || '' }, b: { pageId: r.to, title: byId[r.to].title, text: '' } }); });
+    for (var i = 0; i < cs.length && i < 600; i++) for (var j = i + 1; j < cs.length && j < 600; j++) {
+      var a = cs[i], b = cs[j]; if (a.neg === b.neg || a.t.length < 4 || b.t.length < 4 || seen[[a.id, b.id].sort().join('|')]) continue;
+      var set = {}, hit = 0; a.t.forEach(function (w) { set[w] = 1; }); b.t.forEach(function (w) { if (set[w]) hit++; });
+      var sc = hit / Math.min(a.t.length, b.t.length);
+      if (sc >= 0.6) out.push({ kind: 'maybe', score: Math.round(sc * 100) / 100, a: side(a), b: side(b) });
+    }
+    return out.sort(function (x, y) { return y.score - x.score; }).slice(0, 30);
+  }
+
+  return { clusters: clusters, conflicts: conflicts, outline: outline, points: points, coverage: coverage, glossary: glossary, cards: cards, grade: grade, due: due, duplicates: duplicates, STEPS: STEPS };
 });

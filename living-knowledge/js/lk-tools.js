@@ -7,9 +7,9 @@
   var TYPE_COLOR = { concept: 'var(--c1)', person: 'var(--c4)', event: 'var(--c4)', project: 'var(--c2)', topic: 'var(--c5)', howto: 'var(--c3)', note: '#9aa0b8' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ic(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
-  var I = { outline: '<path d="M5 5h14M9 10h10M9 15h10M13 20h6"/><path d="M5 5v10h2M5 10h2"/>', coverage: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>', glossary: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/>',
+  var I = { clusters: '<circle cx="8" cy="9" r="4.5"/><circle cx="16.5" cy="15" r="3.5"/><circle cx="17" cy="6" r="2"/>', conflicts: '<path d="M13 3 6 13h5l-1 8 8-11h-5z"/>', outline: '<path d="M5 5h14M9 10h10M9 15h10M13 20h6"/><path d="M5 5v10h2M5 10h2"/>', coverage: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>', glossary: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/>',
     review: '<rect x="3" y="6" width="14" height="12" rx="2.5"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/>', dups: '<rect x="4" y="4" width="11" height="11" rx="2.5"/><rect x="9" y="9" width="11" height="11" rx="2.5"/>', yes: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', no: '<path d="M6 6l12 12M18 6L6 18"/>' };
-  var NAMES = [['outline', '提纲', '排成一棵树'], ['coverage', '覆盖', '大纲讲到了多少'], ['glossary', '术语', '定义过的词'], ['review', '复习', '回忆卡'], ['dups', '查重', '说了两遍的']];
+  var NAMES = [['clusters', '归类', '连在一起的成一组'], ['outline', '提纲', '排成一棵树'], ['coverage', '覆盖', '大纲讲到了多少'], ['conflicts', '矛盾', '互相打架的说法'], ['dups', '查重', '说了两遍的']];
   var none = function (t) { return '<p class="tl-none">' + t + '</p>'; };
 
   function tabs(cur) { return '<div class="tk-tabs" role="group" aria-label="五个本地引擎">' + NAMES.map(function (n) { return '<button type="button" data-act="tool" data-v="' + n[0] + '" aria-pressed="' + (n[0] === cur) + '"><i>' + ic(I[n[0]]) + '</i><b>' + n[1] + '</b><small>' + n[2] + '</small></button>'; }).join('') + '</div>'; }

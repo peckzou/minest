@@ -587,7 +587,7 @@
           '<span class="st-when">' + (s.T >= s.tEnd ? '现在' : clock(s.T)) + '</span><span class="st-hint">拖动图上的指针回到过去；点线上的小刻度，看那一次为什么改</span><span class="sp"></span>' +
           '<button type="button" class="lk-btn ghost" data-do="now">回到现在</button>' : '<span class="st-hint">写下或修改内容之后，这里会长出一条条时间线。</span>';
       } else if (SC && SC.is(s.mode)) {
-        h = '<span class="st-hint">' + { outline: '知识页排成的树：谁属于谁', coverage: '大纲的每个要点，其他资料讲到了没有', glossary: '知识页里定义过的词', review: '把说法挖掉一个词，隔几天再问你', dups: '不同的页里说了两遍的话' }[s.mode] + ' · 在这台设备上算，不联网</span>';
+        h = '<span class="st-hint">' + { clusters: '连在一起的页自己成一组', conflicts: '一句肯定、一句否定的说法', outline: '知识页排成的树：谁属于谁', coverage: '大纲的每个要点，其他资料讲到了没有', glossary: '知识页里定义过的词', review: '把说法挖掉一个词，隔几天再问你', dups: '不同的页里说了两遍的话' }[s.mode] + ' · 在这台设备上算，不联网</span>';
       } else {
         h = '<div class="st-seg" role="group" aria-label="怎么综合">' + SYNTH.map(function (m) { return '<button type="button" data-do="smode" data-v="' + m[0] + '" aria-pressed="' + (s.synth === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
           '<span class="st-hint">' + (s.picks.length ? '圈里有 ' + s.picks.length + ' 张，点圈里的卡片可以拿回去' : '选 2 到 ' + Y.MAX_NODES + ' 张卡片') + '</span><span class="sp"></span>' +
