@@ -85,3 +85,10 @@
 .pp-eng .sc { border: 2px solid var(--ink); border-radius: 12px; background: var(--panel); margin-top: 12px; box-shadow: 4px 4px 0 var(--ink); }
 @media (max-width: 760px) { .cv { grid-template-columns: 1fr; } .dp li { grid-template-columns: 1fr; padding: 0; gap: 4px; } .dp li > i { justify-self: center; } }
 @media (prefers-reduced-motion: reduce) { .gl-t > span, .rv-card > span, .dp li, .cv-s, .rv-ring .v { transition: none; } .cv-card { animation: none; } }
+
+/* the stage inside the console and the paper figure */
+.br-eng { padding: 0 14px 14px; } .br-eng .eng-h { margin: 0 -14px 12px; padding: 3px 14px; display: flex; justify-content: space-between; gap: 10px; font: 700 11px var(--mono); color: #cfd8ff; border-bottom: 1px solid var(--line); } .br-eng .eng-h small { font-weight: 400; opacity: .7; }
+.br-eng .st-scene, .pp-eng .st-scene { height: clamp(380px, 62vh, 620px); border-radius: 12px; background: var(--panel); }
+.br-eng .st-modes, .br-eng .st-seg, .pp-eng .st-modes, .pp-eng .st-seg { border-radius: 10px; } .br-eng .st-modes button, .pp-eng .st-modes button { border-radius: 7px; }
+.pp-eng .st-scene { border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); } .pp-eng .st-dock { margin-top: 14px; } .pp-eng .st-modes { border: 1.5px solid var(--ink); }
+.br-eng .lk-btn, .pp-eng .lk-btn { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .br-eng .lk-btn.ghost, .pp-eng .lk-btn.ghost { background: var(--panel); color: var(--ink); border-color: var(--line); }

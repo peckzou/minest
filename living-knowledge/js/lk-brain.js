@@ -42,20 +42,13 @@
       '<input type="file" id="br-file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,text/*"><span class="br-status" role="status">EMPTY BRAIN</span></form>' +
       '<div class="br-panels">' + [['query', '1/ 提问', 'wiki'], ['vault', '2/ 来源库', 'raw/'], ['index', '3/ 索引', 'index.md'], ['log', '4/ 日志', 'log.md'], ['graph', '5/ 关联', 'graph'], ['kinds', '6/ 分类', 'types'], ['agent', '7/ 管家', 'agent'], ['health', '8/ 体检', 'lint']].map(function (p) {
         return '<section class="br-p" data-p="' + p[0] + '"><h4>' + p[1] + '<small>' + p[2] + '</small></h4><div></div></section>'; }).join('') + '</div>' +
-      '<section class="br-eng"><div class="sc-bar" role="group" aria-label="五个本地引擎"></div><div class="sc" hidden></div></section></div>';
+      '<section class="br-eng"></section></div>';
     var $ = function (q) { return root.querySelector(q); }, scene = $('.br-scene'), cv = $('canvas'), ctx = cv.getContext('2d'), cardsEl = $('.br-cards'), call = $('.br-call'), input = $('#br-in'), statusEl = $('.br-status'), auto = $('#br-auto');
     auto.checked = host.auto();
 
-    // the five local engines, under the picture: the same scenes as in 引擎, in this look's colours
-    var SCN = window.MinestLKScenes, engEl = root.querySelector('.br-eng'), engAt = '';
-    function engShow(which) {
-      if (!SCN || !host.data) return;
-      engAt = engAt === which ? '' : which;
-      engEl.querySelector('.sc-bar').innerHTML = SCN.bar(engAt);
-      var box = engEl.querySelector('.sc'); box.hidden = !engAt; box.__st = null;
-      if (engAt) host.data().then(function (d) { if (!s.dead && engAt === which) SCN.render(which, box, d, host.scene()); });
-    }
-    if (SCN) { engEl.querySelector('.sc-bar').innerHTML = SCN.bar(''); engEl.addEventListener('click', function (e) { var b = e.target.closest('.sc-bar [data-eng]'); if (b) { e.stopPropagation(); engShow(b.getAttribute('data-eng')); } }); }
+    // the eight engines under the picture: the stage itself (lk-stage.js), in this look's colours
+    var engEl = root.querySelector('.br-eng'), engStage = null;
+    if (host.stage) { engEl.innerHTML = '<h4 class="eng-h">9/ 八个引擎<small>关联 · 时间 · 综合 · 提纲 · 覆盖 · 术语 · 复习 · 查重</small></h4><div class="st"></div>'; engStage = host.stage(engEl.querySelector('.st')); }
 
     function load() {
       return Promise.all([store.list('page'), store.list('source'), store.list('relation'), store.list('decision'), store.list('insight'), store.list('run'), host.log()]).then(function (r) {
@@ -253,7 +246,7 @@
     var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null; if (ro) ro.observe(scene);
     var tm = null, off = store.onChange(function (what) { if (!what || s.busy) return; clearTimeout(tm); tm = setTimeout(function () { if (!s.dead && !s.busy) { s.lint = null; load(); } }, 250); });
     measure(); load().then(function () { if (reduce) { place(0); paint(0); } else s.raf = requestAnimationFrame(frame); });
-    return { destroy: function () { s.dead = true; if (off) off(); if (ro) ro.disconnect(); if (s.raf) cancelAnimationFrame(s.raf); clearTimeout(tm); }, submit: submit };
+    return { destroy: function () { s.dead = true; if (engStage) engStage.destroy(); if (off) off(); if (ro) ro.disconnect(); if (s.raf) cancelAnimationFrame(s.raf); clearTimeout(tm); }, submit: submit };
   }
   window.MinestLKBrain = { create: create };
 })();

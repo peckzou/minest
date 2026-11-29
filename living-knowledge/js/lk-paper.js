@@ -37,21 +37,14 @@
       '<div class="pp-cols"><section class="pp-text"><div class="pp-out"></div></section>' +
       '<section class="pp-logbox"><h4>log.md<small>只追加</small></h4><pre></pre><p class="pp-cap">图 2. 每条一个前缀，整段历史都能 grep。</p></section></div>' +
       '<div class="pp-stats"></div><p class="pp-capc">图 3. 这套模式靠这几个数字运转。</p>' +
-      '<section class="pp-eng"><div class="sc-bar" role="group" aria-label="五个本地引擎"></div><div class="sc" hidden></div><p class="pp-capc">图 4. 五个本地引擎：提纲、覆盖、术语、复习、查重。都在这台设备上算。</p></section></article>';
+      '<section class="pp-eng"><p class="pp-capc">图 4. 八个引擎：关联、时间、综合、提纲、覆盖、术语、复习、查重。直接在图上操作。</p></section></article>';
     var $ = function (q) { return root.querySelector(q); }, input = $('#pp-in'), raw = $('.pp-raw'), out = $('.pp-out');
     var RULES = (function () { var d = M.defaultSchema(); return [['结构', d.naming], ['规则', d.updateRules.join(' ')], ['引用', d.citation], ['冲突', d.conflicts]]; })();
 
 
-    // the five local engines, under the picture: the same scenes as in 引擎, in this look's colours
-    var SCN = window.MinestLKScenes, engEl = root.querySelector('.pp-eng'), engAt = '';
-    function engShow(which) {
-      if (!SCN || !host.data) return;
-      engAt = engAt === which ? '' : which;
-      engEl.querySelector('.sc-bar').innerHTML = SCN.bar(engAt);
-      var box = engEl.querySelector('.sc'); box.hidden = !engAt; box.__st = null;
-      if (engAt) host.data().then(function (d) { if (!s.dead && engAt === which) SCN.render(which, box, d, host.scene()); });
-    }
-    if (SCN) { engEl.querySelector('.sc-bar').innerHTML = SCN.bar(''); engEl.addEventListener('click', function (e) { var b = e.target.closest('.sc-bar [data-eng]'); if (b) { e.stopPropagation(); engShow(b.getAttribute('data-eng')); } }); }
+    // the eight engines under the picture: the stage itself (lk-stage.js), in this look's colours
+    var engEl = root.querySelector('.pp-eng'), engStage = null;
+    if (host.stage) { engEl.innerHTML = '<div class="st"></div>'; engStage = host.stage(engEl.querySelector('.st')); }
     function load() {
       return Promise.all([store.list('page'), store.list('source'), store.list('relation'), store.list('decision'), store.list('insight'), store.list('run'), host.log()]).then(function (r) {
         if (s.dead) return;
@@ -179,7 +172,7 @@
     });
     var tm = null, off = store.onChange(function (what) { if (!what || s.busy) return; clearTimeout(tm); tm = setTimeout(function () { if (!s.dead && !s.busy) { s.lint = null; load(); } }, 250); });
     intro(); flow('idle'); load();
-    return { destroy: function () { s.dead = true; if (off) off(); clearTimeout(tm); }, submit: submit };
+    return { destroy: function () { s.dead = true; if (engStage) engStage.destroy(); if (off) off(); clearTimeout(tm); }, submit: submit };
   }
   window.MinestLKPaper = { create: create };
 })();

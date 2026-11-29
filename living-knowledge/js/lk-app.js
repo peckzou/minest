@@ -274,18 +274,7 @@
         '<div class="st" id="lk-stage"></div>';
       if (!ST) return;
       var c = cur && CS && CS.get(cur);
-      stage = ST.create($('lk-stage'), {
-        store: function () { return store; }, toast: toast, mode: ui.stageMode || (c ? c.mode : 'links'), autoplay: !!ui.caseFresh,
-        onMode: function (m) { ui.stageMode = m; },
-        opts: function () { return { local: isLocal(), transport: transport }; },
-        open: openNode, cards: cardStates, grade: cardGrade,
-        go: function (what, title) {
-          if (what === 'graph') return setTab('graph');
-          ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.q = '';
-          if (what === 'import') { ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.imp = { title: '', url: '', text: '', cards: null, bid: '', cq: '', picked: {}, report: null }; return render(); }
-          ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.imp = null; startPage(null, title);
-        }
-      });
+      stage = ST.create($('lk-stage'), stageHost(c));
       ui.caseFresh = false;
     });
   }
@@ -354,7 +343,8 @@
       samples: function () { return [{ label: '间隔复习（中文）', inputs: [SAMPLE_ZH] }].concat(DEMO ? [{ label: '独立宣言（英文）', inputs: [{ text: DEMO.text, title: DEMO.title, url: DEMO.url }] }] : []); },
       open: function (id) { if (/^src_/.test(id)) { if (!guard()) return; ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.sel.sources = id; ui.imp = null; ui.edit = false; return render(); } openNode(id); },
       go: function (tab) { if (tab === 'brain') return; setTab(tab); },
-      data: libData, scene: sceneCtx
+      data: libData, scene: sceneCtx,
+      stage: function (el) { return ST ? ST.create(el, stageHost(ui.caseId && CS && CS.get(ui.caseId))) : null; }
     });
   }
   /* 首页: the first page. One box takes anything — a source to read, a thought to keep, a question — and under it is
@@ -579,6 +569,21 @@
     }).then(function () { run.running = false; run.done = true; brainLog('run', 'EC-6 全流程跑完'); if (ui.tab === 'home') render(); }, function (e) { run.running = false; toast('没有跑完：' + (e && e.message || e)); render(); });
   }
 
+  // what the stage (lk-stage.js) is given, wherever it is shown: 大脑's own look, the console, the paper figure
+  function stageHost(c) {
+    return {
+      store: function () { return store; }, toast: toast, mode: ui.stageMode || (c ? c.mode : 'links'), autoplay: !!ui.caseFresh,
+      onMode: function (m) { ui.stageMode = m; },
+      opts: function () { return { local: isLocal(), transport: transport }; },
+      open: openNode, cards: cardStates, grade: cardGrade,
+      go: function (what, title) {
+        if (what === 'graph') return setTab('graph');
+        ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.q = '';
+        if (what === 'import') { ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.imp = { title: '', url: '', text: '', cards: null, bid: '', cq: '', picked: {}, report: null }; return render(); }
+        ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.imp = null; startPage(null, title);
+      }
+    };
+  }
   function openNode(id) {
     if (!guard()) return;
     var nt = /^dc_/.test(id) ? 'decisions' : /^ins_/.test(id) ? 'insights' : 'pages';
