@@ -17,7 +17,7 @@ html.duo[data-mn-ctx=world] body .mn-bdock .duo-pg-key.on { background: rgba(70,
 /* full-screen pages keep clear of the pinned Dock's column (their buttons were under it) */
 html.duo-dockpin body .arcade, html.duo-dockpin body .mn-routine, html.duo-dockpin body .mn-hermes, html.duo-dockpin body .mn-type3d,
 html.duo-dockpin body .mn-v2r, html.duo-dockpin body #minest-pet-raising-overlay, html.duo-dockpin body .mo-root,
-html.duo-dockpin body .minest-activity-modal-backdrop, html.duo-dockpin body .board-settings-overlay {
+html.duo-dockpin body .minest-activity-modal-backdrop, html.duo-dockpin body .board-settings-overlay, html.duo-dockpin body .mhc-overlay {
   box-sizing: border-box !important; padding-right: var(--duo-dock, 62px) !important; }
 
 /* Octo stays on the board: over a page (My World, Settings, Arcade…) it only covered the page */

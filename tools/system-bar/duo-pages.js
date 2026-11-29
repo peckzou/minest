@@ -53,6 +53,16 @@
   /* ---------- the pages: what each one is, how it closes, which of its buttons go into the Dock ---------- */
   var SETTAB = { 'labels & filters': IC.tag, appearance: IC.palette, activity: IC.activity, archive: IC.archive, general: IC.sliders, countdown: IC.timer, data: IC.data };
   var PAGES = [
+    /* the dynamic cards from the Views fan (tools/helix-cards, 2026-11-28): Helix, Prism, Archive, Blueprint, Globes,
+       Popbook, Rack — one root class; ✕ closes whichever is open */
+    { id: 'cards', label: '动态卡片', root: '.mhc-overlay', own: ['.mhc-overlay button[aria-label^="Close"]'],   // their own ✕: the Dock's stands in
+      close: function () {
+        var any = false;
+        ['MinestHelixCards', 'MinestPrismCards', 'MinestArchiveCards', 'MinestBlueprintCards', 'MinestGlobesCards', 'MinestPopbookCards', 'MinestEurorackCards'].forEach(function (n) {
+          var o = api(n); try { if (o && o.isOpen && o.isOpen()) { o.close(); any = true; } } catch (e) {}
+        });
+        return any;
+      } },
     { id: 'v2r', label: '动态卡片', root: '.mn-v2r', own: ['.mn-v2r-x'], close: function (r) { return click(r, '.mn-v2r-x'); } },
     { id: 'search', label: '搜索', root: '.mo-root.on', close: function () { return call('MinestOmni', 'close') || call('MinestOmni', 'toggle') || (esc(), true); } },
     { id: 'type3d', label: '立体打字', root: '.mn-type3d', own: ['.mn-type3d-x'], close: function (r) { return call('MinestType3D', 'close') || click(r, '.mn-type3d-x'); } },

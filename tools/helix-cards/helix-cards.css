@@ -1,0 +1,1584 @@
+/* Minest Dynamic Card Effects Suite V2.0:
+ *  1) 3D Helix / Spine Cards (mhc-*)
+ *  2) Obscura 3D Prism Waterfall Cards (mpc-*)
+ *  3) Mini Archive Frosted Booklet & Scalloped Stamp Cards (mac-*)
+ */
+.mhc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483260;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 75% at 50% 18%, #282c37 0%, #1c1f27 46%, #13151b 100%);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  overscroll-behavior: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  opacity: 0;
+  transform: scale(0.975);
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mhc-overlay.mhc-entered {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.mhc-overlay.mhc-closing {
+  opacity: 0;
+  transform: scale(0.965);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.mhc-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 55% at 50% 34%, rgba(130, 150, 215, 0.055) 0%, rgba(0, 0, 0, 0) 68%),
+    linear-gradient(180deg, rgba(14, 16, 21, 0.32) 0%, rgba(14, 16, 21, 0) 14%, rgba(10, 12, 16, 0) 80%, rgba(8, 10, 14, 0.55) 100%);
+  z-index: 1;
+}
+
+.mhc-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  perspective: 960px;
+  perspective-origin: 50% 42%;
+}
+
+.mhc-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--mhc-cw, 208px);
+  height: var(--mhc-ch, 58px);
+  margin-left: calc(var(--mhc-cw, 208px) * -0.5);
+  margin-top: calc(var(--mhc-ch, 58px) * -0.5);
+  border-radius: var(--mhc-cr, 17px);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--mhc-u, 1) * 10px);
+  padding: 0 calc(var(--mhc-u, 1) * 13px) 0 calc(var(--mhc-u, 1) * 8px);
+  box-sizing: border-box;
+  background: var(--mhc-bg, linear-gradient(135deg, rgba(152, 176, 234, 0.94) 0%, rgba(118, 143, 208, 0.90) 100%));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.14),
+    0 10px 24px -4px rgba(0, 0, 0, 0.42),
+    0 2px 6px rgba(0, 0, 0, 0.24);
+  color: #ffffff;
+  cursor: grab;
+  will-change: transform, opacity;
+  contain: layout style paint;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-origin: 50% 50%;
+}
+
+.mhc-dragging .mhc-card { cursor: grabbing; }
+
+.mhc-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 42%, rgba(0, 0, 0, 0.08) 100%);
+}
+
+.mhc-art {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--mhc-u, 1) * 42px);
+  height: calc(var(--mhc-u, 1) * 42px);
+  min-width: calc(var(--mhc-u, 1) * 42px);
+  border-radius: calc(var(--mhc-u, 1) * 10.5px);
+  overflow: hidden;
+  background: var(--mhc-art-bg, rgba(255, 255, 255, 0.22));
+  box-shadow:
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.34),
+    0 2px 6px rgba(0, 0, 0, 0.22);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.mhc-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.mhc-art-glyph {
+  font-size: calc(var(--mhc-u, 1) * 18px);
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  letter-spacing: -0.02em;
+}
+
+.mhc-meta {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--mhc-u, 1) * 1.5px);
+  pointer-events: none;
+}
+
+.mhc-title {
+  margin: 0;
+  font-size: calc(var(--mhc-u, 1) * 13.5px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.mhc-sub {
+  margin: 0;
+  font-size: calc(var(--mhc-u, 1) * 11px);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.76);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mhc-done-dot {
+  position: absolute;
+  top: calc(var(--mhc-u, 1) * 6px);
+  right: calc(var(--mhc-u, 1) * 7px);
+  width: calc(var(--mhc-u, 1) * 7px);
+  height: calc(var(--mhc-u, 1) * 7px);
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.95);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.65);
+  z-index: 2;
+}
+
+/* =========================================================================
+ * Shared Whisper-Quiet Auto-Fading Top HUD & 3-Mode Segmented Switcher
+ * ========================================================================= */
+.mhc-hud {
+  position: absolute;
+  top: max(calc(env(safe-area-inset-top, 0px) + 10px), 14px);
+  left: max(calc(env(safe-area-inset-left, 0px) + 12px), 12px);
+  right: max(calc(env(safe-area-inset-right, 0px) + 12px), 12px);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  opacity: 0.88;
+  transition: opacity 0.38s ease, transform 0.32s ease;
+}
+
+.mhc-hud.mhc-hud-idle { opacity: 0.22; }
+.mhc-touching .mhc-hud { opacity: 0 !important; transition: opacity 0.16s ease; }
+.mhc-hud:hover, .mhc-hud:focus-within { opacity: 1 !important; }
+
+.mhc-hud-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+  min-width: 0;
+}
+
+.mhc-pill-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0.75px solid rgba(255, 255, 255, 0.18);
+  background: rgba(34, 38, 48, 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  color: rgba(255, 255, 255, 0.92);
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font: 600 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.24), 0 4px 14px rgba(0, 0, 0, 0.24);
+  transition: background 0.18s ease, transform 0.15s ease, border-color 0.18s ease;
+  max-width: 132px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mhc-pill-btn:hover {
+  background: rgba(52, 58, 72, 0.80);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.mhc-pill-btn:active { transform: scale(0.95); }
+.mhc-icon-btn { width: 30px; padding: 0; flex-shrink: 0; }
+
+/* 3-mode compact segmented pill: Helix · Prism · Archive */
+.mhc-mode-seg {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px;
+  border-radius: 999px;
+  background: rgba(30, 34, 44, 0.62);
+  border: 0.75px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.mhc-seg-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.68);
+  height: 24px;
+  padding: 0 7.5px;
+  border-radius: 999px;
+  font: 600 10.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+  white-space: nowrap;
+}
+
+@media (max-width: 460px) {
+  .mhc-topbar { padding-left: 10px; padding-right: 10px; gap: 4px; }
+  .mhc-pill-btn { max-width: 64px; padding: 0 6px; font-size: 9.8px; height: 26px; }
+  .mhc-icon-btn { width: 26px; padding: 0; }
+  .mhc-mode-seg { padding: 2px; gap: 1px; max-width: calc(100vw - 148px); overflow-x: auto; scrollbar-width: none; }
+  .mhc-mode-seg::-webkit-scrollbar { display: none; }
+  .mhc-seg-btn { padding: 0 4.5px; font-size: 9.2px; height: 21px; }
+  .mgl-shelf-head { padding-left: 12px; padding-right: 12px; }
+  .mgl-shelf-toprow { gap: 4px; }
+  .mgl-top-capsule { height: 32px; padding: 0 5px; gap: 2px; }
+  .mgl-top-capsule button { width: 24px; height: 24px; }
+  .mgl-circle-btn { width: 32px; height: 32px; }
+}
+
+/* Shared Live Board & List Picker Popover (MinestBoardBridge) */
+.mbb-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483350;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.mbb-picker-menu {
+  position: absolute;
+  width: 244px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(250, 249, 246, 0.94);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+}
+
+.mbb-sec-label {
+  padding: 6px 10px 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #6b7280;
+  text-transform: uppercase;
+}
+
+.mbb-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  border-radius: 11px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #18181b;
+  cursor: pointer;
+  text-align: left;
+}
+.mbb-item:hover { background: rgba(0, 0, 0, 0.05); }
+.mbb-item.on {
+  background: #1c1d22;
+  color: #ffffff;
+}
+.mbb-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mbb-item em {
+  font-style: normal;
+  font-size: 11.5px;
+  opacity: 0.68;
+  flex-shrink: 0;
+}
+
+/* Shelf card title label under each 3D Snow Globe */
+.mgl-globe-caption {
+  display: block;
+  max-width: 104px;
+  margin: -4px auto 4px;
+  padding: 0 4px;
+  font: 600 11.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  color: #27272a;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mbp-stage-root {
+  background: #223f5e;
+}
+
+/* =========================================================================
+ * Effect #6: "Popbook" — 3D Crayon Accordion Pop-Up Book Cards
+ * ========================================================================= */
+.mpb-root {
+  background: #8d6844;
+  touch-action: none;
+}
+
+.mpb-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.mpb-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.mpb-canvas:active {
+  cursor: grabbing;
+}
+
+.mpb-bottom-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(calc(env(safe-area-inset-bottom, 0px) + 18px), 20px);
+  z-index: 8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  pointer-events: none;
+}
+
+.mpb-pill-btn {
+  pointer-events: auto;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(252, 249, 242, 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  color: #1e2026;
+  font: 700 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  box-shadow: 0 6px 20px rgba(38, 22, 8, 0.22), inset 0 1px 0 #ffffff;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.18s ease;
+}
+.mpb-pill-btn:active { transform: scale(0.95); }
+.mpb-pill-btn:disabled { opacity: 0.38; cursor: default; }
+.mpb-pill-open {
+  background: #1f4eb2;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+/* =========================================================================
+ * Effect #7: "Rack" — 3D Modular Synth Eurorack Patchbay Cards
+ * ========================================================================= */
+.mer-root {
+  background: #dfaeb4;
+  touch-action: none;
+}
+
+.mer-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.mer-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.mer-canvas:active {
+  cursor: grabbing;
+}
+
+.mer-bottom-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(calc(env(safe-area-inset-bottom, 0px) + 18px), 20px);
+  z-index: 8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.mer-pill-btn {
+  pointer-events: auto;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(246, 244, 238, 0.84);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  color: #202124;
+  font: 700 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  box-shadow: 0 6px 20px rgba(42, 24, 28, 0.16), inset 0 1px 0 #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: transform 0.14s ease, opacity 0.18s ease;
+}
+.mer-pill-btn:active { transform: scale(0.95); }
+.mer-pill-btn:disabled { opacity: 0.36; cursor: default; }
+
+.mer-pill-cli {
+  background: rgba(30, 32, 36, 0.90);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f4f5f7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  box-shadow: 0 8px 22px rgba(20, 14, 18, 0.28);
+}
+
+.mer-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6ee787;
+  box-shadow: 0 0 8px #6ee787;
+}
+
+.mer-pill-open {
+  background: #df5a3c;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+/* =========================================================================
+ * Effect #5: "Globes" — 3D Snow Globe Shelf, Camera, Exploded Editor & Blizzard
+ * ========================================================================= */
+.mgl-root {
+  background: #e2e0e1;
+  color: #18181b;
+  touch-action: pan-y;
+}
+
+.mgl-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Screen 1: Shelf (#E5E3E4 top -> #DCDCDC bottom per spec!) */
+.mgl-shelf-screen {
+  background: linear-gradient(180deg, #e5e3e4 0%, #dcdcdc 100%);
+}
+
+.mgl-shelf-head {
+  padding: max(calc(env(safe-area-inset-top, 0px) + 10px), 14px) 18px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 6;
+  flex-shrink: 0;
+}
+
+.mgl-shelf-toprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mgl-top-seg {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 148px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(0, 0, 0, 0.07) !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05) !important;
+}
+.mgl-top-seg::-webkit-scrollbar { display: none; }
+.mgl-top-seg .mhc-seg-btn { color: rgba(24, 24, 28, 0.56) !important; }
+.mgl-top-seg .mhc-seg-btn.on {
+  background: #1c1d21 !important;
+  color: #ffffff !important;
+}
+
+.mgl-top-capsule {
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), inset 0 1px 0 #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mgl-top-capsule button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #1c1c1e;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.mgl-circle-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.82);
+  color: #1c1c1e;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06), inset 0 1px 0 #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.mgl-circle-btn:active { transform: scale(0.93); }
+
+.mgl-frosted-btn {
+  background: rgba(255, 255, 255, 0.56);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.mgl-shelf-titlerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.mgl-shelf-titlerow h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #141416;
+}
+
+.mgl-source-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b6b72;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.58);
+  cursor: pointer;
+}
+
+.mgl-shelf-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 18px 104px;
+  -webkit-overflow-scrolling: touch;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.mgl-shelf-unit {
+  margin-bottom: 18px;
+}
+
+.mgl-shelf-trio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  align-items: end;
+  padding: 0 6px;
+  margin-bottom: -10px;
+  position: relative;
+  z-index: 2;
+}
+
+.mgl-globe-slot {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mgl-globe-slot:hover { transform: translateY(-4px) scale(1.03); }
+.mgl-globe-slot:active { transform: scale(0.95); }
+
+.mgl-globe-thumb-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 132px;
+  aspect-ratio: 390 / 435;
+}
+
+.mgl-globe-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+/* White floating shelf plank with crisp highlight & soft wall shadow */
+.mgl-shelf-plank {
+  height: 15px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f0ee 68%, #dfddd9 100%);
+  box-shadow:
+    0 12px 20px -4px rgba(0, 0, 0, 0.13),
+    0 3px 6px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 #ffffff;
+}
+
+/* Gifts list view */
+.mgl-gifts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+.mgl-gift-row {
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 8px 16px 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+.mgl-gift-thumb { width: 58px; height: 64px; object-fit: contain; }
+.mgl-gift-meta { flex: 1; min-width: 0; }
+.mgl-gift-meta strong { display: block; font-size: 15px; color: #161618; }
+.mgl-gift-meta span { display: block; font-size: 12px; color: #6e6e75; margin-top: 2px; }
+.mgl-gift-open { font-size: 13px; font-weight: 600; color: #3a3a40; }
+
+/* Bottom Liquid Glass Capsule Tab Bar (~200x54) */
+.mgl-tab-pill {
+  position: absolute;
+  left: 50%;
+  bottom: max(calc(env(safe-area-inset-bottom, 0px) + 12px), 16px);
+  transform: translateX(-50%);
+  z-index: 8;
+  width: 196px;
+  height: 54px;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgba(246, 245, 243, 0.72);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12), inset 0 1px 0 #ffffff;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.mgl-tab-item {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #3a3a3e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mgl-tab-item.active {
+  background: rgba(255, 255, 255, 0.92);
+  color: #111113;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Screen 2: Camera ("New globe") backdrop (#B3B2B2 -> #C9C8C6 -> #E2DED7) */
+.mgl-camera-screen {
+  background: linear-gradient(180deg, #b3b2b2 0%, #c9c8c6 52%, #e2ded7 100%);
+  touch-action: none;
+}
+
+/* Screen 3 & 4: Warm Photo-Studio Paper Sweep (#C8C2BE -> #D0C9BC -> #CBC3B3 with horizon at 55%) */
+.mgl-studio-screen {
+  background: linear-gradient(180deg, #c8c2be 0%, #cfc9be 53%, #c4bdb0 56%, #cbc3b3 100%);
+  touch-action: none;
+}
+
+.mgl-stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  cursor: grab;
+}
+.mgl-stage-canvas:active { cursor: grabbing; }
+
+.mgl-editor-top {
+  position: relative;
+  z-index: 5;
+  padding: max(calc(env(safe-area-inset-top, 0px) + 12px), 16px) 18px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mgl-nav-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1c1c1e;
+  letter-spacing: -0.01em;
+}
+
+/* Four white focus-corner brackets inside camera sphere */
+.mgl-focus-brackets {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: 78px;
+  height: 78px;
+  margin: -39px 0 0 -39px;
+  z-index: 4;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.mgl-focus-brackets i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: rgba(255, 255, 255, 0.88);
+  border-style: solid;
+}
+.mgl-focus-brackets i:nth-child(1) { top: 0; left: 0; border-width: 2px 0 0 2px; border-top-left-radius: 4px; }
+.mgl-focus-brackets i:nth-child(2) { top: 0; right: 0; border-width: 2px 2px 0 0; border-top-right-radius: 4px; }
+.mgl-focus-brackets i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 2px 2px; border-bottom-left-radius: 4px; }
+.mgl-focus-brackets i:nth-child(4) { bottom: 0; right: 0; border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+
+.mgl-cam-bottom {
+  margin-top: auto;
+  position: relative;
+  z-index: 5;
+  padding: 0 24px max(calc(env(safe-area-inset-bottom, 0px) + 22px), 26px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.mgl-scene-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.38);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transition: opacity 0.2s ease;
+}
+.mgl-scene-seg button {
+  border: 0;
+  background: transparent;
+  height: 28px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a3a3e;
+  cursor: pointer;
+}
+.mgl-scene-seg button.active {
+  background: #ffffff;
+  color: #141416;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.mgl-shutter-row {
+  width: 100%;
+  max-width: 360px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  justify-items: center;
+}
+
+.mgl-gallery-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.56);
+  color: #1e1e22;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.mgl-shutter-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #2b2b2e;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+.mgl-shutter-btn:active { transform: scale(0.92); }
+
+.mgl-cam-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid rgba(40, 40, 45, 0.22);
+  border-top-color: #3a3a40;
+  border-radius: 50%;
+  animation: mglSpin 0.75s linear infinite;
+}
+@keyframes mglSpin { to { transform: rotate(360deg); } }
+
+/* Exploded Editor Hint & Assembled Share Pill */
+.mgl-exploded-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(calc(env(safe-area-inset-bottom, 0px) + 22px), 26px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #7c7770;
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.mgl-share-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(calc(env(safe-area-inset-bottom, 0px) + 22px), 26px);
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  transition: opacity 0.35s ease;
+}
+
+.mgl-share-pill {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(245, 242, 236, 0.74);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: #1c1c1e;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+.mgl-share-pill:active { transform: scale(0.95); }
+
+/* Ring Engraving Sheet */
+.mgl-engrave-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.mgl-engrave-sheet {
+  width: min(320px, 100%);
+  padding: 22px;
+  border-radius: 24px;
+  background: rgba(250, 248, 245, 0.96);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mgl-engrave-sheet h3 { margin: 0; font-size: 18px; text-align: center; color: #18181b; }
+.mgl-engrave-sheet input {
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  padding: 0 14px;
+  font: 600 15px Georgia, serif;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: #ffffff;
+  color: #18181b;
+}
+.mgl-engrave-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mgl-engrave-btns button {
+  height: 40px;
+  border-radius: 12px;
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mgl-eng-cancel { background: #e8e6e3; color: #3a3a3e; }
+.mgl-eng-save { background: #1c1c1e; color: #ffffff; }
+
+.mhc-seg-btn.on {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Light-stage HUD adaptation for Prism Waterfall & Mini Archive */
+.mhc-hud-light .mhc-pill-btn {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #1d1e22;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+.mhc-hud-light .mhc-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 0, 0, 0.14);
+}
+.mhc-hud-light .mhc-mode-seg {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+.mhc-hud-light .mhc-seg-btn { color: rgba(28, 30, 36, 0.58); }
+.mhc-hud-light .mhc-seg-btn.on {
+  background: #1e2025;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.mhc-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(calc(env(safe-area-inset-bottom, 0px) + 18px), 22px);
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(30, 34, 44, 0.66);
+  border: 0.75px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.80);
+  font: 500 11.5px/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.mhc-hint-light {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: rgba(28, 30, 36, 0.78);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+}
+.mhc-hint.mhc-hint-show { opacity: 1; }
+
+/* =========================================================================
+ * Effect #2: Obscura 3D Prism Waterfall Stage
+ * ========================================================================= */
+.mpc-light-stage {
+  background: #f5f5f6;
+}
+.mpc-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.mhc-touching .mpc-canvas { cursor: grabbing; }
+
+/* =========================================================================
+ * Effect #3: Mini Archive Frosted Booklet & Scalloped Stamp Cards
+ * ========================================================================= */
+.mac-stage-root {
+  background: #f5f5f5;
+  --mac-s: clamp(0.75, min(calc(100vw / 520px), calc(100vh / 500px)), 1.12);
+}
+@supports not (width: clamp(1px, calc(100vw / 10px), 2px)) {
+  .mac-stage-root { --mac-s: 0.92; }
+}
+@media (max-width: 480px) {
+  .mac-stage-root { --mac-s: 0.71; }
+}
+@media (min-width: 768px) {
+  .mac-stage-root { --mac-s: 1.06; }
+}
+
+.mac-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 54px;
+  padding: 24px 12px;
+}
+
+.mac-booklet {
+  position: relative;
+  width: 222px;
+  height: 274px;
+  cursor: pointer;
+  outline: none;
+  transform: scale(var(--mac-s, 1)) translate3d(0, 0, 0);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mac-booklet.is-peeking {
+  transform: scale(var(--mac-s, 1)) translate3d(-14px, 0, 0);
+}
+
+.mac-booklet.is-open {
+  transform: scale(var(--mac-s, 1)) translate3d(-126px, 0, 0);
+}
+
+/* Layer 1: Warm tinted back cover plate */
+.mac-back-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 18px;
+  background: var(--mac-back-bg, linear-gradient(155deg, #f2cc59, #dfb038));
+  transform: translate3d(9px, 2px, 0);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 16px 34px -8px rgba(0, 0, 0, 0.11),
+    0 3px 8px rgba(0, 0, 0, 0.05);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), background 0.32s ease;
+}
+
+.mac-booklet.is-open .mac-back-cover {
+  transform: translate3d(44px, 2px, 0);
+}
+
+/* Layer 2 & 3: Die-cut Scalloped Postage Stamp Cards */
+.mac-stamp {
+  position: absolute;
+  left: 16px;
+  top: 15px;
+  width: 190px;
+  height: 246px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.09)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.06));
+  will-change: transform;
+  transition: transform 0.64s cubic-bezier(0.20, 0.96, 0.30, 1);
+}
+
+/* Authentic circular postage-stamp scalloped edge perforation mask */
+.mac-stamp > * {
+  width: 100%;
+  height: 100%;
+  display: block;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 246'%3E%3Cdefs%3E%3Cmask id='p'%3E%3Crect width='190' height='246' fill='%23fff'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='0' cy='0' r='4'/%3E%3Ccircle cx='190' cy='0' r='4'/%3E%3Ccircle cx='0' cy='246' r='4'/%3E%3Ccircle cx='190' cy='246' r='4'/%3E%3Ccircle cx='13.5' cy='0' r='3.4'/%3E%3Ccircle cx='27' cy='0' r='3.4'/%3E%3Ccircle cx='40.5' cy='0' r='3.4'/%3E%3Ccircle cx='54' cy='0' r='3.4'/%3E%3Ccircle cx='67.5' cy='0' r='3.4'/%3E%3Ccircle cx='81' cy='0' r='3.4'/%3E%3Ccircle cx='95' cy='0' r='3.4'/%3E%3Ccircle cx='109' cy='0' r='3.4'/%3E%3Ccircle cx='122.5' cy='0' r='3.4'/%3E%3Ccircle cx='136' cy='0' r='3.4'/%3E%3Ccircle cx='149.5' cy='0' r='3.4'/%3E%3Ccircle cx='163' cy='0' r='3.4'/%3E%3Ccircle cx='176.5' cy='0' r='3.4'/%3E%3Ccircle cx='13.5' cy='246' r='3.4'/%3E%3Ccircle cx='27' cy='246' r='3.4'/%3E%3Ccircle cx='40.5' cy='246' r='3.4'/%3E%3Ccircle cx='54' cy='246' r='3.4'/%3E%3Ccircle cx='67.5' cy='246' r='3.4'/%3E%3Ccircle cx='81' cy='246' r='3.4'/%3E%3Ccircle cx='95' cy='246' r='3.4'/%3E%3Ccircle cx='109' cy='246' r='3.4'/%3E%3Ccircle cx='122.5' cy='246' r='3.4'/%3E%3Ccircle cx='136' cy='246' r='3.4'/%3E%3Ccircle cx='149.5' cy='246' r='3.4'/%3E%3Ccircle cx='163' cy='246' r='3.4'/%3E%3Ccircle cx='176.5' cy='246' r='3.4'/%3E%3Ccircle cx='0' cy='13.6' r='3.4'/%3E%3Ccircle cx='0' cy='27.3' r='3.4'/%3E%3Ccircle cx='0' cy='41' r='3.4'/%3E%3Ccircle cx='0' cy='54.6' r='3.4'/%3E%3Ccircle cx='0' cy='68.3' r='3.4'/%3E%3Ccircle cx='0' cy='82' r='3.4'/%3E%3Ccircle cx='0' cy='95.6' r='3.4'/%3E%3Ccircle cx='0' cy='109.3' r='3.4'/%3E%3Ccircle cx='0' cy='123' r='3.4'/%3E%3Ccircle cx='0' cy='136.6' r='3.4'/%3E%3Ccircle cx='0' cy='150.3' r='3.4'/%3E%3Ccircle cx='0' cy='164' r='3.4'/%3E%3Ccircle cx='0' cy='177.6' r='3.4'/%3E%3Ccircle cx='0' cy='191.3' r='3.4'/%3E%3Ccircle cx='0' cy='205' r='3.4'/%3E%3Ccircle cx='0' cy='218.6' r='3.4'/%3E%3Ccircle cx='0' cy='232.3' r='3.4'/%3E%3Ccircle cx='190' cy='13.6' r='3.4'/%3E%3Ccircle cx='190' cy='27.3' r='3.4'/%3E%3Ccircle cx='190' cy='41' r='3.4'/%3E%3Ccircle cx='190' cy='54.6' r='3.4'/%3E%3Ccircle cx='190' cy='68.3' r='3.4'/%3E%3Ccircle cx='190' cy='82' r='3.4'/%3E%3Ccircle cx='190' cy='95.6' r='3.4'/%3E%3Ccircle cx='190' cy='109.3' r='3.4'/%3E%3Ccircle cx='190' cy='123' r='3.4'/%3E%3Ccircle cx='190' cy='136.6' r='3.4'/%3E%3Ccircle cx='190' cy='150.3' r='3.4'/%3E%3Ccircle cx='190' cy='164' r='3.4'/%3E%3Ccircle cx='190' cy='177.6' r='3.4'/%3E%3Ccircle cx='190' cy='191.3' r='3.4'/%3E%3Ccircle cx='190' cy='205' r='3.4'/%3E%3Ccircle cx='190' cy='218.6' r='3.4'/%3E%3Ccircle cx='190' cy='232.3' r='3.4'/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Crect width='190' height='246' fill='%23000' mask='url(%23p)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 246'%3E%3Cdefs%3E%3Cmask id='p'%3E%3Crect width='190' height='246' fill='%23fff'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='0' cy='0' r='4'/%3E%3Ccircle cx='190' cy='0' r='4'/%3E%3Ccircle cx='0' cy='246' r='4'/%3E%3Ccircle cx='190' cy='246' r='4'/%3E%3Ccircle cx='13.5' cy='0' r='3.4'/%3E%3Ccircle cx='27' cy='0' r='3.4'/%3E%3Ccircle cx='40.5' cy='0' r='3.4'/%3E%3Ccircle cx='54' cy='0' r='3.4'/%3E%3Ccircle cx='67.5' cy='0' r='3.4'/%3E%3Ccircle cx='81' cy='0' r='3.4'/%3E%3Ccircle cx='95' cy='0' r='3.4'/%3E%3Ccircle cx='109' cy='0' r='3.4'/%3E%3Ccircle cx='122.5' cy='0' r='3.4'/%3E%3Ccircle cx='136' cy='0' r='3.4'/%3E%3Ccircle cx='149.5' cy='0' r='3.4'/%3E%3Ccircle cx='163' cy='0' r='3.4'/%3E%3Ccircle cx='176.5' cy='0' r='3.4'/%3E%3Ccircle cx='13.5' cy='246' r='3.4'/%3E%3Ccircle cx='27' cy='246' r='3.4'/%3E%3Ccircle cx='40.5' cy='246' r='3.4'/%3E%3Ccircle cx='54' cy='246' r='3.4'/%3E%3Ccircle cx='67.5' cy='246' r='3.4'/%3E%3Ccircle cx='81' cy='246' r='3.4'/%3E%3Ccircle cx='95' cy='246' r='3.4'/%3E%3Ccircle cx='109' cy='246' r='3.4'/%3E%3Ccircle cx='122.5' cy='246' r='3.4'/%3E%3Ccircle cx='136' cy='246' r='3.4'/%3E%3Ccircle cx='149.5' cy='246' r='3.4'/%3E%3Ccircle cx='163' cy='246' r='3.4'/%3E%3Ccircle cx='176.5' cy='246' r='3.4'/%3E%3Ccircle cx='0' cy='13.6' r='3.4'/%3E%3Ccircle cx='0' cy='27.3' r='3.4'/%3E%3Ccircle cx='0' cy='41' r='3.4'/%3E%3Ccircle cx='0' cy='54.6' r='3.4'/%3E%3Ccircle cx='0' cy='68.3' r='3.4'/%3E%3Ccircle cx='0' cy='82' r='3.4'/%3E%3Ccircle cx='0' cy='95.6' r='3.4'/%3E%3Ccircle cx='0' cy='109.3' r='3.4'/%3E%3Ccircle cx='0' cy='123' r='3.4'/%3E%3Ccircle cx='0' cy='136.6' r='3.4'/%3E%3Ccircle cx='0' cy='150.3' r='3.4'/%3E%3Ccircle cx='0' cy='164' r='3.4'/%3E%3Ccircle cx='0' cy='177.6' r='3.4'/%3E%3Ccircle cx='0' cy='191.3' r='3.4'/%3E%3Ccircle cx='0' cy='205' r='3.4'/%3E%3Ccircle cx='0' cy='218.6' r='3.4'/%3E%3Ccircle cx='0' cy='232.3' r='3.4'/%3E%3Ccircle cx='190' cy='13.6' r='3.4'/%3E%3Ccircle cx='190' cy='27.3' r='3.4'/%3E%3Ccircle cx='190' cy='41' r='3.4'/%3E%3Ccircle cx='190' cy='54.6' r='3.4'/%3E%3Ccircle cx='190' cy='68.3' r='3.4'/%3E%3Ccircle cx='190' cy='82' r='3.4'/%3E%3Ccircle cx='190' cy='95.6' r='3.4'/%3E%3Ccircle cx='190' cy='109.3' r='3.4'/%3E%3Ccircle cx='190' cy='123' r='3.4'/%3E%3Ccircle cx='190' cy='136.6' r='3.4'/%3E%3Ccircle cx='190' cy='150.3' r='3.4'/%3E%3Ccircle cx='190' cy='164' r='3.4'/%3E%3Ccircle cx='190' cy='177.6' r='3.4'/%3E%3Ccircle cx='190' cy='191.3' r='3.4'/%3E%3Ccircle cx='190' cy='205' r='3.4'/%3E%3Ccircle cx='190' cy='218.6' r='3.4'/%3E%3Ccircle cx='190' cy='232.3' r='3.4'/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Crect width='190' height='246' fill='%23000' mask='url(%23p)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.mac-stamp-inner {
+  z-index: 2;
+  transform: translate3d(2px, 2px, 0) rotateZ(-1.5deg);
+}
+
+/* Closed: top-right perforated teeth peek out by ~4.5px just like the reference video! */
+.mac-stamp-outer {
+  z-index: 3;
+  transform: translate3d(13px, -1px, 0) rotateZ(5.2deg);
+}
+
+/* Hover Peek (00:15 in video): outer stamp slides halfway out tilted +10.5°! */
+.mac-booklet.is-peeking .mac-stamp-inner {
+  transform: translate3d(16px, 0, 0) rotateZ(1.5deg);
+}
+.mac-booklet.is-peeking .mac-stamp-outer {
+  transform: translate3d(78px, 6px, 0) rotateZ(10.5deg);
+}
+
+/* Full Open Spread (00:02 in video): inner stamp fully visible in pocket, outer stamp glides out & straightens! */
+.mac-booklet.is-open .mac-stamp-inner {
+  transform: translate3d(68px, 0, 0) rotateZ(0deg);
+}
+.mac-booklet.is-open .mac-stamp-outer {
+  animation: macStampUnfold 0.68s cubic-bezier(0.20, 0.96, 0.28, 1) forwards;
+}
+
+@keyframes macStampUnfold {
+  0%   { transform: translate3d(13px, -1px, 0) rotateZ(5.2deg); }
+  46%  { transform: translate3d(154px, 7px, 0) rotateZ(11.5deg); }
+  100% { transform: translate3d(274px, 0, 0) rotateZ(0deg); }
+}
+
+.mac-booklet.is-open .mac-stamp:hover {
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.13)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.08));
+}
+
+/* Soft hinge crease shadow cast by opened front cover onto inner stamp */
+.mac-crease-shadow {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 96px;
+  width: 34px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 100%);
+  opacity: 0;
+  transition: opacity 0.45s ease, transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mac-booklet.is-open .mac-crease-shadow {
+  opacity: 0.68;
+  transform: translate3d(-12px, 0, 0);
+}
+
+/* Layer 4: Real Translucent Frosted Polypropylene Front Cover */
+.mac-front-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: 18px;
+  background: var(--mac-cover-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--mac-border, rgba(255, 255, 255, 0.5));
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.45),
+    inset -2px 0 4px rgba(0, 0, 0, 0.08),
+    4px 10px 26px -4px rgba(0, 0, 0, 0.14);
+  transform-origin: 0% 50%;
+  transform: perspective(980px) rotateY(-6deg) rotateZ(-0.4deg);
+  transition:
+    transform 0.64s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.32s ease,
+    border-color 0.32s ease,
+    box-shadow 0.45s ease;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mac-booklet.is-peeking .mac-front-cover {
+  transform: perspective(980px) rotateY(-22deg);
+}
+
+.mac-booklet.is-open .mac-front-cover {
+  transform: perspective(820px) rotateY(-67deg);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.52),
+    inset -3px 0 6px rgba(0, 0, 0, 0.12),
+    10px 14px 28px -6px rgba(0, 0, 0, 0.18);
+}
+
+.mac-cover-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 52%, rgba(0, 0, 0, 0.06) 100%);
+  pointer-events: none;
+}
+
+.mac-cover-label {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--mac-ink, #2d2410);
+  transition: color 0.28s ease;
+}
+
+.mac-cover-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mac-cover-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--mac-sub-ink, rgba(45, 36, 16, 0.66));
+  letter-spacing: 0.01em;
+}
+
+/* Iconic double heat-welded horizontal pocket seams along bottom of cover */
+.mac-cover-seams {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mac-cover-seams i {
+  display: block;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--mac-seam-hi, rgba(255, 255, 255, 0.42));
+  box-shadow: 0 1px 0 var(--mac-seam-lo, rgba(0, 0, 0, 0.12));
+}
+
+/* Color Theme Swatch Dots below Booklet */
+.mac-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 6;
+}
+
+.mac-swatch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.2s ease, transform 0.16s ease;
+}
+
+.mac-swatch:hover { transform: scale(1.08); }
+.mac-swatch:active { transform: scale(0.94); }
+
+.mac-swatch.active {
+  border-color: rgba(40, 42, 48, 0.55);
+}
+
+.mac-swatch > span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* Pair navigation for multi-card Minest lists */
+.mac-pair-nav {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-top: -32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  color: #3a3d45;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+.mac-pair-nav button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+/* Minest Real-Card Stamp Paper Layouts */
+.mac-stamp-paper {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: #f7f3e6;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  color: #23262d;
+}
+
+.mac-stamp-editorial .mac-st-ed-border {
+  flex: 1;
+  border: 1px solid #dcd6c4;
+  padding: 12px 11px;
+  display: flex;
+  flex-direction: column;
+  background: #faf8f0;
+}
+
+.mac-st-ed-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #7c786d;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mac-st-ed-title {
+  margin: 14px 0 8px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #23252b;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mac-st-ed-desc {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.42;
+  color: #636159;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mac-st-ed-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.mac-st-ed-seal {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #d46a54;
+  opacity: 0.75;
+}
+
+.mac-st-ed-val {
+  text-align: right;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #32353d;
+  line-height: 1;
+}
+.mac-st-ed-val em {
+  display: block;
+  font-style: normal;
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  color: #787a82;
+  margin-top: 3px;
+}
+
+.mac-stamp-vivid .mac-st-art {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--st-accent, #2c8c99);
+}
+
+.mac-stamp-vivid .mac-st-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mac-st-gen {
+  position: absolute;
+  inset: 0;
+  padding: 14px 12px;
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+}
+.mac-st-gen strong {
+  position: relative;
+  z-index: 2;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.18;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+.mac-st-sun {
+  position: absolute;
+  right: 18px;
+  top: 44px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e2553a;
+}
+.mac-st-wave {
+  position: absolute;
+  bottom: -26px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 6px double rgba(255, 255, 255, 0.35);
+}
+.mac-st-wave.w1 { left: -24px; }
+.mac-st-wave.w2 { right: -30px; bottom: -36px; }
+
+.mac-st-chip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(20, 24, 30, 0.68);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.mac-st-foot {
+  padding-top: 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mac-st-fmeta { min-width: 0; flex: 1; }
+.mac-st-fmeta b {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1e2128;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mac-st-fmeta small {
+  display: block;
+  font-size: 9.5px;
+  color: #686b73;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mac-st-price {
+  font-size: 16px;
+  font-weight: 900;
+  color: #dc4c32;
+  flex-shrink: 0;
+}
+
+/* =========================================================================
+ * Host Dock & Modal Yielding Rules
+ * ========================================================================= */
+html.mhc-open .mn-bdock {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+html.mhc-modal-above .mhc-overlay {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.16s ease, visibility 0s linear 0.16s !important;
+}
