@@ -78,6 +78,28 @@ has to live on its own scheme.
 
 Each phase ships on its own; Phase 1 alone already makes everything opened once work offline.
 
+## Status
+
+**Phase 1 — written (2026-11-29), not yet built.** The user agreed to the three decisions below.
+
+- `ios/Minest/Minest/MinestOffline.swift` (new; Xcode's synchronized folder picks it up): `MinestSchemeHandler`
+  (bundle → store → network-and-store; text network-first when online, binary store-first; Vercel → `minest://app`
+  rewrite for html / js / css / json, `api/` untouched; byte ranges for audio / video; `NWPathMonitor` so offline never
+  waits on the network), `MinestOfflineMigration` (exports of the three old storages: the bundled page's `file://`, the
+  Vercel origin as a first party, and the Vercel origin framed in a `file://` page — where the embedded pages saved,
+  since WebKit partitions a framed site's storage), and the migration page.
+- Wiring: `ContentView.targetURL` → `MinestOffline.startURL`; `MinestWebView` registers the handler, ignores cancelled
+  provisional navigations, and after the move never falls back to the older `file://` copy; the page sheet (`openPage`)
+  serves Vercel pages from `minest://app` too; `api/_minest/cors.mjs` allows `minest://app`.
+- Safety: the move is abandoned (back to `file://`, nothing written) if `minest://app` is not a secure context, if the
+  bundled page's export fails or comes back empty; old storages are never deleted; the exports are kept in
+  Application Support/MinestOffline/migration.
+- Checked: `tools/offline/test_migration.js` runs the migration's JavaScript, pulled out of the Swift file, in Chromium —
+  every value type round trip, the merge rules, every safety exit, the rewrite (17 checks pass). Not checked: the Swift
+  side (no Xcode here) — build, then try on a device: first start online, first start offline, a world opened once and
+  then offline, the badge wall, the pet, AI with a network.
+- To set on Vercel: add `minest://app` to `MINEST_LIBRARY_ALLOWED_ORIGINS` (api/library/tmdb.mjs reads only that).
+
 ## 3 · Decisions for the user
 
 1. Phase 1 changes the page's origin (`file://` → `minest://app`) and migrates the data; the old data stays on the
