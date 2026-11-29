@@ -36,23 +36,56 @@ C_NEW = ("              onClick: function(e) {\n"
 B_OLD = ("  var cycleBoardCardMode = function() {\n"
          "    var CYCLE = ['none', 'liq', 'smash', 'ink', 'ripple', 'holo', 'float', 'wave', 'list-wallet'];\n"
          "    var next = CYCLE[(CYCLE.indexOf(boardCardMode) + 1) % CYCLE.length];\n")
+B_V1 = ("  // FX strip (tools/fx-strip/apply.py): Card FX is set straight to a mode; the one-tap step goes through the same code\n"
+        "  window.__setBoardCardMode = function(m) { setCardModeTo(m); };\n"
+        "  window.__getBoardCardMode = function() { return boardCardMode; };\n"
+        "  var cycleBoardCardMode = function() {\n"
+        "    var CYCLE = ['none', 'liq', 'smash', 'ink', 'ripple', 'holo', 'float', 'wave', 'list-wallet'];\n"
+        "    setCardModeTo(CYCLE[(CYCLE.indexOf(boardCardMode) + 1) % CYCLE.length]);\n"
+        "  };\n"
+        "  var setCardModeTo = function(next) {\n"
+        "    if (next === boardCardMode) return;\n")
+# the setter is marked as this board's, so another board view going away does not take it (unmount below);
+# Card FX no longer offers List Wallet (2026-11-29, the user: "card fx去掉 wallet") — the CYCLE line stays as fx-71 wrote it
+B_V2 = ("  // FX strip (tools/fx-strip/apply.py): Card FX is set straight to a mode; the one-tap step goes through the same code\n"
+        "  var fxsOwn = (0, _.useRef)({}).current;\n"
+        "  window.__setBoardCardMode = function(m) { setCardModeTo(m); };\n"
+        "  window.__setBoardCardMode.own = fxsOwn;\n"
+        "  window.__getBoardCardMode = function() { return boardCardMode; };\n"
+        "  var cycleBoardCardMode = function() {\n"
+        "    var CYCLE = ['none', 'liq', 'smash', 'ink', 'ripple', 'holo', 'float', 'wave', 'list-wallet'];\n"
+        "    CYCLE = CYCLE.filter(function(m) { return m !== 'list-wallet'; });   // Card FX no longer has List Wallet\n"
+        "    setCardModeTo(CYCLE[(CYCLE.indexOf(boardCardMode) + 1) % CYCLE.length]);\n"
+        "  };\n"
+        "  var setCardModeTo = function(next) {\n"
+        "    if (next === boardCardMode) return;\n")
+# fx-71 keeps its two lines (CYCLE and next) as it wrote them; the step skips List Wallet after them
 B_NEW = ("  // FX strip (tools/fx-strip/apply.py): Card FX is set straight to a mode; the one-tap step goes through the same code\n"
+         "  var fxsOwn = (0, _.useRef)({}).current;\n"
          "  window.__setBoardCardMode = function(m) { setCardModeTo(m); };\n"
+         "  window.__setBoardCardMode.own = fxsOwn;\n"
          "  window.__getBoardCardMode = function() { return boardCardMode; };\n"
          "  var cycleBoardCardMode = function() {\n"
          "    var CYCLE = ['none', 'liq', 'smash', 'ink', 'ripple', 'holo', 'float', 'wave', 'list-wallet'];\n"
-         "    setCardModeTo(CYCLE[(CYCLE.indexOf(boardCardMode) + 1) % CYCLE.length]);\n"
+         "    var next = CYCLE[(CYCLE.indexOf(boardCardMode) + 1) % CYCLE.length];\n"
+         "    if (next === 'list-wallet') next = 'none';   // Card FX no longer has List Wallet\n"
+         "    setCardModeTo(next);\n"
          "  };\n"
          "  var setCardModeTo = function(next) {\n"
          "    if (next === boardCardMode) return;\n")
 U_OLD = "    return function() { GlassLiquid.setBoardActive(false); CardGlassShatter.setBoardActive(false); };\n"
-U_NEW = "    return function() { GlassLiquid.setBoardActive(false); CardGlassShatter.setBoardActive(false); window.__setBoardCardMode = null; window.__getBoardCardMode = null; };\n"
+U_V1 = "    return function() { GlassLiquid.setBoardActive(false); CardGlassShatter.setBoardActive(false); window.__setBoardCardMode = null; window.__getBoardCardMode = null; };\n"
+U_NEW = ("    return function() { GlassLiquid.setBoardActive(false); CardGlassShatter.setBoardActive(false);"
+         " if (window.__setBoardCardMode && window.__setBoardCardMode.own === fxsOwn) { window.__setBoardCardMode = null; window.__getBoardCardMode = null; } };\n")
 # 4 · 40.9 turns the effects off when another button is tapped: the strip's own icons are not "another button", nor is
 #     the way to the strip on the iPhone (the Looks icon, its Light FX / Card FX, their copies in the Dock) — tapping
 #     Looks used to switch the effect off before the strip (or the old step) could show it
-R_OLD = "    if (b.closest('.dock-fx-tab, .bar-fx-btn, .fbfx-btn,"
-R_NEW = ("    if (b.closest('.mn-fxs, .mn-looks-btn, .mn-looks-fan .miv-fan-item[title^=\"Light FX\"], .mn-looks-fan .miv-fan-item[title^=\"Card FX\"], "
-         ".mn-bapp[aria-label^=\"Light FX\"], .mn-bapp[aria-label^=\"Card FX\"], .dock-fx-tab, .bar-fx-btn, .fbfx-btn,")
+R_OLD = ", .fb-composer, .card-gap-active-composer')) return;\n"
+R_NEW = (", .fb-composer, .card-gap-active-composer, .mn-fxs, .mn-looks-btn, .mn-looks-fan .miv-fan-item[title^=\"Light FX\"], "
+         ".mn-looks-fan .miv-fan-item[title^=\"Card FX\"], .mn-bapp[aria-label^=\"Light FX\"], .mn-bapp[aria-label^=\"Card FX\"]')) return;\n")
+# the first versions put these at the front of the list, where fx-71 finds the line: taken back out there
+R_FRONT = ("'.mn-fxs, .mn-looks-btn, .mn-looks-fan .miv-fan-item[title^=\"Light FX\"], .mn-looks-fan .miv-fan-item[title^=\"Card FX\"], "
+           ".mn-bapp[aria-label^=\"Light FX\"], .mn-bapp[aria-label^=\"Card FX\"], .dock-fx-tab, ")
 
 # 5 · fx-71's Light FX popover takes every Light FX tap first (capture): the Dock's button and its copies in the Dock
 #     (which the Looks fan taps) open the strip; the other Light FX buttons (top bar, floating, game) keep the popover
@@ -61,6 +94,9 @@ P_OLD = ("    var btn = findLightFxTrigger(e.target);\n"
 P_NEW = ("    var btn = findLightFxTrigger(e.target);\n"
          "    if (!btn) return;\n"
          "    if (window.MinestFxStrip && btn.matches('.ios-tab-item.dock-fx-tab, .mn-bapp') && window.MinestFxStrip.toggle('light', btn)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // tools/fx-strip\n")
+
+# an earlier version of an edit, brought up to date where a page still has it
+PREV = {'board Card FX setter': [B_V1, B_V2], 'board unmount': [U_V1]}
 
 EDITS = [('Light FX tap', L_OLD, L_NEW), ('Card FX tap', C_OLD, C_NEW), ('board Card FX setter', B_OLD, B_NEW),
          ('board unmount', U_OLD, U_NEW), ('40.9 reset', R_OLD, R_NEW), ('fx-71 popover', P_OLD, P_NEW)]
@@ -83,8 +119,13 @@ def main():
         if not p.exists():
             continue
         s = t = p.read_text(encoding='utf-8')
+        t = t.replace(R_FRONT, "'.dock-fx-tab, ").replace("'.mn-fxs, .dock-fx-tab, ", "'.dock-fx-tab, ")
         for name, old, new in EDITS:
             if t.count(new) == 1:
+                continue
+            prev = [v for v in PREV.get(name, []) if t.count(v) == 1]
+            if prev:
+                t = t.replace(prev[0], new)
                 continue
             if t.count(old) != 1:
                 raise SystemExit('fx-strip: %s matches %d times in %s (expected 1)' % (name, t.count(old), rel))

@@ -26,7 +26,7 @@ const STRIP = vm.runInNewContext(js.replace(/^\(function \(\) \{\n  if \(window\
   { window: {}, document: { addEventListener() {} }, addEventListener() {}, matchMedia: () => ({ matches: false }), Date, Math });
 const ids = a => JSON.parse(JSON.stringify(a.map(m => m[0])));
 assert.deepStrictEqual(ids(STRIP.LIGHT), grab(/var MODES = (\['none', 'lasers'[^\]]*\]);/, page), 'Light FX: the nine modes FBFX has');
-assert.deepStrictEqual(ids(STRIP.BOARD), grab(/var CYCLE = (\['none', 'liq'[^\]]*\]);/, page), 'Card FX: the nine board modes');
+assert.deepStrictEqual(ids(STRIP.BOARD), grab(/var CYCLE = (\['none', 'liq'[^\]]*\]);/, page).filter(m => m !== 'list-wallet'), 'Card FX: the board modes but List Wallet (2026-11-29)');
 assert.deepStrictEqual(ids(STRIP.COVER), ['none', 'liq', 'smash'], 'Card FX in Cover Flow: the three it steps through');
 assert(/var next = cur === 'none' \? 'liq' : \(cur === 'liq' \? 'smash' : 'none'\);/.test(page), 'Cover Flow still has those three');
 STRIP.LIGHT.concat(STRIP.BOARD).forEach(m => { assert(/^#[0-9a-f]{6}$/.test(m[3]), m[0] + ' has a colour'); assert(m[1] && m[2], m[0] + ' has an icon and a name'); });
@@ -34,7 +34,8 @@ STRIP.LIGHT.concat(STRIP.BOARD).forEach(m => { assert(/^#[0-9a-f]{6}$/.test(m[3]
 // 4 · picking a mode sets that mode: the board's Card FX has a setter, and the step goes through it
 const board = page.slice(page.indexOf('  // FX strip (tools/fx-strip/apply.py): Card FX is set straight to a mode'), page.indexOf('  // the button lives on <body> beside the light-effects button'));
 assert(/window\.__setBoardCardMode = function\(m\) \{ setCardModeTo\(m\); \};/.test(board) && /window\.__getBoardCardMode = function\(\) \{ return boardCardMode; \};/.test(board));
-assert(/setCardModeTo\(CYCLE\[\(CYCLE\.indexOf\(boardCardMode\) \+ 1\) % CYCLE\.length\]\);/.test(board), 'the one-tap step uses the same setter');
+assert(/    var next = CYCLE\[\(CYCLE\.indexOf\(boardCardMode\) \+ 1\) % CYCLE\.length\];\n    if \(next === 'list-wallet'\) next = 'none';[^\n]*\n    setCardModeTo\(next\);/.test(board), 'the one-tap step skips List Wallet and uses the same setter');
+assert(/window\.__setBoardCardMode\.own === fxsOwn\) \{ window\.__setBoardCardMode = null;/.test(page), 'a board going away clears the setter only if it is its own');
 {
   // run the setter as the page has it: ink writes the board, List Wallet opens and closes, the same mode is a no-op
   const body = board.slice(board.indexOf('  var setCardModeTo = function(next) {'), board.lastIndexOf('  };') + 4);
@@ -48,15 +49,16 @@ assert(/setCardModeTo\(CYCLE\[\(CYCLE\.indexOf\(boardCardMode\) \+ 1\) % CYCLE\.
   assert.deepStrictEqual(run('holo'), ['mode:holo', 'sound:click'], 'straight to holo, not to the next mode');
   assert.deepStrictEqual(run('holo'), [], 'the mode it already has: nothing');
   assert.deepStrictEqual(run('ink'), ['mode:ink', 'ink:true', 'sound:click'], 'ink turns the board\'s ink on');
-  assert.deepStrictEqual(run('list-wallet'), ['ink:false', 'mode:list-wallet', 'wallet:open', 'sound:click'], 'leaving ink turns it off; List Wallet opens');
-  assert.deepStrictEqual(run('none'), ['wallet:exit', 'mode:none', 'sound:click'], 'leaving List Wallet closes it');
+  assert.deepStrictEqual(run('none'), ['ink:false', 'mode:none', 'sound:click'], 'leaving ink turns it off');
+  ctx.boardCardMode = 'list-wallet';   // a List Wallet left open from before
+  assert.deepStrictEqual(run('holo'), ['wallet:exit', 'mode:holo', 'sound:click'], 'leaving List Wallet closes it');
 }
 
 // 5 · the old Light FX popover (fx-71) gives the Dock's taps to the strip; 40.9 does not count the way to the strip as "another button"
 assert(/btn\.matches\('\.ios-tab-item\.dock-fx-tab, \.mn-bapp'\) && window\.MinestFxStrip\.toggle\('light', btn\)/.test(page), 'the Dock\'s Light FX opens the strip, not the popover');
-const reset = page.match(/    if \(b\.closest\('(\.mn-fxs, [^']*)'\)\) return;\n    var root = document\.documentElement;\n    var cardFxOn/);
+const reset = page.match(/    if \(b\.closest\('(\.dock-fx-tab, [^']*\.mn-fxs, [^']*)'\)\) return;\n    var root = document\.documentElement;\n    var cardFxOn/);
 assert(reset, '40.9 still turns the effects off on other buttons');
-['.mn-fxs', '.mn-looks-btn', '.mn-looks-fan .miv-fan-item[title^="Light FX"]', '.mn-looks-fan .miv-fan-item[title^="Card FX"]', '.dock-fx-tab'].forEach(s => assert(reset[1].includes(s), s + ' keeps the effects on'));
+['.mn-fxs', '.mn-looks-btn', '.mn-bapp[aria-label^="Card FX"]', '.mn-looks-fan .miv-fan-item[title^="Light FX"]', '.mn-looks-fan .miv-fan-item[title^="Card FX"]', '.dock-fx-tab'].forEach(s => assert(reset[1].includes(s), s + ' keeps the effects on'));
 
 // 6 · the strip stays out of the effects' way: above everything, and nothing in it is a page-wide style
 assert(/\.mn-fxs\{position:fixed;inset:0;z-index:2147483100;pointer-events:none/.test(css));

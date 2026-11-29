@@ -14,13 +14,15 @@
   var LIGHT = [OFF, ['lasers', '⟡', 'lasers', '#bf5af2'], ['firework', '✺', 'firework', '#ff9f0a'], ['spotlight', '◎', 'spotlight', '#ffd60a'],
     ['neon', '◈', 'neon', '#ff3a1a'], ['aurora', '≈', 'aurora', '#34e3a4'], ['meteor', '☄', 'meteor', '#7db8ff'], ['disco', '❖', 'disco', '#ff5fc4'], ['gallery', '◒', 'gallery', '#facc15']];
   var BOARD = [OFF, ['liq', '≋', 'liq', '#0a84ff'], ['smash', SVG_SMASH, 'smash', '#ff453a'], ['ink', SVG_INK, 'ink', '#a1a1aa'], ['ripple', '◌', 'ripple', '#5ab0ff'],
-    ['holo', '◇', 'holo', '#c084fc'], ['float', '⇡', 'float', '#818cf8'], ['wave', '∿', 'wave', '#2dd4bf'], ['list-wallet', '▣', 'List Wallet', '#0a84ff']];
+    ['holo', '◇', 'holo', '#c084fc'], ['float', '⇡', 'float', '#818cf8'], ['wave', '∿', 'wave', '#2dd4bf']];   // no List Wallet (2026-11-29)
   var COVER = [OFF, BOARD[1], BOARD[2]];
   var NAME = { light: 'Light FX', card: 'Card FX' };
 
   var RM = false; try { RM = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var K = 1;   // slow motion factor (MinestFxStrip.slow(4) to look at it)
-  var root, row, cap, ring, kind = null, anchor = null, origin = null, closing = 0, lastDown = null;
+  var root, row, cap, ring, kind = null, anchor = null, origin = null, closing = 0, lastDown = null, shut = null;
+  var ENTRY = { light: '.dock-fx-tab:not([title^="Card"]), .mn-bapp[aria-label^="Light FX"], .mn-looks-fan .miv-fan-item[title^="Light FX"]',
+    card: '.dock-fx-tab[title^="Card"], .mn-bapp[aria-label^="Card FX"], .mn-looks-fan .miv-fan-item[title^="Card FX"]' };
 
   function sound(n) { try { if (window.SoundEngine && SoundEngine.play) SoundEngine.play(n); } catch (e) {} }
   function haptic(n) { try { if (window.MinestNative && MinestNative.haptic) MinestNative.haptic(n || 'light'); } catch (e) {} }
@@ -62,7 +64,7 @@
     root.innerHTML = '<div class="mn-fxs-scrim"></div><div class="mn-fxs-veil"></div><div class="mn-fxs-bar"><div class="mn-fxs-cap" aria-live="polite"></div><div class="mn-fxs-row" role="listbox"></div></div>';
     document.body.appendChild(root);
     row = root.querySelector('.mn-fxs-row'); cap = root.querySelector('.mn-fxs-cap');
-    root.querySelector('.mn-fxs-scrim').addEventListener('click', function (e) { e.stopPropagation(); close(); });
+    root.querySelector('.mn-fxs-scrim').addEventListener('click', function (e) { e.stopPropagation(); root.classList.remove('eat'); close(); });
     row.addEventListener('click', function (e) {
       var c = e.target.closest && e.target.closest('.mn-fxs-chip'); if (!c) return;
       e.stopPropagation(); pick(c);
@@ -164,7 +166,7 @@
 
   function close() {
     if (!kind || !root) return;
-    var k = kind; kind = null;
+    var k = kind; kind = null; shut = { k: k, t: Date.now(), by: shut && Date.now() - shut.t < 50 ? shut.by : null };
     document.removeEventListener('keydown', onKey, true);
     var to = seen(k) || origin || { x: innerWidth / 2, y: innerHeight - 30 };
     var chips = row.querySelectorAll('.mn-fxs-chip'), n = chips.length;
@@ -235,8 +237,24 @@
   }
   function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
 
-  // the last press anywhere: the effects fly out from under the finger, even when the press was on the Dock's copy
-  document.addEventListener('pointerdown', function (e) { lastDown = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+  // the last press anywhere: the effects fly out from under the finger, even when the press was on the Dock's copy.
+  // A press outside the row folds the strip away at once, wherever it lands: the Dock (and Looks) can sit above the
+  // strip, so a tap there never reached the strip's backdrop and the strip stayed open over the Looks fan. A press on
+  // the backdrop is eaten (it would otherwise open the card under it); anything else goes on to what was pressed.
+  document.addEventListener('pointerdown', function (e) {
+    lastDown = { x: e.clientX, y: e.clientY, t: Date.now() };
+    if (!kind || !root) return;
+    var t = e.target && e.target.closest ? e.target : null;
+    if (t && t.closest('.mn-fxs-bar')) return;
+    if (t && t.closest('.mn-fxs-scrim')) { root.classList.add('eat'); setTimeout(function () { if (root) root.classList.remove('eat'); }, 700); }
+    shut = { t: Date.now(), by: t };
+    close();
+  }, true);
+  // the press that folded the strip was on this kind's own button: its tap must not open it again
+  function justShut(k) {
+    var s = shut; if (!s || Date.now() - s.t > 800 || s.k !== k || !s.by) return false;
+    shut = null; return !!s.by.closest(ENTRY[k]);
+  }
   addEventListener('resize', function () { if (kind) close(); });
 
   window.MinestFxStrip = {
@@ -244,6 +262,7 @@
     toggle: function (k, btn) {
       if (!available(k)) return false;
       if (kind === k) { close(); return true; }
+      if (!kind && justShut(k)) return true;
       if (kind) { close(); setTimeout(function () { open(k, btn); }, 200 * K); return true; }
       open(k, btn); return true;
     },

@@ -2,6 +2,7 @@
 .mn-fxs{position:fixed;inset:0;z-index:2147483100;pointer-events:none;--mn-fxs-k:1}
 .mn-fxs.open{pointer-events:auto}
 .mn-fxs-scrim{position:absolute;inset:0;background:transparent;-webkit-tap-highlight-color:transparent}
+.mn-fxs.eat .mn-fxs-scrim{pointer-events:auto}
 .mn-fxs-veil{position:absolute;left:0;right:0;bottom:0;height:var(--mn-fxs-veil,220px);background:linear-gradient(rgba(6,8,12,0),rgba(6,8,12,.55) 45%,rgba(6,8,12,.82));opacity:0;transition:opacity calc(.3s*var(--mn-fxs-k)) ease;pointer-events:none}
 .mn-fxs.open .mn-fxs-veil{opacity:1}
 .mn-fxs-bar{position:absolute;left:0;right:0;bottom:var(--mn-fxs-bottom,96px)}
