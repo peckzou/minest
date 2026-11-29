@@ -115,9 +115,16 @@ html.duo.mn-sysbar.mn-dock-h:not(.duo-dockpin):not(.mn-sys-reading) body .mn-her
    with inset: 0, so the width is set on the frame itself.) The typewriter does not re-lay itself out in a narrower
    frame (it keeps its width and centres: both ends of the keyboard were cut), so it is scaled down whole instead —
    duo-polish.js fits it left of the Dock */
-html.duo.mn-sysbar:not(.mn-dock-h):not(.mn-sys-reading) body .mn-v2r > iframe,
-html.duo.mn-sysbar:not(.mn-dock-h):not(.mn-sys-reading) body .mn-type3d > iframe {
+html.duo.mn-sysbar:not(.mn-dock-h):not(.duo-dockpin):not(.mn-sys-reading) body .mn-v2r > iframe,
+html.duo.mn-sysbar:not(.mn-dock-h):not(.duo-dockpin):not(.mn-sys-reading) body .mn-type3d > iframe {
   width: calc(100% - 58px - env(safe-area-inset-right, 0px)) !important; right: auto !important;
+}
+/* the inner screen (2026-11-28, the user: "页面缩窄了"): its Dock is pinned in the status column, which takes no room
+   from the page — the 58px above came on top of that column and of the page's own padding for it, and 动态卡片 ended
+   at about 70% of the screen. Pinned, the frame only keeps clear of the status column. */
+html.duo.duo-dockpin.mn-sysbar:not(.mn-sys-reading) body .mn-v2r > iframe,
+html.duo.duo-dockpin.mn-sysbar:not(.mn-sys-reading) body .mn-type3d > iframe {
+  width: calc(100% - var(--duo-dock, env(safe-area-inset-right, 0px))) !important; right: auto !important;
 }
 html.duo.mn-sysbar:not(.mn-dock-h):not(.mn-sys-reading) body .mn-hermes { background: var(--dp-hermes-desk, #15100c); }
 html.duo.mn-sysbar:not(.mn-dock-h):not(.mn-sys-reading) body .mn-v2r { background: #110d12; }

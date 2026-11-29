@@ -1,114 +1,48 @@
 #!/usr/bin/env python3
-"""Inject / update Minest Dynamic Card Effects Suite (Helix + Prism + Archive + Blueprint + Globes) across all HTML entries."""
+"""Minest dynamic card views (Helix · Prism · Archive · Blueprint · Globes · Popbook · Rack).
+
+Since 2026-11-28 these live in 动态卡片 2.0 (cards-2/index.html loads the files of this folder directly and
+cards-2/v2-cards3.js puts them on its mode deck) — the user wanted them there, not in the board's Views fan or in
+Card FX's cycle. So they are no longer injected into the Minest pages: this script only takes out a copy that an
+older run of it put in (the <style id="mn-helix-cards-css"> / <script id="mn-helix-cards-js"> block).
+
+    python3 tools/helix-cards/patch.py           # remove the old block from the pages that still have it
+    python3 tools/helix-cards/patch.py --check   # exit 1 if a page still has it
+"""
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-HERE = Path(__file__).resolve().parent
-
 FILES = [
-    "iphone.html",
-    "index.html",
-    "ipad.html",
-    "iPhoneDuo.html",
-    "iPhone53.8241.html",
-    "ios/Minest/Minest/iphone.html",
-    "ios/Minest/Minest/index.html",
-    "ios/Minest/Minest/ipad.html",
-    "ios/Minest/Minest/iPhoneDuo.html",
-    "ios/Minest/Minest/iphone18.0.html",
-    "ios/MinestProject/MyApp/iphone.html",
+    "iphone.html", "index.html", "ipad.html", "iPhoneDuo.html", "iPhone53.8241.html",
+    "ios/Minest/Minest/iphone.html", "ios/Minest/Minest/index.html", "ios/Minest/Minest/ipad.html",
+    "ios/Minest/Minest/iPhoneDuo.html", "ios/Minest/Minest/iphone18.0.html", "ios/MinestProject/MyApp/iphone.html",
 ]
-
-OLD_BLOCK = re.compile(
-    r'<style id="mn-helix-cards-css">[\s\S]*?</style>\s*'
-    r'<script id="mn-helix-cards-js">[\s\S]*?</script>\s*'
-)
-
-DOCK_MARKER = '<script id="mn-dock-more">'
+OLD_BLOCK = re.compile(r'<style id="mn-helix-cards-css">[\s\S]*?</style>\s*<script id="mn-helix-cards-js">[\s\S]*?</script>\s*')
+OLD_HOOK = re.compile(r"    if\(window\.Minest(Helix|Prism|Archive|Blueprint|Globes|Popbook|Eurorack)Cards&&Minest\1Cards\.isOpen\(\)\)\{Minest\1Cards\.close\(\);return true;\}\n")
 
 
-def build_block() -> str:
-    css = (HERE / "helix-cards.css").read_text(encoding="utf-8").rstrip()
-    js_parts = [
-        (HERE / "board-bridge.js").read_text(encoding="utf-8").rstrip(),
-        (HERE / "prism-cards.js").read_text(encoding="utf-8").rstrip(),
-        (HERE / "archive-cards.js").read_text(encoding="utf-8").rstrip(),
-        (HERE / "blueprint-cards.js").read_text(encoding="utf-8").rstrip(),
-        (HERE / "globes-cards.js").read_text(encoding="utf-8").rstrip(),
-        (HERE / "popbook-cards.js").read_text(encoding="utf-8").rstrip(),
-        (HERE / "eurorack-cards.js").read_text(encoding="utf-8").rstrip(),
-        (HERE / "helix-cards.js").read_text(encoding="utf-8").rstrip(),
-    ]
-    js = "\n\n".join(js_parts)
-    if "</script" in js.lower():
-        js = js.replace("</script", "<\\/script")
-    return (
-        f'<style id="mn-helix-cards-css">\n{css}\n</style>\n'
-        f'<script id="mn-helix-cards-js">\n{js}\n</script>'
-    )
-
-
-def patch_dock_close(src: str) -> str:
-    """Allow Dock's ✕ close button to dismiss any active Dynamic Card view."""
-    if DOCK_MARKER not in src:
-        return src
-    a = src.index(DOCK_MARKER)
-    b = src.index("</script>", a)
-    menu = src[a:b]
-    for old_line in [
-        "    if(window.MinestHelixCards&&MinestHelixCards.isOpen()){MinestHelixCards.close();return true;}\n",
-        "    if(window.MinestPrismCards&&MinestPrismCards.isOpen()){MinestPrismCards.close();return true;}\n",
-        "    if(window.MinestArchiveCards&&MinestArchiveCards.isOpen()){MinestArchiveCards.close();return true;}\n",
-        "    if(window.MinestBlueprintCards&&MinestBlueprintCards.isOpen()){MinestBlueprintCards.close();return true;}\n",
-        "    if(window.MinestGlobesCards&&MinestGlobesCards.isOpen()){MinestGlobesCards.close();return true;}\n",
-        "    if(window.MinestPopbookCards&&MinestPopbookCards.isOpen()){MinestPopbookCards.close();return true;}\n",
-        "    if(window.MinestEurorackCards&&MinestEurorackCards.isOpen()){MinestEurorackCards.close();return true;}\n",
-    ]:
-        menu = menu.replace(old_line, "")
-    hook = (
-        "    if(window.MinestHelixCards&&MinestHelixCards.isOpen()){MinestHelixCards.close();return true;}\n"
-        "    if(window.MinestPrismCards&&MinestPrismCards.isOpen()){MinestPrismCards.close();return true;}\n"
-        "    if(window.MinestArchiveCards&&MinestArchiveCards.isOpen()){MinestArchiveCards.close();return true;}\n"
-        "    if(window.MinestBlueprintCards&&MinestBlueprintCards.isOpen()){MinestBlueprintCards.close();return true;}\n"
-        "    if(window.MinestGlobesCards&&MinestGlobesCards.isOpen()){MinestGlobesCards.close();return true;}\n"
-        "    if(window.MinestPopbookCards&&MinestPopbookCards.isOpen()){MinestPopbookCards.close();return true;}\n"
-        "    if(window.MinestEurorackCards&&MinestEurorackCards.isOpen()){MinestEurorackCards.close();return true;}\n"
-    )
-    menu = menu.replace("    haptic('light');\n", "    haptic('light');\n" + hook, 1)
-    return src[:a] + menu + src[b:]
-
-
-def main() -> None:
-    check = "--check" in sys.argv
-    block = build_block()
-
+def main():
+    check = '--check' in sys.argv
+    left = []
     for name in FILES:
         p = ROOT / name
         if not p.exists():
-            print(f"{name}: skipped (not found)")
             continue
-        s = p.read_text(encoding="utf-8")
-        orig = s
-
-        s = OLD_BLOCK.sub("", s)
-        if "</body>" not in s:
-            print(f"{name}: skipped (no </body>)")
+        s = p.read_text(encoding='utf-8')
+        t = OLD_HOOK.sub('', OLD_BLOCK.sub('', s))
+        if t == s:
             continue
-        s = s.replace("</body>", block + "\n</body>", 1)
-        s = patch_dock_close(s)
-
-        changed = s != orig
         if check:
-            print(f"{name}: {'needs update' if changed else 'up-to-date'}")
+            left.append(name)
             continue
-        if changed:
-            p.write_text(s, encoding="utf-8")
-            print(f"{name}: updated")
-        else:
-            print(f"{name}: unchanged")
+        p.write_text(t, encoding='utf-8')
+        print('helix-cards: removed the old block from ' + name)
+    if left:
+        print('helix-cards: still injected in ' + ', '.join(left))
+        sys.exit(1)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
