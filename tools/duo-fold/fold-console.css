@@ -1,0 +1,50 @@
+/* Minest · Duo fold console 2.0 (2026-11-29) — My World's levels console when the Duo stands half folded: the scene
+   in the top half, the console in the bottom half. Works on what is there (aside.wf: header · tool row · left keys ·
+   centre · right menu); tools/duo-fold/fold-console.js sets the classes and sizes named here.
+   · every key shows its whole label (the left keys had 7 px for an 11 px word)
+   · the left keys stand in two columns when one column would run under the bottom of the screen
+   · the tool row says what each icon is, and drops the keys the left column already has
+   · anything that scrolls shows that it does (a fade on the side that has more)
+   · a pop-out stays inside the console, beside the keys, and scrolls instead of running off the screen */
+html.wf-on aside.wf .wf-acts > button { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 2px !important; padding: 3px 2px !important; box-sizing: border-box !important; min-height: 44px !important; height: var(--wfp-key, 52px) !important; flex: 0 0 auto !important; overflow: hidden !important; }
+html.wf-on aside.wf .wf-acts > button > i { flex: 0 0 auto !important; display: block !important; height: 20px !important; min-height: 0 !important; line-height: 20px !important; font-size: 17px !important; font-style: normal !important; }
+html.wf-on aside.wf .wf-acts > button > i > svg, html.wf-on aside.wf .wf-acts > button > i > img, html.wf-on aside.wf .wf-acts > button > i > canvas { width: 20px !important; height: 20px !important; display: block !important; margin: 0 auto !important; }
+html.wf-on aside.wf .wf-acts > button > span { flex: 0 0 auto !important; display: block !important; height: auto !important; max-height: 2.3em !important; overflow: hidden !important; line-height: 1.15 !important; font-size: 10.5px !important; white-space: normal !important; text-align: center !important; overflow-wrap: anywhere !important; padding: 0 1px !important; }
+html.wf-on aside.wf .wf-acts > button { font-size: 10.5px !important; line-height: 1.15 !important; text-align: center !important; }
+html.wf-on aside.wf.wfp-two .wf-main { grid-template-columns: 136px minmax(0, 1fr) 76px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: var(--wfp-key, 48px) !important; gap: 6px !important; align-content: start !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button { width: auto !important; min-width: 0 !important; padding: 2px 1px !important; gap: 1px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button > i { height: 16px !important; line-height: 16px !important; font-size: 14px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button > i > svg, html.wf-on aside.wf.wfp-two .wf-acts > button > i > img, html.wf-on aside.wf.wfp-two .wf-acts > button > i > canvas { width: 16px !important; height: 16px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button, html.wf-on aside.wf.wfp-two .wf-acts > button > span { font-size: 10px !important; line-height: 1.1 !important; }
+html.wf-on aside.wf.wfp-two .wf-pop { left: 144px !important; max-width: calc(100% - 152px) !important; }
+
+/* the tool row: an icon and its word */
+html.wf-on aside.wf .wf81-tools { gap: 5px !important; padding: 5px 8px !important; align-items: stretch !important; scroll-behavior: smooth; }
+html.wf-on aside.wf .wf81-tools > button { flex-direction: column !important; justify-content: center !important; gap: 1px !important; height: 44px !important; min-width: 44px !important; padding: 2px 5px !important; font-size: 16px !important; }
+html.wf-on aside.wf .wf81-tools > button[data-cap]::after { content: attr(data-cap); font: 700 9px/1 system-ui, -apple-system, sans-serif; letter-spacing: 0; white-space: nowrap; opacity: .92; }
+html.wf-on aside.wf .wf81-tools > button[data-cap] > span { display: none !important; }
+html.wf-on aside.wf .wf81-tools > button[data-wfp-dup] { display: none !important; }
+html.wf-on aside.wf .wf81-tools > button.wfp-wide { max-width: 74px !important; overflow: hidden !important; }
+html.wf-on aside.wf .wf81-tools.wfp-tight { gap: 3px !important; padding: 5px 6px !important; }
+html.wf-on aside.wf .wf81-tools.wfp-tight > button { min-width: 40px !important; padding: 2px 3px !important; }
+
+/* the trail of levels: a finger-sized chip */
+html.wf-on aside.wf .wf-crumbs > button { min-height: 40px !important; box-sizing: border-box !important; }
+
+/* what scrolls says so: a fade on the side that has more (classes from fold-console.js) */
+html.wf-on aside.wf .wfp-more-b { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+html.wf-on aside.wf .wfp-more-t { -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px); }
+html.wf-on aside.wf .wfp-more-t.wfp-more-b { -webkit-mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 26px), transparent); }
+html.wf-on aside.wf .wfp-more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+html.wf-on aside.wf .wfp-more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px); mask-image: linear-gradient(90deg, transparent, #000 30px); }
+html.wf-on aside.wf .wfp-more-l.wfp-more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+html.wf-on aside.wf .wf-acts, html.wf-on aside.wf .wf-menu, html.wf-on aside.wf .wf-center, html.wf-on aside.wf .wf-pop { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* a pop-out stays inside the console */
+html.wf-on aside.wf .wf-pop { max-height: calc(100% - 4px) !important; overflow-y: auto !important; box-sizing: border-box !important; max-width: calc(100% - 96px) !important; }
+
+html.wf-on aside.wf button:focus-visible { outline: 3px solid #ffd84a !important; outline-offset: 1px !important; }
+
+/* small keys in the middle (tabs, gallery chips) get a finger's height */
+html.wf-on aside.wf .wf-center button { min-height: 40px; }

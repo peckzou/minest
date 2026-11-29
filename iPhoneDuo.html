@@ -124875,7 +124875,7 @@ function svgSet(g, list) {   // redraw only what changed: a part with the same m
     s.__camTf = tf; var kf = [{ transform: tf }, { transform: tf }]; if (s.__camA) s.__camA.effect.setKeyframes(kf); else s.__camA = s.animate(kf, { duration: 1e9, fill: 'forwards' }); }
   function fit() {
     var r = el.querySelector('.mn-dsp-scene').parentNode.getBoundingClientRect(), b = lbox(), span = (b.x1 - b.x0) + (b.y1 - b.y0), w = span * CW + 24, h = span * CH + 130, c = P((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0);
-    V.cam.z = clamp(Math.max(span > 18 ? .45 : .72, Math.min(r.width / w, r.height / h)), .3, 2.2); V.cam.x = r.width / 2 - c[0] * V.cam.z; V.cam.y = r.height / 2 - c[1] * V.cam.z + 64 * V.cam.z; V.fitZ = V.cam.z; camera();
+    V.cam.z = clamp(Math.max(span > 18 ? .45 : .72, Math.min(r.width / w, r.height / h)), .3, 2.2); V.cam.x = r.width / 2 - c[0] * V.cam.z; V.cam.y = r.height / 2 - c[1] * V.cam.z + (document.documentElement.classList.contains('wf81') ? 12 : 64) * V.cam.z; V.fitZ = V.cam.z; camera();   /* fold console 2.0 */
   }
   function toFloor(cx, cy) {   // a point on the screen → a world cell position on the ground
     var r = el.querySelector('.mn-dsp-scene').parentNode.getBoundingClientRect(), sx = (cx - r.left - V.cam.x) / V.cam.z, sy = (cy - r.top - V.cam.y) / V.cam.z;
@@ -197814,6 +197814,171 @@ html.mn-bd #mn-sh #sh-credit{top:calc(10px + env(safe-area-inset-top));bottom:au
   function soon() { tm.forEach(clearTimeout); tm = [450, 1400, 3500].map(function (ms) { return setTimeout(park, ms); }); }   // the islands come in over a few seconds
   function boot() { new MO(soon).observe(document.body, { childList: true }); addEventListener('resize', soon, { passive: true }); soon(); }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+<style id="mn-fold-console-css">
+/* Minest · Duo fold console 2.0 (2026-11-29) — My World's levels console when the Duo stands half folded: the scene
+   in the top half, the console in the bottom half. Works on what is there (aside.wf: header · tool row · left keys ·
+   centre · right menu); tools/duo-fold/fold-console.js sets the classes and sizes named here.
+   · every key shows its whole label (the left keys had 7 px for an 11 px word)
+   · the left keys stand in two columns when one column would run under the bottom of the screen
+   · the tool row says what each icon is, and drops the keys the left column already has
+   · anything that scrolls shows that it does (a fade on the side that has more)
+   · a pop-out stays inside the console, beside the keys, and scrolls instead of running off the screen */
+html.wf-on aside.wf .wf-acts > button { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 2px !important; padding: 3px 2px !important; box-sizing: border-box !important; min-height: 44px !important; height: var(--wfp-key, 52px) !important; flex: 0 0 auto !important; overflow: hidden !important; }
+html.wf-on aside.wf .wf-acts > button > i { flex: 0 0 auto !important; display: block !important; height: 20px !important; min-height: 0 !important; line-height: 20px !important; font-size: 17px !important; font-style: normal !important; }
+html.wf-on aside.wf .wf-acts > button > i > svg, html.wf-on aside.wf .wf-acts > button > i > img, html.wf-on aside.wf .wf-acts > button > i > canvas { width: 20px !important; height: 20px !important; display: block !important; margin: 0 auto !important; }
+html.wf-on aside.wf .wf-acts > button > span { flex: 0 0 auto !important; display: block !important; height: auto !important; max-height: 2.3em !important; overflow: hidden !important; line-height: 1.15 !important; font-size: 10.5px !important; white-space: normal !important; text-align: center !important; overflow-wrap: anywhere !important; padding: 0 1px !important; }
+html.wf-on aside.wf .wf-acts > button { font-size: 10.5px !important; line-height: 1.15 !important; text-align: center !important; }
+html.wf-on aside.wf.wfp-two .wf-main { grid-template-columns: 136px minmax(0, 1fr) 76px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: var(--wfp-key, 48px) !important; gap: 6px !important; align-content: start !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button { width: auto !important; min-width: 0 !important; padding: 2px 1px !important; gap: 1px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button > i { height: 16px !important; line-height: 16px !important; font-size: 14px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button > i > svg, html.wf-on aside.wf.wfp-two .wf-acts > button > i > img, html.wf-on aside.wf.wfp-two .wf-acts > button > i > canvas { width: 16px !important; height: 16px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button, html.wf-on aside.wf.wfp-two .wf-acts > button > span { font-size: 10px !important; line-height: 1.1 !important; }
+html.wf-on aside.wf.wfp-two .wf-pop { left: 144px !important; max-width: calc(100% - 152px) !important; }
+
+/* the tool row: an icon and its word */
+html.wf-on aside.wf .wf81-tools { gap: 5px !important; padding: 5px 8px !important; align-items: stretch !important; scroll-behavior: smooth; }
+html.wf-on aside.wf .wf81-tools > button { flex-direction: column !important; justify-content: center !important; gap: 1px !important; height: 44px !important; min-width: 44px !important; padding: 2px 5px !important; font-size: 16px !important; }
+html.wf-on aside.wf .wf81-tools > button[data-cap]::after { content: attr(data-cap); font: 700 9px/1 system-ui, -apple-system, sans-serif; letter-spacing: 0; white-space: nowrap; opacity: .92; }
+html.wf-on aside.wf .wf81-tools > button[data-cap] > span { display: none !important; }
+html.wf-on aside.wf .wf81-tools > button[data-wfp-dup] { display: none !important; }
+html.wf-on aside.wf .wf81-tools > button.wfp-wide { max-width: 74px !important; overflow: hidden !important; }
+html.wf-on aside.wf .wf81-tools.wfp-tight { gap: 3px !important; padding: 5px 6px !important; }
+html.wf-on aside.wf .wf81-tools.wfp-tight > button { min-width: 40px !important; padding: 2px 3px !important; }
+
+/* the trail of levels: a finger-sized chip */
+html.wf-on aside.wf .wf-crumbs > button { min-height: 40px !important; box-sizing: border-box !important; }
+
+/* what scrolls says so: a fade on the side that has more (classes from fold-console.js) */
+html.wf-on aside.wf .wfp-more-b { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+html.wf-on aside.wf .wfp-more-t { -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px); }
+html.wf-on aside.wf .wfp-more-t.wfp-more-b { -webkit-mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 26px), transparent); }
+html.wf-on aside.wf .wfp-more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+html.wf-on aside.wf .wfp-more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px); mask-image: linear-gradient(90deg, transparent, #000 30px); }
+html.wf-on aside.wf .wfp-more-l.wfp-more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+html.wf-on aside.wf .wf-acts, html.wf-on aside.wf .wf-menu, html.wf-on aside.wf .wf-center, html.wf-on aside.wf .wf-pop { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* a pop-out stays inside the console */
+html.wf-on aside.wf .wf-pop { max-height: calc(100% - 4px) !important; overflow-y: auto !important; box-sizing: border-box !important; max-width: calc(100% - 96px) !important; }
+
+html.wf-on aside.wf button:focus-visible { outline: 3px solid #ffd84a !important; outline-offset: 1px !important; }
+
+/* small keys in the middle (tabs, gallery chips) get a finger's height */
+html.wf-on aside.wf .wf-center button { min-height: 40px; }
+</style>
+<script id="mn-fold-console">
+/* Minest · Duo fold console 2.0 (2026-11-29) — see fold-console.css. The console is drawn by several older modules and
+   redrawn often, so this one only measures and marks what is there, after every redraw (classes, data-cap, data-wfp-dup
+   and one CSS variable — never a title, a label or a handler: other modules find their own keys by those):
+   left keys (one column or two, key height) · tool row (a word under every icon, no key twice) · scroll fades ·
+   pop-outs kept inside the console and put away by a tap outside · the scene fitted once more when the console
+   takes over the map's top bar. */
+(function () {
+  'use strict';
+  var GAP = 6;
+  if (typeof module === 'object' && module.exports) { module.exports = { plan: plan }; return; }   // the pure part, for tests
+  if (window.MinestFoldConsole) return;
+  var R = document.documentElement, queued = false;
+  var CAP = { 'guide and inspiration': 'Guide', 'explore or arrange': 'Explore', 'exhibitions': 'Halls', 'tile mode': 'Tiles', 'arrange for me': 'Arrange', 'reorganize': 'Shuffle', 'back to the main view': 'Main view', 'more land': 'Land', 'live view': 'Live' };
+  function wf() { return document.querySelector('aside.wf'); }
+  function shown(e) { return !!(e && (e.offsetWidth || e.offsetHeight) && !e.hidden); }
+  function words(s) { return String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function labelOf(b) { return words(b.getAttribute('aria-label') || b.title || b.textContent).split(/ (?=—)| - /)[0]; }
+  /* pure: how the left keys stand. n keys in a box h tall → { cols, key } (key height in px); two columns when one would overflow */
+  function plan(n, h) {
+    var one = Math.floor((h - (n - 1) * GAP) / Math.max(1, n));
+    if (one >= 44) return { cols: 1, key: Math.min(56, one) };
+    var rows = Math.ceil(n / 2), two = Math.floor((h - (rows - 1) * GAP) / rows);
+    return { cols: 2, key: Math.max(44, Math.min(56, two)) };
+  }
+  function caption(b) {
+    var raw = (b.getAttribute('aria-label') || b.title || '').trim(), k = words(raw).split(' — ')[0];
+    if (CAP[k]) return CAP[k];
+    var t = raw.replace(/^[^\p{L}\p{N}]+/u, '').split(/\s+[—:·(]\s*|:\s/)[0].trim();
+    if (!t) { var sp = b.querySelector('span'); t = sp ? sp.textContent.trim() : ''; }
+    if (t.length > 9) t = t.split(' ')[0];
+    return t.slice(0, 10);
+  }
+  function fade(el, axis) {
+    if (!el) return;
+    if (axis === 'y') { el.classList.toggle('wfp-more-t', el.scrollTop > 4); el.classList.toggle('wfp-more-b', el.scrollTop + el.clientHeight < el.scrollHeight - 4); }
+    else { el.classList.toggle('wfp-more-l', el.scrollLeft > 4); el.classList.toggle('wfp-more-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 4); }
+    if (!el.__wfpScroll) { el.__wfpScroll = 1; el.addEventListener('scroll', function () { fade(el, axis); }, { passive: true }); }
+  }
+  function tidy() {
+    queued = false;
+    var c = wf(); if (!c || !shown(c)) return;
+    // the left keys
+    var acts = c.querySelector('.wf-acts'), keys = acts ? [].filter.call(acts.children, function (b) { return b.tagName === 'BUTTON' && shown(b); }) : [];
+    if (acts && keys.length) {
+      var p = plan(keys.length, acts.clientHeight || 0), two = p.cols === 2 && c.clientWidth >= 560;   // a narrow side panel keeps one column and scrolls
+      if (c.classList.contains('wfp-two') !== two) c.classList.toggle('wfp-two', two);
+      if (acts.style.getPropertyValue('--wfp-key') !== p.key + 'px') acts.style.setProperty('--wfp-key', p.key + 'px');
+    }
+    // the tool row: a word under every icon; a key the left column already has is not shown twice
+    var row = c.querySelector('.wf81-tools');
+    if (row && shown(row)) {
+      var have = {}; keys.forEach(function (b) { var sp = b.querySelector('span'); have[words(sp ? sp.textContent : b.textContent).replace(/ ?▾/, '')] = 1; });
+      [].forEach.call(row.children, function (b) {
+        if (b.tagName !== 'BUTTON') return;
+        var k = labelOf(b), dup = !!have[k] && !b.classList.contains('wf81-exit');
+        if (b.hasAttribute('data-wfp-dup') !== dup) { if (dup) b.setAttribute('data-wfp-dup', ''); else b.removeAttribute('data-wfp-dup'); }
+        var long = b.textContent.trim().length > 6 && !b.classList.contains('wf81-exit');   // a chip with words of its own (the weather)
+        if (b.classList.contains('wfp-wide') !== long) b.classList.toggle('wfp-wide', long);
+        var cap = long || b.classList.contains('wf81-exit') ? '' : caption(b);
+        if ((b.getAttribute('data-cap') || '') !== cap) { if (cap) b.setAttribute('data-cap', cap); else b.removeAttribute('data-cap'); }
+      });
+      var nKeys = row.querySelectorAll('button:not([data-wfp-dup])').length;   // tighter only when it would not fit; looser again only when the keys change (no flip-flopping between redraws)
+      if (row.__wfpN !== nKeys) { row.__wfpN = nKeys; if (row.classList.contains('wfp-tight')) row.classList.remove('wfp-tight'); }
+      if (!row.classList.contains('wfp-tight') && row.scrollWidth > row.clientWidth + 1) row.classList.add('wfp-tight');
+      fade(row, 'x');
+    }
+    refit();
+    fade(acts, 'y'); fade(c.querySelector('.wf-menu'), 'y'); fade(c.querySelector('.wf-center'), 'y'); fade(c.querySelector('.wf-crumbs'), 'x');
+    // a pop-out: inside the console, whole
+    var pop = c.querySelector('.wf-pop'), main = c.querySelector('.wf-main');
+    if (pop && main) {
+      var room = Math.min(main.clientHeight, window.innerHeight - main.getBoundingClientRect().top) - 4, top = pop.offsetTop;
+      if (pop.offsetHeight > room) pop.style.maxHeight = Math.max(120, room) + 'px';
+      if (top + pop.offsetHeight > room) pop.style.top = Math.max(0, room - pop.offsetHeight) + 'px';
+      fade(pop, 'y');
+    }
+  }
+  /* a pop-out is put away by a tap anywhere outside it (the scene included), not only by its own key */
+  document.addEventListener('pointerdown', function (e) {
+    var c = wf(), pop = c && c.querySelector('.wf-pop'); if (!pop || !e.target.closest || e.target.closest('.wf-pop, [data-wfpop]')) return;
+    setTimeout(function () { var c2 = wf(), still = c2 && c2.querySelector('.wf-pop'), key = c2 && c2.querySelector('[data-wfpop][aria-expanded="true"]'); if (still && key) key.click(); }, 120);   // only if the tap did not already close it
+  }, true);
+  /* the console takes over the map's top bar (html.wf81) a moment after the scene was first fitted: fit once more,
+     unless a finger has already moved the scene. The map's own "See it all" does the fitting. */
+  var bar = null, touched = false;
+  document.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('.mn-dsp-scene')) touched = true; }, true);
+  function refit() {
+    var on = R.classList.contains('wf81'); if (on === bar) return; var first = bar === null; bar = on;
+    if (!wf()) { bar = null; touched = false; return; }
+    if (touched && !first) return;
+    setTimeout(function () { var b = document.querySelector('.mn-dsp [data-cam="fit"]'); if (b && wf() && !touched && !R.classList.contains('wf-walk')) { try { b.click(); } catch (e) {} } }, 200);
+  }
+  /* a key of the console changed the island (tiles, undo, arrange …) and the camera stayed where the old one was:
+     when nothing of the island is left in the scene half, show it all again */
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('aside.wf')) return;
+    setTimeout(function () {
+      var c = wf(), g = document.querySelector('.mn-dsp svg g.cam'), sc = document.querySelector('.mn-dsp'); if (!c || !g || !sc || R.classList.contains('wf-walk')) return;
+      var a = g.getBoundingClientRect(), s = sc.getBoundingClientRect(); if (!a.width || !s.width) return;
+      var seen = Math.max(0, Math.min(a.right, s.right) - Math.max(a.left, s.left)) * Math.max(0, Math.min(a.bottom, s.bottom) - Math.max(a.top, s.top));
+      if (seen < 0.08 * Math.min(a.width * a.height, s.width * s.height)) { var b = document.querySelector('.mn-dsp [data-cam="fit"]'); if (b) try { b.click(); } catch (x) {} }
+    }, 900);
+  }, true);
+  function soon() { if (!queued) { queued = true; requestAnimationFrame(tidy); } }
+  if (window.MutationObserver) new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t === R || t === document.body || (t.closest && t.closest('aside.wf'))) return soon(); }
+  }).observe(R, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  window.addEventListener('resize', soon);
+  soon();
+  window.MinestFoldConsole = { version: '2.0', plan: plan, tidy: tidy };
 })();
 </script>
 </body>

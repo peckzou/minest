@@ -14,3 +14,6 @@
   Santorini opens with: `MinestUniverse.open({path:[{t:'home'},{t:'world',bid}]}); MinestDisplay.open({bid}); __oiaBind(); MinestOia.open();`
   then `MinestOiaBld.toggle(); MinestOiaBld.selectDisplay(null)` for the 陈列 panel.
 - Notes for each piece of work go in `DOCS/` as a dated text file.
+- The Duo's folded My World console: `python3 tools/duo-fold/patch_fold_console.py`; audit it in a page with
+  `tools/duo-fold/audit.js` (`MinestFoldAudit()`), viewport 669 × 951 and `window.__minestHinge = {status:'partial'}`
+  set before load. Never write `title` / `aria-label` onto console keys: other modules find their keys by them.
