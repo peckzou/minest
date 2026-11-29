@@ -113,8 +113,16 @@ by hand (517 files, 54 MB).
 continue / update / remove / stop, download all, remove all), the offline / back-online notices and "这个功能需要网络"
 for api/ calls that fail offline. App endpoints: `/__offline/status`, `/__offline/clear?pack=`.
 
-**Phase 5 (the web) — not started.** A service worker changes what every web visitor gets; to be done on its own once
-the app's version has been tried on a device.
+**Phase 5 (the web) — done, opt-in.** `offline-sw.js` at the site root is registered **only** when someone turns
+offline on in My World › Settings › 离线内容 (the same sheet, in web mode): then the core pack downloads (the page
+itself included) and whatever is opened is kept. Same rules as the app (same-site GET; api/, /__/…, byte ranges
+untouched; text network first, the rest cache first) and the same /__offline/status · clear endpoints, plus
+/__offline/disable ("关闭离线": the downloads and the worker go). `vercel.json` serves the worker and the manifest
+with no-cache, so a fixed worker reaches everyone on their next visit. **Emergency stop:** replace offline-sw.js
+with a worker whose install / activate call `self.registration.unregister()` and `caches.delete('minest-offline-v1')`.
+Checked in Chromium against a real local server: no worker before opting in; turning on registers it and keeps the
+520 core files; a reload with the network off opens the app (downloaded files 200, others 504); turning off removes
+the worker and the cache; no page errors.
 
 ## 3 · Decisions for the user
 
