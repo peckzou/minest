@@ -13,7 +13,7 @@
    The pure part (catalogue, geometry of slots, migration, curation, row planning) also loads in node for tests. */
 (function (root) {
   'use strict';
-  var VERSION = '70.0', PX = 1 / 8;
+  var VERSION = '70.1', PX = 1 / 8;
 
   /* ================================================================ catalogue */
   var THEMES = {
@@ -75,6 +75,8 @@
   KINDS.text = { name: '文字展品', en: 'Crafted text', icon: '✍️', surface: 'made', custom: true, w: 1, d: 1, h: 1, why: '', slots: [], boxes: [] };
   // a machine you operate (动态陈列装置): which machine and its state are on the record (mx)
   KINDS.machine = { name: '动态陈列装置', en: 'Display machine', icon: '🎠', surface: 'machine', custom: true, w: 1, d: 1, h: 1, why: '', slots: [], boxes: [] };
+  // a guide post of a card museum: which station, which list, how it is shown (gx)
+  KINDS.guide = { name: '导览牌', en: 'Guide post', icon: '🪧', surface: 'guide', custom: true, w: 1, d: 1, h: 2, why: '', slots: [], boxes: [] };
   var KIND_IDS = ['easel', 'framewall', 'salon', 'bookshelf', 'cabinet', 'pedestal', 'vitrine', 'podium', 'table', 'timeline', 'chest'];
   var LEGACY_KIND = { shelf: 'bookshelf', showcase: 'vitrine', wall: 'framewall', easel: 'easel' };
   function capOf(kind) { var k = KINDS[kind]; return k ? (k.cap || k.slots.length) : 0; }
@@ -94,7 +96,8 @@
     if (d.ex) o.ex = String(d.ex);
     if (d.label) o.label = String(d.label).slice(0, 60);
     if (d.list) o.list = String(d.list);
-    if (KINDS[kind].custom) { o.w = Math.max(1, Math.min(12, Math.round(+d.w || 1))); o.d = Math.max(1, Math.min(4, Math.round(+d.d || 1))); o.h = Math.max(1, Math.min(8, Math.round(+d.h || 1))); if (d.tx && typeof d.tx === 'object') o.tx = clone(d.tx); if (d.mx && typeof d.mx === 'object') o.mx = clone(d.mx); }
+    if (d.mu) { o.mu = String(d.mu); o.ms = Math.max(0, d.ms | 0); }   // 70.1: a station of a card museum (ui/world-museum.js)
+    if (KINDS[kind].custom) { o.w = Math.max(1, Math.min(12, Math.round(+d.w || 1))); o.d = Math.max(1, Math.min(4, Math.round(+d.d || 1))); o.h = Math.max(1, Math.min(8, Math.round(+d.h || 1))); if (d.tx && typeof d.tx === 'object') o.tx = clone(d.tx); if (d.mx && typeof d.mx === 'object') o.mx = clone(d.mx); if (d.gx && typeof d.gx === 'object') o.gx = clone(d.gx); }
     return snap(o);
   }
   // the four props 69 seeded by itself (on sea rocks, with sample cards): gone unless someone moved or edited them
@@ -900,7 +903,7 @@
     site: site, ui: function () { return ui; }, select: function (listId) { ui.list = listId; },
     stats: function () { var tris = 0; if (GROUP) GROUP.traverse(function (o) { if (o.isMesh && o.geometry) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return { fixtures: Object.keys(LIVE).length, items: STATS.items, rebuilt: STATS.rebuilt, triangles: Math.round(tris), cached: Object.keys(CACHE).length, spinning: SPIN.length }; },
     ext: EXT,
-    _: { pic: pic, faceRes: faceRes, signRes: signRes, picState: picState, openCard: openCard, THEMES: THEMES, listOf: listOf, curList: function (ix) { return curList(ix); }, Buf: Buf, res: res, mats: mats, tex: tex, canvas: canvas, wrap: wrap, rgb: rgb, hsl: hsl, hash: hash, esc: esc, el: el, modal: modal, uid: uid, clone: clone, snap: snap, site: site, near: near, list: list, index: index, cardOf: cardOf, rotToward: rotToward, byId: byId, ctx: function () { return lastCtx; }, T: T, live: function (id) { return LIVE[id] ? LIVE[id].grp : null; }, redraw: function () { if (LAST) render(LAST); }, PX: PX },
+    _: { pic: pic, faceRes: faceRes, signRes: signRes, picState: picState, openCard: openCard, THEMES: THEMES, listOf: listOf, curList: function (ix) { return curList(ix); }, Buf: Buf, res: res, mats: mats, tex: tex, canvas: canvas, wrap: wrap, rgb: rgb, hsl: hsl, hash: hash, esc: esc, el: el, modal: modal, uid: uid, clone: clone, snap: snap, site: site, near: near, list: list, index: index, cardOf: cardOf, rotToward: rotToward, byId: byId, ctx: function () { return lastCtx; }, T: T, live: function (id) { return LIVE[id] ? LIVE[id].grp : null; }, exhibit: exhibit, curate: curate, capOf: capOf, bounds: bounds, FRONT: FRONT, ALONG: ALONG, redraw: function () { if (LAST) render(LAST); }, PX: PX },
     reset: function () { Object.keys(LIVE).forEach(drop); memo = { src: null, key: '', out: null }; START = {}; IX.key = ''; }
   };
 })(typeof window === 'object' ? window : globalThis);

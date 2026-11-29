@@ -21,7 +21,7 @@
    The pure part (catalogue, places, order, the physics and the paths) also loads in node for tests. */
 (function (root) {
   'use strict';
-  var VERSION = '4.0', Q = Math.PI / 2, RAD = Math.PI / 180;
+  var VERSION = '4.1', Q = Math.PI / 2, RAD = Math.PI / 180;
 
   /* ================================================================ pure: the eleven machines of the brief */
   var CATALOG = [
@@ -57,6 +57,8 @@
     if (Math.abs(s.a - s.target) < 0.0013 * step && Math.abs(s.w) < 0.02 * step) { s.a = s.target; s.w = 0; return false; }
     return true;
   }
+  // how many stops the machine passed between two positions (each one is a click under the hand)
+  function stopsCrossed(a0, a1, step) { step = step || Q; return Math.abs(Math.round(a1 / step) - Math.round(a0 / step)); }
   // drive: a motor takes it to the target at a steady speed, easing in at the end (no bounce); true while it moves
   function drive(s, dt, vmax) {
     dt = Math.min(0.05, dt);
@@ -346,7 +348,7 @@
     return out;
   }
 
-  var PURE = { RTY: RTY, RT_MODES: RT_MODES, RT_RULES: RT_RULES, rtLayout: rtLayout, CMX: CMX, comicNarrative: comicNarrative, comicLayout: comicLayout, FER: FER, ferRing: ferRing, ferAngle: ferAngle, JBX: JBX, jbxX: jbxX, SRT: SRT, RULES: RULES, sortKey: sortKey, sortBins: sortBins, sortedOrder: sortedOrder, srtStage: srtStage, hasStudy: hasStudy, DRUM: DRUM, SPF: SPF, sfLine: sfLine, flapSeq: flapSeq, WDR: WDR, drumRing: drumRing, drumWord: drumWord, drumRead: drumRead, forward: forward, cleanCfg: cleanCfg, VERSION: VERSION, CATALOG: CATALOG, modeOf: modeOf, mod: mod, spin: spin, drive: drive, shortWay: shortWay, CAR: CAR, pocket: pocket, pages: pages, faceAt: faceAt, angleFor: angleFor, ROL: ROL, rolAngle: rolAngle, FLP: FLP, flipRing: flipRing, flipFall: flipFall, flipPose: flipPose, PAT: PAT, patPath: patPath, patTray: patTray, patSlot: patSlot, patLoad: patLoad, orderRefs: orderRefs, swapped: swapped, cleanMx: cleanMx, initial: initial };
+  var PURE = { RTY: RTY, RT_MODES: RT_MODES, RT_RULES: RT_RULES, rtLayout: rtLayout, CMX: CMX, comicNarrative: comicNarrative, comicLayout: comicLayout, FER: FER, ferRing: ferRing, ferAngle: ferAngle, JBX: JBX, jbxX: jbxX, SRT: SRT, RULES: RULES, sortKey: sortKey, sortBins: sortBins, sortedOrder: sortedOrder, srtStage: srtStage, hasStudy: hasStudy, DRUM: DRUM, SPF: SPF, sfLine: sfLine, flapSeq: flapSeq, WDR: WDR, drumRing: drumRing, drumWord: drumWord, drumRead: drumRead, forward: forward, cleanCfg: cleanCfg, VERSION: VERSION, CATALOG: CATALOG, modeOf: modeOf, mod: mod, stopsCrossed: stopsCrossed, spin: spin, drive: drive, shortWay: shortWay, CAR: CAR, pocket: pocket, pages: pages, faceAt: faceAt, angleFor: angleFor, ROL: ROL, rolAngle: rolAngle, FLP: FLP, flipRing: flipRing, flipFall: flipFall, flipPose: flipPose, PAT: PAT, patPath: patPath, patTray: patTray, patSlot: patSlot, patLoad: patLoad, orderRefs: orderRefs, swapped: swapped, cleanMx: cleanMx, initial: initial };
   if (typeof module === 'object' && module.exports) { module.exports = PURE; return; }
   if (root.MinestMachines && root.MinestMachines.VERSION === VERSION) return;
   var VD = root.MinestVoxelDisplays; if (!VD || !VD._) { if (root.console) console.warn('动态陈列装置: the voxel exhibition engine is not loaded'); return; }
@@ -881,12 +883,12 @@
       h.sel = null; DRV.splitflap.lamps(h);
     },
     lamps: function (h) { h.lamps.forEach(function (l, r) { l.material = h.sel === r ? h.lampOn : h.lampOff; }); },
-    tick: function (h, dt) {
+    tick: function (h, dt, I) {
       var busy = false;
       h.mods.forEach(function (m) {
         if (m.t >= 0) {
           busy = true; m.t += dt / m.dur;
-          if (m.t >= 1) { m.t = -1; m.flap.visible = false; m.cur = m.next; m.bot.material = sfMat(h, m.cur, 'b'); }   // the flap has landed: the new character is whole
+          if (m.t >= 1) { if (I && !I.mx.auto) feel('tick', 'splitflap', 6);   /* 4.1: a flap lands with a clack */ m.t = -1; m.flap.visible = false; m.cur = m.next; m.bot.material = sfMat(h, m.cur, 'b'); }   // the flap has landed: the new character is whole
           else m.flap.rotation.x = Math.PI * Math.pow(m.t, 1.7);   // the top half falls over the hinge, faster as it goes
           return;
         }
@@ -993,6 +995,7 @@
       h.drums.forEach(function (d) {
         if (d.motor) { busy = true; if ((d.delay -= dt) > 0) return; var s = { a: d.a, w: d.w, target: d.target }; if (!drive(s, dt, 22)) { d.motor = false; d.target = null; d.a = mod(Math.round(s.a), h.F); d.w = 0; } else { d.a = s.a; d.w = s.w; } }
         else if (d.target != null || Math.abs(d.w) > 0) { busy = true; var s2 = { a: d.a, w: d.w, target: d.target }, on = spin(s2, dt, 1); d.a = s2.a; d.w = s2.w; d.target = s2.target; if (!on) { d.target = null; d.a = mod(Math.round(d.a), h.F); } }
+        var face = Math.round(d.a); if (d.face == null) d.face = face; else if (face !== d.face) { d.face = face; if (!I.mx.auto || h.dragging != null) feel('tick', 'drum', Math.abs(d.w)); }   // 4.1: each face of a drum clicks past
         d.g.rotation.x = d.a * 2 * Math.PI / h.F;
       });
       if (!busy && !h.dragging) {   // all still: read what the drums say
@@ -1342,13 +1345,58 @@
     ctx.toast(m.icon + ' ' + m.name + '放好了 · 「' + L.title + '」' + Math.min(L.cards.length, D.cap) + ' 张' + (L.cards.length > D.cap ? '（共 ' + pages(L.cards.length, D.cap) + ' 页）' : '') + ' · 点它走近操作');
   }
 
+  /* ================================================================ 4.1 · how a machine sounds and feels
+     Every stop that passes under the hand clicks (a ratchet: faster turning, closer clicks), the machine lands on its
+     stop with a soft knock, a card slides out and back like paper, and the phone taps back where it can. Each machine
+     has its own voice (a metal rack rings higher than a wooden drum). Made in the browser, no sound files; 🔊 in the
+     header turns it off for good (kept on this device). Nothing sounds while a machine runs by itself. */
+  var SND_KEY = 'minest.machines.mute', actx = null, noise = null, lastTick = 0;
+  var VOICE = { carousel: [1500, 'triangle', 0], rolodex: [900, 'triangle', 1], flip: [700, 'triangle', 1], paternoster: [420, 'square', 0], splitflap: [1150, 'square', 1], sorter: [520, 'square', 0], drum: [620, 'sine', 0], ferris: [980, 'triangle', 0], jukebox: [760, 'triangle', 0], retype: [1320, 'sine', 0], comic: [880, 'triangle', 1] };
+  function soundOff() { try { return root.localStorage.getItem(SND_KEY) === '1'; } catch (e) { return false; } }
+  function audio() {
+    if (soundOff()) return null;
+    try { var AC = root.AudioContext || root.webkitAudioContext; if (!AC) return null; actx = actx || new AC(); if (actx.state === 'suspended') actx.resume(); return actx; } catch (e) { return null; }
+  }
+  function tone(freq, dur, gain, wave, glide) {
+    var A = audio(); if (!A) return;
+    try {
+      var o = A.createOscillator(), g = A.createGain(), t = A.currentTime;
+      o.type = wave || 'triangle'; o.frequency.setValueAtTime(freq, t); if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * glide), t + dur);
+      g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g); g.connect(A.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function rustle(f0, f1, dur, gain) {   // paper: a short breath of noise swept through a band
+    var A = audio(); if (!A) return;
+    try {
+      if (!noise) { noise = A.createBuffer(1, Math.floor(A.sampleRate * 0.4), A.sampleRate); var ch = noise.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+      var src = A.createBufferSource(), bp = A.createBiquadFilter(), g = A.createGain(), t = A.currentTime;
+      src.buffer = noise; bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(A.destination); src.start(t); src.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function buzz(ms) { try { if (!soundOff() && root.navigator && root.navigator.vibrate) root.navigator.vibrate(ms); } catch (e) {} }
+  // what: tick (a stop passes) · land (it settles) · out (a card comes to you) · home (it goes back) · flip
+  function feel(what, type, power) {
+    var v = VOICE[type] || VOICE.carousel, now = (root.performance && performance.now()) || Date.now();
+    if (what === 'tick') {
+      if (now - lastTick < 28) return; lastTick = now;
+      var k = clamp((power || 0) / 9, 0, 1);
+      tone(v[0] * (0.94 + k * 0.12), 0.035, 0.035 + k * 0.05, v[1]); if (v[2]) rustle(1800, 2600, 0.03, 0.02); buzz(4);
+    } else if (what === 'land') { tone(v[0] * 0.5, 0.11, 0.1, 'sine', 0.6); buzz(9); }
+    else if (what === 'out') { rustle(700, 2600, 0.2, 0.09); buzz(6); }
+    else if (what === 'home') { rustle(2400, 600, 0.18, 0.07); tone(v[0] * 0.42, 0.08, 0.07, 'sine', 0.7); }
+    else if (what === 'flip') { rustle(1500, 3200, 0.12, 0.07); }
+  }
+
   /* ================================================================ Inspect: the operating view (its own stage; the machine is really operated here) */
   var INS = null;
   function inspect(ctx, d0) {
     if (INS) leave(false);
     var d = U.byId(U.list(ctx.host), d0.id) || d0, mx = cleanMx(d.mx), m = modeOf(mx.type), D = DRV[mx.type], el = document.createElement('div');
     el.id = 'mc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', m.name + '，操作视角');
-    el.innerHTML = '<header><b>' + m.icon + ' ' + m.name + '</b><span class="mc-sub"></span><button type="button" class="mc-x" data-mc="close" aria-label="离开，回到 My World">✕</button></header>' +
+    el.innerHTML = '<header><b>' + m.icon + ' ' + m.name + '</b><span class="mc-sub"></span><button type="button" class="mc-x mc-snd" data-mc="mute" aria-pressed="' + soundOff() + '" aria-label="声音和震动">' + (soundOff() ? '🔇' : '🔊') + '</button><button type="button" class="mc-x" data-mc="close" aria-label="离开，回到 My World">✕</button></header>' +
       '<div class="mc-stage"><canvas aria-label="' + esc(D.hint) + '"></canvas><p class="mc-say" role="status" aria-live="polite"></p>' +
       '<div class="mc-card" hidden><span class="mc-cx"></span><button type="button" data-mc="flip">🔄 翻面</button><button type="button" data-mc="swap">↔ 和另一张换位置</button><button type="button" data-mc="detail">📄 卡片详情</button><button type="button" class="go" data-mc="back">↩ 放回原位</button></div></div>' +
       '<footer><div class="mc-row"><button type="button" data-mc="turn" data-arg="-1" aria-label="退一格">◀</button><button type="button" data-mc="auto"></button><button type="button" data-mc="turn" data-arg="1" aria-label="进一格">▶</button>' +
@@ -1417,6 +1465,8 @@
       if (D.tick && D.tick(I.h, dt, I)) I.moving = true;
       if (D.camTick && I.camBase) { var cp = D.camTick(I.h, dt, I); if (cp) { cam.position.copy(cp.p); cam.lookAt(cp.l); cam.updateMatrixWorld(true); I.moving = true; } }
       D.apply(I.h, I.s.a);
+      var stopNow = Math.round(I.s.a / D.step);   // 4.1: every stop that passes clicks — under a hand or a motor, not while it runs by itself
+      if (I.stopAt == null) I.stopAt = stopNow; else if (stopNow !== I.stopAt) { I.stopAt = stopNow; if (!I.mx.auto || I.held || I.motor) feel('tick', I.mx.type, Math.abs(I.s.w)); }
       for (var i = I.tweens.length - 1; i >= 0; i--) { var tw = I.tweens[i]; tw.t = Math.min(1, tw.t + dt / tw.dur); var e2 = 1 - Math.pow(1 - tw.t, 3); tw.o.position.lerpVectors(tw.p0, tw.p1, e2); tw.o.quaternion.copy(tw.q0).slerp(tw.q1, e2); tw.o.scale.lerpVectors(tw.s0, tw.s1, e2); I.moving = true; if (tw.t >= 1) { I.tweens.splice(i, 1); if (tw.done) tw.done(); } }
       if (I.moving && w && h) { I.moving = false; R.render(scene, cam); }
       I.raf = requestAnimationFrame(loop);
@@ -1438,7 +1488,7 @@
   function grab() { var I = INS, was = I.mx.auto; if (!I.keepAuto) I.mx.auto = false; I.motor = false; I.pending = null; I.s.target = null; I.s.w = 0; if (was && !I.keepAuto) chrome(); }
   function arrived() { var I = INS; if (I && I.pending) { var c = I.pending; I.pending = null; pull(c, true); } }   // a hand on the machine stops Auto Play and the motor
   function restAt() { var I = INS; return I.s.target != null ? I.s.target : I.s.a; }
-  function settled() { INS.mx.pos = INS.D.posOf(INS.s.a, INS.h.info); chrome(); }
+  function settled() { INS.mx.pos = INS.D.posOf(INS.s.a, INS.h.info); feel('land', INS.mx.type); chrome(); }
   function chrome() {
     var I = INS, el = I.el, info = I.h.info, a = restAt();
     el.querySelector('.mc-sub').textContent = (info.list ? '「' + info.list.title + '」' + info.refs.length + ' 张' : '列表已不在看板上') + ' · 只是引用，列表本身不会变';
@@ -1475,14 +1525,14 @@
       if (I.D.waitArrive && I.motor) { I.pending = c; I.mx.sel = c.card.ref; chrome(); return say(I.D.fetchSay ? I.D.fetchSay(c, I.h) : '…'); }   // … and only then is it taken out
     }
     c.busy = true; I.scene.attach(c.mesh); I.out = c; I.flipped = false; I.mx.sel = c.card.ref;
-    var hp = handPose(false); tween(c.mesh, hp.p, hp.q, hp.s, 0.42);
+    var hp = handPose(false); tween(c.mesh, hp.p, hp.q, hp.s, 0.42); feel('out', I.mx.type);
     chrome(); say('「' + c.card.title + '」· 点它翻面 · 放回原位它会回到原来的地方'); var b = I.el.querySelector('[data-mc=flip]'); if (b) b.focus();
   }
-  function flip() { var I = INS; if (!I.out) return; I.flipped = !I.flipped; var hp = handPose(I.flipped); tween(I.out.mesh, hp.p, hp.q, hp.s, 0.4); say(I.flipped ? '背面：卡片的说明' : '正面'); }
+  function flip() { var I = INS; if (!I.out) return; I.flipped = !I.flipped; feel('flip', I.mx.type); var hp = handPose(I.flipped); tween(I.out.mesh, hp.p, hp.q, hp.s, 0.4); say(I.flipped ? '背面：卡片的说明' : '正面'); }
   // … and goes back to the place it came from (or the one it was swapped into)
   function putBack(then) {
     var I = INS, c = I.out; if (!c) { if (then) then(); return; }
-    I.out = null; I.swap = false; I.flipped = false;
+    I.out = null; I.swap = false; I.flipped = false; feel('home', I.mx.type);
     I.D.parentOf(I.h, c).attach(c.mesh); var o = homePose(c, restAt());
     tween(c.mesh, o.position.clone(), o.quaternion.clone(), o.scale.clone(), 0.38, function () { c.busy = false; c.mesh.scale.copy(o.scale); if (INS && INS.resume && !INS.out) { INS.resume = false; INS.mx.auto = true; INS.s.target = null; chrome(); } if (then) then(); });   // it was running when you took the card: it runs on
     chrome(); say('放回' + I.D.where(c));
@@ -1516,6 +1566,7 @@
   function cmd(a, arg) {
     var I = INS; if (!I) return;
     if (a === 'close') return leave(true);
+    if (a === 'mute') { var off = !soundOff(); try { root.localStorage.setItem(SND_KEY, off ? '1' : '0'); } catch (e) {} var sb = I.el.querySelector('[data-mc=mute]'); sb.textContent = off ? '🔇' : '🔊'; sb.setAttribute('aria-pressed', off); if (!off) feel('land', I.mx.type); return say(off ? '声音和震动关了' : '声音和震动开了'); }
     if (I.D.cmd) { var r = I.D.cmd(I.h, a, arg, I); if (r !== undefined) return r; }   // a machine's own buttons (and its own meaning of the shared ones)
     if (a === 'flip') return flip();
     if (a === 'back') return putBack(function () { if (INS) INS.R.domElement.focus(); });
@@ -1616,6 +1667,10 @@
         machine: I.D.state ? I.D.state(I.h) : null,
         trays: I.h.trays ? I.h.trays.map(function (g, t) { return { id: t + 1, y: +g.position.y.toFixed(3), z: +g.position.z.toFixed(3), tilt: g.rotation.x + g.rotation.z }; }) : null, tweens: I.tweens.length };
     },
-    cmd: function (a, arg) { cmd(a, arg); }
+    cmd: function (a, arg) { cmd(a, arg); },
+    // a machine for a list, not yet placed (the museum sets whole boards out with these)
+    record: function (type, L) { var m = modeOf(type), D = DRV[type]; if (!m || !m.ready || !D || !L) return null; return { kind: 'machine', it: [], w: D.size.w, d: D.size.d, h: D.size.h, label: L.title, mx: cleanMx({ type: type, list: L.id, auto: true }) }; },
+    cap: function (type) { return DRV[type] ? DRV[type].cap : 0; },
+    sound: { off: soundOff, feel: feel }
   };
 })(typeof window === 'object' ? window : globalThis);
