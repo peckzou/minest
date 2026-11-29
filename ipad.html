@@ -112379,6 +112379,62 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     b.addEventListener('click', open);
     document.body.appendChild(b);
   }
+  /* Fast Lane · "记为决定": under every message of the Minest AI conversation, next to Copy. The words go to Living
+     Knowledge as they were said: kept there as a source, with a decision written from them that waits for the user to
+     confirm it. On the web site Living Knowledge is in this page's Knowledge view (the same site), so it is saved at once;
+     in the app it is a page of its own, opened with the words in its link, and it asks before it saves. */
+  function capLink(p) {
+    var q = { text: String(p.text || '').slice(0, 6000), context: String(p.context || '').slice(0, 1500), role: p.role, at: p.at }, enc = encodeURIComponent(JSON.stringify(q));
+    while (enc.length > 7000 && q.text.length > 200) { q.text = q.text.slice(0, Math.floor(q.text.length * 0.8)) + '…'; q.context = q.context.slice(0, 300); q.cut = true; enc = encodeURIComponent(JSON.stringify(q)); }
+    return 'capture=' + enc;
+  }
+  function capture(payload) {
+    if (!payload || !String(payload.text || '').trim()) return false;
+    var dark = window.MinestKnowledge && MinestKnowledge.isDark ? MinestKnowledge.isDark() : true;
+    var url = SITE + LKPATH + '?embed=1&theme=' + (dark ? 'dark' : 'light') + '&tab=decisions#' + capLink(payload);
+    var h = native();
+    if (h) { try { h.postMessage({ action: 'openPage', url: url, title: '活知识 Living Knowledge' }); return true; } catch (e) { return false; } }
+    if (!el) open();
+    pane('lk');
+    var tries = 0;
+    (function wait() {
+      if (!el) return;
+      var api = lk();
+      if (api && api.capture && api.store && api.store()) { api.capture(payload); return; }
+      if (++tries < 40) return setTimeout(wait, 250);
+      if (frame) frame.src = url;        // it never answered: handed over in the link instead, where it asks before saving
+    })();
+    return true;
+  }
+  function capButtons() {
+    var list = document.querySelectorAll('.mai-thread .mai-msg.assistant .mai-tools, .mai-thread .mai-msg.user .mai-tools');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].querySelector('.kh-cap')) continue;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'mai-tool kh-cap'; b.title = '记为决定：原话存进活知识，决定等你确认'; b.setAttribute('aria-label', '记为决定'); b.textContent = '记为决定';
+      list[i].appendChild(b);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('.kh-cap'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var m = b.closest('.mai-msg'), body = m && m.querySelector('.mai-md, .mai-bubble'); if (!body) return;
+    var text = String(body.innerText || body.textContent || '').trim(); if (!text) return;
+    var role = m.classList.contains('user') ? 'user' : 'assistant', ctx = '';
+    if (role === 'assistant') {       // the question it answered
+      var pv = m.previousElementSibling;
+      while (pv && !(pv.classList.contains('mai-msg') && pv.classList.contains('user'))) pv = pv.previousElementSibling;
+      var pb = pv && pv.querySelector('.mai-bubble'); if (pb) ctx = String(pb.innerText || pb.textContent || '').trim();
+    }
+    capture({ text: text, context: ctx, role: role, at: Date.now() });
+  }, true);
+  var capT = null;
+  function capWatch() {
+    if (!document.body || typeof MutationObserver === 'undefined') return;
+    new MutationObserver(function () { if (capT) return; capT = setTimeout(function () { capT = null; if (document.querySelector('.mai-thread')) capButtons(); }, 400); }).observe(document.body, { childList: true, subtree: true });
+    capButtons();
+  }
+  if (document.body) capWatch(); else document.addEventListener('DOMContentLoaded', capWatch);
   // My World: its own Dock icon (a hidden button the Dock presses, like Knowledge's)
   var WORLD = I('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.8 3.2 2.8 13.8 0 17M12 3.5c-2.8 3.2-2.8 13.8 0 17"/>');
   function worldTrigger() {
@@ -112389,7 +112445,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     document.body.appendChild(b);
   }
   if (document.body) { trigger(); worldTrigger(); } else document.addEventListener('DOMContentLoaded', function () { trigger(); worldTrigger(); });
-  window.MinestKnowledgeHub = { open: open, close: close, icon: ICON, isOpen: function () { return !!el; } };
+  window.MinestKnowledgeHub = { open: open, close: close, capture: capture, icon: ICON, isOpen: function () { return !!el; } };
 })();
 
 /* Minest Knowledge · swipe from the left edge to go back (window.MinestEdgeBack)

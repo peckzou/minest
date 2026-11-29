@@ -1,5 +1,5 @@
 /* Minest Living Knowledge · Knowledge Synthesis (window.MinestLKSynth; also a Node module for the tests).
-   The user picks 2 to 8 pages or decisions and asks for one of five things; what comes back is an Insight Card,
+   The user picks 2 to 8 pages, decisions or insights they already reviewed, and asks for one of five things; what comes back is an Insight Card,
    kept as its own kind of document (lk_insights), never inside a page:
      synthesize()  only the title, the start of the text and the accepted claims of the picked nodes are used. Judged by
                    Minest AI (/api/minest/lk-synthesize, only when AI is allowed) or by the device (opts.local: it only
@@ -9,7 +9,11 @@
                    reviewed or confirmed, and over a rejected one while the nodes it rests on are unchanged.
      setStatus()   the user: Reviewed, Confirmed, Rejected, or back to Draft. Written as the user, with a version.
      update()      the user edits the card (title, core insight, reasoning, related nodes).
-   The same nodes asked the same way are the same insight (M.insightId), so a rejected one is recognised. */
+   The same nodes asked the same way are the same insight (M.insightId), so a rejected one is recognised.
+   An insight can itself be built on: only one the user reviewed or confirmed, and its points go in marked as inferences,
+   so what rests on them is never mistaken for what a source says.
+   Every piece of evidence keeps the way back to the original material: the claim it quotes, and the sources (id, the
+   exact words) that claim was accepted with. */
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var M = node ? require('./lk-model.js') : root.MinestLKModel;
@@ -30,7 +34,7 @@
 
   function flat(s) { return String(s || '').replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, '$1').replace(/[#*`>]/g, '').replace(/\s+/g, ' ').trim(); }
   function clip(s, n) { s = flat(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
-  function kindOf(id) { return /^dc_/.test(id) ? 'decision' : /^pg_/.test(id) ? 'page' : null; }
+  function kindOf(id) { return /^dc_/.test(id) ? 'decision' : /^pg_/.test(id) ? 'page' : /^ins_/.test(id) ? 'insight' : null; }
   function sentences(text) { return flat(text).split(/(?<=[。！？!?]|\.\s)/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length >= 8; }); }
 
   /* what is used (and, with Minest AI, sent) about one node. A page: its accepted claims; a page with no claims yet: the
@@ -44,7 +48,19 @@
       if (!parts.length && doc.requirement) parts.push({ id: 's_' + M.hash(doc.id + '|q'), text: clip('需求：' + doc.requirement, 300), kind: 'requirement' });
       return { id: doc.id, kind: 'decision', title: doc.title, state: doc.state, summary: clip(doc.requirement, 400), claims: parts };
     }
-    var claims = (doc.claims || []).slice(0, MAX_CLAIMS).map(function (c) { return { id: c.id, text: clip(c.text, 300), kind: c.kind || 'fact', inferred: c.origin === 'ai_inferred' }; }).filter(function (c) { return c.id && c.text; });
+    if (kind === 'insight') {
+      // an earlier insight: what it concluded and its points, every one of them an inference
+      var pts = (doc.points || []).slice(0, MAX_CLAIMS).map(function (pt, i) { return { id: 's_' + M.hash(doc.id + '|p' + i), text: clip(pt.text, 300), kind: 'insight-point', inferred: true }; }).filter(function (c) { return c.text; });
+      if (!pts.length && doc.insight) pts.push({ id: 's_' + M.hash(doc.id + '|i'), text: clip(doc.insight, 300), kind: 'insight-point', inferred: true });
+      return { id: doc.id, kind: 'insight', title: doc.title, state: doc.status, summary: clip(doc.insight, 400), claims: pts };
+    }
+    var claims = (doc.claims || []).slice(0, MAX_CLAIMS).map(function (c) {
+      var out = { id: c.id, text: clip(c.text, 300), kind: c.kind || 'fact', inferred: c.origin === 'ai_inferred' };
+      // where the claim came from (kept on the device for the Insight Card's evidence; not part of what is sent)
+      var src = (c.sources || []).filter(function (x) { return x && x.sourceId; }).slice(0, 3).map(function (x) { return { sourceId: x.sourceId, quote: clip(x.quote, 200) }; });
+      if (src.length) out.sources = src;
+      return out;
+    }).filter(function (c) { return c.id && c.text; });
     if (!claims.length) claims = sentences(doc.markdown).slice(0, 8).map(function (s, i) { return { id: 's_' + M.hash(doc.id + '|' + i + '|' + s), text: clip(s, 300), kind: 'text' }; });
     return { id: doc.id, kind: 'page', title: doc.title, type: doc.type || 'note', summary: clip(doc.markdown, 400), claims: claims };
   }
@@ -101,14 +117,17 @@
   /* what came back (from the server, already checked there, or from the device) → the insight document.
      Checked again here: a citation can only be something that was used. */
   function build(id, mode, sent, seen, res, engine) {
-    var claimNode = {}, claimText = {}, nodeIds = {};
-    sent.forEach(function (n) { nodeIds[n.id] = n.kind; n.claims.forEach(function (c) { claimNode[c.id] = n.id; claimText[c.id] = c.text; }); });
+    var claimNode = {}, claimText = {}, claimSrc = {}, claimInf = {}, nodeIds = {};
+    sent.forEach(function (n) { nodeIds[n.id] = n.kind; n.claims.forEach(function (c) { claimNode[c.id] = n.id; claimText[c.id] = c.text; if (c.sources) claimSrc[c.id] = c.sources; if (c.inferred) claimInf[c.id] = 1; }); });
     var evidence = [], seenEv = {};
     var points = (res.points || []).slice(0, MAX_POINTS).map(function (p) {
       var cids = (p.claimIds || []).filter(function (c) { return claimNode[c]; }).slice(0, 8);
       var nids = (p.nodeIds || []).filter(function (n) { return nodeIds[n]; });
-      cids.forEach(function (c) { if (nids.indexOf(claimNode[c]) < 0) nids.push(claimNode[c]); if (!seenEv[c]) { seenEv[c] = 1; evidence.push({ nodeId: claimNode[c], claimId: c, quote: claimText[c] }); } });
-      return { text: clip(p.text, 700), kind: cids.length ? 'supported' : 'hypothesis', claimIds: cids, nodeIds: nids.slice(0, MAX_NODES) };
+      cids.forEach(function (c) { if (nids.indexOf(claimNode[c]) < 0) nids.push(claimNode[c]); if (!seenEv[c]) { seenEv[c] = 1; var ev = { nodeId: claimNode[c], claimId: c, quote: claimText[c] }; if (claimSrc[c]) ev.sources = claimSrc[c]; if (claimInf[c]) ev.inferred = true; evidence.push(ev); } });
+      var pt = { text: clip(p.text, 700), kind: cids.length ? 'supported' : 'hypothesis', claimIds: cids, nodeIds: nids.slice(0, MAX_NODES) };
+      // a point that cites only inferences (AI claims nobody checked, points of an earlier insight) says so
+      if (cids.length && cids.every(function (c) { return claimInf[c]; })) pt.basis = 'inference';
+      return pt;
     }).filter(function (p) { return p.text; });
     var short = function (a, n) { return (a || []).map(function (s) { return clip(s, 200); }).filter(Boolean).slice(0, n); };
     return { id: id, kind: 'insight', title: clip(res.title, 120) || sent.map(function (n) { return n.title; }).join(' × ').slice(0, 120), insight: clip(res.insight, 1200), reasoning: clip(res.reasoning, 1200),
@@ -132,11 +151,14 @@
       return Promise.all([Promise.all(ids.map(function (x) { return store.get(kindOf(x), x); })), store.get('insight', id)]).then(function (r) {
         var docs = r[0].filter(Boolean), cur = r[1];
         if (docs.length < MIN_NODES) throw Object.assign(new Error('所选的内容有的已经不在这台设备上'), { code: 'too-few' });
+        var raw = docs.filter(function (d) { return kindOf(d.id) === 'insight' && d.status !== 'Reviewed' && d.status !== 'Confirmed'; })[0];
+        if (raw) throw Object.assign(new Error('“' + raw.title + '”还是' + (raw.status === 'Rejected' ? '已否决的洞察' : '没有审阅过的草稿') + '：只有你审阅或确认过的洞察才能作为依据'), { code: 'insight-not-reviewed', id: raw.id });
         var seen = {}; docs.forEach(function (d) { seen[d.id] = d.rev; });
         if (cur && (cur.status === 'Reviewed' || cur.status === 'Confirmed')) throw Object.assign(new Error('这一组内容已经有一条你' + (cur.status === 'Confirmed' ? '确认' : '审阅') + '过的洞察，不会被覆盖'), { code: 'decided', id: id });
         if (cur && cur.status === 'Rejected' && M.stable(cur.seen || {}) === M.stable(seen)) throw Object.assign(new Error('这一组内容综合出的洞察你已经否决过，内容没有变化，所以不再重复生成'), { code: 'rejected-unchanged', id: id });
         var sent = docs.map(material);
-        var body = { mode: mode, nodes: sent, maxTokens: perms.maxTokensPerCall || 3000 };
+        var wire = sent.map(function (n) { return Object.assign({}, n, { claims: n.claims.map(function (c) { return { id: c.id, text: c.text, kind: c.kind, inferred: !!c.inferred }; }) }); });
+        var body = { mode: mode, nodes: wire, maxTokens: perms.maxTokensPerCall || 3000 };
         return Promise.resolve(opts.local ? localSynth(body) : opts.transport('lk-synthesize', body, opts.signal)).then(function (res) {
           var doc = build(id, mode, sent, seen, res, engine);
           return store.put('insight', doc, { actor: { type: 'agent', id: 'synth' }, baseRev: cur ? cur.rev : 0, reason: (opts.local ? '本机综合' : 'AI 综合') + '：' + MODES[mode].name, source: 'synthesis:' + engine }).then(function (w) {
