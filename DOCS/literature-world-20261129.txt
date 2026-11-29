@@ -1,0 +1,19 @@
+2026-11-29 — 文学世界 (Literature World): a voxel island of 28 works, built on the Philosophers' Island's engine
+
+literature-world/ (new; /literature once deployed). Four districts round a square: ten classics on a hill, six films
+on an avenue, six animated films in a forest, six picture books in a garden. One house per work; a name over it and a
+breathing ring over its door; inside, a lit stand. E (or a tap) opens the work's card: what it is about, three
+threads, a question, and doors to works in the other districts. 🧭 lists all 28, takes you to any, and counts what
+you have read or seen (kept on the device). See literature-world/README.md for the list and how to change it.
+
+Reused, not copied: the Philosophers' Island's three.js, textures.js and mesher.js. Its block / tile tables are
+copied into lit/world.js and a test fails if the two ever differ. Nothing of the Philosophers' Island is changed.
+Not taken over from it: the face-to-face talks, the holo console, the library of full texts.
+The texts on the cards were written for this; nothing is quoted from works in copyright, no covers or stills.
+The ten classics are a selection, said so on the map.
+
+Checked in headless Chrome: the island builds (about 30 ms), all 28 houses can be walked into from their door and
+offer their own work, a card opens / marks / leads through a door to another district, the map opens; phone size:
+the card fits, every button at least 44 px. node --test tests/literature-world/*.cjs (5).
+Not checked: a real phone (the joystick and drag-to-look by hand), frame rate on a slow device, and it is not linked
+from worlds.html or My World yet, and not deployed.
