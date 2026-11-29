@@ -18,7 +18,7 @@
 
 - The first tab (大脑) is `js/lk-brain.js` + `lk-brain.css`: ingest / query / lint on one screen, after Karpathy's LLM wiki. It has a second look, `js/lk-paper.js` + `lk-paper.css` (the figure of an article; `?look=paper`), with the same host. Both only draw; the operations are `brainIngest` etc. in `lk-app.js`. The health check is `js/lk-lint.js` (pure, tested in `tests/living-knowledge/lint.test.mjs`).
 
-- 引擎 tab: five on-device engines in `js/lk-engines.js` (outline, coverage, glossary, review cards, duplicates; pure, tested in `tests/living-knowledge/engines.test.mjs`), drawn by `js/lk-tools.js` + `lk-tools.css`. The EC-6 walk-through (`js/lk-ec6.js`, `ecRun` in `lk-app.js`) runs all steps in its own case store `case-ec6-run-<n>`.
+- 引擎 tab: five on-device engines in `js/lk-engines.js` (outline, coverage, glossary, review cards, duplicates; pure, tested in `tests/living-knowledge/engines.test.mjs`), drawn as scenes by `js/lk-scenes.js` + `lk-scenes.css` (`lk-tools.js` now only makes the tab strip). The same scenes are modes of the stage and sit under the console and the paper figure. The EC-6 walk-through (`js/lk-ec6.js`, `ecRun` in `lk-app.js`) runs all steps in its own case store `case-ec6-run-<n>`.
 - 大脑 tab has three looks: the three engines (关联 / 时间 / 综合, `lk-stage.js`, the default), the console and the paper figure. 本地模式 in the navigation is the same choice as the engine in 设置 (`minest.lk.engine`).
 
 ## 2D knowledge graph

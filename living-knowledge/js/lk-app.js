@@ -278,12 +278,12 @@
         store: function () { return store; }, toast: toast, mode: ui.stageMode || (c ? c.mode : 'links'), autoplay: !!ui.caseFresh,
         onMode: function (m) { ui.stageMode = m; },
         opts: function () { return { local: isLocal(), transport: transport }; },
-        open: openNode,
-        go: function (what) {
+        open: openNode, cards: cardStates, grade: cardGrade,
+        go: function (what, title) {
           if (what === 'graph') return setTab('graph');
           ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.q = '';
           if (what === 'import') { ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.imp = { title: '', url: '', text: '', cards: null, bid: '', cq: '', picked: {}, report: null }; return render(); }
-          ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.imp = null; startPage(null);
+          ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.imp = null; startPage(null, title);
         }
       });
       ui.caseFresh = false;
@@ -332,7 +332,7 @@
   function renderBrain() {
     // two looks of the same thing: the console, and the figure of an article (?look=paper opens the second)
     var lk0 = lsGet(LOOK_KEY), look = lk0 === 'paper' && window.MinestLKPaper ? 'paper' : lk0 === 'console' ? 'console' : 'engines';
-    var sw = '<div class="bk-switch" role="group" aria-label="大脑里看什么">' + [['engines', '关联 · 时间 · 综合'], ['console', '控制台'], ['paper', '纸面图解']].map(function (x) {
+    var sw = '<div class="bk-switch" role="group" aria-label="大脑里看什么">' + [['engines', '八个引擎'], ['console', '控制台'], ['paper', '纸面图解']].map(function (x) {
       return '<button type="button" data-act="look" data-v="' + x[0] + '" aria-pressed="' + (look === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
     // the three engines worked by hand (lk-stage.js), with the cases above them
     if (look === 'engines') { document.body.classList.remove('lk-on-brain'); document.body.classList.add('lk-on-home'); return Promise.resolve(renderHome()).then(function () { if (ui.tab === 'brain' && !main.querySelector('.bk-switch')) main.insertAdjacentHTML('afterbegin', sw); }); }
@@ -353,7 +353,8 @@
       save: function (a) { if (!a || !guard()) return; ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; ui.imp = null; startPage(null, String(a.question || '').replace(/[?？。.!！]+$/, '').slice(0, 80), { type: 'note', markdown: AG.answerMarkdown(a) }); },
       samples: function () { return [{ label: '间隔复习（中文）', inputs: [SAMPLE_ZH] }].concat(DEMO ? [{ label: '独立宣言（英文）', inputs: [{ text: DEMO.text, title: DEMO.title, url: DEMO.url }] }] : []); },
       open: function (id) { if (/^src_/.test(id)) { if (!guard()) return; ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.sel.sources = id; ui.imp = null; ui.edit = false; return render(); } openNode(id); },
-      go: function (tab) { if (tab === 'brain') return; setTab(tab); }
+      go: function (tab) { if (tab === 'brain') return; setTab(tab); },
+      data: libData, scene: sceneCtx
     });
   }
   /* 首页: the first page. One box takes anything — a source to read, a thought to keep, a question — and under it is
@@ -528,6 +529,9 @@
   /* 引擎: five engines that run on the device (lk-engines.js, drawn by lk-tools.js), and a run of all of them on the
      EC-6 exam outline. The run happens in a case of its own, so nothing of it reaches the user's own knowledge. */
   var TL = window.MinestLKTools, EG = window.MinestLKEngines, EC = window.MinestLKEC6, CARD_KEY = 'minest.lk.cards.';
+  function cardGrade(id, ok) { var cs = cardStates(); cs[id] = EG.grade(cs[id], ok, Date.now()); lsSet(CARD_KEY + ns, JSON.stringify(cs)); }
+  var SCN = window.MinestLKScenes;
+  function sceneCtx() { return { open: openNode, newPage: function (t) { ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; startPage(null, t); }, states: cardStates, grade: cardGrade }; }
   function cardStates() { try { return JSON.parse(lsGet(CARD_KEY + ns) || '{}'); } catch (e) { return {}; } }
   function libData() { return Promise.all([store.list('page'), store.list('decision'), store.list('source'), store.list('relation'), store.list('insight')]).then(function (r) { return { pages: r[0], decisions: r[1], sources: r[2], relations: r[3], insights: r[4] }; }); }
   function renderTools() {
@@ -541,7 +545,8 @@
         (EC ? '<section class="ec"><div class="ec-top"><b>EC-6 考试大纲 · 跑一遍全流程</b><p>' + (inRun ? '这是演示用的案例库，不会进你的知识库。大纲是为演示写的学习简写，题量等数字请以官方备考手册为准。' : '读进一份考试大纲和一份备考笔记，十一个步骤依次跑完：摄入、关联、提纲、覆盖、术语、查重、时间、综合、复习、体检。在单独的案例库里跑，不动你的知识。') + '</p>' +
           '<button type="button" class="lk-btn" data-act="ec-run"' + (ec && ec.running ? ' disabled' : '') + '>' + (ec && ec.running ? '正在跑…' : ec && ec.done ? '再跑一遍' : '开始') + '</button>' + (inRun && !(ec && ec.running) ? '<button type="button" class="lk-btn ghost" data-act="case" data-id="">回到我的知识库</button>' : '') + '</div>' +
           (ec ? '<ol class="ec-steps">' + steps + '</ol>' + (ec.done ? '<p class="lk-note">跑完了。下面五个引擎现在显示的就是这个案例库；试着问：' + EC.questions.map(function (q) { return '<button type="button" class="lk-chip" data-act="demo-ask" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</p>' : '') : '') + '</section>' : '') +
-        TL.tabs(which) + '<section class="tk-body">' + TL.view(which, d, { states: cardStates(), now: Date.now(), shown: rv.shown, done: rv.done }) + '</section></div>';
+        TL.tabs(which) + '<section class="tk-body sc-host"><div class="sc" id="lk-scene"></div></section></div>';
+      SCN.render(which, $('lk-scene'), d, sceneCtx());
     });
   }
   function ecRun() {

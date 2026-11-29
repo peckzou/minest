@@ -13,7 +13,7 @@
    (it is waiting for an answer) and the hand of time while it plays. With "reduce motion" on, nothing travels. */
 (function () {
   'use strict';
-  var M = window.MinestLKModel, K = window.MinestLKLink, Y = window.MinestLKSynth;
+  var M = window.MinestLKModel, K = window.MinestLKLink, Y = window.MinestLKSynth, SC = window.MinestLKScenes;
   var NS = 'http://www.w3.org/2000/svg', MAX_NODES = 60, MAX_ROWS = 40;
   var REL = { related: ['相关', '#8b93a7'], part_of: ['属于', '#38a8e8'], supports: ['支持', '#2fb574'], contradicts: ['矛盾', '#e5566b'], derived_from: ['来源于', '#a970f0'],
     applied_to: ['应用于', '#e0a020'], evolved_from: ['演变自', '#e868b0'], person_event: ['人物—事件', '#f08c2e'], project_decision: ['项目—决策', '#f5a524'], topic_point: ['主题—要点', '#14b8a6'] };
@@ -44,19 +44,21 @@
   /* host: { store(), toast(text), open(id), go(what), opts() → { local, transport }, mode, autoplay, onMode(mode) } */
   function create(root, host) {
     var store = host.store();
-    var s = { mode: host.mode || 'links', nodes: [], edges: [], byId: {}, w: 800, h: 480, alpha: 0, raf: 0, focus: null, picks: [], synth: 'synthesize', busy: false,
+    var s = { lib: null, mode: host.mode || 'links', nodes: [], edges: [], byId: {}, w: 800, h: 480, alpha: 0, raf: 0, focus: null, picks: [], synth: 'synthesize', busy: false,
       hist: {}, sel: null, card: null, dead: false, first: true, more: 0, T: null, t0: 0, t1: 1, tEnd: 0, playing: 0, built: '', plug: null };
     root.innerHTML = '<div class="st-scene"><div class="st-view"></div><div class="st-pop" hidden></div><div class="st-card" hidden></div></div>' +
       '<div class="st-dock"><div class="st-modes" role="group" aria-label="做什么">' +
       [['links', '关联'], ['time', '时间'], ['synth', '综合']].map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="false">' + icon(IC[m[0]]) + '<span>' + m[1] + '</span></button>'; }).join('') +
+      (SC ? '<i class="sep"></i>' + SC.NAMES.map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="false">' + icon(SC.IC[m[0]]) + '<span>' + m[1] + '</span></button>'; }).join('') : '') +
       '</div><div class="st-tools"></div></div>';
     var scene = root.querySelector('.st-scene'), view = root.querySelector('.st-view'), tools = root.querySelector('.st-tools'), card = root.querySelector('.st-card'), pop = root.querySelector('.st-pop');
     var el = null, gE = null, gN = null, gX = null;      // the web's layers, when it is the scene
 
     // ---------------------------------------------------------------- the library, read once for all three scenes
     function load() {
-      return Promise.all([store.list('page'), store.list('decision'), store.list('insight'), store.list('relation'), store.history()]).then(function (r) {
+      return Promise.all([store.list('page'), store.list('decision'), store.list('insight'), store.list('relation'), store.history(), store.list('source')]).then(function (r) {
         if (s.dead) return;
+        s.lib = { pages: r[0], decisions: r[1], insights: r[2], relations: r[3], sources: r[5] };
         var old = s.byId, nodes = [], byId = {};
         var all = r[0].map(function (p) { return { id: p.id, kind: 'page', title: p.title, color: TYPE_COLOR[p.type] || TYPE_COLOR.note, state: p.state || '', at: p.createdAt, up: p.updatedAt, doc: p, n: (p.claims || []).length }; })
           .concat(r[1].map(function (d) { return { id: d.id, kind: 'decision', title: d.title, color: '#f5a524', state: d.state, at: d.createdAt, up: d.updatedAt, doc: d, n: (d.reasons || []).length }; }))
@@ -94,7 +96,8 @@
     }
     function paint() {
       if (s.built !== s.mode) { build(); s.built = s.mode; }
-      if (s.mode === 'links') { place(); drawWeb(); paintWeb(); } else if (s.mode === 'time') drawTime(); else drawBench();
+      if (s.mode === 'links') { place(); drawWeb(); paintWeb(); } else if (s.mode === 'time') drawTime(); else if (s.mode === 'synth') drawBench();
+      else SC.render(s.mode, view.querySelector('.sc'), s.lib, { open: host.open, newPage: function (t) { host.go('new', t); }, states: host.cards, grade: host.grade });
       paintTools();
       root.setAttribute('data-mode', s.mode);
       Array.prototype.forEach.call(root.querySelectorAll('.st-modes button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === s.mode)); });
@@ -108,8 +111,9 @@
         s.nodes.forEach(function (n) { n.el = null; }); s.edges.forEach(function (e) { e.el = null; });
         bindWeb();
       } else if (s.mode === 'time') view.innerHTML = '<div class="tl"></div>';
-      else view.innerHTML = '<div class="wb"></div>';
-      view.className = 'st-view v-' + s.mode + (reduce ? '' : ' fresh');
+      else if (s.mode === 'synth') view.innerHTML = '<div class="wb"></div>';
+      else view.innerHTML = '<div class="sc"></div>';
+      view.className = 'st-view v-' + (SC && SC.is(s.mode) ? 'scene' : s.mode) + (reduce ? '' : ' fresh');
       measure();
     }
     function emptyHtml() { return '<p>这里还是空的。</p><p class="st-sub">先看上面的一个案例，或者写下你的第一页。</p><div><button type="button" class="lk-btn" data-do="new">' + icon(IC.plus) + '写第一页</button><button type="button" class="lk-btn ghost" data-do="import">导入资料</button></div>'; }
@@ -582,6 +586,8 @@
         h = s.tEnd > s.t0 && s.nodes.length ? '<button type="button" class="st-round" data-do="play" aria-label="' + (s.playing ? '暂停' : '从头播放') + '">' + icon(s.playing ? IC.pause : IC.play) + '</button>' +
           '<span class="st-when">' + (s.T >= s.tEnd ? '现在' : clock(s.T)) + '</span><span class="st-hint">拖动图上的指针回到过去；点线上的小刻度，看那一次为什么改</span><span class="sp"></span>' +
           '<button type="button" class="lk-btn ghost" data-do="now">回到现在</button>' : '<span class="st-hint">写下或修改内容之后，这里会长出一条条时间线。</span>';
+      } else if (SC && SC.is(s.mode)) {
+        h = '<span class="st-hint">' + { outline: '知识页排成的树：谁属于谁', coverage: '大纲的每个要点，其他资料讲到了没有', glossary: '知识页里定义过的词', review: '把说法挖掉一个词，隔几天再问你', dups: '不同的页里说了两遍的话' }[s.mode] + ' · 在这台设备上算，不联网</span>';
       } else {
         h = '<div class="st-seg" role="group" aria-label="怎么综合">' + SYNTH.map(function (m) { return '<button type="button" data-do="smode" data-v="' + m[0] + '" aria-pressed="' + (s.synth === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
           '<span class="st-hint">' + (s.picks.length ? '圈里有 ' + s.picks.length + ' 张，点圈里的卡片可以拿回去' : '选 2 到 ' + Y.MAX_NODES + ' 张卡片') + '</span><span class="sp"></span>' +

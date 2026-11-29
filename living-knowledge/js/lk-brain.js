@@ -41,9 +41,21 @@
       '<form class="br-term"><span class="br-ps">~/minest ›</span><input type="text" id="br-in" autocomplete="off" spellcheck="false" aria-label="命令行：粘贴资料、提问，或者输入 lint" placeholder="粘贴一段资料 · 问一个问题 · 输入 lint 体检">' +
       '<input type="file" id="br-file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,text/*"><span class="br-status" role="status">EMPTY BRAIN</span></form>' +
       '<div class="br-panels">' + [['query', '1/ 提问', 'wiki'], ['vault', '2/ 来源库', 'raw/'], ['index', '3/ 索引', 'index.md'], ['log', '4/ 日志', 'log.md'], ['graph', '5/ 关联', 'graph'], ['kinds', '6/ 分类', 'types'], ['agent', '7/ 管家', 'agent'], ['health', '8/ 体检', 'lint']].map(function (p) {
-        return '<section class="br-p" data-p="' + p[0] + '"><h4>' + p[1] + '<small>' + p[2] + '</small></h4><div></div></section>'; }).join('') + '</div></div>';
+        return '<section class="br-p" data-p="' + p[0] + '"><h4>' + p[1] + '<small>' + p[2] + '</small></h4><div></div></section>'; }).join('') + '</div>' +
+      '<section class="br-eng"><div class="sc-bar" role="group" aria-label="五个本地引擎"></div><div class="sc" hidden></div></section></div>';
     var $ = function (q) { return root.querySelector(q); }, scene = $('.br-scene'), cv = $('canvas'), ctx = cv.getContext('2d'), cardsEl = $('.br-cards'), call = $('.br-call'), input = $('#br-in'), statusEl = $('.br-status'), auto = $('#br-auto');
     auto.checked = host.auto();
+
+    // the five local engines, under the picture: the same scenes as in 引擎, in this look's colours
+    var SCN = window.MinestLKScenes, engEl = root.querySelector('.br-eng'), engAt = '';
+    function engShow(which) {
+      if (!SCN || !host.data) return;
+      engAt = engAt === which ? '' : which;
+      engEl.querySelector('.sc-bar').innerHTML = SCN.bar(engAt);
+      var box = engEl.querySelector('.sc'); box.hidden = !engAt; box.__st = null;
+      if (engAt) host.data().then(function (d) { if (!s.dead && engAt === which) SCN.render(which, box, d, host.scene()); });
+    }
+    if (SCN) { engEl.querySelector('.sc-bar').innerHTML = SCN.bar(''); engEl.addEventListener('click', function (e) { var b = e.target.closest('.sc-bar [data-eng]'); if (b) { e.stopPropagation(); engShow(b.getAttribute('data-eng')); } }); }
 
     function load() {
       return Promise.all([store.list('page'), store.list('source'), store.list('relation'), store.list('decision'), store.list('insight'), store.list('run'), host.log()]).then(function (r) {
@@ -227,6 +239,7 @@
     scene.addEventListener('drop', function (e) { e.preventDefault(); scene.classList.remove('over'); files(e.dataTransfer && e.dataTransfer.files); });
     auto.addEventListener('change', function () { host.setAuto(auto.checked); if (s.data) paintPanels(); });
     root.addEventListener('click', function (e) {
+      if (e.target.closest('.br-eng')) return;
       var op = e.target.closest('.br-ops [data-op]');
       if (op) { var k = op.getAttribute('data-op'); if (k === 'lint') return lint(); setOp(k); if (k === 'ingest') return $('#br-file').click(); input.placeholder = '问它一个问题，回车'; return input.focus(); }
       if (e.target.closest('[data-x]')) return hide();
