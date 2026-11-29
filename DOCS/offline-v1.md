@@ -100,6 +100,22 @@ Each phase ships on its own; Phase 1 alone already makes everything opened once 
   then offline, the badge wall, the pet, AI with a network.
 - To set on Vercel: add `minest://app` to `MINEST_LIBRARY_ALLOWED_ORIGINS` (api/library/tmdb.mjs reads only that).
 
+**Phase 2 — done.** `tools/offline/build_manifest.py` → `offline-manifest.json` (URL paths as the page asks for them,
+in five packs: core 54 MB · 哲学家岛 351 MB · 世界与岛屿 55 MB · 3D 室内与模型 46 MB · 知识图大图 42 MB) and
+`ios/Minest/offline-core.txt`. Run it again whenever pages change what they load (`--check` tells when it is stale).
+
+**Core in the app — written, build not run.** `ios/Minest/copy_offline_core.sh`, called from `copy_badges.sh` (the
+existing build phase), copies the core pack into the bundle at its URL paths; checked here with Xcode's variables set
+by hand (517 files, 54 MB).
+
+**Phases 3 and 4 — done (page side checked in Chromium; the app's two endpoints are in MinestOffline.swift).**
+`tools/offline/offline-ui.js` / `.css` via `tools/offline/apply.py`: My World › Settings › 离线内容 (packs, download /
+continue / update / remove / stop, download all, remove all), the offline / back-online notices and "这个功能需要网络"
+for api/ calls that fail offline. App endpoints: `/__offline/status`, `/__offline/clear?pack=`.
+
+**Phase 5 (the web) — not started.** A service worker changes what every web visitor gets; to be done on its own once
+the app's version has been tried on a device.
+
 ## 3 · Decisions for the user
 
 1. Phase 1 changes the page's origin (`file://` → `minest://app`) and migrates the data; the old data stays on the
