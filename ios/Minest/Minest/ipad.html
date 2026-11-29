@@ -115,17 +115,20 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next}={}){
   else if(raw!==undefined)value=disk;
  }).catch(()=>{});
  function set(next,base){
-  const edit=JSON.parse(JSON.stringify({value:next,base}));
+  return stageEdit(JSON.parse(JSON.stringify({value:next,base})));
+ }
+ function stageEdit(edit){
   const previous=pendingEntry();
   value=edit.value;
-  if(!previous)return saveJournal(edit);
+  const retryEdit=()=>stageEdit(edit);
+  if(!previous)return saveJournal(edit,undefined,retryEdit);
   const pending=previous.journal;
   const combined={value:applyEdit(pending.value,edit)};
   if(edit.base!==undefined)combined.edits=[...(pending.edits||[pending]),edit];
-  return saveJournal(combined,previous.raw);
+  return saveJournal(combined,previous.raw,retryEdit);
  }
- function saveJournal(journal,previousRaw){
-  dirty=true;retry=()=>saveJournal(journal,previousRaw);
+ function saveJournal(journal,previousRaw,retryEdit){
+  dirty=true;retry=retryEdit||(()=>saveJournal(journal,previousRaw));
   const raw=JSON.stringify(journal);
   let staged=false;
   try{storage.setItem(pendingKey,raw);staged=storage.getItem(pendingKey)===raw;}catch(e){}

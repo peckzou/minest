@@ -83,6 +83,20 @@ test('a pending stale-tab edit does not undo a deletion made from a newer board 
  await recovered.flush();
  a.deepEqual(f.data(),[renamed]);
 });
+test('a failed Learning Path log retry merges a session another tab has only in its journal',async()=>{
+ const page=fs.readFileSync('iphone.html','utf8'),start=page.indexOf('function learnMerge(');
+ const merge=vm.runInNewContext('('+page.slice(start,page.indexOf('\nfunction gptStamp(',start))+')');
+ const f=stores(),make=()=>D.record(f.storage,f.db,'study-log',{merge});
+ const writer=make(),other=make();await Promise.all([writer.ready,other.ready]);
+ f.offline(true);f.quota(true);
+ const first={id:'first',at:1},second={id:'second',at:2};
+ await a.rejects(writer.set({sessions:[first]}),/IDB unavailable/);
+ f.quota(false);await other.set({sessions:[second]});
+ await writer.flush();
+ const reload=make();await reload.ready;
+ a.deepEqual(JSON.parse(JSON.stringify(reload.get().sessions)),[first,second]);
+ f.offline(false);await reload.flush();
+});
 test('Journal returns success only after a write, and retries the same entry after failure',async()=>{
  const page=fs.readFileSync('iphone.html','utf8'),rows=new Map(),jobs=[];
  const section=(start,end)=>page.slice(page.indexOf(start),page.indexOf(end,page.indexOf(start)));
