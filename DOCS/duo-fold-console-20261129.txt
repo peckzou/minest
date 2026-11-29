@@ -38,7 +38,8 @@ Checked in headless Chrome (669 × 951, hinge reported as half folded, EC-6 Scie
     At level 6 the left column has other keys, so the tool row keeps Land / Walk in / Undo and scrolls, with its fade.
   - a pop-out (Tools ▾, Smart ▾) is put away by a real tap on the scene or on the console's header.
     (The first check said it was not: that check sent a made-up event the page's own handler ignores.)
-Seen and not explained: in some headless runs Spatial Home opened by itself over the whole screen a few seconds after
-level 4 — also on the untouched iPhoneDuo-v2.2.html snapshot, so not from this change. No key press preceded it.
+In some headless runs Spatial Home came up over the whole screen partway through. That is the app's own start
+(opening screen → Spatial Home, about 30 s after load on the untouched iPhoneDuo-v2.2.html too): the walk skips the
+opening screen and sometimes races it. It is the test's doing, not a key of the console; run the walk again.
 Not checked: a real Duo (touch, the real hinge, safe areas), the bottom-sheet and side-panel forms of the console on
 other devices, and nothing is deployed.

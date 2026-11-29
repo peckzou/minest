@@ -3,7 +3,9 @@
    levels 5 and 6 with audit.js. Nothing is saved anywhere but the headless browser's own storage.
      python3 -m http.server 3977 &
      PLAYWRIGHT=/path/to/node_modules/playwright-core node tools/duo-fold/walk-levels.cjs "aside.wf [data-wfopen]"
-   PAGE=iPhoneDuo.html (default) · SHOTS=dir for screenshots. */
+   PAGE=iPhoneDuo.html (default) · SHOTS=dir for screenshots.
+   The walk skips the app's opening screen; now and then the app's own start (→ Spatial Home, ~30 s after load) lands
+   in the middle of it and covers the console ("Spatial Home shown at …" in the output). Run it again. */
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright-core'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-gl=angle'] });
