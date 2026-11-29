@@ -9,15 +9,19 @@ function getItem(key){if(memory.has(key))return memory.get(key);return storage.g
 function setItem(key,value){value=String(value);memory.set(key,value);let localOK=false;try{storage.setItem(key,value);localOK=storage.getItem(key)===value;}catch(e){}
 let job=db.update(key,()=>value).then(result=>{failed.delete(key);return result;}).catch(e=>{if(!localOK){failed.set(key,e);if(onError)onError(e);throw e;}});jobs.add(job);job.then(()=>{jobs.delete(job);},()=>jobs.delete(job));job.catch(()=>{});return job;}
 return {ready,getItem,setItem,flush:async()=>{await ready;await Promise.all(Array.from(jobs));if(failed.size)throw failed.values().next().value;},database:db};}
-function record(storage,db,key,{legacy=key,merge=(_old,next)=>next}={}){
+function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,combine}={}){
  const pendingKey='minest.durable.pending:'+key;
  const local=k=>{try{return JSON.parse(storage.getItem(k));}catch(e){return null;}};
- const pendingEntry=()=>{try{const raw=storage.getItem(pendingKey);return raw?{raw,journal:JSON.parse(raw)}:null;}catch(e){return null;}};
+ const pendingEntry=()=>{try{
+  const raw=storage.getItem(pendingKey);
+  if(!raw)return null;
+  const entry=JSON.parse(raw);
+  return {raw,journal:combine&&entry.edits?entry.edits.reduce(combine):entry};
+ }catch(e){return null;}};
  const staged=local(pendingKey);
  let value=staged?staged.value:local(legacy),dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
  const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
- const applyEdit=(disk,edit)=>disk==null?edit.value:merge(disk,edit.value,edit.base);
- const replay=(disk,journal)=>journal.edits?journal.edits.reduce(applyEdit,disk):applyEdit(disk,journal);
+ const replay=(disk,journal)=>disk==null?journal.value:merge(disk,journal.value,journal.base);
  const ready=db.read(key).then(raw=>{
   if(dirty)return;
   const pending=pendingEntry(),disk=readDisk(raw);
@@ -33,8 +37,7 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next}={}){
   const retryEdit=()=>stageEdit(edit);
   if(!previous)return saveJournal(edit,undefined,retryEdit);
   const pending=previous.journal;
-  const combined={value:applyEdit(pending.value,edit)};
-  if(edit.base!==undefined)combined.edits=[...(pending.edits||[pending]),edit];
+  const combined=combine?combine(pending,edit):{value:replay(pending.value,edit)};
   return saveJournal(combined,previous.raw,retryEdit);
  }
  function saveJournal(journal,previousRaw,retryEdit){

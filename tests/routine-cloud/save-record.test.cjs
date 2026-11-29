@@ -1,5 +1,6 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const D=require('../../tools/storage/durable.js'),mergeBoard=require('../../tools/cloud-transport/board-merge.js');
+const boardOptions={merge:(disk,next,base)=>mergeBoard(base,next,disk,true),combine:mergeBoard.combine};
 const gate=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 function stores(initial){
  const values=new Map();let data=initial,quota=false,offline=false,block=null,queue=Promise.resolve();
@@ -51,20 +52,18 @@ test('committing an IndexedDB-only save does not clear a newer journal from anot
 });
 test('board transactions merge changes from two stale tabs, including deletion',async()=>{
  const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);
- const options={merge:(disk,next,base)=>mergeBoard(base,next,disk,true)};
- const A=D.record(f.storage,f.db,'boards',options),B=D.record(f.storage,f.db,'boards',options);
+ const A=D.record(f.storage,f.db,'boards',boardOptions),B=D.record(f.storage,f.db,'boards',boardOptions);
  await Promise.all([A.ready,B.ready]);
  await Promise.all([A.set([{...base[0],title:'Edited'},base[1]],base),B.set([base[0]],base)]);
  a.deepEqual(f.data(),[{...base[0],title:'Edited'}]);
 });
 test('replaying a stale board journal merges the edit against its original base and current disk',async()=>{
  const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);
- const options={merge:(disk,next,base)=>mergeBoard(base,next,disk,true)};
- const beforeReload=D.record(f.storage,{...f.db,update:()=>new Promise(()=>{})},'boards',options);
+ const beforeReload=D.record(f.storage,{...f.db,update:()=>new Promise(()=>{})},'boards',boardOptions);
  await beforeReload.ready;
  beforeReload.set([{...base[0],title:'Stale tab edit'}],base);
  await f.db.update('boards',()=>[{...base[0],archived:true},base[1],{id:'three',title:'Other tab',columns:[]}]);
- const recovered=D.record(f.storage,f.db,'boards',options);await recovered.ready;
+ const recovered=D.record(f.storage,f.db,'boards',boardOptions);await recovered.ready;
  const expect=[{...base[0],title:'Stale tab edit',archived:true},{id:'three',title:'Other tab',columns:[]}];
  a.deepEqual(recovered.get(),expect);
  await recovered.flush();a.deepEqual(f.data(),expect);
@@ -72,14 +71,13 @@ test('replaying a stale board journal merges the edit against its original base 
 test('a pending stale-tab edit does not undo a deletion made from a newer board baseline',async()=>{
  const one={id:'one',title:'One',columns:[]},two={id:'two',title:'Two',columns:[]};
  const current=[one,two],f=stores(current);
- const options={merge:(disk,next,base)=>mergeBoard(base,next,disk,true)};
  const stalled={...f.db,update:()=>new Promise(()=>{})};
- const stale=D.record(f.storage,stalled,'boards',options),newer=D.record(f.storage,stalled,'boards',options);
+ const stale=D.record(f.storage,stalled,'boards',boardOptions),newer=D.record(f.storage,stalled,'boards',boardOptions);
  await Promise.all([stale.ready,newer.ready]);
  const renamed={...one,title:'Renamed'};
  stale.set([renamed],[one]);
  newer.set([one],current);
- const recovered=D.record(f.storage,f.db,'boards',options);await recovered.ready;
+ const recovered=D.record(f.storage,f.db,'boards',boardOptions);await recovered.ready;
  await recovered.flush();
  a.deepEqual(f.data(),[renamed]);
 });
@@ -95,6 +93,20 @@ test('a failed Learning Path log retry merges a session another tab has only in 
  await writer.flush();
  const reload=make();await reload.ready;
  a.deepEqual(JSON.parse(JSON.stringify(reload.get().sessions)),[first,second]);
+ f.offline(false);await reload.flush();
+});
+test('repeated offline board edits replace the journal snapshot rather than exhausting its quota',async()=>{
+ const board={id:'one',title:'Original',columns:[],cover:'x'.repeat(1700*1024)},f=stores([board]);
+ const storage={...f.storage,setItem(key,value){
+  if(Buffer.byteLength(key+value)>5*1024*1024)throw Error('quota');
+  f.storage.setItem(key,value);
+ }};
+ const make=()=>D.record(storage,f.db,'boards',boardOptions);
+ const original=[board],first=[{...board,title:'First'}],second=[{...board,title:'Second'}];
+ const record=make();await record.ready;
+ f.offline(true);await record.set(first,original);await record.set(second,first);
+ const reload=make();await reload.ready;
+ a.equal(reload.get()[0].title,'Second');
  f.offline(false);await reload.flush();
 });
 test('Journal returns success only after a write, and retries the same entry after failure',async()=>{

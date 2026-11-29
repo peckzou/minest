@@ -126,6 +126,23 @@ function minestMerge3(base, local, remote, mineNewer) {
   });
   return order(ids(base), ids(local), ids(remote), keep).map(function(id) { return merged[id]; });
 }
+function combineBoardEdits(previous, next) {
+  if (!previous.base || !next.base) {
+    return {base: previous.base, value: minestMerge3(next.base, next.value, previous.value, true)};
+  }
+  var followsPending = minestSame(previous.value, next.base);
+  var base = followsPending ? previous.base : minestMerge3(previous.value, previous.base, next.base, true);
+  var value = followsPending ? next.value : minestMerge3(next.base, next.value,
+    minestMerge3(previous.base, previous.value, next.base, true), true);
+  var baseIds = new Set(base.map(function(board) { return board.id; }));
+  var keptIds = new Set(value.map(function(board) { return board.id; }));
+  var nextIds = new Set(next.value.map(function(board) { return board.id; }));
+  var deleted = next.base.filter(function(board) {
+    return !baseIds.has(board.id) && !keptIds.has(board.id) && !nextIds.has(board.id);
+  });
+  return {base: base.concat(deleted), value: value};
+}
+minestMerge3.combine = combineBoardEdits;
 root.MinestBoardMerge=minestMerge3;
 if(typeof module==='object'&&module.exports)module.exports=minestMerge3;
 })(typeof window!=='undefined'?window:this);
