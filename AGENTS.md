@@ -1,6 +1,8 @@
 # Minest — notes for agents
 
-## Living Knowledge (`living-knowledge/`)
+## 个人知识库 (`living-knowledge/`)
+- The product is called 个人知识库 in everything the user reads; the folder, file names, storage keys and `MinestLivingKnowledge` API keep the old name so nothing saved or linked breaks.
+- The frame (left navigation, ⌘K, 首页, 设置) is in `index.html`, `lk-shell.css` and `lk-app.js` (`renderToday`, `fdOpen`). 首页 is the default tab; its one box reads a source, asks, or starts a page.
 - Source of truth is the root `living-knowledge/` folder. `philosophers-island/living-knowledge/` is an older copy; do not edit it.
 - Every write goes through `MinestLKModel.planWrite` (`js/lk-model.js`). AI / other modules only suggest links, draft insights and propose decisions; the user decides.
 - Tests (no dependencies, fake model, nothing is sent to any AI provider):

@@ -19,8 +19,8 @@
 
   function create(root, host) {
     var store = host.store(), s = { dead: false, op: 'idle', busy: false, data: null, log: [], lint: null, last: null, hits: {}, fresh: {}, bad: {}, tab: 'index', rule: 0 };
-    root.innerHTML = '<article class="pp"><header class="pp-head"><span>第二大脑工程</span><span>LLM WIKI · MINEST · 活知识</span><span>卷 02</span></header>' +
-      '<h1>会<mark>自己写</mark>的 Wiki</h1><p class="pp-sub">Karpathy 的 LLM Wiki 模式，放在 Minest 活知识里自己跑</p>' +
+    root.innerHTML = '<article class="pp"><header class="pp-head"><span>第二大脑工程</span><span>LLM WIKI · MINEST · 个人知识库</span><span>卷 02</span></header>' +
+      '<h1>会<mark>自己写</mark>的 Wiki</h1><p class="pp-sub">Karpathy 的 LLM Wiki 模式，放在 Minest 个人知识库里自己跑</p>' +
       '<p class="pp-chips"><span>' + FACE + '管家</span><span>你的知识库</span><span>LLM Wiki · A. Karpathy</span><span>raw/ + wiki/ + 规则</span></p>' +
       '<nav class="pp-steps" aria-label="三种操作">' + [['ingest', '01', '摄入'], ['query', '02', '提问'], ['lint', '03', '体检']].map(function (o) { return '<button type="button" data-op="' + o[0] + '"><i>' + o[1] + '</i>' + o[2] + '</button>'; }).join('') + '</nav>' +
       '<figure class="pp-fig"><div class="pp-grid">' +

@@ -181,7 +181,7 @@ export default function App() {
   const notes = graph.nodes.filter((n) => n.type !== 'unresolved').length;
   return (
     <div ref={shell} className="og-shell">
-      {source === 'sample' && <div className="og-sample">这是示例知识库 —— 你的活知识里还没有知识页。加一些内容后，这里会换成你自己的。</div>}
+      {source === 'sample' && <div className="og-sample">这是示例知识库 —— 你的个人知识库里还没有知识页。加一些内容后，这里会换成你自己的。</div>}
       <main className="og-stage">
         <GraphCanvas ref={canvas} nodes={graph.nodes} edges={graph.edges} adjacencyMap={graph.adjacencyMap} incidentEdgesMap={graph.incidentEdgesMap}
           degreeMap={graph.degreeMap} centralityMap={insights.centralityMap} structuralGaps={[]} predictedLinks={[]} groupRules={groupRules}

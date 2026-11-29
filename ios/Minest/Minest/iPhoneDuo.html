@@ -110396,7 +110396,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
   function openApart(tab) {
     var h = native(); if (!h) return false;
     var dark = window.MinestKnowledge && MinestKnowledge.isDark ? MinestKnowledge.isDark() : true;
-    try { h.postMessage({ action: 'openPage', url: SITE + LKPATH + '?embed=1&theme=' + (dark ? 'dark' : 'light') + (tab ? '&tab=' + tab : ''), title: '活知识 Living Knowledge' }); return true; } catch (e) { return false; }
+    try { h.postMessage({ action: 'openPage', url: SITE + LKPATH + '?embed=1&theme=' + (dark ? 'dark' : 'light') + (tab ? '&tab=' + tab : ''), title: '个人知识库' }); return true; } catch (e) { return false; }
   }
   function lk() { try { return frame && frame.contentWindow && frame.contentWindow.MinestLivingKnowledge; } catch (e) { return null; } }
   function close() {
@@ -110437,13 +110437,13 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     restore = document.activeElement;
     el = document.createElement('div'); el.className = 'kh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Knowledge'); el.setAttribute('data-pane', 'views');
     el.innerHTML = '<header class="kh-top"><button type="button" class="kh-x" data-close aria-label="关闭 Knowledge">' + I('<path d="m15 6-6 6 6 6"/>') + '</button><h3>Knowledge</h3>' +
-      '<div class="kh-seg" role="tablist" aria-label="Knowledge"><button type="button" role="tab" data-pane="views" aria-selected="true">视图</button><button type="button" role="tab" data-pane="lk" aria-selected="false">活知识</button></div></header>' +
+      '<div class="kh-seg" role="tablist" aria-label="Knowledge"><button type="button" role="tab" data-pane="views" aria-selected="true">视图</button><button type="button" role="tab" data-pane="lk" aria-selected="false">个人知识库</button></div></header>' +
       '<div class="kh-body"><aside class="kh-side"><h4>视图 Views</h4><div class="kh-grid">' + MODES.map(function (m) { var ok = !!m[4](); return '<button type="button" class="kh-m" data-mode="' + m[0] + '" style="--c:' + m[2] + '"' + (ok ? '' : ' disabled') + '><i>' + m[3] + '</i><b>' + m[1] + '</b></button>'; }).join('') + '</div>' +
       (false && window.MinestMyWorld ? '<button type="button" class="kh-m kh-lom" data-myworld style="--c:#5e5ce6"><i>' + G('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 3 2.5 13 0 16M12 4c-2.5 3-2.5 13 0 16"/>') + '</i><b>My World</b><small>A little universe of mine</small></button>' : '') +
       (window.MinestCapture && !window.MinestMyWorld ? '<button type="button" class="kh-m kh-lom" data-cap style="--c:#0a84ff"><i>' + G('<path d="M12 5v14M5 12h14"/>') + '</i><b>Add to My World</b><small>Type, paste, photo, import</small></button>' : '') +
       (window.MinestDiscover && !window.MinestMyWorld ? '<button type="button" class="kh-m kh-lom" data-disc style="--c:#ff9f0a"><i>' + G('<rect x="3" y="6" width="7" height="12" rx="2"/><rect x="14" y="6" width="7" height="12" rx="2"/><path d="M12 9v6"/>') + '</i><b>Discover My World</b><small>This or That · Tier List · Tournament</small></button>' : '') +
       (window.MinestWorld && !window.MinestMyWorld ? '<button type="button" class="kh-m kh-lom" data-lom style="--c:#7c8cff"><i>' + G('<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/><path d="M14 18h7"/>') + '</i><b>List of Mine</b><small>My world, my lists</small></button>' : '') +
-      '<h4>活知识 Living Knowledge<a href="' + lkUrl + '" target="_blank" rel="noopener">单独打开 ↗</a></h4>' +
+      '<h4>个人知识库<a href="' + lkUrl + '" target="_blank" rel="noopener">单独打开 ↗</a></h4>' +
       (apart ? '' : '<div class="kh-stats">' + [['pages', '知识页'], ['sources', '来源'], ['decisions', '决策'], ['review', '待审核']].map(function (x) { return '<button type="button" class="kh-st" data-lk="' + x[0] + '"><b>–</b><span>' + x[1] + '</span></button>'; }).join('') + '</div>') +
       '<p class="kh-note" data-lknote>' + (apart ? '在单独的页面里打开，✕ 返回 Minest。' : '正在打开…') + '</p>' +
       '<div class="kh-row" style="margin-top:10px"><button type="button" class="pri" data-lk="home">总览</button><button type="button" data-lk="graph">知识图谱</button><button type="button" data-lk="perms">AI 权限</button></div>' +
@@ -110451,7 +110451,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       '<h4>导入 Import</h4><div class="kh-row"><button type="button" class="pri" data-file>Import JSON…</button>' + (undo.length ? '<button type="button" data-undo>Undo “' + esc(undo[0].title) + '”</button>' : '') + '</div>' +
       // (the samples stay in MinestKJ.samples(); the page does not list them)
       '<div class="kh-msg"></div><input type="file" accept=".json,application/json" hidden></aside>' +
-      '<section class="kh-lk" aria-label="活知识 Living Knowledge">' + (apart ? '<button type="button" class="kh-apart" data-lk="home">打开活知识 ↗</button>' : '<iframe title="活知识 Living Knowledge" src="' + lkUrl + '?embed=1&theme=' + (dark ? 'dark' : 'light') + '"></iframe>') + '</section></div>';
+      '<section class="kh-lk" aria-label="个人知识库">' + (apart ? '<button type="button" class="kh-apart" data-lk="home">打开个人知识库 ↗</button>' : '<iframe title="个人知识库" src="' + lkUrl + '?embed=1&theme=' + (dark ? 'dark' : 'light') + '"></iframe>') + '</section></div>';
     document.body.appendChild(el);
     frame = el.querySelector('iframe');
     if (el.animate && !reduce) el.animate([{ scale: '.97', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' });
@@ -110526,7 +110526,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     var dark = window.MinestKnowledge && MinestKnowledge.isDark ? MinestKnowledge.isDark() : true;
     var url = SITE + LKPATH + '?embed=1&theme=' + (dark ? 'dark' : 'light') + '&tab=decisions#' + capLink(payload);
     var h = native();
-    if (h) { try { h.postMessage({ action: 'openPage', url: url, title: '活知识 Living Knowledge' }); return true; } catch (e) { return false; } }
+    if (h) { try { h.postMessage({ action: 'openPage', url: url, title: '个人知识库' }); return true; } catch (e) { return false; } }
     if (!el) open();
     pane('lk');
     var tries = 0;
@@ -110544,7 +110544,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     for (var i = 0; i < list.length; i++) {
       if (list[i].querySelector('.kh-cap')) continue;
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'mai-tool kh-cap'; b.title = '记为决定：原话存进活知识，决定等你确认'; b.setAttribute('aria-label', '记为决定'); b.textContent = '记为决定';
+      b.type = 'button'; b.className = 'mai-tool kh-cap'; b.title = '记为决定：原话存进个人知识库，决定等你确认'; b.setAttribute('aria-label', '记为决定'); b.textContent = '记为决定';
       list[i].appendChild(b);
     }
   }
