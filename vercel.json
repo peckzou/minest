@@ -90,15 +90,15 @@
     },
     {
       "source": "/ipad2.0",
-      "destination": "/iPad2.0.html"
+      "destination": "/iPad-v2.0.html"
     },
     {
       "source": "/iPad2.0",
-      "destination": "/iPad2.0.html"
+      "destination": "/iPad-v2.0.html"
     },
     {
       "source": "/ipad2.0.html",
-      "destination": "/iPad2.0.html"
+      "destination": "/iPad-v2.0.html"
     },
     {
       "source": "/iphone53.8241",
