@@ -291,6 +291,8 @@
      functions the other pages use: a source is imported and organised (lk-import.js, lk-agent.js), what has its words in
      the source is written at once when the user allowed it, links are looked for (lk-link.js) — and every operation
      leaves a line in the log of this device. */
+  var LOOK_KEY = 'minest.lk.look';
+  (function () { var l = (/[?&]look=(paper|console)\b/.exec(location.search) || [])[1]; if (l) lsSet(LOOK_KEY, l); })();
   var BR = window.MinestLKBrain, brain = null, AUTO_KEY = 'minest.lk.auto.', LOG_KEY = 'minest.lk.log.';
   var SAMPLE_ZH = { title: '间隔复习为什么有用', text: '间隔复习为什么有用\n\n遗忘曲线是艾宾浩斯在 1885 年提出的。遗忘曲线说明，刚学完的内容在第一天里忘得最快，之后越忘越慢。\n\n间隔复习是隔一段时间再复习同一份内容的方法。间隔复习的依据就是遗忘曲线：在快要忘记的时候复习，记忆保持得最久。\n\n主动回忆是不看答案、先自己想出来的练习方式。主动回忆和间隔复习一起用，效果比反复重读好得多。反复重读只会让人觉得熟悉，并不能让人记住。' };
   // on unless the user turned it off: only what has its words in the source is written by itself; an inference always waits in 审核
@@ -326,9 +328,11 @@
     });
   }
   function renderBrain() {
-    main.innerHTML = '<div id="lk-brain"></div>';
+    // two looks of the same thing: the console, and the figure of an article (?look=paper opens the second)
+    var look = lsGet(LOOK_KEY) === 'paper' && window.MinestLKPaper ? 'paper' : 'console';
+    main.innerHTML = '<div class="bk-switch" role="group" aria-label="大脑的样子"><button type="button" data-act="look" data-v="console" aria-pressed="' + (look === 'console') + '">控制台</button><button type="button" data-act="look" data-v="paper" aria-pressed="' + (look === 'paper') + '">纸面图解</button></div><div id="lk-brain"></div>';
     if (!BR) return;
-    brain = BR.create($('lk-brain'), {
+    brain = (look === 'paper' ? window.MinestLKPaper : BR).create($('lk-brain'), {
       store: function () { return store; }, toast: toast,
       engine: function () { return isLocal() ? 'local' : 'cloud'; }, auto: autoOn, setAuto: function (on) { lsSet(AUTO_KEY + ns, on ? '1' : '0'); },
       log: function () { var a = []; try { a = JSON.parse(lsGet(LOG_KEY + ns) || '[]'); } catch (e) {} return Promise.resolve(a); },
@@ -1505,6 +1509,7 @@
       if (cache.pages[id]) { ui.sel.pages = id; render(); } else { ui.sel.pages = null; startPage(null, a.dataset.title); }
       return;
     }
+    if (act === 'look') { lsSet(LOOK_KEY, a.dataset.v); render(); return; }
     if (act === 'gview') { lsSet(GVIEW_KEY, a.dataset.v); render(); return; }
     if (act === 'case') { if ((a.dataset.id || '') !== (ui.caseId || '')) openCase(a.dataset.id || ''); return; }
     if (act === 'case-reset') { if (ui.caseId) openCase(ui.caseId, true); return; }
