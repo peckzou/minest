@@ -103,3 +103,11 @@ body.v2 #xl [data-a="card"] { display: none; }   /* 打开原卡 opens Minest's 
 
 /* Minest's own views at the head of the deck (opened from Minest's 动态卡片 button) */
 #v2-modes .vw{opacity:.82}#v2-modes .vw svg{width:20px;height:20px}#v2-modes .vw-sep{flex:none;width:1px;align-self:stretch;margin:8px 4px;background:rgba(255,255,255,.22)}
+
+/* the seven views from ../tools/helix-cards on the deck (v2-cards3.js): same keys as 2.0's own, each in its own colour */
+#v2-modes button.x3 { color: inherit; }
+#v2-modes button.x3.on { color: var(--x3-acc, var(--v2-acc)); }
+#v2-modes button.x3 svg { width: 20px; height: 20px; }
+/* while one of them is open it is the whole screen: the deck and the board key step aside, as for an exploded card */
+body.v2-x3 #v2-deck, body.v2-x3 #v2-top, body.v2-x3 #v2-cap { opacity: 0; pointer-events: none; }
+body.v2-x3 #v2-deck { transform: translateX(-50%) translateY(12px); }

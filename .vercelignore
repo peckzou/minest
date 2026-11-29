@@ -36,6 +36,18 @@ tools/cover-modes/*
 # (card-styles.js is also what the 卡片风格 2.0 page loads: card-styles-2/index.html)
 !tools/cover-modes/card-styles.js
 !tools/cover-modes/explode.js
+# …and the seven dynamic card views 动态卡片 2.0 puts on its mode deck (cards-2/index.html, cards-2/v2-cards3.js)
+!tools/helix-cards
+tools/helix-cards/*
+!tools/helix-cards/helix-cards.css
+!tools/helix-cards/board-bridge.js
+!tools/helix-cards/prism-cards.js
+!tools/helix-cards/archive-cards.js
+!tools/helix-cards/blueprint-cards.js
+!tools/helix-cards/globes-cards.js
+!tools/helix-cards/popbook-cards.js
+!tools/helix-cards/eurorack-cards.js
+!tools/helix-cards/helix-cards.js
 # …and the eleven Dynamic presentations 动态呈现 2.0 loads as they are (dynamic-2/index.html)
 !tools/knowledge-drive
 tools/knowledge-drive/*
