@@ -161,6 +161,7 @@
   // ================================================================== tabs
   function setTab(t) {
     if (t === ui.tab || !guard()) return;
+    ui.fresh = true;                 // the page being opened may play its entrance once
     ui.tab = t; ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = ''; ui.imp = null;
     if (!(ui.ins && ui.ins.running)) ui.ins = null;
     lsSet(TAB_KEY, t);
@@ -171,6 +172,7 @@
     if (!store) return;
     if (stage) { stage.destroy(); stage = null; }
     document.body.classList.toggle('lk-on-home', ui.tab === 'home');
+    document.body.classList.toggle('lk-no-ask', ui.tab === 'decisions' || ui.tab === 'review');
     document.querySelectorAll('.lk-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === ui.tab)); });
     paintReviewCount(); paintChips();
     var askBtn = $('lk-ask-ai'); if (askBtn) askBtn.textContent = isLocal() ? '问知识库' : '问 AI';
@@ -303,6 +305,10 @@
     lsSet(CASE_SEEN, '1');
     if (again) { var old = 'minest.lk.v1:' + caseStore(id); lsSet(CASE_GEN + id, String((+lsGet(CASE_GEN + id) || 1) + 1)); setTimeout(function () { try { indexedDB.deleteDatabase(old); } catch (e) {} }, 3000); }
     var name = caseStore(id), clock = { t: 0 };
+    return (casePending = openCaseStore(id, name, clock)).then(function () { casePending = null; }, function () { casePending = null; });
+  }
+  var casePending = null;      // a case being opened: what arrives meanwhile (a capture from a conversation) waits for it
+  function openCaseStore(id, name, clock) {
     var tmp = S.createStore({ local: S.idbLocal('minest.lk.v1:' + name), cloud: null, now: function () { return clock.t || Date.now(); } });
     return tmp.ready().then(function () { return tmp.list('page'); }).then(function (ps) {
       if (id === 'declaration' || ps.length) return;
@@ -575,20 +581,16 @@
   }
 
   // ---------------------------------------------------------------- decisions
-  var dcache = {};
+  var dcache = {}, VW = window.MinestLKViews;
   function renderDecisions() {
-    return Promise.all([store.list('decision'), store.list('source')]).then(function (r0) {
+    return Promise.all([store.list('decision'), store.list('source'), store.history()]).then(function (r0) {
       var ds = r0[0];
       cache.sources = {}; r0[1].forEach(function (x) { cache.sources[x.id] = x; });
       dcache = {}; ds.forEach(function (d) { dcache[d.id] = d; });
-      var cur = ui.sel.decisions && dcache[ui.sel.decisions] || null;
-      var items = ds.filter(function (d) { return matches(ui.q, [d.title, d.requirement, d.decision]); }).sort(by('updatedAt'))
-        .map(function (d) { return { id: d.id, title: d.title, sub: (STATE_NAMES[d.state] || d.state) + ' · 第 ' + d.rev + ' 版 · ' + when(d.updatedAt) }; });
-      var right;
-      if (ui.edit && ui.draft) right = decisionEditor(cur);
-      else if (cur) right = decisionView(cur);
-      else right = '<section class="lk-card lk-ed"><p class="lk-empty">记录一个决定：需求、选项、决定、理由、还没解决的问题。<br>“已确认”的决策只有你能改，AI 只能提出新的提议。</p></section>';
-      main.innerHTML = '<div class="lk-split' + (cur || ui.edit ? ' editing' : '') + '">' + sideList(items, cur && cur.id, '搜索决策', '新建') + right + '</div>';
+      var cur = ui.sel.decisions && dcache[ui.sel.decisions] || null, fresh = ui.fresh; ui.fresh = false;
+      var body = ui.edit && ui.draft ? decisionEditor(cur)
+        : cur ? VW.card(cur, (r0[2].decision || {})[cur.id], { who: who, extra: sourceChips(cur.sourceIds) + histHtml('decision', cur.id, cur) }) : '';
+      main.innerHTML = '<div class="dv">' + (ui.edit && ui.draft ? '' : VW.routes(ds, TM, { sel: cur && cur.id, q: ui.q, fresh: fresh })) + body + '</div>';
     });
   }
   function listHtml(a) { a = (a || []).filter(Boolean); return a.length ? '<ul>' + a.map(function (x) { return '<li>' + esc(typeof x === 'string' ? x : x.text) + '</li>'; }).join('') + '</ul>' : '<p class="lk-note">—</p>'; }
@@ -1095,8 +1097,13 @@
         return { id: x.id, title: x.scope.sourceIds.map(function (id) { return (cache.sources[id] || {}).title || id; }).join('、'), sub: when(x.startedAt) + ' · ' + (n ? n + ' 条待审核' : x.status === 'done' ? '已审核' : x.status === 'empty' ? '没有新内容' : x.status === 'failed' ? '失败' : '已处理') };
       });
       if (KL) items.unshift({ id: 'links', title: '知识关联', sub: waiting ? waiting + ' 条待确认' : '找出页面之间的联系' });
-      var right = links ? linkView(rels) : cur ? runView(cur) : '<section class="lk-card lk-ed"><p class="lk-empty">整理来源后，建议会出现在这里。<br>每一条都要你接受才会写进知识页；没接受的不会有任何影响。</p></section>';
-      main.innerHTML = '<div class="lk-split' + (cur || links ? ' editing' : '') + '">' + sideList(items, links ? 'links' : cur && cur.id, '搜索整理记录', '') + right + '</div>';
+      var fresh = ui.fresh; ui.fresh = false;
+      var right = links ? VW.deck(rels, nodeDoc, linkView(rels, true), { busy: ui.link && ui.link.running, fresh: fresh, relStatus: M.relationStatus }) : cur ? runView(cur) : '<section class="lk-card lk-ed"><p class="lk-empty">整理来源后，建议会出现在这里。<br>每一条都要你接受才会写进知识页；没接受的不会有任何影响。</p></section>';
+      var on = links ? 'links' : cur && cur.id;
+      main.innerHTML = '<div class="rv"><div class="rv-tabs" role="group" aria-label="审核什么">' + items.slice(0, 13).map(function (x) {
+        return '<button type="button" class="rv-tab" data-act="open" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === on) + '"><b>' + esc(x.title) + '</b><small>' + x.sub + '</small></button>';
+      }).join('') + '</div>' + right + '</div>';
+      if (links) VW.bindDeck(main, function (id, to) { decideLink(id, to); });
     });
   }
   function runView(run) {
@@ -1164,7 +1171,7 @@
       (r.explanation ? '<p>' + esc(r.explanation) + '</p>' : '') + (quotes ? '<span class="lk-srcs">' + quotes + '</span>' : (st === 'suggested' ? '<p class="lk-note">没有可以逐字核对的出处，需要你自己判断。</p>' : '')) +
       '<div class="lk-bar"><span class="sp"></span>' + buttons + '</div></li>';
   }
-  function linkView(rels) {
+  function linkView(rels, statusOnly) {
     var g = ui.link, by = { suggested: [], confirmed: [], rejected: [] };
     rels.forEach(function (r) { by[M.relationStatus(r)].push(r); });
     by.suggested.sort(function (a, b) { return (b.confidence || 0) - (a.confidence || 0); });
@@ -1178,6 +1185,7 @@
         ' <span class="lk-note">' + (p.engine === 'local' ? '本机 · 没有联网' : '发送 ' + p.calls + ' 次' + (p.termCalls ? '（其中 ' + p.termCalls + ' 次是取关键词）' : '') + (p.used.input ? ' · 约 ' + (p.used.input + p.used.output) + ' token' : '')) + ' · 候选 ' + p.candidates + ' 对' + (p.none ? ' · ' + p.none + ' 对判断为没有关联（页面不变就不再比较）' : '') + '</span></p>' +
         (p.errors.length ? '<p class="lk-note" style="color:var(--bad)">' + p.errors.map(esc).join('<br>') + '</p>' : '');
     }
+    if (statusOnly) return status;
     var list = function (title, rows, note, open) {
       return rows.length ? '<details class="lk-lks"' + (open ? ' open' : '') + '><summary><b>' + title + '</b> <span class="lk-note">' + rows.length + ' 条' + (note ? ' · ' + note : '') + '</span></summary><ul>' + rows.slice(0, 100).map(linkRow).join('') + '</ul>' + (rows.length > 100 ? '<p class="lk-note">只显示最近 100 条</p>' : '') + '</details>' : '';
     };
@@ -1648,7 +1656,8 @@
   function doCapture(payload) {
     if (!LN || !store) return Promise.resolve({ ok: false, error: '活知识还没有打开' });
     // what is recorded from a conversation belongs to the user's own knowledge, never to a case
-    return Promise.resolve(ui.caseId ? openMine() : null).then(function () { return LN.capture(store, payload); }).then(function (res) {
+    lsSet(CASE_SEEN, '1');
+    return Promise.resolve(casePending).then(function () { return ui.caseId ? openMine() : null; }).then(function () { return LN.capture(store, payload); }).then(function (res) {
       if (!res.ok) { toast('没有记下来：' + res.error); return res; }
       ui.tab = 'decisions'; lsSet(TAB_KEY, 'decisions'); ui.sel.decisions = res.decision.id;
       ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = ''; ui.imp = null; ui.ins = null;
