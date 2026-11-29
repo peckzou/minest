@@ -283,7 +283,7 @@ public final class MinestBridge: NSObject, WKScriptMessageHandler {
         case "openPage":   // a heavy 3D page (Philosophers' Island, the parks, RV World…) in a web view of its own,
                             // so it gets its own web content process instead of sharing the home page's memory
             if let s = data["url"] as? String, let u = URL(string: s), u.scheme == "https" {
-                MinestPageViewController.present(url: u, title: data["title"] as? String ?? "")
+                MinestPageViewController.present(url: MinestOffline.local(u), title: data["title"] as? String ?? "")   // offline V1
             }
 
         case "getMemoryUsage":
@@ -650,6 +650,7 @@ final class MinestPageViewController: UIViewController, WKNavigationDelegate, WK
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
+        config.setURLSchemeHandler(MinestSchemeHandler.shared, forURLScheme: MinestOffline.scheme)   // offline V1
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.navigationDelegate = self
         wv.uiDelegate = self
