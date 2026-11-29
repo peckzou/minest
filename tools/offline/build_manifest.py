@@ -124,6 +124,7 @@ def build():
         packs[pk]['files'].append([url_path, f.stat().st_size])
         if pk == 'core':
             core.append('%s\t%s' % (url_path, os.path.relpath(f, ROOT)))
+    core.append('offline-manifest.json\toffline-manifest.json')   # the 离线内容 sheet reads it with no network
     for p in packs.values():
         p['bytes'] = sum(s for _, s in p['files'])
     digest = hashlib.sha256(json.dumps(packs, sort_keys=True).encode()).hexdigest()[:12]

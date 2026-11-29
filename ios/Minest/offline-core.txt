@@ -515,3 +515,4 @@ vocab-drive.html	vocab-drive.html
 vocab-type.html	vocab-type.html
 vocab3d.html	vocab3d.html
 worlds.html	worlds.html
+offline-manifest.json	offline-manifest.json
