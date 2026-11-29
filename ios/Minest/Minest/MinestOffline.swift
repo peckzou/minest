@@ -271,6 +271,16 @@ final class MinestSchemeHandler: NSObject, WKURLSchemeHandler {
             MinestOfflineMigration.shared.export(which) { [weak self] data in
                 self?.respond(task, status: 200, data: data, ext: "json", request: task.request)
             }
+        case "__offline/status":   // for the 离线内容 sheet: what is in the app, what is downloaded
+            io.async { [weak self] in
+                self?.respond(task, status: 200, data: MinestOfflineStore.status(), ext: "json", request: task.request)
+            }
+        case "__offline/clear":    // ?pack=<name> removes that pack's downloads; ?pack=all the whole store
+            let pack = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "pack" })?.value ?? ""
+            io.async { [weak self] in
+                let removed = MinestOfflineStore.clear(pack: pack)
+                self?.respond(task, status: 200, data: Data("{\"removed\":\(removed)}".utf8), ext: "json", request: task.request)
+            }
         case "__offline/done":
             MinestOffline.markMigrated()
             respond(task, status: 200, data: Data("ok".utf8), ext: "txt", request: task.request)
@@ -283,6 +293,60 @@ final class MinestSchemeHandler: NSObject, WKURLSchemeHandler {
         default:
             respond(task, status: 404, data: Data(), ext: "txt", request: task.request)
         }
+    }
+}
+
+// MARK: - What is downloaded (the 离线内容 sheet)
+
+enum MinestOfflineStore {
+    /// the manifest (tools/offline/build_manifest.py): in the app (core pack), else as downloaded
+    static func manifest() -> [String: Any]? {
+        let candidates = [Bundle.main.resourceURL?.appendingPathComponent("offline-manifest.json"),
+                          MinestOffline.siteStore.appendingPathComponent("offline-manifest.json")]
+        for case let u? in candidates {
+            if let d = try? Data(contentsOf: u), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { return o }
+        }
+        return nil
+    }
+
+    private static func packPaths(_ m: [String: Any]?, _ name: String) -> [String] {
+        guard let packs = m?["packs"] as? [String: Any], let p = packs[name] as? [String: Any], let files = p["files"] as? [[Any]] else { return [] }
+        return files.compactMap { $0.first as? String }
+    }
+
+    /// { online, storeBytes, stored: { path: bytes }, bundled: [manifest paths the app carries] }
+    static func status() -> Data {
+        var stored: [String: Int] = [:], total = 0
+        let root = MinestOffline.siteStore
+        if let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
+            for case let u as URL in e {
+                guard let v = try? u.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]), v.isRegularFile == true else { continue }
+                let rel = String(u.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                stored[rel] = v.fileSize ?? 0; total += v.fileSize ?? 0
+            }
+        }
+        var bundled: [String] = []
+        let m = manifest()
+        if let res = Bundle.main.resourceURL, let packs = m?["packs"] as? [String: Any] {
+            for name in packs.keys {
+                for p in packPaths(m, name) where FileManager.default.fileExists(atPath: res.appendingPathComponent(p).path) { bundled.append(p) }
+            }
+        }
+        let out: [String: Any] = ["online": MinestNetState.shared.online, "storeBytes": total, "stored": stored, "bundled": bundled]
+        return (try? JSONSerialization.data(withJSONObject: out)) ?? Data("{}".utf8)
+    }
+
+    /// removes downloads (never the app's own files): one pack's, or everything with "all"; returns how many files
+    static func clear(pack: String) -> Int {
+        let root = MinestOffline.siteStore, fm = FileManager.default
+        if pack == "all" {
+            let n = (fm.enumerator(atPath: root.path)?.allObjects.count) ?? 0
+            try? fm.removeItem(at: root)
+            return n
+        }
+        var n = 0
+        for p in packPaths(manifest(), pack) where (try? fm.removeItem(at: root.appendingPathComponent(p))) != nil { n += 1 }
+        return n
     }
 }
 
