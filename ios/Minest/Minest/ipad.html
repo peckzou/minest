@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
+<script id="mn-build">window.MINEST_BUILD = {"line": "iPad", "version": "2.3", "name": "iPad v2.3", "device": "iPad", "snapshot": "iPad-v2.3.html"};</script>
 <meta charset="utf-8">
 <script id="mn-polish-mo">
 /* Minest polish · MutationObserver batching (tools/polish/mo-batch.js) — first script in <head>.
@@ -60,7 +61,6 @@
 })();
 
 </script>
-<script id="mn-build">window.MINEST_BUILD = {"line": "iPad", "version": "2.2", "name": "iPad v2.2", "device": "iPad", "snapshot": "iPad-v2.2.html"};</script>
 <style id="minest-sync-management-css">#minest-sync-management{--ms-bg:#f6f9fb;--ms-card:#fff;--ms-ink:#233b45;--ms-muted:#71858c;--ms-line:#e2ebef;--ms-green:#238476;--ms-tint:#e8f5f0;position:fixed;inset:0;margin:auto;width:min(1060px,calc(100% - 32px));height:min(900px,calc(100dvh - 40px));max-width:none;max-height:none;border:1px solid var(--ms-line);border-radius:28px;padding:0;background:var(--ms-bg);color:var(--ms-ink);font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 28px 100px #102e4330;z-index:2147483647;overflow:hidden;font-size:14px;line-height:1.5;box-sizing:border-box}
 #minest-sync-management::backdrop{background:#142c3b66;backdrop-filter:blur(8px)}#minest-sync-management.ms-dark{--ms-bg:#14212b;--ms-card:#1d2c37;--ms-ink:#e4f0f2;--ms-muted:#9bafb5;--ms-line:#30434f;--ms-green:#83d0b8;--ms-tint:#203f3b;color-scheme:dark}
 #minest-sync-management *{box-sizing:border-box}#minest-sync-management button,#minest-sync-management select{font:inherit;color:inherit}#minest-sync-management button{cursor:pointer;border:1px solid var(--ms-line);border-radius:12px;background:var(--ms-card);padding:9px 14px;font-size:12px;font-weight:550}#minest-sync-management button:hover{border-color:var(--ms-green)}#minest-sync-management button:disabled{opacity:.45;cursor:default}#minest-sync-management :focus-visible{outline:3px solid #4ba999;outline-offset:3px}
@@ -563,7 +563,7 @@ try{if(new URLSearchParams(location.search).get('sync')==='1'){var showSync=func
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focusboard" />
     <meta name="theme-color" content="#0b1117" />
-    <title>Minest · iPad v2.2</title>
+    <title>Minest · iPad v2.3</title>
     <script>
       /* Student Mode Detection & State Lock */
       window.__isStudentSession = (function () {
@@ -24979,7 +24979,8 @@ var De = function(props) {
             return (0, P.jsxs)('button', {
               type: "button",
               disabled: false,
-              onClick: function() {
+              onClick: function(e) {
+                if (window.MinestFxStrip && window.MinestFxStrip.toggle('light', e && e.currentTarget)) return;   // tools/fx-strip
                 if (!window.FBFX) return;
                 var M = ['none', 'lasers', 'firework', 'spotlight', 'neon', 'aurora', 'meteor', 'disco', 'gallery'];
                 var cur = window.FBFX.mode || 'none';
@@ -25005,7 +25006,8 @@ var De = function(props) {
             return (0, P.jsxs)('button', {
               type: "button",
               disabled: false,
-              onClick: function() {
+              onClick: function(e) {
+                if (window.MinestFxStrip && window.MinestFxStrip.toggle('card', e && e.currentTarget)) return;   // tools/fx-strip
                 var isCoverflow = !!document.querySelector('.perspective-stage');
                 if (isCoverflow && typeof window.__cycleCoverCardMode === 'function') {
                   var nextM = window.__cycleCoverCardMode();
@@ -37413,7 +37415,7 @@ var isDark = themeMode === 'dark';
     CardGlassShatter.setBoardActive(boardCardMode === 'smash');
   }, [boardCardMode, layoutMode, board.id]);
   (0, _.useEffect)(function() {
-    return function() { GlassLiquid.setBoardActive(false); CardGlassShatter.setBoardActive(false); };
+    return function() { GlassLiquid.setBoardActive(false); CardGlassShatter.setBoardActive(false); if (window.__setBoardCardMode && window.__setBoardCardMode.own === fxsOwn) { window.__setBoardCardMode = null; window.__getBoardCardMode = null; } };
   }, []);
   // 40.9: another button was tapped — the board's Card FX switches off (ink included)
   (0, _.useEffect)(function() {
@@ -37438,9 +37440,19 @@ var isDark = themeMode === 'dark';
   (0, _.useEffect)(function() {
     return function() { if (window.RippleExplore && window.RippleExplore.exitMode) window.RippleExplore.exitMode(); };
   }, []);
+  // FX strip (tools/fx-strip/apply.py): Card FX is set straight to a mode; the one-tap step goes through the same code
+  var fxsOwn = (0, _.useRef)({}).current;
+  window.__setBoardCardMode = function(m) { setCardModeTo(m); };
+  window.__setBoardCardMode.own = fxsOwn;
+  window.__getBoardCardMode = function() { return boardCardMode; };
   var cycleBoardCardMode = function() {
     var CYCLE = ['none', 'liq', 'smash', 'ink', 'ripple', 'holo', 'float', 'wave', 'list-wallet'];
     var next = CYCLE[(CYCLE.indexOf(boardCardMode) + 1) % CYCLE.length];
+    if (next === 'list-wallet') next = 'none';   // Card FX no longer has List Wallet
+    setCardModeTo(next);
+  };
+  var setCardModeTo = function(next) {
+    if (next === boardCardMode) return;
     // Card FX leaving List Wallet closes it (tools/card-fx/apply.py): it stayed over the board
     if (boardCardMode === 'list-wallet' && next !== 'list-wallet') { var lwx = document.querySelector('.apple-wallet-overlay.list-wallet .list-wallet-exit'); if (lwx) lwx.click(); }
     if (boardCardMode === 'ink' && next !== 'ink' && onUpdateBoard) {
@@ -91890,7 +91902,7 @@ var Ve = (function(_Component) {
     if (!t || !t.closest) return;
     var b = t.closest('button, [role="button"], a[href], .ios-tab-item');
     if (!b) return;
-    if (b.closest('.dock-fx-tab, .bar-fx-btn, .fbfx-btn, .fbfx-neon-ctl, .fbfx-gal-ui, .card-mode-btn, [data-card-id], .perspective-stage, .apple-wallet-overlay, .hu-island-header, .fb-composer, .card-gap-active-composer')) return;
+    if (b.closest('.dock-fx-tab, .bar-fx-btn, .fbfx-btn, .fbfx-neon-ctl, .fbfx-gal-ui, .card-mode-btn, [data-card-id], .perspective-stage, .apple-wallet-overlay, .hu-island-header, .fb-composer, .card-gap-active-composer, .mn-fxs, .mn-looks-btn, .mn-looks-fan .miv-fan-item[title^="Light FX"], .mn-looks-fan .miv-fan-item[title^="Card FX"], .mn-bapp[aria-label^="Light FX"], .mn-bapp[aria-label^="Card FX"]')) return;
     var root = document.documentElement;
     var cardFxOn = root.classList.contains('fb-cardfx-on') || !!document.querySelector('.board-swimlane-scroll.ripple-active') ||
       !!(window.__HeadsUpController && window.__HeadsUpController.isActive && window.__HeadsUpController.isActive());
@@ -112206,6 +112218,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     '.kh-lk{flex:1;min-width:0;display:flex}',
     '.kh-lk iframe{flex:1;width:100%;height:100%;border:0;background:var(--kh-bg)}',
     '@media (max-width:899px){.kh-seg{display:flex}.kh-side{width:auto;flex:1;border-right:0}.kh[data-pane=views] .kh-lk{display:none}.kh[data-pane=lk] .kh-side{display:none}}',
+    '.kh-apart{margin:auto;height:48px;padding:0 24px;border:0;border-radius:999px;background:var(--kh-accent);color:var(--kh-on);font:600 16px -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",system-ui,sans-serif;cursor:pointer}',
     '.kh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
     '.kh-m{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;border:1px solid var(--kh-line);background:var(--kh-panel);color:inherit;text-align:left;cursor:pointer;font:inherit;min-height:56px;transition:transform .15s}',
     '.kh-m:hover{border-color:var(--kh-accent)}',
@@ -112242,6 +112255,16 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
   function css() { if (document.getElementById('kh-css')) return; var s = document.createElement('style'); s.id = 'kh-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var frame = null, onKey = null, onMsg = null, restore = null;
+  // In the app this page runs from the app's files, which hold no living-knowledge/ folder: there Living Knowledge opens
+  // from the web site in a web view of its own (bridge action openPage). Not in a frame: a frame from another site gets
+  // storage iOS may clear, and what is written in Living Knowledge must stay.
+  var SITE = /^https?:$/.test(location.protocol) ? '' : 'https://minest-app.vercel.app/', LKPATH = 'living-knowledge/index.html';
+  function native() { try { return SITE && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.minestBridge || null; } catch (e) { return null; } }
+  function openApart(tab) {
+    var h = native(); if (!h) return false;
+    var dark = window.MinestKnowledge && MinestKnowledge.isDark ? MinestKnowledge.isDark() : true;
+    try { h.postMessage({ action: 'openPage', url: SITE + LKPATH + '?embed=1&theme=' + (dark ? 'dark' : 'light') + (tab ? '&tab=' + tab : ''), title: '活知识 Living Knowledge' }); return true; } catch (e) { return false; }
+  }
   function lk() { try { return frame && frame.contentWindow && frame.contentWindow.MinestLivingKnowledge; } catch (e) { return null; } }
   function close() {
     var api = lk();   // an unsaved edit in Living Knowledge: ask before it is thrown away
@@ -112277,7 +112300,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     css(); if (window.MinestKnowledge && MinestKnowledge.applyLook) MinestKnowledge.applyLook();
     var samples = (window.MinestKJ && MinestKJ.samples()) || {}, undo = window.MinestKJ ? MinestKJ.undoList() : [];
     var dark = window.MinestKnowledge && MinestKnowledge.isDark ? MinestKnowledge.isDark() : true;
-    var lkUrl = 'living-knowledge/index.html';
+    var lkUrl = SITE + LKPATH, apart = !!native();
     restore = document.activeElement;
     el = document.createElement('div'); el.className = 'kh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Knowledge'); el.setAttribute('data-pane', 'views');
     el.innerHTML = '<header class="kh-top"><button type="button" class="kh-x" data-close aria-label="关闭 Knowledge">' + I('<path d="m15 6-6 6 6 6"/>') + '</button><h3>Knowledge</h3>' +
@@ -112288,14 +112311,14 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       (window.MinestDiscover && !window.MinestMyWorld ? '<button type="button" class="kh-m kh-lom" data-disc style="--c:#ff9f0a"><i>' + G('<rect x="3" y="6" width="7" height="12" rx="2"/><rect x="14" y="6" width="7" height="12" rx="2"/><path d="M12 9v6"/>') + '</i><b>Discover My World</b><small>This or That · Tier List · Tournament</small></button>' : '') +
       (window.MinestWorld && !window.MinestMyWorld ? '<button type="button" class="kh-m kh-lom" data-lom style="--c:#7c8cff"><i>' + G('<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/><path d="M14 18h7"/>') + '</i><b>List of Mine</b><small>My world, my lists</small></button>' : '') +
       '<h4>活知识 Living Knowledge<a href="' + lkUrl + '" target="_blank" rel="noopener">单独打开 ↗</a></h4>' +
-      '<div class="kh-stats">' + [['pages', '知识页'], ['sources', '来源'], ['decisions', '决策'], ['review', '待审核']].map(function (x) { return '<button type="button" class="kh-st" data-lk="' + x[0] + '"><b>–</b><span>' + x[1] + '</span></button>'; }).join('') + '</div>' +
-      '<p class="kh-note" data-lknote>正在打开…</p>' +
+      (apart ? '' : '<div class="kh-stats">' + [['pages', '知识页'], ['sources', '来源'], ['decisions', '决策'], ['review', '待审核']].map(function (x) { return '<button type="button" class="kh-st" data-lk="' + x[0] + '"><b>–</b><span>' + x[1] + '</span></button>'; }).join('') + '</div>') +
+      '<p class="kh-note" data-lknote>' + (apart ? '在单独的页面里打开，✕ 返回 Minest。' : '正在打开…') + '</p>' +
       '<div class="kh-row" style="margin-top:10px"><button type="button" class="pri" data-lk="home">总览</button><button type="button" data-lk="graph">知识图谱</button><button type="button" data-lk="perms">AI 权限</button></div>' +
       '<h4>外观 Appearance</h4><div class="kh-row">' + [['auto', '◐ Auto'], ['light', '☀︎ Light'], ['dark', '☾ Dark']].map(function (x) { var cur = window.MinestKnowledge ? MinestKnowledge.look() : 'auto'; return '<button type="button" data-look="' + x[0] + '"' + (cur === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' +
       '<h4>导入 Import</h4><div class="kh-row"><button type="button" class="pri" data-file>Import JSON…</button>' + (undo.length ? '<button type="button" data-undo>Undo “' + esc(undo[0].title) + '”</button>' : '') + '</div>' +
       // (the samples stay in MinestKJ.samples(); the page does not list them)
       '<div class="kh-msg"></div><input type="file" accept=".json,application/json" hidden></aside>' +
-      '<section class="kh-lk" aria-label="活知识 Living Knowledge"><iframe title="活知识 Living Knowledge" src="' + lkUrl + '?embed=1&theme=' + (dark ? 'dark' : 'light') + '"></iframe></section></div>';
+      '<section class="kh-lk" aria-label="活知识 Living Knowledge">' + (apart ? '<button type="button" class="kh-apart" data-lk="home">打开活知识 ↗</button>' : '<iframe title="活知识 Living Knowledge" src="' + lkUrl + '?embed=1&theme=' + (dark ? 'dark' : 'light') + '"></iframe>') + '</section></div>';
     document.body.appendChild(el);
     frame = el.querySelector('iframe');
     if (el.animate && !reduce) el.animate([{ scale: '.97', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' });
@@ -112333,9 +112356,10 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     });
     el.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) return close();
-      var pn = e.target.closest('.kh-seg [data-pane]'); if (pn) return pane(pn.getAttribute('data-pane'));
+      if (e.target.closest('h4 a') && openApart('')) { e.preventDefault(); return; }
+      var pn = e.target.closest('.kh-seg [data-pane]'); if (pn) { if (pn.getAttribute('data-pane') === 'lk' && openApart('')) return; return pane(pn.getAttribute('data-pane')); }
       var go = e.target.closest('[data-lk]');
-      if (go) { var api = lk(); if (api && api.go && api.go(go.getAttribute('data-lk')) === false) return; pane('lk'); return; }
+      if (go) { if (openApart(go.getAttribute('data-lk'))) return; var api = lk(); if (api && api.go && api.go(go.getAttribute('data-lk')) === false) return; pane('lk'); return; }
       var m = e.target.closest('[data-mode]');
       if (m) { var mod = MODES.filter(function (x) { return x[0] === m.getAttribute('data-mode'); })[0], api = mod && mod[4](); close(); if (api && api.open) setTimeout(function () { api.open(); }, 120); return; }
       if (e.target.closest('[data-myworld]')) { close(); setTimeout(function () { MinestMyWorld.open(); }, 160); return; }
@@ -201324,6 +201348,7 @@ body.theme-white .fbfx-pk-badge {
   window.addEventListener('click', function (e) {
     var btn = findLightFxTrigger(e.target);
     if (!btn) return;
+    if (window.MinestFxStrip && btn.matches('.ios-tab-item.dock-fx-tab, .mn-bapp') && window.MinestFxStrip.toggle('light', btn)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // tools/fx-strip
     if (btn.classList.contains('fbfx-btn') && (e.shiftKey || e.altKey)) return; // Preserve Shift+click intro replay
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -207606,6 +207631,323 @@ html.mn-bd #mn-sh #sh-credit{top:calc(10px + env(safe-area-inset-top));bottom:au
   function soon() { tm.forEach(clearTimeout); tm = [450, 1400, 3500].map(function (ms) { return setTimeout(park, ms); }); }   // the islands come in over a few seconds
   function boot() { new MO(soon).observe(document.body, { childList: true }); addEventListener('resize', soon, { passive: true }); soon(); }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+<style id="mn-fx-strip-css">
+/* FX strip (tools/fx-strip): the Light FX / Card FX picker that springs out of the Dock's own buttons */
+.mn-fxs{position:fixed;inset:0;z-index:2147483100;pointer-events:none;--mn-fxs-k:1}
+.mn-fxs.open{pointer-events:auto}
+.mn-fxs-scrim{position:absolute;inset:0;background:transparent;-webkit-tap-highlight-color:transparent}
+.mn-fxs.eat .mn-fxs-scrim{pointer-events:auto}
+.mn-fxs-veil{position:absolute;left:0;right:0;bottom:0;height:var(--mn-fxs-veil,220px);background:linear-gradient(rgba(6,8,12,0),rgba(6,8,12,.55) 45%,rgba(6,8,12,.82));opacity:0;transition:opacity calc(.3s*var(--mn-fxs-k)) ease;pointer-events:none}
+.mn-fxs.open .mn-fxs-veil{opacity:1}
+.mn-fxs-bar{position:absolute;left:0;right:0;bottom:var(--mn-fxs-bottom,96px)}
+.mn-fxs-cap{position:relative;height:18px;margin:0 auto 8px;overflow:hidden;text-align:center;font:500 12px/18px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:rgba(235,240,245,.72);letter-spacing:.01em}
+.mn-fxs-cap span{position:absolute;inset:0;white-space:nowrap}
+.mn-fxs-cap b{color:#fff;font-weight:700}
+.mn-fxs-row{position:relative;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:6px max(18px,calc(50% - 250px)) 8px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior:contain}
+.mn-fxs-row::-webkit-scrollbar{display:none}
+.mn-fxs-chip{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:52px;margin:0;padding:0;border:0;background:none;color:rgba(225,231,238,.86);font:500 11px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px;scroll-snap-align:center;cursor:pointer;opacity:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.mn-fxs.open .mn-fxs-chip{opacity:1}
+.mn-fxs-chip i{font-style:normal;font-size:20px;line-height:1;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--hue,#fff);background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.2),rgba(255,255,255,.05) 62%),rgba(28,32,40,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.1),0 6px 16px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.mn-fxs-chip i svg{width:20px;height:20px}
+.mn-fxs-chip span{max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-fxs-chip.on{color:#fff;font-weight:700}
+.mn-fxs-chip:focus-visible{outline:none}
+.mn-fxs-chip:focus-visible i{box-shadow:0 0 0 2px #fff,0 6px 16px rgba(0,0,0,.35)}
+.mn-fxs-ring{position:absolute;left:0;top:3px;width:54px;height:54px;border-radius:50%;pointer-events:none;border:2.5px solid #fff;box-shadow:0 0 14px var(--hue,#fff),inset 0 0 10px var(--hue,#fff);opacity:0;transition:transform calc(.42s*var(--mn-fxs-k)) cubic-bezier(.3,1.45,.5,1),box-shadow calc(.3s*var(--mn-fxs-k)) ease,opacity calc(.18s*var(--mn-fxs-k)) ease}
+.mn-fxs.open .mn-fxs-ring.ready{opacity:1}
+.mn-fxs-spark{position:fixed;left:0;top:0;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--hue,#fff);box-shadow:0 0 6px var(--hue,#fff);pointer-events:none;z-index:2147483101}
+.mn-fxs-wave{position:fixed;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid var(--hue,#fff);box-shadow:0 0 24px var(--hue,#fff),inset 0 0 24px var(--hue,#fff);pointer-events:none;z-index:2147483099}
+.mn-fxs-bloom{position:fixed;left:0;top:0;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;background:radial-gradient(circle,var(--hue,#fff) 0,rgba(0,0,0,0) 70%);mix-blend-mode:screen;pointer-events:none;z-index:2147483098}
+html.mnh-tw .mn-fxs-veil{background:linear-gradient(rgba(240,243,248,0),rgba(240,243,248,.7) 45%,rgba(240,243,248,.92))}
+html.mnh-tw .mn-fxs-cap{color:rgba(30,35,45,.7)}html.mnh-tw .mn-fxs-cap b{color:#111}
+html.mnh-tw .mn-fxs-chip{color:rgba(30,35,45,.8)}html.mnh-tw .mn-fxs-chip.on{color:#111}
+html.mnh-tw .mn-fxs-chip i{background:radial-gradient(circle at 35% 28%,#fff,rgba(255,255,255,.7) 62%),rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(0,0,0,.06),0 6px 16px rgba(15,23,42,.16)}
+html.mnh-tw .mn-fxs-ring{border-color:#111}
+@media (prefers-reduced-motion:reduce){.mn-fxs-ring{transition:opacity .2s ease}}
+</style>
+<script id="mn-fx-strip">
+/* FX strip (tools/fx-strip): tapping the Dock's Light FX / Card FX opens a row of effects that springs out of the
+   button, instead of stepping to the next effect. The buttons themselves are unchanged; the Dock (and the Looks fan)
+   still reach them as before, and they call MinestFxStrip.toggle(kind, button) first.
+     open    the effects fly out of the tapped button, one after another, with a little overshoot
+     pick    the ring slides to the effect, the icon pops and sparks; a shock wave runs over the board from it,
+             the cards pop in order of their distance from it
+     close   the same button again, a tap anywhere else, or Esc: the effects fold back into the button */
+(function () {
+  if (window.MinestFxStrip) return;
+  var SVG_SMASH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.2 1.6 8.9 4.4l2.4.4-1.9 2.2 2.8.3M13.9 3.2l-2.6 1.6M14.6 8.2l-2.4-1.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="10" r="4.6" fill="currentColor"/><circle cx="4.6" cy="8.5" r="1.3" fill="#fff" opacity=".85"/></svg>';
+  var SVG_INK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9.2 3.2c-2.3 3-4 5.3-4 7.6a4.8 4.8 0 0 0 9.6 0c0-2.3-1.7-4.6-4-7.6a.97.97 0 0 0-1.6 0z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8.4" cy="11.4" r=".95" fill="currentColor"/><circle cx="11.4" cy="12.6" r=".75" fill="currentColor" opacity=".75"/></svg>';
+  // [mode, glyph, label, colour] — the colours are the Dock button's own colours for each mode
+  var OFF = ['none', '⊘', 'off', '#d1d5db'];
+  var LIGHT = [OFF, ['lasers', '⟡', 'lasers', '#bf5af2'], ['firework', '✺', 'firework', '#ff9f0a'], ['spotlight', '◎', 'spotlight', '#ffd60a'],
+    ['neon', '◈', 'neon', '#ff3a1a'], ['aurora', '≈', 'aurora', '#34e3a4'], ['meteor', '☄', 'meteor', '#7db8ff'], ['disco', '❖', 'disco', '#ff5fc4'], ['gallery', '◒', 'gallery', '#facc15']];
+  var BOARD = [OFF, ['liq', '≋', 'liq', '#0a84ff'], ['smash', SVG_SMASH, 'smash', '#ff453a'], ['ink', SVG_INK, 'ink', '#a1a1aa'], ['ripple', '◌', 'ripple', '#5ab0ff'],
+    ['holo', '◇', 'holo', '#c084fc'], ['float', '⇡', 'float', '#818cf8'], ['wave', '∿', 'wave', '#2dd4bf']];   // no List Wallet (2026-11-29)
+  var COVER = [OFF, BOARD[1], BOARD[2]];
+  var NAME = { light: 'Light FX', card: 'Card FX' };
+
+  var RM = false; try { RM = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var K = 1;   // slow motion factor (MinestFxStrip.slow(4) to look at it)
+  var root, row, cap, ring, kind = null, anchor = null, origin = null, closing = 0, lastDown = null, shut = null;
+  var ENTRY = { light: '.dock-fx-tab:not([title^="Card"]), .mn-bapp[aria-label^="Light FX"], .mn-looks-fan .miv-fan-item[title^="Light FX"]',
+    card: '.dock-fx-tab[title^="Card"], .mn-bapp[aria-label^="Card FX"], .mn-looks-fan .miv-fan-item[title^="Card FX"]' };
+
+  function sound(n) { try { if (window.SoundEngine && SoundEngine.play) SoundEngine.play(n); } catch (e) {} }
+  function haptic(n) { try { if (window.MinestNative && MinestNative.haptic) MinestNative.haptic(n || 'light'); } catch (e) {} }
+  function anim(el, frames, o) {
+    if (!el.animate) return null;
+    if (RM) return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: o.fill });
+    var opt = {}; for (var k in o) opt[k] = o[k];
+    opt.duration = (o.duration || 0) * K; opt.delay = (o.delay || 0) * K;
+    try { return el.animate(frames, opt); } catch (e) { return null; }
+  }
+  function centre(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
+
+  // ------------------------------------------------------------------ what each kind reads and sets
+  function coverflow() { return !!document.querySelector('.perspective-stage') && typeof window.__setCoverCardMode === 'function'; }
+  function modes(k) { return k === 'light' ? LIGHT : (coverflow() ? COVER : BOARD); }
+  function available(k) {
+    if (k === 'light') return !!(window.FBFX && window.FBFX.setMode);
+    return coverflow() || typeof window.__setBoardCardMode === 'function';
+  }
+  function current(k) {
+    if (k === 'light') return (window.FBFX && window.FBFX.mode) || 'none';
+    if (coverflow()) return (window.__getCoverCardMode && window.__getCoverCardMode()) || 'none';
+    return (window.__getBoardCardMode && window.__getBoardCardMode()) || 'none';
+  }
+  function apply(k, m) {
+    if (k === 'light') { window.FBFX.setMode(m); sound('click'); }
+    else if (coverflow()) {
+      window.__setCoverCardMode(m);
+      sound(m === 'smash' ? 'glass_crack' : m === 'liq' ? 'slide' : 'click');
+    } else window.__setBoardCardMode(m);
+    if (typeof window.__syncFxTab === 'function') setTimeout(window.__syncFxTab, 40);
+  }
+  function find(k, m) { var a = modes(k); for (var i = 0; i < a.length; i++) if (a[i][0] === m) return a[i]; return a[0]; }
+
+  // ------------------------------------------------------------------ the strip
+  function build() {
+    if (root) return;
+    root = document.createElement('div'); root.className = 'mn-fxs'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'false');
+    root.innerHTML = '<div class="mn-fxs-scrim"></div><div class="mn-fxs-veil"></div><div class="mn-fxs-bar"><div class="mn-fxs-cap" aria-live="polite"></div><div class="mn-fxs-row" role="listbox"></div></div>';
+    document.body.appendChild(root);
+    row = root.querySelector('.mn-fxs-row'); cap = root.querySelector('.mn-fxs-cap');
+    root.querySelector('.mn-fxs-scrim').addEventListener('click', function (e) { e.stopPropagation(); root.classList.remove('eat'); close(); });
+    row.addEventListener('click', function (e) {
+      var c = e.target.closest && e.target.closest('.mn-fxs-chip'); if (!c) return;
+      e.stopPropagation(); pick(c);
+    });
+    row.addEventListener('keydown', function (e) {
+      var cs = [].slice.call(row.querySelectorAll('.mn-fxs-chip')), i = cs.indexOf(document.activeElement);
+      if (e.key === 'ArrowRight' && i < cs.length - 1) { cs[i + 1].focus(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft' && i > 0) { cs[i - 1].focus(); e.preventDefault(); }
+    });
+  }
+  // the strip sits just above whatever Dock is showing at the bottom
+  // the strip sits just above a Dock at the bottom, and beside a Dock standing at a side
+  function place() {
+    var bottom = 16, left = 0, right = 0, docks = document.querySelectorAll('.mn-bdock, .ios-bottom-tab-bar'), side = [];
+    for (var i = 0; i < docks.length; i++) {
+      var r = docks[i].getBoundingClientRect();
+      if (!r.width || !r.height || r.bottom <= 0 || r.top >= innerHeight) continue;
+      if (r.height > r.width) side.push(r);
+      else if (r.top > innerHeight * .55) bottom = Math.max(bottom, innerHeight - r.top + 10);
+    }
+    var bandTop = innerHeight - bottom - 100;
+    side.forEach(function (r) {
+      if (r.bottom < bandTop) return;
+      if (r.left + r.width / 2 > innerWidth / 2) right = Math.max(right, innerWidth - r.left + 4);
+      else left = Math.max(left, r.right + 4);
+    });
+    root.style.setProperty('--mn-fxs-bottom', bottom + 'px');
+    root.style.setProperty('--mn-fxs-veil', (bottom + 130) + 'px');
+    var bar = root.querySelector('.mn-fxs-bar'); bar.style.left = left + 'px'; bar.style.right = right + 'px';
+  }
+  // what the person sees of the button: the button, else its copy in the Dock, else the Looks icon that holds it
+  function seen(k) {
+    var c = [anchor, document.querySelector('.mn-bdock .mn-bapp[aria-label^="' + NAME[k] + '"]'), document.querySelector('.mn-bdock .mn-looks-btn')];
+    for (var i = 0; i < c.length; i++) if (c[i]) { var p = centre(c[i]); if (p.w && p.h) return p; }
+    return null;
+  }
+  function caption(k, m, roll) {
+    var s = document.createElement('span'), it = find(k, m);
+    s.appendChild(document.createTextNode(NAME[k] + ' · '));
+    var b = document.createElement('b'); b.textContent = it[2]; s.appendChild(b);
+    var old = [].slice.call(cap.children);
+    cap.appendChild(s);
+    if (!roll) { old.forEach(function (o) { o.remove(); }); return; }
+    anim(s, [{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    old.forEach(function (o) {
+      var a = anim(o, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-100%)', opacity: 0 }], { duration: 280, easing: 'ease-in', fill: 'forwards' });
+      if (a) a.onfinish = function () { o.remove(); }; else o.remove();
+    });
+  }
+  function ringTo(chip, instant) {
+    if (!chip) return;
+    ring.style.setProperty('--hue', chip.style.getPropertyValue('--hue'));
+    if (instant) { ring.style.transition = 'none'; void ring.offsetWidth; }
+    ring.style.transform = 'translateX(' + (chip.offsetLeft - 1) + 'px)';
+    if (instant) { void ring.offsetWidth; ring.style.transition = ''; }
+  }
+
+  function open(k, btn) {
+    build();
+    if (closing) { clearTimeout(closing); closing = 0; }
+    kind = k; anchor = btn || null;
+    var cur = current(k), list = modes(k);
+    place();
+    row.innerHTML = '';
+    list.forEach(function (it) {
+      var c = document.createElement('button'); c.type = 'button'; c.className = 'mn-fxs-chip' + (it[0] === cur ? ' on' : '');
+      c.setAttribute('role', 'option'); c.setAttribute('aria-selected', it[0] === cur ? 'true' : 'false'); c.setAttribute('aria-label', NAME[k] + ': ' + it[2]);
+      c.dataset.m = it[0]; c.style.setProperty('--hue', it[3]);
+      var i = document.createElement('i'); i.innerHTML = it[1]; c.appendChild(i);
+      var t = document.createElement('span'); t.textContent = it[2]; c.appendChild(t);
+      row.appendChild(c);
+    });
+    ring = document.createElement('div'); ring.className = 'mn-fxs-ring'; row.appendChild(ring);
+    root.setAttribute('aria-label', NAME[k]);
+    root.classList.add('open');
+    var sel = row.querySelector('.mn-fxs-chip.on');
+    row.scrollLeft = 0;
+    if (sel && sel.offsetLeft + 60 > row.clientWidth) row.scrollLeft = sel.offsetLeft - row.clientWidth / 2 + 26;
+    ringTo(sel, true);
+    caption(k, cur, false);
+    // where the finger was (the Dock icon, or the Looks fan's item); else the button; else the bottom middle
+    origin = (lastDown && Date.now() - lastDown.t < 1200) ? { x: lastDown.x, y: lastDown.y } : seen(k);
+    if (!origin) origin = { x: innerWidth / 2, y: innerHeight - 30 };
+    var chips = row.querySelectorAll('.mn-fxs-chip');
+    for (var n = 0; n < chips.length; n++) (function (c, n) {
+      var p = centre(c);
+      anim(c, [
+        { transform: 'translate(' + (origin.x - p.x) + 'px,' + (origin.y - p.y) + 'px) scale(.2) rotate(-40deg)', opacity: 0 },
+        { opacity: 1, offset: .35 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 420, delay: n * 30, easing: 'cubic-bezier(.25,1.35,.45,1)', fill: 'backwards' });
+    })(chips[n], n);
+    setTimeout(function () { if (ring) ring.classList.add('ready'); }, (RM ? 0 : 240) * K);
+    anim(cap, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 120, easing: 'ease-out', fill: 'backwards' });
+    haptic('light');
+    document.addEventListener('keydown', onKey, true);
+    if (sel) try { sel.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function close() {
+    if (!kind || !root) return;
+    var k = kind; kind = null; shut = { k: k, t: Date.now(), by: shut && Date.now() - shut.t < 50 ? shut.by : null };
+    document.removeEventListener('keydown', onKey, true);
+    var to = seen(k) || origin || { x: innerWidth / 2, y: innerHeight - 30 };
+    var chips = row.querySelectorAll('.mn-fxs-chip'), n = chips.length;
+    if (ring) ring.classList.remove('ready');
+    for (var i = 0; i < n; i++) (function (c, i) {
+      var p = centre(c);
+      anim(c, [{ transform: 'none', opacity: 1 }, { transform: 'translate(' + (to.x - p.x) + 'px,' + (to.y - p.y) + 'px) scale(.2)', opacity: 0 }],
+        { duration: 260, delay: (n - 1 - i) * 18, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+    })(chips[i], i);
+    anim(cap, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+    root.classList.remove('open');
+    closing = setTimeout(function () {
+      closing = 0; if (kind) return;
+      row.innerHTML = ''; cap.innerHTML = '';
+      if (cap.getAnimations) cap.getAnimations().forEach(function (a) { a.cancel(); });
+    }, (RM ? 220 : 260 + n * 18 + 40) * K);
+    if (anchor && document.activeElement && root.contains(document.activeElement)) try { anchor.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function pick(chip) {
+    var k = kind, m = chip.dataset.m;
+    if (!k || m === current(k)) return;
+    var it = find(k, m), hue = it[3], p = centre(chip);
+    [].forEach.call(row.querySelectorAll('.mn-fxs-chip'), function (c) { var on = c === chip; c.classList.toggle('on', on); c.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    ringTo(chip, false);
+    caption(k, m, true);
+    haptic('medium');
+    anim(chip.querySelector('i'), [{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+    if (!RM) { sparks(p, hue); shock(p, hue, m === 'none'); }
+    apply(k, m);
+    if (k === 'card' && !RM) ripple(p);
+  }
+  function fx(cls, p, hue) {
+    var d = document.createElement('div'); d.className = cls; d.style.setProperty('--hue', hue);
+    d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; document.body.appendChild(d); return d;
+  }
+  function sparks(p, hue) {
+    for (var i = 0; i < 12; i++) {
+      var s = fx('mn-fxs-spark', p, hue), a = i / 12 * Math.PI * 2, r = 30 + Math.random() * 18;
+      var an = anim(s, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * r + 'px,' + Math.sin(a) * r + 'px) scale(.2)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards' });
+      (function (s) { if (an) an.onfinish = function () { s.remove(); }; else s.remove(); })(s);
+    }
+  }
+  // a ring of light, and a soft bloom of the effect's colour, spread over the screen from the effect
+  function shock(p, hue, off) {
+    var far = Math.hypot(Math.max(p.x, innerWidth - p.x), Math.max(p.y, innerHeight - p.y));
+    var w = fx('mn-fxs-wave', p, hue);
+    var a = anim(w, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(' + (far / 20) + ')', opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+    if (a) a.onfinish = function () { w.remove(); }; else w.remove();
+    if (off) return;
+    var bl = fx('mn-fxs-bloom', p, hue);
+    var b = anim(bl, [{ transform: 'scale(.4)', opacity: .9 }, { transform: 'scale(' + (far / 30) + ')', opacity: 0 }], { duration: 640, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+    if (b) b.onfinish = function () { bl.remove(); }; else bl.remove();
+  }
+  // the cards on screen pop as the wave reaches them (nearest first); 'add' keeps any transform an effect gives them
+  function ripple(p) {
+    var cards = document.querySelectorAll('[data-card-id], .coverflow-card-item'), n = 0;
+    for (var i = 0; i < cards.length && n < 60; i++) {
+      var c = cards[i], r = c.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+      if (c.parentElement && c.parentElement.closest('[data-card-id]')) continue;
+      n++;
+      var d = Math.hypot(r.left + r.width / 2 - p.x, r.top + r.height / 2 - p.y);
+      var o = { duration: 460, delay: 60 + d * .55, easing: 'cubic-bezier(.3,1.4,.5,1)' };
+      try { o.composite = 'add'; anim(c, [{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: .35 }, { transform: 'scale(1)' }], o); }
+      catch (e) { delete o.composite; anim(c, [{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: .35 }, { transform: 'scale(1)' }], o); }
+    }
+  }
+  function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+
+  // the last press anywhere: the effects fly out from under the finger, even when the press was on the Dock's copy.
+  // A press outside the row folds the strip away at once, wherever it lands: the Dock (and Looks) can sit above the
+  // strip, so a tap there never reached the strip's backdrop and the strip stayed open over the Looks fan. A press on
+  // the backdrop is eaten (it would otherwise open the card under it); anything else goes on to what was pressed.
+  document.addEventListener('pointerdown', function (e) {
+    lastDown = { x: e.clientX, y: e.clientY, t: Date.now() };
+    if (!kind || !root) return;
+    var t = e.target && e.target.closest ? e.target : null;
+    if (t && t.closest('.mn-fxs-bar')) return;
+    if (t && t.closest('.mn-fxs-scrim')) { root.classList.add('eat'); setTimeout(function () { if (root) root.classList.remove('eat'); }, 700); }
+    shut = { t: Date.now(), by: t };
+    close();
+  }, true);
+  // the press that folded the strip was on this kind's own button: its tap must not open it again
+  function justShut(k) {
+    var s = shut; if (!s || Date.now() - s.t > 800 || s.k !== k || !s.by) return false;
+    shut = null; return !!s.by.closest(ENTRY[k]);
+  }
+  addEventListener('resize', function () { if (kind) close(); });
+  // the Dock's own Card FX (and the Looks fan, which taps it) opens the strip before the Dock forwards the tap: in
+  // landscape the Dock forwards it to the top bar's Card FX, which steps instead (that button on its own is unchanged)
+  window.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('.mn-bdock .mn-bapp[aria-label^="Card FX"]');
+    if (!b || !window.MinestFxStrip || !window.MinestFxStrip.toggle('card', b)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+
+  window.MinestFxStrip = {
+    // the Dock's Light FX / Card FX call this first; false = nothing to pick from here, the button keeps its old step
+    toggle: function (k, btn) {
+      if (!available(k)) return false;
+      if (kind === k) { close(); return true; }
+      if (!kind && justShut(k)) return true;
+      if (kind) { close(); setTimeout(function () { open(k, btn); }, 200 * K); return true; }
+      open(k, btn); return true;
+    },
+    open: function (k, btn) { if (!available(k)) return false; open(k, btn); return true; },
+    close: close,
+    get kind() { return kind; },
+    slow: function (f) { K = f > 0 ? f : 1; if (root) root.style.setProperty('--mn-fxs-k', K); return K; }
+  };
 })();
 </script>
 </body>

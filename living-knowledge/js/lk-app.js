@@ -23,6 +23,8 @@
   if (EMBED) document.documentElement.classList.add('lk-embed');
   (function () { var t = (/[?&]theme=(light|dark)\b/.exec(location.search) || [])[1]; if (t) document.documentElement.setAttribute('data-theme', t); })();
   // always opens on 总览 (the five cards); TAB_KEY only remembers the last tab for later use
+  // …unless the app's Knowledge page asks for another one (?tab=)
+  (function () { var t = (/[?&]tab=([a-z]+)\b/.exec(location.search) || [])[1]; if (t && document.querySelector('.lk-tabs [data-tab="' + t + '"]')) ui.tab = t; })();
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function when(t) { if (!t) return ''; var d = new Date(t); return d.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) + ' ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); }

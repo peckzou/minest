@@ -16,7 +16,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = pathlib.Path(__file__).resolve().parent
-PAGES = ['iphone.html']
+# the app runs its own copies (the iPhone and the Duo: iphone18.0.html), so they carry the strip as well
+PAGES = ['iphone.html', 'index.html', 'ipad.html', 'ios/Minest/Minest/iphone.html', 'ios/Minest/Minest/iphone18.0.html', 'ios/Minest/Minest/ipad.html']
 
 # 1 · the Dock's Light FX: the strip first; without it (no FBFX yet) the old step
 L_OLD = ("              onClick: function() {\n"

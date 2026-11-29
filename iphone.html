@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
+<script id="mn-build">window.MINEST_BUILD = {"line": "mobile", "version": "2.2", "name": "mobile v2.2", "device": "iPhone", "snapshot": "mobile-v2.2.html"};</script>
 <meta charset="utf-8">
 <script id="mn-polish-mo">
 /* Minest polish · MutationObserver batching (tools/polish/mo-batch.js) — first script in <head>.
@@ -60,7 +61,6 @@
 })();
 
 </script>
-<script id="mn-build">window.MINEST_BUILD = {"line": "mobile", "version": "2.1", "name": "mobile v2.1", "device": "iPhone", "snapshot": "mobile-v2.1.html"};</script>
 <style id="minest-sync-management-css">#minest-sync-management{--ms-bg:#f6f9fb;--ms-card:#fff;--ms-ink:#233b45;--ms-muted:#71858c;--ms-line:#e2ebef;--ms-green:#238476;--ms-tint:#e8f5f0;position:fixed;inset:0;margin:auto;width:min(1060px,calc(100% - 32px));height:min(900px,calc(100dvh - 40px));max-width:none;max-height:none;border:1px solid var(--ms-line);border-radius:28px;padding:0;background:var(--ms-bg);color:var(--ms-ink);font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 28px 100px #102e4330;z-index:2147483647;overflow:hidden;font-size:14px;line-height:1.5;box-sizing:border-box}
 #minest-sync-management::backdrop{background:#142c3b66;backdrop-filter:blur(8px)}#minest-sync-management.ms-dark{--ms-bg:#14212b;--ms-card:#1d2c37;--ms-ink:#e4f0f2;--ms-muted:#9bafb5;--ms-line:#30434f;--ms-green:#83d0b8;--ms-tint:#203f3b;color-scheme:dark}
 #minest-sync-management *{box-sizing:border-box}#minest-sync-management button,#minest-sync-management select{font:inherit;color:inherit}#minest-sync-management button{cursor:pointer;border:1px solid var(--ms-line);border-radius:12px;background:var(--ms-card);padding:9px 14px;font-size:12px;font-weight:550}#minest-sync-management button:hover{border-color:var(--ms-green)}#minest-sync-management button:disabled{opacity:.45;cursor:default}#minest-sync-management :focus-visible{outline:3px solid #4ba999;outline-offset:3px}
@@ -563,7 +563,7 @@ try{if(new URLSearchParams(location.search).get('sync')==='1'){var showSync=func
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focusboard" />
     <meta name="theme-color" content="#0b1117" />
-    <title>Minest · mobile v2.1</title>
+    <title>Minest · mobile v2.2</title>
     <script>
       /* Student Mode Detection & State Lock */
       window.__isStudentSession = (function () {
@@ -112218,6 +112218,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     '.kh-lk{flex:1;min-width:0;display:flex}',
     '.kh-lk iframe{flex:1;width:100%;height:100%;border:0;background:var(--kh-bg)}',
     '@media (max-width:899px){.kh-seg{display:flex}.kh-side{width:auto;flex:1;border-right:0}.kh[data-pane=views] .kh-lk{display:none}.kh[data-pane=lk] .kh-side{display:none}}',
+    '.kh-apart{margin:auto;height:48px;padding:0 24px;border:0;border-radius:999px;background:var(--kh-accent);color:var(--kh-on);font:600 16px -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",system-ui,sans-serif;cursor:pointer}',
     '.kh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
     '.kh-m{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;border:1px solid var(--kh-line);background:var(--kh-panel);color:inherit;text-align:left;cursor:pointer;font:inherit;min-height:56px;transition:transform .15s}',
     '.kh-m:hover{border-color:var(--kh-accent)}',
@@ -112254,6 +112255,16 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
   function css() { if (document.getElementById('kh-css')) return; var s = document.createElement('style'); s.id = 'kh-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var frame = null, onKey = null, onMsg = null, restore = null;
+  // In the app this page runs from the app's files, which hold no living-knowledge/ folder: there Living Knowledge opens
+  // from the web site in a web view of its own (bridge action openPage). Not in a frame: a frame from another site gets
+  // storage iOS may clear, and what is written in Living Knowledge must stay.
+  var SITE = /^https?:$/.test(location.protocol) ? '' : 'https://minest-app.vercel.app/', LKPATH = 'living-knowledge/index.html';
+  function native() { try { return SITE && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.minestBridge || null; } catch (e) { return null; } }
+  function openApart(tab) {
+    var h = native(); if (!h) return false;
+    var dark = window.MinestKnowledge && MinestKnowledge.isDark ? MinestKnowledge.isDark() : true;
+    try { h.postMessage({ action: 'openPage', url: SITE + LKPATH + '?embed=1&theme=' + (dark ? 'dark' : 'light') + (tab ? '&tab=' + tab : ''), title: '活知识 Living Knowledge' }); return true; } catch (e) { return false; }
+  }
   function lk() { try { return frame && frame.contentWindow && frame.contentWindow.MinestLivingKnowledge; } catch (e) { return null; } }
   function close() {
     var api = lk();   // an unsaved edit in Living Knowledge: ask before it is thrown away
@@ -112289,7 +112300,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     css(); if (window.MinestKnowledge && MinestKnowledge.applyLook) MinestKnowledge.applyLook();
     var samples = (window.MinestKJ && MinestKJ.samples()) || {}, undo = window.MinestKJ ? MinestKJ.undoList() : [];
     var dark = window.MinestKnowledge && MinestKnowledge.isDark ? MinestKnowledge.isDark() : true;
-    var lkUrl = 'living-knowledge/index.html';
+    var lkUrl = SITE + LKPATH, apart = !!native();
     restore = document.activeElement;
     el = document.createElement('div'); el.className = 'kh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Knowledge'); el.setAttribute('data-pane', 'views');
     el.innerHTML = '<header class="kh-top"><button type="button" class="kh-x" data-close aria-label="关闭 Knowledge">' + I('<path d="m15 6-6 6 6 6"/>') + '</button><h3>Knowledge</h3>' +
@@ -112300,14 +112311,14 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       (window.MinestDiscover && !window.MinestMyWorld ? '<button type="button" class="kh-m kh-lom" data-disc style="--c:#ff9f0a"><i>' + G('<rect x="3" y="6" width="7" height="12" rx="2"/><rect x="14" y="6" width="7" height="12" rx="2"/><path d="M12 9v6"/>') + '</i><b>Discover My World</b><small>This or That · Tier List · Tournament</small></button>' : '') +
       (window.MinestWorld && !window.MinestMyWorld ? '<button type="button" class="kh-m kh-lom" data-lom style="--c:#7c8cff"><i>' + G('<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/><path d="M14 18h7"/>') + '</i><b>List of Mine</b><small>My world, my lists</small></button>' : '') +
       '<h4>活知识 Living Knowledge<a href="' + lkUrl + '" target="_blank" rel="noopener">单独打开 ↗</a></h4>' +
-      '<div class="kh-stats">' + [['pages', '知识页'], ['sources', '来源'], ['decisions', '决策'], ['review', '待审核']].map(function (x) { return '<button type="button" class="kh-st" data-lk="' + x[0] + '"><b>–</b><span>' + x[1] + '</span></button>'; }).join('') + '</div>' +
-      '<p class="kh-note" data-lknote>正在打开…</p>' +
+      (apart ? '' : '<div class="kh-stats">' + [['pages', '知识页'], ['sources', '来源'], ['decisions', '决策'], ['review', '待审核']].map(function (x) { return '<button type="button" class="kh-st" data-lk="' + x[0] + '"><b>–</b><span>' + x[1] + '</span></button>'; }).join('') + '</div>') +
+      '<p class="kh-note" data-lknote>' + (apart ? '在单独的页面里打开，✕ 返回 Minest。' : '正在打开…') + '</p>' +
       '<div class="kh-row" style="margin-top:10px"><button type="button" class="pri" data-lk="home">总览</button><button type="button" data-lk="graph">知识图谱</button><button type="button" data-lk="perms">AI 权限</button></div>' +
       '<h4>外观 Appearance</h4><div class="kh-row">' + [['auto', '◐ Auto'], ['light', '☀︎ Light'], ['dark', '☾ Dark']].map(function (x) { var cur = window.MinestKnowledge ? MinestKnowledge.look() : 'auto'; return '<button type="button" data-look="' + x[0] + '"' + (cur === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' +
       '<h4>导入 Import</h4><div class="kh-row"><button type="button" class="pri" data-file>Import JSON…</button>' + (undo.length ? '<button type="button" data-undo>Undo “' + esc(undo[0].title) + '”</button>' : '') + '</div>' +
       // (the samples stay in MinestKJ.samples(); the page does not list them)
       '<div class="kh-msg"></div><input type="file" accept=".json,application/json" hidden></aside>' +
-      '<section class="kh-lk" aria-label="活知识 Living Knowledge"><iframe title="活知识 Living Knowledge" src="' + lkUrl + '?embed=1&theme=' + (dark ? 'dark' : 'light') + '"></iframe></section></div>';
+      '<section class="kh-lk" aria-label="活知识 Living Knowledge">' + (apart ? '<button type="button" class="kh-apart" data-lk="home">打开活知识 ↗</button>' : '<iframe title="活知识 Living Knowledge" src="' + lkUrl + '?embed=1&theme=' + (dark ? 'dark' : 'light') + '"></iframe>') + '</section></div>';
     document.body.appendChild(el);
     frame = el.querySelector('iframe');
     if (el.animate && !reduce) el.animate([{ scale: '.97', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' });
@@ -112345,9 +112356,10 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     });
     el.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) return close();
-      var pn = e.target.closest('.kh-seg [data-pane]'); if (pn) return pane(pn.getAttribute('data-pane'));
+      if (e.target.closest('h4 a') && openApart('')) { e.preventDefault(); return; }
+      var pn = e.target.closest('.kh-seg [data-pane]'); if (pn) { if (pn.getAttribute('data-pane') === 'lk' && openApart('')) return; return pane(pn.getAttribute('data-pane')); }
       var go = e.target.closest('[data-lk]');
-      if (go) { var api = lk(); if (api && api.go && api.go(go.getAttribute('data-lk')) === false) return; pane('lk'); return; }
+      if (go) { if (openApart(go.getAttribute('data-lk'))) return; var api = lk(); if (api && api.go && api.go(go.getAttribute('data-lk')) === false) return; pane('lk'); return; }
       var m = e.target.closest('[data-mode]');
       if (m) { var mod = MODES.filter(function (x) { return x[0] === m.getAttribute('data-mode'); })[0], api = mod && mod[4](); close(); if (api && api.open) setTimeout(function () { api.open(); }, 120); return; }
       if (e.target.closest('[data-myworld]')) { close(); setTimeout(function () { MinestMyWorld.open(); }, 160); return; }
