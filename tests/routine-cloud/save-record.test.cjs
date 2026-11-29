@@ -29,11 +29,23 @@ test('a rejected local write cannot report saved; retry commits the same draft w
 });
 test('board transactions merge changes from two stale tabs, including deletion',async()=>{
  const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);
- const A=D.record(f.storage,f.db,'boards'),B=D.record(f.storage,f.db,'boards');
- const merge=(disk,next)=>mergeBoard(base,next,disk,true);
+ const options={merge:(disk,next,base)=>mergeBoard(base,next,disk,true)};
+ const A=D.record(f.storage,f.db,'boards',options),B=D.record(f.storage,f.db,'boards',options);
  await Promise.all([A.ready,B.ready]);
- await Promise.all([A.set([{...base[0],title:'Edited'},base[1]],merge),B.set([base[0]],merge)]);
+ await Promise.all([A.set([{...base[0],title:'Edited'},base[1]],base),B.set([base[0]],base)]);
  a.deepEqual(f.data(),[{...base[0],title:'Edited'}]);
+});
+test('replaying a stale board journal merges the edit against its original base and current disk',async()=>{
+ const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);
+ const options={merge:(disk,next,base)=>mergeBoard(base,next,disk,true)};
+ const beforeReload=D.record(f.storage,{...f.db,update:()=>new Promise(()=>{})},'boards',options);
+ await beforeReload.ready;
+ beforeReload.set([{...base[0],title:'Stale tab edit'}],base);
+ await f.db.update('boards',()=>[{...base[0],archived:true},base[1],{id:'three',title:'Other tab',columns:[]}]);
+ const recovered=D.record(f.storage,f.db,'boards',options);await recovered.ready;
+ const expect=[{...base[0],title:'Stale tab edit',archived:true},{id:'three',title:'Other tab',columns:[]}];
+ a.deepEqual(recovered.get(),expect);
+ await recovered.flush();a.deepEqual(f.data(),expect);
 });
 test('Journal returns success only after a write, and retries the same entry after failure',async()=>{
  const page=fs.readFileSync('iphone.html','utf8'),rows=new Map(),jobs=[];

@@ -15,29 +15,29 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next}={}){
  const staged=local(pendingKey);
  let value=staged?staged.value:local(legacy),dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
  const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
+ const replay=(disk,journal)=>disk==null?journal.value:merge(disk,journal.value,journal.base);
  const ready=db.read(key).then(raw=>{
   if(dirty)return;
   const pending=local(pendingKey),disk=readDisk(raw);
-  if(pending){value=disk==null?pending.value:merge(disk,pending.value);set(value);}
+  if(pending){value=replay(disk,pending);saveJournal(pending);}
   else if(raw!==undefined)value=disk;
  }).catch(()=>{});
- function set(next,reconcile=merge){
-  next=JSON.parse(JSON.stringify(next));
-  value=next;dirty=true;retry=()=>set(next,reconcile);
-  let journal=next;
+ function set(next,base){
+  const edit=JSON.parse(JSON.stringify({value:next,base}));
   const previous=local(pendingKey);
-  if(previous)journal=reconcile(previous.value,next);
-  const raw=JSON.stringify({value:journal});
+  value=edit.value;
+  return saveJournal(previous?{value:replay(previous.value,edit),base:previous.base}:edit);
+ }
+ function saveJournal(journal){
+  dirty=true;retry=()=>saveJournal(journal);
+  const raw=JSON.stringify(journal);
   let staged=false;
   try{storage.setItem(pendingKey,raw);staged=storage.getItem(pendingKey)===raw;}catch(e){}
   unsafe=!staged;
-  const save=job.catch(()=>{}).then(()=>db.update(key,disk=>{
-   disk=readDisk(disk);
-   return disk==null?journal:reconcile(disk,journal);
-  })).then(saved=>{
+  const save=job.catch(()=>{}).then(()=>db.update(key,disk=>replay(readDisk(disk),journal))).then(saved=>{
    try{if(staged&&storage.getItem(pendingKey)===raw)storage.removeItem(pendingKey);}catch(e){}
    return saved;
-  },error=>{if(!staged)throw error;return journal;});
+  },error=>{if(!staged)throw error;return journal.value;});
   job=save.then(saved=>{if(job===result){value=saved;dirty=false;unsafe=false;}return saved;});
   const result=job;result.catch(()=>{});
   return result;
