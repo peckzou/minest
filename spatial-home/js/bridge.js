@@ -52,8 +52,8 @@
     knowledge: { title: 'Knowledge', targets: [{
       id: 'MinestKnowledgeHub', label: 'Knowledge 知识', kind: 'host', entry: 'window.MinestKnowledgeHub.open()',
       test: function (w) { return has(w, 'MinestKnowledgeHub'); },
-      open: function (w) { if (!w.document.querySelector('.kh-bd')) w.MinestKnowledgeHub.open(); },
-      isOpen: function (w) { return !!w.document.querySelector('.kh-bd'); }, close: function (w) { if (w.document.querySelector('.kh-bd')) w.MinestKnowledgeHub.close(); }
+      open: function (w) { if (!w.document.querySelector('.kh')) w.MinestKnowledgeHub.open(); },
+      isOpen: function (w) { return !!w.document.querySelector('.kh'); }, close: function (w) { if (w.document.querySelector('.kh')) w.MinestKnowledgeHub.close(); }
     }], missing: '这个构建里没有 Knowledge（window.MinestKnowledgeHub）。' },
     carplay: { title: 'CarPlay', targets: [{
       id: 'MinestCarFlash', label: '车载闪卡 · CarPlay', kind: 'host', entry: 'window.MinestCarFlash.open()',

@@ -280,7 +280,7 @@
   }
   /* block-style pixel icon for a thing that has one (pixicons.js), else its emoji */
   function pix(it) { var P = root.SpatialPixIcons, id = it && it.ref && it.ref.fn; return P && id && P.has(id) ? P.svg(id) : (it.icon || ''); }
-  function open(host) {
+  function open(host, cat) {
     css();
     if (!ui) {
       var el = document.createElement('div'); el.id = 'mn-bp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Magical Backpack'); el.setAttribute('popover', 'manual');
@@ -295,7 +295,7 @@
       });
       el.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(false); } });
     }
-    ui.host = host; ui.el.hidden = false;
+    ui.host = host; if (cat) { ui.cat = cat; ui.sel = null; } ui.el.hidden = false;
     try { if (ui.el.showPopover && !ui.el.matches(':popover-open')) ui.el.showPopover(); } catch (e) {}
     if (!host.reduced || !host.reduced()) { ui.el.classList.remove('opening'); void ui.el.offsetWidth; ui.el.classList.add('opening'); }
     render();
@@ -329,39 +329,96 @@
     summary: '官网介绍 3500+ 免费可商用的 Three.js ES 模块模型。',
     details: '模型可在线调整颜色、比例与部件细节，并按中世纪村庄、城市街区、太空基地等主题套件整理。具体模型许可请以 Polyfork 页面说明为准。'
   }];
+  var LIBPIC = {};
+  function libPic(id) { if (LIBPIC[id]) return LIBPIC[id]; try { var c = LIB && LIB.cached && LIB.cached(id); if (c) LIBPIC[id] = c; return c || ''; } catch (e) { return ''; } }
+  function ixFill(grid) {   // pictures for the slots on screen: library stills four at a time, the backpack's own models one at a time
+    var gen = (ui.gen = (ui.gen || 0) + 1), busy = 0, T = ui.host.THREE, all = items();
+    function step() {
+      if (!ui || ui.gen !== gen || ui.el.hidden || ui.cat !== 'index') return;
+      var bounds = grid.getBoundingClientRect(), slots = grid.querySelectorAll('i[data-th],i[data-lt]');
+      for (var j = 0; j < slots.length && busy < 4; j++) {
+        var slot = slots[j], box = slot.getBoundingClientRect();
+        if (box.bottom < bounds.top - 60 || box.top > bounds.bottom + 60) continue;
+        var k = slot.getAttribute('data-th');
+        if (k != null && busy) return;
+        busy++; run(slot, k, slot.getAttribute('data-lt'));
+        if (k != null) return;
+      }
+    }
+    function run(slot, k, id) {
+      var done = false;
+      slot.removeAttribute('data-th'); slot.removeAttribute('data-lt');
+      var put = function (src) {
+        if (done) return; done = true; busy--;
+        if (src && slot.isConnected) { var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.src = src; slot.replaceWith(im); }
+        setTimeout(step, 0);
+      };
+      if (k != null) {
+        (root.requestIdleCallback || function (fn) { return setTimeout(fn, 60); })(function () {
+          var it = all.filter(function (x) { return x.key === k; })[0], src = '';
+          try { src = it ? thumb(T, it) : ''; } catch (e) {}
+          put(src);
+        }, { timeout: 350 });
+      } else {
+        setTimeout(function () { put(''); }, 6000);
+        try { Promise.resolve(LIB.thumb(id)).then(function (u) { if (u) LIBPIC[id] = u; put(u); }, function () { put(''); }); } catch (e) { put(''); }
+      }
+    }
+    grid.onscroll = step; step();
+  }
   function renderIndex(all, grid) {
     var q = ui.q, hit = function (t) { return !q || String(t).toLowerCase().indexOf(q) >= 0; };
-    var h = '<h5>背包里的物品 · 可以直接放出来</h5>';
-    BP_GROUPS.forEach(function (g) {
-      var list = all.filter(function (it) { return it.cat === g[0] && hit(it.name + ' ' + (it.note || '') + ' ' + (it.en || '')); });
-      if (!list.length) return;
-      h += '<div class="ix"><b>' + g[1] + ' <em>' + list.length + '</em></b>' + list.map(function (it) {
-        return '<button type="button" data-key="' + esc(it.key) + '" class="' + (ui.sel === it.key ? 'sel' : '') + (it.ready === false ? ' off' : '') + '">' + esc(it.name) + (it.ready === false ? ' · 未完成' : '') + '</button>';
-      }).join('') + '</div>';
-    });
-    var sources = EXTERNAL_LIBRARIES.filter(function (a) { return hit(a.name + ' ' + a.summary + ' ' + a.details); });
-    if (sources.length) {
-      h += '<h5>外部 3D 模型库</h5><div class="ix">' + sources.map(function (a) {
-        return '<button type="button" data-lib="' + esc(a.id) + '" class="' + (ui.lib === a.id ? 'sel' : '') + '" title="' + esc(a.summary) + '">' + esc(a.name) + '</button>';
-      }).join('') + '</div>';
-    }
-    if (!LIB) {
-      h += '<h5>My World 3D 库</h5><div class="ix"><span class="ixnote">' + (libWait ? '正在读取建筑库…' : '在 Minest 里打开背包时，这里会列出 My World 所有已上线的建筑、物件、室内和世界。') + '</span></div>';
-      grid.innerHTML = h;
-      lib3d().then(function (L) { if (L && ui && ui.cat === 'index' && !ui.el.hidden) render(); else if (!L && ui && ui.cat === 'index') { var n = grid.querySelector('.ixnote'); if (n) n.textContent = '这个页面里没有 My World 的 3D 库（在 Minest 里打开背包才会列出）。'; } });
+    var scroll = grid.scrollTop, host = ui.host, PV = null; try { PV = previewer(host.THREE); } catch (e) {}
+    var here = !!(ui.host && ui.host.placeLib);   // My World's island: the library is what goes down here, so its categories come first
+    var C = LIB ? (LIB.catalog || {}) : null;
+    var own = BP_GROUPS.map(function (g) {
+      return { id: 'bp:' + g[0], name: g[1], list: all.filter(function (it) { return it.cat === g[0] && hit(it.name + ' ' + (it.note || '') + ' ' + (it.en || '')); }) };
+    }).filter(function (c) { return c.list.length; });
+    var lib = LIB_GROUPS.map(function (g) {
+      return { id: 'lib:' + g[0], name: g[1], lib: true, list: C ? (C[g[0]] || []).filter(function (x) { return hit(x.name + ' ' + (x.subtitle || '') + ' ' + (x.category || '') + ' ' + x.id); }) : null };
+    }).filter(function (c) { return !c.list || c.list.length; });
+    var ext = { id: 'ext', name: '外部 3D 模型库', ext: true, list: EXTERNAL_LIBRARIES.filter(function (x) { return hit(x.name + ' ' + x.summary + ' ' + x.details); }) };
+    var cats = (here ? lib.concat(own) : own.concat(lib)).concat(ext.list.length ? [ext] : []);
+    var cur = cats.filter(function (c) { return c.id === ui.ixc; })[0];
+    if (!cur || (q && cur.list && !cur.list.length)) cur = cats.filter(function (c) { return !q || !c.list || c.list.length; })[0] || cats[0];
+    ui.ixc = cur ? cur.id : null;
+    var h = '<div class="ixc" role="tablist" aria-label="Index 分类">' + cats.map(function (c) {
+      return '<button type="button" role="tab" aria-selected="' + (c === cur) + '" data-ixc="' + c.id + '" class="' + (c === cur ? 'on' : '') + '">' + c.name + (c.list ? ' <em>' + c.list.length + '</em>' : '') + '</button>';
+    }).join('') + '</div>';
+    if (!cur) { grid.innerHTML = h + '<h5>没有找到</h5>'; return; }
+    if (cur.ext) {
+      grid.innerHTML = h + '<h5 class="ixh">外部 3D 模型库</h5>' + cur.list.map(function (x) {
+        return '<button type="button" class="it' + (ui.lib === x.id ? ' sel' : '') + '" data-lib="' + esc(x.id) + '" title="' + esc(x.summary) + '"><i>3D</i><span>' + esc(x.name) + '</span></button>';
+      }).join('');
+      grid.scrollTop = scroll;
       return;
     }
-    var C = LIB.catalog || {}, total = 0;
-    LIB_GROUPS.forEach(function (g) { total += (C[g[0]] || []).length; });
-    h += '<h5>My World 3D 库 · 共 ' + total + ' 件已上线 · 在 My World 的「建造」里摆放</h5>';
-    LIB_GROUPS.forEach(function (g) {
-      var list = (C[g[0]] || []).filter(function (a) { return hit(a.name + ' ' + (a.subtitle || '') + ' ' + (a.category || '') + ' ' + a.id); });
-      if (!list.length) return;
-      h += '<div class="ix"><b>' + g[1] + ' <em>' + list.length + '</em></b>' + list.map(function (a) {
-        return '<button type="button" data-lib="' + esc(a.id) + '" class="' + (ui.lib === a.id ? 'sel' : '') + '" title="' + esc(a.subtitle || a.category || '') + '">' + esc(a.name) + '</button>';
-      }).join('') + '</div>';
-    });
-    grid.innerHTML = h;
+    if (!cur.lib) {
+      h += '<h5 class="ixh">' + (here ? '背包里的物品 · 在 Spatial Home 和圣托里尼里摆放' : '背包里的物品 · 可以直接放出来') + '</h5>' + cur.list.map(function (it) {
+        var ok = it.ready !== false, src = ok && PV ? PV.cache[it.key] : '', st = {}; try { st = host.status(it) || {}; } catch (e) {}
+        var tip = it.name + (ok ? '' : ' · 未完成') + (it.note ? ' — ' + it.note : '');
+        return '<button type="button" class="it' + (ui.sel === it.key ? ' sel' : '') + (ok ? '' : ' off') + '" data-key="' + esc(it.key) + '" title="' + esc(tip) + '">' +
+          (src ? '<img alt="" src="' + src + '">' : '<i' + (ok && PV && src === undefined ? ' data-th="' + esc(it.key) + '"' : '') + '>' + pix(it) + '</i>') + '<span>' + esc(it.name) + '</span>' +
+          (st.badge ? '<b class="' + st.cls + '">' + esc(st.badge) + '</b>' : '') + '</button>';
+      }).join('');
+      grid.innerHTML = h; grid.scrollTop = scroll; ixFill(grid);
+      return;
+    }
+    if (!LIB) {   // the library is read only when one of its categories is opened
+      h += '<h5 class="ixh ixnote">正在读取 My World 3D 库…</h5>';
+      grid.innerHTML = h; grid.scrollTop = 0;
+      lib3d().then(function (L) {
+        if (!ui || ui.cat !== 'index' || ui.el.hidden) return;
+        if (L) render(); else { var n = grid.querySelector('.ixnote'); if (n) n.textContent = '这个页面里没有 My World 的 3D 库（在 Minest 里打开背包才会列出）。'; }
+      });
+      return;
+    }
+    h += '<h5 class="ixh">My World 3D 库 · ' + (here ? '点一件，再点「放到岛上」' : '在 My World 的「建造」里摆放') + '</h5>' + cur.list.map(function (x) {
+      var src = libPic(x.id), tip = x.name + (x.subtitle || x.category ? ' — ' + (x.subtitle || x.category) : '');
+      return '<button type="button" class="it' + (ui.lib === x.id ? ' sel' : '') + '" data-lib="' + esc(x.id) + '" title="' + esc(tip) + '">' +
+        (src ? '<img alt="" decoding="async" src="' + src + '">' : '<i' + (LIB.thumb ? ' data-lt="' + esc(x.id) + '"' : '') + ' class="ixw">·</i>') + '<span>' + esc(x.name) + '</span></button>';
+    }).join('');
+    grid.innerHTML = h; grid.scrollTop = scroll; ixFill(grid);
   }
   function libPreview(pv) {
     var a = null, id = ui.lib;
@@ -375,14 +432,18 @@
     LIB_GROUPS.some(function (g) { row = (C[g[0]] || []).filter(function (x) { return x.id === id; })[0]; return !!row; });
     row = row || a || { id: id, name: id };
     var names = { building: '建筑', object: '物件', diorama: '室内', world: '世界', subisland: '小岛', center: '中心岛样式' };
-    pv.innerHTML = '<div class="ixpic" aria-hidden="true">…</div><h4>' + esc(row.name) + '</h4><dl><dt>类型</dt><dd>' + esc(names[kind] || kind || '') + '</dd>' +
+    var grp = ''; LIB_GROUPS.some(function (g) { if ((C[g[0]] || []).some(function (x) { return x.id === id; })) { grp = g[0]; return true; } return false; });
+    var here = !!(ui.host && ui.host.placeLib), canPut = here && (grp === 'building' || grp === 'object' || grp === 'diorama');
+    var put = canPut ? '<div class="acts"><button type="button" class="pri" data-bp="libplace">放到岛上</button></div>' : '';
+    pv.innerHTML = '<div class="ixpic" aria-hidden="true">…</div><h4>' + esc(row.name) + '</h4>' + put + '<dl><dt>类型</dt><dd>' + esc(names[kind] || names[grp] || kind || '') + '</dd>' +
       (row.subtitle ? '<dt>说明</dt><dd>' + esc(row.subtitle) + '</dd>' : '') + (row.category ? '<dt>分类</dt><dd>' + esc(row.category) + '</dd>' : '') +
-      '<dt>编号</dt><dd>' + esc(id) + '</dd><dt>状态</dt><dd>已上线 · 在 My World 的「建造」里摆放</dd></dl>';
+      '<dt>编号</dt><dd>' + esc(id) + '</dd><dt>状态</dt><dd>' + (canPut ? '已上线 · 可以放到这座岛上' : here ? '已上线 · 岛的外观，在 Island Gallery 里选用' : '已上线 · 在 My World 的「建造」里摆放') + '</dd></dl>';
     if (LIB.thumb) LIB.thumb(id).then(function (src) { var pic = pv.querySelector('.ixpic'); if (pic && src && ui.lib === id) pic.outerHTML = '<img class="ixpic" alt="' + esc(row.name) + '" src="' + src + '">'; else if (pic) pic.textContent = ''; }, function () {});
   }
   function render() {
     var all = items(), host = ui.host, p = pref(), queue = [], grid = ui.el.querySelector('.grid'), scroll = grid.scrollTop;
     ui.el.querySelector('.tabs').innerHTML = CATS.map(function (c) { return '<button type="button" data-cat="' + c[0] + '" class="' + (ui.cat === c[0] ? 'on' : '') + '" title="' + c[2] + '">' + c[1] + '</button>'; }).join('');
+    grid.classList.toggle('ixg', ui.cat === 'index');
     if (ui.cat === 'index') { renderIndex(all, grid); preview(); hotbar(host); return; }
     var list = all.filter(function (it) { return ui.cat === 'all' || (ui.cat === 'fav' ? p.fav.indexOf(it.key) >= 0 : it.cat === ui.cat); })
       .filter(function (it) { return !ui.q || (it.name + ' ' + (it.note || '') + ' ' + (it.en || '')).toLowerCase().indexOf(ui.q) >= 0; });
@@ -433,7 +494,7 @@
   function preview() {
     var pv = ui.el.querySelector('.pv'), it = selected(), host = ui.host, T = host.THREE;
     cancelAnimationFrame(ui.raf); ui.raf = 0;
-    if (ui.cat === 'index' && ui.lib) return libPreview(pv);
+    if (ui.cat === 'index' && ui.lib && (LIB || ui.lib === 'source:polyfork')) return libPreview(pv);
     if (!it) { pv.innerHTML = '<p style="margin-top:20px">选一件物品：看它的 3D 模型、尺寸和放置要求，然后一键放进世界。</p><p>桌面：R 旋转 · ←→↑↓ 微调 · Enter 放好 · Esc 取消</p>'; return; }
     var st = host.status(it), PLACE = { floor: '地面 / 展台 / 室外', wall: '墙面', surface: '桌面 / 柜面 / 货架 / 展台' };
     var kindName = { template: '模板 · 可以放多个', owned: '实体作品 · 只有一件', function: '功能物件 · 放好后可进入功能' }[it.kind];
@@ -467,11 +528,13 @@
   function onClick(e) {
     var b = e.target.closest('button'); if (!b || !ui) return;
     var host = ui.host;
+    if (b.dataset.ixc) { ui.ixc = b.dataset.ixc; ui.el.querySelector('.grid').scrollTop = 0; render(); return; }
     if (b.dataset.cat) { ui.cat = b.dataset.cat; render(); return; }
     if (b.dataset.key) { ui.sel = b.dataset.key; ui.lib = null; render(); return; }
     if (b.dataset.lib) { ui.lib = b.dataset.lib; ui.sel = null; render(); return; }
     var a = b.dataset.bp, it = selected();
     if (a === 'close') { close(); return; }
+    if (a === 'libplace') { if (host.placeLib && ui.lib && host.placeLib(ui.lib) !== false) close(true); return; }
     if (a === 'open-polyfork') { root.open(EXTERNAL_LIBRARIES[0].url, '_blank', 'noopener,noreferrer'); return; }
     if (!it) return;
     if (a === 'fav') { var on = toggleFav(it.key); host.toast(on ? '★ 加入收藏夹和快捷栏' : '已从收藏夹拿出'); render(); return; }

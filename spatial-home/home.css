@@ -291,6 +291,19 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
 #mn-bp .grid .it { height: 108px !important; min-height: 108px !important; min-width: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 #mn-bp .it img, #mn-bp .it i { flex: none; }
 #mn-bp .it span { flex: none; line-height: 18px; }
+#mn-bp .grid.ixg { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)) !important; }
+#mn-bp .grid.ixg .it { height: 84px !important; min-height: 84px !important; padding: 4px 2px 3px; }
+#mn-bp .grid.ixg .it img { width: 52px; height: 52px; }
+#mn-bp .grid.ixg .it i { height: 52px; line-height: 52px; }
+#mn-bp .grid.ixg .it i.ixw { opacity: .45; }
+#mn-bp .grid.ixg .it i svg.px { width: 36px; height: 36px; margin: 8px auto; }
+#mn-bp .grid.ixg .it span { font-size: 10px; line-height: 14px; padding: 0 2px; }
+#mn-bp .grid.ixg h5.ixh { margin-top: 6px; }
+#mn-bp .grid.ixg .ixc { grid-column: 1 / -1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 2; padding: 0 0 4px; background: #c6c6c6; touch-action: pan-x; }
+#mn-bp .grid.ixg .ixc::-webkit-scrollbar { display: none; }
+#mn-bp .grid.ixg .ixc button { flex: none; min-height: 30px; padding: 3px 9px; border: 2px solid #111; border-radius: 0; background: #8b8b8b; color: #fff; font: inherit; font-size: 11px; font-weight: 700; text-shadow: 1px 1px 0 #3f3f3f; cursor: pointer; white-space: nowrap; }
+#mn-bp .grid.ixg .ixc button.on { background: #fff; color: #111; text-shadow: none; }
+#mn-bp .grid.ixg .ixc button em { font-style: normal; opacity: .75; margin-left: 2px; }
 
 /* the magic piano (2026-11-20): a layer that takes taps on the 3D keys, the bar, the keys on the screen */
 #sh-pianohit { position: absolute; inset: 0; z-index: 11; touch-action: none; cursor: pointer; }
