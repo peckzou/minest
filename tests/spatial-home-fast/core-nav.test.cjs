@@ -88,6 +88,7 @@ function setup() {
     press(id) { if (id !== 'sh-exitBtn') return false; roomExitButton.click(); return true; },
     snap() {}, esc() { return true; },
     haptic() {}, pressFx() {},
+    performance: { now: () => now },
     hook(action) { if (action !== 'close') return false; todayOpen = false; calls.push('close'); return true; },
     setTimeout() { return 1; }, clearTimeout() {}, setInterval() { return 1; }, clearInterval() {},
     prefetchRoom() {}, MutationObserver: class {
@@ -96,6 +97,7 @@ function setup() {
       disconnect() {}
     }
   });
+  vm.runInContext(read('tools/system-bar/motion-gesture.js') + '\nvar gesture = window.MinestMotion.gesture;', context);
   vm.runInContext([source, launch, systemClose, systemBack, inRoom, systemKey, roomExit,
     'clunFirst(function () { window.roomOpened = true; });'].join('\n'), context);
   context.L = { el: panel };
