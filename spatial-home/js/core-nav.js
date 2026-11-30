@@ -87,6 +87,12 @@ html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock,html.mn-routine-on:has(.d
     });
     watcher.observe(document.body, { childList: true });
   }
+  function handoffToDiscover(journal, run) {
+    if (!panel || panel !== journal) return false;
+    run();
+    panel = document.querySelector('.dv') || journal;
+    return true;
+  }
   async function open(name, button) {
     if (busy || panel) return;
     busy = true;
@@ -115,5 +121,5 @@ html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock,html.mn-routine-on:has(.d
     closeOpening();
   }, true);
 
-  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening };
+  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover };
 })();

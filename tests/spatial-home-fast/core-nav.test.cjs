@@ -10,6 +10,7 @@ const app = read('spatial-home/js/app.js');
 const start = app.indexOf('  function clunSrc(inside)');
 const launch = app.slice(start, app.indexOf('  /* 开屏放着的时候', start));
 const systemClose = read('tools/system-bar/system-bar.js').match(/  function close\(b\) \{[\s\S]*?\n  \}/)[0];
+const leaveForDiscover = read('tools/discovery/discovery.js').match(/  function leaveForDiscover\(run\) \{[\s\S]*?\n  \}/)?.[0];
 const click = target => Object.defineProperty(new Event('click', { cancelable: true }), 'target', { value: target });
 
 class Element extends EventTarget {
@@ -50,6 +51,8 @@ function setup() {
   body.appendChild = () => {};
   const routine = new Element();
   const panel = new Element();
+  const discover = new Element();
+  discover.isConnected = false;
   const exit = new Element();
   panel.querySelector = () => exit;
   const calls = [];
@@ -64,7 +67,7 @@ function setup() {
     body, head: { appendChild(el) { this.style = el.textContent; } },
     createElement: tag => ({ nav, iframe: frame })[tag] || new Element(),
     querySelector: selector => selector.startsWith('.mn-routine') && window.MinestRoutine.isOpen() ? routine :
-      ['.duo-desk', '.ins'].includes(selector) ? panel : null
+      ['.duo-desk', '.ins'].includes(selector) ? panel : selector === '.dv' && discover.isConnected ? discover : null
   });
   const context = vm.createContext({
     window, document, Event, navigator: {}, location: { protocol: 'https:', search: '' },
@@ -76,7 +79,13 @@ function setup() {
     }
   });
   vm.runInContext(source + '\n' + launch + systemClose + "\nclunFirst(function () { window.roomOpened = true; });", context);
-  return { nav, frame, buttons, window, calls, panel, routine, exit, styles: document.head.style, closePanel() { panel.remove(); watcher(); },
+  context.L = { el: panel };
+  context.closeLib = () => panel.remove();
+  context.openDiscover = () => { discover.isConnected = true; };
+  return { nav, frame, buttons, window, calls, panel, routine, exit, discover, styles: document.head.style,
+    closePanel() { panel.remove(); watcher(); },
+    exploreDiscover() { vm.runInContext(leaveForDiscover + '\nleaveForDiscover(openDiscover);', context); watcher(); },
+    flush: () => watcher(),
     exitFullscreen() {
       frame.hidePopover();
       frame.showPopover();
@@ -91,10 +100,28 @@ function setup() {
     const html = read(page);
     assert.ok(html.includes('<script id="mn-core-nav-js">\n' + source + '</script>'), page + ': core nav bundle');
     assert.ok(html.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
+    assert.ok(html.includes(leaveForDiscover), page + ': Journal–Discover handoff helper');
+    assert.ok(html.includes("p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });"), page + ': Discover prompt handoff');
+    assert.ok(html.includes("item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); });"), page + ': Discover Grow handoff');
   }
   assert.ok(!read('iPhoneDuo.html').includes('<script id="mn-core-nav-js">'));
   assert.match(setup().styles, /html:has\(\.dv:not\(\[hidden\]\)\) \.mn-routine\{visibility:hidden;pointer-events:none\}/,
     'Discover must not be covered when Journal closes and restores Today');
+  {
+    const { nav, buttons, routine, discover, exploreDiscover, flush } = setup();
+    nav.dispatchEvent(click(buttons.journal));
+    await new Promise(resolve => setImmediate(resolve));
+    exploreDiscover();
+    assert.equal(discover.isConnected, true);
+    assert.equal(routine.inert, true, 'do not restore Today during the Journal-to-Discover handoff');
+    assert.equal(nav.hidden, true);
+    assert.equal(buttons.journal.focused, undefined);
+    discover.remove();
+    flush();
+    assert.equal(routine.inert, false);
+    assert.equal(nav.hidden, false);
+    assert.equal(buttons.journal.focused, true, 'Discover close returns focus to Journal on Today');
+  }
   {
     const { nav, exitFullscreen } = setup();
     assert.equal(exitFullscreen(), nav, 'when fullscreen ends, the shortcuts go back above Clun');

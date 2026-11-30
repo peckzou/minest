@@ -117800,6 +117800,12 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
       : '<p style="opacity:.6;text-align:center;padding:24px">Nothing to suggest yet — keep collecting, and ideas will appear here.</p>') + (dis.length ? '<div style="font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:18px 2px 8px">Dismissed suggestions</div>' + dis.map(function (g) { return '<div class="ins-g"><b>' + esc(g.title) + '</b><p>' + esc(g.reason) + '</p><button type="button" class="ins-go sec" data-gback="' + esc(g.id) + '">Bring back</button></div>'; }).join('') : '');
     L.grow = gs;
   }
+  function leaveForDiscover(run) {
+    var core = window.MinestCoreNav;
+    if (core && core.handoffToDiscover(L.el, function () { closeLib(); run(); })) return;
+    closeLib();
+    setTimeout(run, 150);
+  }
   function onLib(e) {
     var t = e.target, g;
     if (t.closest('[data-x]')) return closeLib();
@@ -117809,7 +117815,13 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if ((g = t.closest('[data-cat]'))) { L.cat = g.getAttribute('data-cat'); return draw(); }
     if ((g = t.closest('[data-open]'))) { L.pid = g.getAttribute('data-open'); try { L.ctx = JSON.parse(g.getAttribute('data-ctx') || 'null'); } catch (x) { L.ctx = null; } L.view = 'detail'; return draw(); }
     if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; answer(L.pid, tx, { inbox: ib }).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
-    if (t.closest('[data-dexplore]')) { var p = prompt(L.pid), c = L.ctx; closeLib(); log(L.pid, 'explore'); setTimeout(function () { explore(p, c); }, 150); return; }
+    if (t.closest('[data-dexplore]')) {
+      var p = prompt(L.pid), c = L.ctx;
+      log(L.pid, 'explore');
+      if (p.action && p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });
+      else { closeLib(); setTimeout(function () { explore(p, c); }, 150); }
+      return;
+    }
     if (t.closest('[data-dfav]')) return favorite(L.pid, !fav(L.pid)).then(draw, notSaved);
     if ((g = t.closest('[data-dela]'))) {
       var pid = L.pid, answerId = g.getAttribute('data-dela');
@@ -117827,7 +117839,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if ((g = t.closest('[data-goff]'))) { var off = Object.assign({}, KN().get('ins:growoff') || {}); off[g.getAttribute('data-goff')] = Date.now(); KN().set('ins:growoff', off, true); return draw(); }
     if ((g = t.closest('[data-gapply]'))) {
       var item = L.grow[+g.getAttribute('data-gapply')]; if (!item) return;
-      if (item.kind === 'discover') { closeLib(); setTimeout(function () { applyGrow(item); }, 150); return; }
+      if (item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); }); return; }
       applyGrow(item).then(function (r) {
         log(item.id, 'grow'); draw();
         var el = toast('Done — ' + item.title.replace(/^Create |^Move /, '').toLowerCase(), { duration: 7000 });
@@ -210396,6 +210408,12 @@ html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock,html.mn-routine-on:has(.d
     });
     watcher.observe(document.body, { childList: true });
   }
+  function handoffToDiscover(journal, run) {
+    if (!panel || panel !== journal) return false;
+    run();
+    panel = document.querySelector('.dv') || journal;
+    return true;
+  }
   async function open(name, button) {
     if (busy || panel) return;
     busy = true;
@@ -210424,7 +210442,7 @@ html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock,html.mn-routine-on:has(.d
     closeOpening();
   }, true);
 
-  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening };
+  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover };
 })();
 </script>
 </body>
