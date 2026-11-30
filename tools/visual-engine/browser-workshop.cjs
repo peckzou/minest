@@ -141,12 +141,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
      that was rolled out stands in it with its words; walking out and sitting down puts them away again */
   await W(() => { for (const c of 'OK') __workshop.backspace(); });
   await p.setViewportSize({ width: 1440, height: 860 });
-  assert.deepEqual(await W(() => __workshop.gallery.hall), { live: false, displays: 0, standing: 0 });
+  assert.deepEqual(await W(() => __workshop.gallery.hall), { live: false, stands: 0, displays: 0, standing: 0 });
   assert.equal(await W(() => __workshop.walkTo(7.45, -5)), true);
   let wentByDoor = false;
   for (let i = 0; i < 400; i++) { const [x, z] = await W(() => __workshop.heroAt); if (z < -1.38 && z > -1.9) { assert(Math.abs(x - 7.45) < 0.45, `through the wall at x ${x}, z ${z}`); wentByDoor = true; } if (z < -4.9) break; await p.waitForTimeout(100); }
   assert(wentByDoor, 'he went in by the door'); assert((await W(() => __workshop.heroAt))[1] < -4.9, 'he is inside');
-  assert.deepEqual(await W(() => [__workshop.gallery.state.open, __workshop.gallery.hall]), [1, { live: true, displays: 1, standing: 10 }]);
+  assert.deepEqual(await W(() => [__workshop.gallery.state.open, __workshop.gallery.hall]), [1, { live: true, stands: 12, displays: 1, standing: 10 }]);     // all twelve stands are out, eleven of them still empty
   await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(1500); { const a = await W(() => __workshop.heroAt); assert(a[0] < 7.2 && a[1] < -4, 'the arrows walk inside the hall, left on the screen: ' + a); }
   await W(() => __workshop.sitDown());
   await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 90000 });     // 13 m on foot; headless Chrome draws the lit hall slowly, and a frame moves him 0.2 s at most

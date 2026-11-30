@@ -156,11 +156,14 @@ export function installGallery(ctx) {
     regTex.needsUpdate = true;
   }
   /* the displays that were rolled out, standing in rows facing the door */
-  const hall = { live: false, idle: 0, shown: new Map() }, HALL_CAP = 60;
+  const hall = { live: false, idle: 0, shown: new Map(), empty: new Map() }, HALL_CAP = 60;
+  /* every place in the hall has its stand from the start — holo wall, shelf, orbit in turn — empty until a display is rolled out to it */
+  const EMPTY_TYPES = ['holo', 'shelf', 'orbit'];
+  const dropStand = g => { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); g.removeFromParent(); };
   /* four to a row, two each side of the aisle that runs on from the door; three rows */
   const HALL_SPOTS = 12, AISLE = [-3.1, -1.5, 1.5, 3.1];
   const hallSpot = i => V(DOOR.x + AISLE[i % 4], 0, HALL.z1 - 2.9 - Math.floor(i / 4) * 2.6);
-  function hallClear() { for (const [, d] of hall.shown) { for (const m of d.words) m.S.dispose(); d.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); d.g.removeFromParent(); } hall.shown.clear(); }
+  function hallClear() { for (const [, d] of hall.shown) { for (const m of d.words) m.S.dispose(); d.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); d.g.removeFromParent(); } hall.shown.clear(); for (const [, e] of hall.empty) dropStand(e.g); hall.empty.clear(); }
   function hallSync() {
     drawRegister();
     const out = galleryDisplays(DB.items).filter(d => d.shipped).reverse().slice(-HALL_SPOTS), want = new Map(out.map((d, i) => [d.id, { d, i }]));
@@ -173,11 +176,15 @@ export function installGallery(ctx) {
         for (const it of d.items) { if (standing >= HALL_CAP) break; const S = modeOf(it).build(it.word, it.look); sh.words.push({ S, s: scaleOf(it, d.type, it.loc.slot), slot: it.loc.slot }); standing++; } }
       sh.g.position.copy(hallSpot(i));
     }
+    for (let i = 0; i < HALL_SPOTS; i++) { const taken = i < out.length, e = hall.empty.get(i);
+      if (taken && e) { dropStand(e.g); hall.empty.delete(i); }
+      else if (!taken && !e) { const type = EMPTY_TYPES[i % 3], g = buildDisplay(type); g.userData.galleryCam = false; g.position.copy(hallSpot(i)); scene.add(g); hall.empty.set(i, { g, type, turn: i }); } }
   }
   function hallTick(dt, hp) {
     const near = hp.z < -1.3 || state.open > 0.15;
     if (near) { hall.idle = 0; if (!hall.live) { hall.live = true; hallSync(); } } else if (hall.live && (hall.idle += dt) > 2.5) { hall.live = false; hallClear(); }
     if (!hall.live) return;
+    if (!reduce) for (const [, e] of hall.empty) if (e.type === 'orbit') { e.turn += dt * 0.1; const r = e.g.userData.rings; if (r[0]) r[0].rotation.y = e.turn; if (r[1]) r[1].rotation.y = -e.turn; }
     for (const [, sh] of hall.shown) {
       if (sh.type === 'orbit') { if (!reduce) sh.turn += dt * 0.22; const r = sh.g.userData.rings; if (r[0]) r[0].rotation.y = sh.turn; if (r[1]) r[1].rotation.y = -sh.turn; }
       for (const m of sh.words) { const p = slotPose(sh.type, m.slot, sh.turn); m.S.s = m.s; m.S.root.position.set(sh.g.position.x + p.x * K, p.y * K + PLANK_H * m.s, sh.g.position.z + p.z * K + 0.52 * m.s); m.S.root.rotation.y = 0; }
@@ -391,6 +398,6 @@ export function installGallery(ctx) {
   /** what a tap can land on: the door and the display — the Gallery panel opens */
   const pickables = () => { const out = [light, shutter, handle, sign]; if (state.group) state.group.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
   return { sync, update, render, mount, ship, bringBack, dismount, enter, leave, pickables, view,
-    get hall() { return { live: hall.live, displays: hall.shown.size, standing: [...hall.shown.values()].reduce((n, d) => n + d.words.length, 0) }; },
+    get hall() { return { live: hall.live, stands: hall.shown.size + hall.empty.size, displays: hall.shown.size, standing: [...hall.shown.values()].reduce((n, d) => n + d.words.length, 0) }; },
     get state() { const d = bayDisplay(DB.items); return { open: +state.open.toFixed(2), moving: state.moving, bay: d ? { id: d.id, type: d.type, n: d.items.length } : null, standing: state.mounted.size, shipped: galleryDisplays(DB.items).filter(x => x.shipped).length, overlay: !!ov, scenes: scenes() }; } };
 }

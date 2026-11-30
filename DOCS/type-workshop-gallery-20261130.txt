@@ -172,3 +172,8 @@ Not checked / known
 - Arrows are as seen on the screen (away / towards / left / right of the eye), wherever the view has been turned.
 - Walking camera looks at the typist (he stays whole in frame, a drag turns about him); first person looks the way he faces.
 - Not done: the hand-over walk to the station and the gallery's own walks still go straight; touch untested on a device.
+
+== The hall's stands are out from the start ==
+- All twelve places in the hall have a stand (holo wall, shelf, orbit in turn), empty until a display is rolled out to
+  that place; the rolled-out display then takes the place of the empty one. gallery.hall.stands counts both.
+- The walking map reads them like any furniture, so he walks round them.
