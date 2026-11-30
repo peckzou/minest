@@ -3,6 +3,7 @@
 if(window.MinestInteriors)return;
 const current=document.currentScript,base=new URL('./',current.src);
 const rooms={
+ 'grand-staircase':{name:'魔法阶梯塔 · 会转的楼梯',icon:'✦',note:'七层石塔 · 楼梯自己转 · 九幅会说话的画像考你口令',localCollection:false,page:'../magic-stairs/index.html'},
  manor:{name:'翡翠庄园大厅',icon:'⌂',note:'双向楼梯 · 二层收藏长廊',page:'rooms/index.html'},
  castle:{name:'古堡珍藏厅',icon:'♜',note:'石柱 · 绯红挂毯 · 二层回廊',page:'rooms/index.html'},
  library:{name:'双层私人图书馆',icon:'▤',note:'深木书架 · 阅览区 · 二层回廊',page:'rooms/index.html'},

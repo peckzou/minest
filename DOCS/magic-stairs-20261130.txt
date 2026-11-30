@@ -1,0 +1,34 @@
+2026-11-30 — 魔法阶梯塔 (magic-stairs/): the staircases that move and the portraits that talk
+
+A new place behind the Spatial Home portal (传送门 → 魔法阶梯塔; my-world-interiors/entry.js 'grand-staircase').
+The scene the user asked for is the moving staircases and talking portraits of the wizard-school films. It is built
+as this tower's own: no film asset, no character, name or likeness from the books or films (the repo already left a
+downloaded great-hall model unshipped for that reason, see my-world-interiors/CREDITS.txt).
+
+What is there
+- A square stone well seven floors high: a landing at the middle of each wall and a gallery along the walls on every
+  floor, a door behind every landing, sixteen marble staircases with red runners. Six of them turn: each is pinned at
+  its foot and swings its head between the two neighbouring walls one floor up (13 s at rest, 7 s turning). A turning
+  staircase carries you and does not let you off while its head is over the well; the fixed ones always give a way up.
+- About 280 pictures in gilt frames on the walls, painted by code (portraits, landscapes, ships, fruit, cats), wall
+  candles with their light on the stone, 150 candles floating in the well, banners, a rose window.
+- Nine living portraits (薇奥拉夫人, 打盹爵士, 墨卡先生, 布林德尔, 橘子酱公爵, 奎尔女士, 面包屑大娘, 阿尔德老院长, 诺娃女士),
+  each in a bay you can stand in. They follow you with their eyes, blink, greet you, mutter; the knight sleeps until
+  you come near. E (or tap): the portrait asks for the password — a question from the cards — and gives its seal
+  when you are right. Nine seals light the stars under the rose window. 墨卡先生 tells you when the staircases turn.
+  Voices are the device's own speech (zh-CN) with a pitch per portrait; 🔊 turns them off.
+- The questions come from the water-cycle cards (term ↔ English ↔ meaning). Opened from Spatial Home, if today's
+  board has four or more Anchor Charts with text, the questions are made from those instead.
+- Seals are kept in this browser (localStorage minest.magicstairs.v1).
+
+Files: magic-stairs/index.html; ms/plan.js (the plan, walking, questions — no drawing, loads in node), ms/portraits.js
+(the painter), ms/cast.js (the nine), ms/build.js (the tower, merged by surface: ~35 draw calls), ms/app.js.
+Tests: node --test tests/magic-stairs/*.cjs (9): no two staircases ever share a side of a landing, walking up every
+fixed staircase, being carried by a turning one, the gallery rail, the questions, the cast and their bays.
+Checked in headless Chrome: walking up a staircase with the real keys, riding a turning staircase, all nine talks
+(greeting, a wrong answer, the right one, the seal), the finale line, a 390 × 844 screen (every button 44 px or more),
+opening it from the Spatial Home portal list and closing it; no errors; 60 frames a second there.
+Not checked: a real phone (joystick, frame rate), how the speech sounds (headless has no voices), the board-made
+questions with a real board. The big app pages (index.html, iphone.html …) carry their own copy of the portal code
+and load entry.js by URL, so they list the tower too once deployed; they were not edited or tried.
+Preview: node tools/material-world/serve.cjs, then /magic-stairs/ (?floor=3 starts on a floor, ?mute=1, ?fresh=1).
