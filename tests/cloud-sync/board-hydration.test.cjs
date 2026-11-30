@@ -92,6 +92,8 @@ test('editing a default board added during hydration creates its missing Indexed
   const id = 'board-ec6-outline';
   assert.ok(page.boards().some(b => b.id === id), 'the missing stock board is displayed');
   assert.ok(!page.stored().some(b => b.id === id), 'the stock board does not yet exist in the boards record');
+  await page.edit(boards => boards.map(b => b.id === 'custom' ? {...b, title: 'Edited custom'} : b));
+  assert.ok(!page.stored().some(b => b.id === id), 'an unrelated edit does not persist the stock board or mark it as persisted');
   await page.edit(boards => boards.map(b => b.id === id ? {
     ...b, columns: b.columns.map((col, i) => i === 0 ? { ...col, title } : col)
   } : b));

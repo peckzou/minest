@@ -99,39 +99,42 @@ function getItem(key){if(memory.has(key))return memory.get(key);return storage.g
 function setItem(key,value){value=String(value);memory.set(key,value);let localOK=false;try{storage.setItem(key,value);localOK=storage.getItem(key)===value;}catch(e){}
 let job=db.update(key,()=>value).then(result=>{failed.delete(key);return result;}).catch(e=>{if(!localOK){failed.set(key,e);if(onError)onError(e);throw e;}});jobs.add(job);job.then(()=>{jobs.delete(job);},()=>jobs.delete(job));job.catch(()=>{});return job;}
 return {ready,getItem,setItem,flush:async()=>{await ready;await Promise.all(Array.from(jobs));if(failed.size)throw failed.values().next().value;},database:db};}
-function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,combine}={}){
+function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,format,seed}={}){
  const pendingKey='minest.durable.pending:'+key;
  const local=k=>{try{return JSON.parse(storage.getItem(k));}catch(e){return null;}};
  const pendingEntry=()=>{try{
   const raw=storage.getItem(pendingKey);
   if(!raw)return null;
-  const entry=JSON.parse(raw);
-  return {raw,journal:combine&&entry.edits?entry.edits.reduce(combine):entry};
+  return {raw,journal:JSON.parse(raw)};
  }catch(e){return null;}};
  const staged=local(pendingKey);
- let value=staged?staged.value:local(legacy),dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
+ const legacyValue=local(legacy);
+ const fallback=()=>legacyValue??seed?.();
  const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
- const replay=(disk,journal)=>disk==null?journal.value:merge(disk,journal.value,journal.base);
+ const replay=(disk,journal,offline=disk==null)=>format
+  ?format.replay(disk??fallback(),journal,offline)
+  :disk==null?journal.value:merge(disk,journal.value,journal.base);
+ let value=staged?(format?replay(fallback(),staged,true):staged.value):legacyValue,dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
  const ready=db.read(key).then(raw=>{
   if(dirty)return;
   const pending=pendingEntry(),disk=readDisk(raw);
-  if(pending){value=replay(disk,pending.journal);saveJournal(pending.journal,pending.raw);}
+  if(pending){value=replay(disk,pending.journal);saveJournal(pending.journal,pending.raw,undefined,disk);}
   else if(raw!==undefined)value=disk;
  }).catch(()=>{});
- function set(next,base){
-  return stageEdit(JSON.parse(JSON.stringify({value:next,base})));
+ function set(next,base,options){
+  return stageEdit(format?format.create(next,base,options):JSON.parse(JSON.stringify({value:next,base})),next);
  }
- function stageEdit(edit){
+ function stageEdit(edit,next){
   const previous=pendingEntry();
-  value=edit.value;
-  const retryEdit=()=>stageEdit(edit);
-  if(!previous)return saveJournal(edit,undefined,retryEdit);
+  value=format?next:edit.value;
+  const retryEdit=()=>stageEdit(edit,next);
+  if(!previous)return saveJournal(edit,undefined,retryEdit,next);
   const pending=previous.journal;
-  const combined=combine?combine(pending,edit):{value:replay(pending.value,edit)};
-  return saveJournal(combined,previous.raw,retryEdit);
+  const combined=format?format.append(pending,edit):{value:replay(pending.value,edit)};
+  return saveJournal(combined,previous.raw,retryEdit,next);
  }
- function saveJournal(journal,previousRaw,retryEdit){
-  dirty=true;retry=retryEdit||(()=>saveJournal(journal,previousRaw));
+ function saveJournal(journal,previousRaw,retryEdit,offlineBase){
+  dirty=true;retry=retryEdit||(()=>saveJournal(journal,previousRaw,undefined,offlineBase));
   const raw=JSON.stringify(journal);
   let staged=false;
   try{storage.setItem(pendingKey,raw);staged=storage.getItem(pendingKey)===raw;}catch(e){}
@@ -140,12 +143,17 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,combine}={}){
    const committedJournal=staged?raw:previousRaw;
    try{if(committedJournal!=null&&storage.getItem(pendingKey)===committedJournal)storage.removeItem(pendingKey);}catch(e){}
    return saved;
-  },error=>{if(!staged)throw error;return journal.value;});
+  },error=>{if(!staged)throw error;return format?replay(offlineBase,journal,true):journal.value;});
   job=save.then(saved=>{if(job===result){value=saved;dirty=false;unsafe=false;}return saved;});
   const result=job;result.catch(()=>{});
   return result;
  }
- return {ready,get:()=>value,set,unsafe:()=>unsafe,flush:()=>dirty?job.catch(()=>retry()):job};
+ function flush(){
+  if(dirty)return job.catch(()=>retry());
+  const pending=format&&pendingEntry();
+  return pending?saveJournal(pending.journal,pending.raw,undefined,value):job;
+ }
+ return {ready,get:()=>value,set,unsafe:()=>unsafe,flush};
 }
 function routine(o) {
  const E=o.envelope;
@@ -259,7 +267,7 @@ if(typeof module==='object'&&module.exports)module.exports=create;else root.Mine
    - A card's stacked cards and checklist items are merged item by item too.
    - Without a base nothing is inferred deleted. */
 function minestSame(a,b){return JSON.stringify(a)===JSON.stringify(b);}
-function minestMerge3(base, local, remote, mineNewer, boardDeletionWins) {
+function minestMerge3(base, local, remote, mineNewer) {
   function has(x) { return !!x && typeof x === 'object' && x.id != null; }
   function ids(a) { var out = [], seen = {}; (a || []).forEach(function(x) { if (has(x) && !seen[x.id]) { seen[x.id] = 1; out.push(x.id); } }); return out; }
   function idx(a) { var m = {}; (a || []).forEach(function(x) { if (has(x) && !(x.id in m)) m[x.id] = x; }); return m; }
@@ -370,34 +378,100 @@ function minestMerge3(base, local, remote, mineNewer, boardDeletionWins) {
     if (merged[id]) return;
     var b = B[id], l = L[id], r = R[id];
     if (l && r) merged[id] = minestSame(l, r) ? clone(l) : mergeBoard(b, l, r);
-    else if (!b || (!boardDeletionWins && keepOne(b, l || r))) merged[id] = clone(l || r);
+    else if (!b || keepOne(b, l || r)) merged[id] = clone(l || r);
     if (merged[id]) keep[id] = 1;
   });
   return order(ids(base), ids(local), ids(remote), keep).map(function(id) { return merged[id]; });
 }
-function mergeLocalBoards(base, local, remote) {
-  return minestMerge3(base, local, remote, true, true);
+function diff(before, after) {
+  if (before === after) return null;
+  if (!before || !after || typeof before !== 'object' || typeof after !== 'object' ||
+      Array.isArray(before) !== Array.isArray(after)) return [after];
+  var keys = Object.keys(after);
+  if (!minestSame(Object.keys(before), keys)) return [after];
+  var changes = keys.map(function(key) { return [key, diff(before[key], after[key])]; }).filter(function(change) { return change[1]; });
+  return changes.length ? {changes: changes} : null;
 }
-function combineBoardEdits(previous, next) {
-  if (!previous.base || !next.base) {
-    return {base: previous.base, value: minestMerge3(next.base, next.value, previous.value, true)};
-  }
-  var followsPending = minestSame(previous.value, next.base);
-  var observedIds = new Set(next.base.map(function(board) { return board.id; }));
-  var sharedBase = next.base.concat(previous.base.filter(function(board) { return !observedIds.has(board.id); }));
-  var base = followsPending ? previous.base : minestMerge3(previous.value, previous.base, sharedBase, true);
-  var value = followsPending ? next.value : mergeLocalBoards(next.base, next.value,
-    mergeLocalBoards(previous.base, previous.value, sharedBase));
-  var baseIds = new Set(base.map(function(board) { return board.id; }));
-  var keptIds = new Set(value.map(function(board) { return board.id; }));
-  var nextIds = new Set(next.value.map(function(board) { return board.id; }));
-  var deleted = next.base.filter(function(board) {
-    return !baseIds.has(board.id) && !keptIds.has(board.id) && !nextIds.has(board.id);
+function applyDiff(before, patch) {
+  if (!patch) return before;
+  if (!patch.changes) return patch[0];
+  var after = Array.isArray(before) ? before.slice() : Object.fromEntries(Object.entries(before));
+  patch.changes.forEach(function(change) {
+    Object.defineProperty(after, change[0], {value: applyDiff(before[change[0]], change[1]), enumerable: true, writable: true, configurable: true});
   });
-  return {base: base.concat(deleted), value: value};
+  return after;
 }
-minestMerge3.combine = combineBoardEdits;
-minestMerge3.local = mergeLocalBoards;
+function indexBoards(boards) {
+  return new Map((boards || []).filter(function(board) { return board && board.id; }).map(function(board) { return [board.id, board]; }));
+}
+function encodeBoardChange(prior, base, snapshot, restore) {
+  var change = snapshot ? {snapshot: diff(base, snapshot)} : {deleted: true};
+  if (base) change.base = diff(prior, base);
+  if (restore) change.restore = true;
+  return change;
+}
+function createBoardEdit(next, base, options) {
+  var before = indexBoards(base), after = indexBoards(next), restore = new Set(options && options.restore);
+  var seeded = options && options.seeded, previous = indexBoards(options && options.previous);
+  var edits = [];
+  new Set([...before.keys(), ...after.keys()]).forEach(function(id) {
+    var old = before.get(id) || null, value = after.get(id) || null;
+    if (!restore.has(id) && !old && seeded && seeded.has(id) && minestSame(seeded.get(id), value)) return;
+    if (old && minestSame(old, value)) old = previous.get(id) || old;
+    if (!restore.has(id) && minestSame(old, value)) return;
+    old = restore.has(id) ? null : old;
+    var snapshot = JSON.parse(JSON.stringify({old: old, value: value}));
+    edits.push([id, [encodeBoardChange(null, snapshot.old, snapshot.value, restore.has(id))]]);
+  });
+  var earlier = [...before.keys()], later = [...after.keys()];
+  return {boardEdits: edits, orders: minestSame(earlier, later) ? [] : [[earlier, later]]};
+}
+function unpackBoardEdits(edits, visit) {
+  var current = null;
+  edits.forEach(function(edit) {
+    var base = 'base' in edit ? applyDiff(current, edit.base) : null;
+    current = edit.deleted ? null : applyDiff(base, edit.snapshot);
+    if (visit) visit(base, current, edit.restore);
+  });
+  return current;
+}
+function boardJournal(entry) {
+  if (entry.boardEdits) return entry;
+  if (entry.edits) return entry.edits.reduce(function(out, edit) { return appendBoardEdit(out, boardJournal(edit)); }, {boardEdits: [], orders: []});
+  return createBoardEdit(entry.value, entry.base);
+}
+function appendBoardEdit(previous, next) {
+  previous = boardJournal(previous);
+  var edits = new Map(previous.boardEdits);
+  next.boardEdits.forEach(function(row) {
+    var pending = edits.get(row[0]) || [], last = unpackBoardEdits(pending), fresh = [];
+    unpackBoardEdits(row[1], function(base, snapshot, restore) {
+      fresh.push(encodeBoardChange(last, base, snapshot, restore));
+      last = snapshot;
+    });
+    edits.set(row[0], pending.concat(fresh));
+  });
+  return {boardEdits: [...edits], orders: previous.orders.concat(next.orders)};
+}
+function replayBoardEdit(disk, entry, offline) {
+  entry = boardJournal(entry);
+  var boards = indexBoards(disk), order = [...boards.keys()];
+  entry.boardEdits.forEach(function(row) {
+    var id = row[0];
+    unpackBoardEdits(row[1], function(base, snapshot, restore) {
+      var current = boards.get(id);
+      if (!snapshot) { boards.delete(id); return; }
+      if (restore || (!current && (!base || offline))) { boards.set(id, snapshot); return; }
+      if (current) boards.set(id, minestMerge3(base ? [base] : [], [snapshot], [current], true)[0]);
+    });
+  });
+  function placeholders(ids) { return ids.map(function(id) { return {id: id, columns: []}; }); }
+  entry.orders.forEach(function(pair) {
+    order = minestMerge3(placeholders(pair[0]), placeholders(pair[1]), placeholders(order), true).map(function(board) { return board.id; });
+  });
+  return [...new Set(order.concat([...boards.keys()]))].filter(function(id) { return boards.has(id); }).map(function(id) { return boards.get(id); });
+}
+minestMerge3.journal = {create: createBoardEdit, append: appendBoardEdit, replay: replayBoardEdit};
 root.MinestBoardMerge=minestMerge3;
 if(typeof module==='object'&&module.exports)module.exports=minestMerge3;
 })(typeof window!=='undefined'?window:this);
@@ -43731,8 +43805,8 @@ var IDB_BOARDS_RECORD_KEY = "boards";
 var boardsDatabase = window.MinestDurable.database(window.indexedDB, IDB_DB_NAME);
 var boardsRecord = window.MinestDurable.record(localStorage, boardsDatabase, IDB_BOARDS_RECORD_KEY, {
   legacy: STORAGE_BOARDS_KEY,
-  combine: window.MinestBoardMerge.combine,
-  merge: function(disk, next, base) { return window.MinestBoardMerge.local(base, next, disk); }
+  format: window.MinestBoardMerge.journal,
+  seed: function() { return DEFAULT_SYSTEM_BOARDS; }
 });
 var minestBoardsBootDone, minestBoardsBoot = new Promise(function(r) { minestBoardsBootDone = r; setTimeout(r, 6000); });
 function idbGetBoards() { return boardsRecord.ready.then(function() { return boardsRecord.get(); }); }
@@ -85658,6 +85732,8 @@ var Be = function() {
   var previousBoardsRef = (0, _.useRef)(boards);
   var initialBoardSeed = (0, _.useRef)(boards);
   var persistedBoardsRef = (0, _.useRef)(boards);
+  var seededBoardsRef = (0, _.useRef)(null);
+  var boardRestoreRef = (0, _.useRef)(null);
   var storageQuotaWarnedRef = (0, _.useRef)(false);
 
   // Auto-persist local. 4.8: boards now save to IndexedDB instead of
@@ -85673,16 +85749,26 @@ var Be = function() {
       if (storedBoards) {
         var storedIds = new Set((Array.isArray(storedBoards) ? storedBoards : []).map(function(b) { return b && b.id; }));
         persistedBoardsRef.current = boards.filter(function(b) { return storedIds.has(b.id); });
+        seededBoardsRef.current = new Map(boards.filter(function(b) { return !storedIds.has(b.id); }).map(function(b) { return [b.id, b]; }));
         return;
       }
     }
     var myToken = ++idbSaveTokenRef.current;
+    var restore = boardRestoreRef.current;
+    boardRestoreRef.current = null;
     var write = boardsRecord.ready.then(function() {
-      return boardsRecord.set(boards, persistedBoardsRef.current);
+      return boardsRecord.set(boards, persistedBoardsRef.current, {
+        previous: previous, seeded: seededBoardsRef.current, restore: restore && restore.ids
+      });
     });
     localBoardSaveRef.current = write;
+    if (restore) write.then(restore.resolve, restore.reject);
     write.then(function() {
-      persistedBoardsRef.current = boards;
+      var knownIds = new Set(persistedBoardsRef.current.map(function(b) { return b.id; }));
+      var seeded = seededBoardsRef.current;
+      persistedBoardsRef.current = seeded ? boards.filter(function(b) {
+        return knownIds.has(b.id) || seeded.get(b.id) !== b || (restore && restore.ids.includes(b.id));
+      }) : boards;
       if (idbSaveTokenRef.current !== myToken) return;
       storageQuotaWarnedRef.current = false;
       if (window.MinestSyncManagement) window.MinestSyncManagement.reportLocalSave('boards', '');
@@ -87370,16 +87456,26 @@ var Be = function() {
     if (sanitized === y || !sanitized.length) {
       return Promise.resolve({ success: false, message: "The file's board data could not be read." });
     }
+    function restoreBoards(next, ids, message) {
+      return new Promise(function(resolve, reject) {
+        if (boardRestoreRef.current) return reject(Error("Another board import is being saved."));
+        boardRestoreRef.current = { ids: ids, resolve: resolve, reject: reject };
+        setBoards(next);
+      }).then(function() {
+        return { success: true, message: message };
+      }, function(err) {
+        return { success: false, message: "Board changes were not saved. " + (err.message || err) };
+      });
+    }
 
     if (isSingle) {
       var newBoard = sanitized[0];
       var existingIdx = boards.findIndex(function(b) { return b.id === newBoard.id; });
       var finishSingle = function(next) {
-        setBoards(next);
         setActiveBoardId(newBoard.id);
         pushHistory(next, 'import_board', newBoard.title);
         var cardCount = (newBoard.columns || []).reduce(function(acc, c) { return acc + (c.cards ? c.cards.length : 0); }, 0);
-        return { success: true, message: "Imported \"" + newBoard.title + "\" — " + (newBoard.columns || []).length + " lists, " + cardCount + " cards." };
+        return restoreBoards(next, [newBoard.id], "Imported \"" + newBoard.title + "\" — " + (newBoard.columns || []).length + " lists, " + cardCount + " cards.");
       };
       if (existingIdx >= 0) {
         if (newBoard.id === activeBoardId) {
@@ -87400,10 +87496,9 @@ var Be = function() {
 
     return GlassUI.confirm("This is a FULL BACKUP with " + sanitized.length + " board(s).\n\nImporting it will REPLACE ALL " + boards.length + " of your current boards — anything not in this backup will be permanently lost.", { okText: "Replace All" }).then(function(ok) {
       if (!ok) return { success: false, cancelled: true };
-      setBoards(sanitized);
       setActiveBoardId(sanitized[0].id);
       pushHistory(sanitized, 'import_all_boards', sanitized.length + ' boards');
-      return { success: true, message: "Restored " + sanitized.length + " boards from backup." };
+      return restoreBoards(sanitized, sanitized.map(function(b) { return b.id; }), "Restored " + sanitized.length + " boards from backup.");
     });
   }, [boards, activeBoardId, pushHistory]);
 

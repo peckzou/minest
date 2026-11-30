@@ -9,39 +9,42 @@ function getItem(key){if(memory.has(key))return memory.get(key);return storage.g
 function setItem(key,value){value=String(value);memory.set(key,value);let localOK=false;try{storage.setItem(key,value);localOK=storage.getItem(key)===value;}catch(e){}
 let job=db.update(key,()=>value).then(result=>{failed.delete(key);return result;}).catch(e=>{if(!localOK){failed.set(key,e);if(onError)onError(e);throw e;}});jobs.add(job);job.then(()=>{jobs.delete(job);},()=>jobs.delete(job));job.catch(()=>{});return job;}
 return {ready,getItem,setItem,flush:async()=>{await ready;await Promise.all(Array.from(jobs));if(failed.size)throw failed.values().next().value;},database:db};}
-function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,combine}={}){
+function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,format,seed}={}){
  const pendingKey='minest.durable.pending:'+key;
  const local=k=>{try{return JSON.parse(storage.getItem(k));}catch(e){return null;}};
  const pendingEntry=()=>{try{
   const raw=storage.getItem(pendingKey);
   if(!raw)return null;
-  const entry=JSON.parse(raw);
-  return {raw,journal:combine&&entry.edits?entry.edits.reduce(combine):entry};
+  return {raw,journal:JSON.parse(raw)};
  }catch(e){return null;}};
  const staged=local(pendingKey);
- let value=staged?staged.value:local(legacy),dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
+ const legacyValue=local(legacy);
+ const fallback=()=>legacyValue??seed?.();
  const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
- const replay=(disk,journal)=>disk==null?journal.value:merge(disk,journal.value,journal.base);
+ const replay=(disk,journal,offline=disk==null)=>format
+  ?format.replay(disk??fallback(),journal,offline)
+  :disk==null?journal.value:merge(disk,journal.value,journal.base);
+ let value=staged?(format?replay(fallback(),staged,true):staged.value):legacyValue,dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
  const ready=db.read(key).then(raw=>{
   if(dirty)return;
   const pending=pendingEntry(),disk=readDisk(raw);
-  if(pending){value=replay(disk,pending.journal);saveJournal(pending.journal,pending.raw);}
+  if(pending){value=replay(disk,pending.journal);saveJournal(pending.journal,pending.raw,undefined,disk);}
   else if(raw!==undefined)value=disk;
  }).catch(()=>{});
- function set(next,base){
-  return stageEdit(JSON.parse(JSON.stringify({value:next,base})));
+ function set(next,base,options){
+  return stageEdit(format?format.create(next,base,options):JSON.parse(JSON.stringify({value:next,base})),next);
  }
- function stageEdit(edit){
+ function stageEdit(edit,next){
   const previous=pendingEntry();
-  value=edit.value;
-  const retryEdit=()=>stageEdit(edit);
-  if(!previous)return saveJournal(edit,undefined,retryEdit);
+  value=format?next:edit.value;
+  const retryEdit=()=>stageEdit(edit,next);
+  if(!previous)return saveJournal(edit,undefined,retryEdit,next);
   const pending=previous.journal;
-  const combined=combine?combine(pending,edit):{value:replay(pending.value,edit)};
-  return saveJournal(combined,previous.raw,retryEdit);
+  const combined=format?format.append(pending,edit):{value:replay(pending.value,edit)};
+  return saveJournal(combined,previous.raw,retryEdit,next);
  }
- function saveJournal(journal,previousRaw,retryEdit){
-  dirty=true;retry=retryEdit||(()=>saveJournal(journal,previousRaw));
+ function saveJournal(journal,previousRaw,retryEdit,offlineBase){
+  dirty=true;retry=retryEdit||(()=>saveJournal(journal,previousRaw,undefined,offlineBase));
   const raw=JSON.stringify(journal);
   let staged=false;
   try{storage.setItem(pendingKey,raw);staged=storage.getItem(pendingKey)===raw;}catch(e){}
@@ -50,12 +53,17 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,combine}={}){
    const committedJournal=staged?raw:previousRaw;
    try{if(committedJournal!=null&&storage.getItem(pendingKey)===committedJournal)storage.removeItem(pendingKey);}catch(e){}
    return saved;
-  },error=>{if(!staged)throw error;return journal.value;});
+  },error=>{if(!staged)throw error;return format?replay(offlineBase,journal,true):journal.value;});
   job=save.then(saved=>{if(job===result){value=saved;dirty=false;unsafe=false;}return saved;});
   const result=job;result.catch(()=>{});
   return result;
  }
- return {ready,get:()=>value,set,unsafe:()=>unsafe,flush:()=>dirty?job.catch(()=>retry()):job};
+ function flush(){
+  if(dirty)return job.catch(()=>retry());
+  const pending=format&&pendingEntry();
+  return pending?saveJournal(pending.journal,pending.raw,undefined,value):job;
+ }
+ return {ready,get:()=>value,set,unsafe:()=>unsafe,flush};
 }
 function routine(o) {
  const E=o.envelope;

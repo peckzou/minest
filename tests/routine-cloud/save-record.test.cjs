@@ -1,6 +1,6 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const D=require('../../tools/storage/durable.js'),mergeBoard=require('../../tools/cloud-transport/board-merge.js');
-const boardOptions={merge:(disk,next,base)=>mergeBoard.local(base,next,disk),combine:mergeBoard.combine};
+const boardOptions={format:mergeBoard.journal};
 const gate=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 function stores(initial){
  const values=new Map();let data=initial,quota=false,offline=false,block=null,queue=Promise.resolve();
@@ -87,6 +87,43 @@ test('a stale edit does not erase another pending edit to a board the stale tab 
  const reload=D.record(f.storage,f.db,'boards',boardOptions);await reload.ready;await reload.flush();
  a.deepEqual(f.data(),[editedOne,editedTwo]);
 });
+test('a backup restore explicitly recreates a board that a stale journal still claims is present',async()=>{
+ const keep={id:'keep',title:'Keep',columns:[]},original={id:'restored',title:'Original',columns:[]};
+ const f=stores([keep]),stalled={...f.db,update:()=>new Promise(()=>{})};
+ const stale=D.record(f.storage,stalled,'boards',boardOptions),restore=D.record(f.storage,f.db,'boards',boardOptions);
+ await Promise.all([stale.ready,restore.ready]);
+ stale.set([keep,{...original,title:'Stale Edit'}],[keep,original]);
+ const backup={...original,title:'Backup'};
+ await restore.set([keep,backup],[keep,original],{restore:[backup.id]});
+ const reload=D.record(f.storage,f.db,'boards',boardOptions);await reload.ready;
+ a.deepEqual(reload.get(),[keep,backup]);
+});
+test('a pending card deletion does not erase the newer baseline for deleting its list',async()=>{
+ const card={id:'card',title:'Card'},list=(...cards)=>({id:'list',cards});
+ const boards=(...columns)=>[{id:'board',columns}];
+ await replayBoardDrafts(boards(list()),[
+  [boards(list()),boards(list(card))],
+  [boards(),boards(list())]
+ ],boards());
+});
+test('moving a card back to a list uses the move’s own baseline',async()=>{
+ const card={id:'card',title:'Card'},list=(id,...cards)=>({id,cards});
+ const boards=(...columns)=>[{id:'board',columns}];
+ const original=boards(list('former',card),list('current'));
+ const moved=boards(list('former'),list('current',card));
+ await replayBoardDrafts(moved,[
+  [boards(list('current')),original],
+  [original,moved]
+ ],original);
+});
+async function replayBoardDrafts(disk, drafts, expected){
+ const f=stores(disk),stalled={...f.db,update:()=>new Promise(()=>{})};
+ const tabs=drafts.map(()=>D.record(f.storage,stalled,'boards',boardOptions));
+ await Promise.all(tabs.map(tab=>tab.ready));
+ drafts.forEach(([value,base],i)=>tabs[i].set(value,base));
+ const reload=D.record(f.storage,f.db,'boards',boardOptions);await reload.ready;await reload.flush();
+ a.deepEqual(f.data(),expected);
+}
 test('replaying a stale board journal merges the edit against its original base and current disk',async()=>{
  const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);
  const beforeReload=D.record(f.storage,{...f.db,update:()=>new Promise(()=>{})},'boards',boardOptions);
@@ -138,6 +175,27 @@ test('repeated offline board edits replace the journal snapshot rather than exha
  const reload=make();await reload.ready;
  a.equal(reload.get()[0].title,'Second');
  f.offline(false);await reload.flush();
+});
+test('a rename in the shipped boards fits the fallback journal without duplicating untouched boards',async()=>{
+ const page=fs.readFileSync('iphone.html','utf8');
+ const start=page.indexOf('var DEFAULT_SYSTEM_BOARDS ='),end=page.indexOf('// 32.0: cloud boards',start);
+ const context=vm.createContext({});vm.runInContext(page.slice(start,end),context);
+ const f=stores(),base=context.DEFAULT_SYSTEM_BOARDS;
+ const storage={...f.storage,setItem(key,value){
+  if(Buffer.byteLength(key+value,'utf16le')>5*1024*1024)throw Error('quota');
+  f.storage.setItem(key,value);
+ }};
+ const make=()=>D.record(storage,f.db,'boards',{...boardOptions,seed:()=>base});
+ const record=make();await record.ready;
+ const outline={...base[0],columns:base[0].columns.map((col,i)=>i===0?{...col,title:'Offline Outline'}:col)};
+ f.offline(true);await record.set([outline,...base.slice(1)],base);
+ const journal=JSON.parse(storage.getItem('minest.durable.pending:boards'));
+ a.deepEqual(journal.boardEdits.map(([id])=>id),[outline.id]);
+ const reload=make();await reload.ready;
+ a.equal(reload.get().length,base.length);a.equal(reload.get()[0].columns[0].title,'Offline Outline');
+ f.offline(false);await reload.flush();
+ a.equal(f.data()[0].columns[0].title,'Offline Outline');
+ a.equal(storage.getItem('minest.durable.pending:boards'),null);
 });
 test('Journal returns success only after a write, and retries the same entry after failure',async()=>{
  const page=fs.readFileSync('iphone.html','utf8'),rows=new Map(),jobs=[];
