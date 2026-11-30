@@ -38,3 +38,17 @@ Fifth pass (real .glb 3D models & architectural Marble island):
   plinths, slatted timber walls, architectural fascia lettering, and bespoke interior exhibition fixtures.
 - Eye-level architectural stroll by default, [🏝 俯瞰全岛] (V) aerial Marble diorama mode, and 360° close-up 3D orbit
   inspection whenever an item is opened. Preview server: node tools/material-world/serve.cjs.
+
+Sixth pass (handcrafted asymmetric Marble archipelago):
+- Replaced the symmetrical concentric ring island with an organic, asymmetric Marble archipelago: NW twin-peaked
+  limestone-and-ochre crag mountain with cascading waterfall & plunge pool, central turquoise lagoon spanned by two
+  arched stone-and-timber footbridges, curving southern harbour bay with wooden pier & bobbing sailboats, outlying
+  coconut-palm sandbars, NE red-and-white striped headland lighthouse, winding flagstone trails, lanterns, benches &
+  circling seagulls.
+- Sunlit painterly Marble palette (cerulean-to-turquoise shallows, golden beaches, emerald hills, cream studio paper
+  backdrop, zero fog washout) and 8 distinct architectural landmark brand houses (Cupertino glass & oak Apple pavilion,
+  cantilevered gull-wing Tesla showroom, retro terracotta & striped-awning Coca-Cola harbour pavilion, Danish stepped
+  color-block LEGO house, stadium-wing & running-track Nike pavilion, pitched cobalt-and-birch IKEA Nordic house,
+  Kyoto vermilion & round-moon-window Nintendo pavilion, sage-shingle Pampers seaside cottage).
+- Opens in signature Marble Panorama Overview with gentle turntable rotation; one click on [🚶 漫步上岛], any house,
+  any item, or WASD steps right onto the island.

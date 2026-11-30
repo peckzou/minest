@@ -1,9 +1,7 @@
 /* Minest · 我的物质世界 (My Material World) — fifty things a person uses from the day they are born, where each one
-   stands on the island, and what it can teach. Seventeen of them live in eight brand houses (Apple, Tesla, Coca-Cola,
-   LEGO, Nike, IKEA, Nintendo, Pampers); the rest stand along the coast in the order life brings them.
-   Every thing hangs by threads from the island to the ideas under it (materials, forces, numbers, stories …); an
-   idea is shared by many things, so the threads make a web. Brand names are used to say whose product a thing is;
-   no logos are drawn. The fifty are a selection, not a measured ranking. Loads in node for tests. */
+   stands on the Marble archipelago, and what it can teach. Seventeen of them live in eight architectural brand houses
+   (Apple, Tesla, Coca-Cola, LEGO, Nike, IKEA, Nintendo, Pampers); the rest stand along winding coastal paths, harbour
+   decks, and hillside gardens in the order life brings them. Loads in node for tests. */
 (function (root) {
   'use strict';
   var SUBJECTS = [
@@ -11,7 +9,6 @@
     ['words', '文字与故事', 'Words and stories', '#d94f7a'], ['life', '生命', 'Living things', '#6aa82f'], ['math', '数学', 'Maths', '#7a5fd0'], ['make', '制造与动手', 'Making', '#c2452f']
   ].map(function (s) { return { id: s[0], name: s[1], en: s[2], color: s[3] }; });
   var STAGES = [['出生', '0–1 岁'], ['幼儿', '1–5 岁'], ['上学', '6–12 岁'], ['少年', '13–18 岁'], ['成家', '成年 · 家里'], ['远行', '成年 · 工作与出行']].map(function (s, i) { return { id: i, name: s[0], age: s[1] }; });
-  // id, subject, 名字, 一句话
   var NODES = [
     ['plastic', 'make', '塑料', '从石油里做出来的材料，轻、便宜、很难消失。'], ['glass', 'make', '玻璃', '沙子烧熔后冷却成的透明固体。'], ['metal', 'make', '金属', '从矿石里炼出来，能导电、能弯、能回收。'], ['paper', 'make', '纸', '把木头的纤维打散再压平。'],
     ['wheel', 'make', '轮子', '把拖变成滚，省下大部分力气。'], ['factory', 'make', '流水线', '一件东西分成许多步，每步只做一件事。'],
@@ -23,12 +20,18 @@
     ['invent', 'history', '发明', '有人第一次把它做出来的那一天。'], ['trade', 'history', '贸易与钱', '我有的换你有的，后来有了钱。'], ['map', 'history', '地图与出行', '知道自己在哪儿，要去哪儿。'], ['home', 'history', '家', '人怎样把一个地方住成家。'],
     ['recycle', 'care', '回收', '用完的东西变回材料。'], ['energy', 'care', '能源', '动起来的力气从哪儿来，烧掉了什么。'], ['water', 'care', '水', '干净的水很少，用过要还回去。'], ['safety', 'care', '安全', '为了不受伤而想出来的办法。']
   ].map(function (n) { return { id: n[0], subject: n[1], name: n[2], about: n[3] }; });
+
   var BRANDS = [
-    ['apple', 'Apple', '苹果', '#e9e9ee', 'glass', '1976 年在车库里起步，把电脑做成人人会用的东西。'], ['tesla', 'Tesla', '特斯拉', '#d6303a', 'wing', '让电动车从玩具变成很多人想要的车。'], ['cocacola', 'Coca-Cola', '可口可乐', '#e0222b', 'round', '1886 年的一种糖水，靠一个瓶子的形状被全世界认出来。'],
-    ['lego', 'LEGO', '乐高', '#f6c81e', 'block', '丹麦木匠做的积木：1958 年的砖和今天的还能拼在一起。'], ['nike', 'Nike', '耐克', '#f26a1b', 'wing', '从用华夫饼机压鞋底开始的跑鞋公司。'], ['ikea', 'IKEA', '宜家', '#1f5fbf', 'gable', '把家具拆成平板装箱，让你自己拧起来。'],
-    ['nintendo', 'Nintendo', '任天堂', '#e4002b', 'block', '1889 年做花札纸牌的小店，后来做了马力欧。'], ['pampers', 'Pampers', '帮宝适', '#18a59a', 'round', '1961 年，一位外公不想再洗尿布，做出了一次性纸尿裤。']
+    ['apple', 'Apple', '苹果', '#d6d9df', 'glass', '1976 年在车库里起步，把电脑做成人人会用的东西。'],
+    ['tesla', 'Tesla', '特斯拉', '#d6303a', 'wing', '让电动车从玩具变成很多人想要的车。'],
+    ['cocacola', 'Coca-Cola', '可口可乐', '#e0222b', 'round', '1886 年的一种糖水，靠一个瓶子的形状被全世界认出来。'],
+    ['lego', 'LEGO', '乐高', '#f2be1a', 'block', '丹麦木匠做的积木：1958 年的砖和今天的还能拼在一起。'],
+    ['nike', 'Nike', '耐克', '#f26a1b', 'wing', '从用华夫饼机压鞋底开始的跑鞋公司。'],
+    ['ikea', 'IKEA', '宜家', '#1f5fbf', 'gable', '把家具拆成平板装箱，让你自己拧起来。'],
+    ['nintendo', 'Nintendo', '任天堂', '#e4002b', 'kyoto', '1889 年做花札纸牌的小店，后来做了马力欧。'],
+    ['pampers', 'Pampers', '帮宝适', '#24a89c', 'cottage', '1961 年，一位外公不想再洗尿布，做出了一次性纸尿裤。']
   ].map(function (b) { return { id: b[0], name: b[1], zh: b[2], color: b[3], roof: b[4], about: b[5] }; });
-  // id, emoji, 中文, English, stage, brand, shape, colour, [ideas], 一句话
+
   var RAW = [
     ['diaper', '🧷', '纸尿裤', 'Diaper', 0, 'pampers', 'box', '#f4f1e6', ['plastic', 'water', 'invent'], '出生后第一件穿在身上的东西；里面的小颗粒能吸住自身重量几百倍的水。'],
     ['bottle', '🍼', '奶瓶', 'Baby bottle', 0, '', 'bottle', '#bfe3f5', ['pressure', 'food', 'measure'], '瓶身上的刻度，是人这辈子遇到的第一把尺。'],
@@ -84,24 +87,76 @@
   var THINGS = RAW.map(function (r, i) { return { num: i + 1, id: r[0], icon: r[1], name: r[2], en: r[3], stage: r[4], brand: r[5], shape: r[6], color: r[7], ideas: r[8], about: r[9] }; });
   function by(a) { var m = {}; a.forEach(function (x) { m[x.id] = x; }); return m; }
   var T = by(THINGS), N = by(NODES), B = by(BRANDS), S = by(SUBJECTS);
-  /* where everything stands: brand houses on an inner ring, the other things along the coast in the order of life */
+
+  /* Organic asymmetric Marble archipelago layout:
+     - NW (-17, -18): Twin-peaked limestone crag & waterfall feeding a central turquoise lagoon (4, 4).
+     - Eight brand houses nestled around the hillside meadows, harbour bay & coastalpromontories, facing local plazas.
+     - 33 life-stage exhibits winding organically from Nursery Cove (SW) -> Meadow Village (SE) -> Harbour & East Bay ->
+       North Orchard Terrace -> West Cliff Overlook. */
+  var HOUSE_SITES = {
+    pampers:  { x: -24.5, z:  15.5, face:  2.52 },
+    lego:     { x:  -9.5, z:  24.5, face:  1.92 },
+    cocacola: { x:  14.5, z:  22.5, face:  1.05 },
+    nintendo: { x:  26.5, z:   5.5, face:  0.20 },
+    apple:    { x:  22.0, z: -13.5, face: -0.58 },
+    tesla:    { x:   5.5, z: -25.5, face: -1.35 },
+    nike:     { x: -13.5, z: -31.5, face: -1.98 },
+    ikea:     { x: -28.5, z:  -3.5, face:  3.02 }
+  };
+
+  // 33 coastal exhibits placed along the outer shoreline promenade (r ~ 38..45), well outside all pavilion forecourts
+  var COAST_PATH = (function () {
+    var pts = [], N = 33;
+    for (var i = 0; i < N; i++) {
+      // Sweep around the island from SW Nursery Cove -> South Bay (skipping pier gap around a=1.48) -> East -> North -> West
+      var t = i / N;
+      var a = 2.05 + t * (Math.PI * 2 - 0.28);
+      // Leave harbour channel open around a = 1.48 (x ~ 3.5, z ~ 42)
+      var r = 40.8 + Math.sin(a * 2 + 0.4) * 2.2 + Math.cos(a * 3 - 0.9) * 1.4 + (i % 2) * 1.1;
+      pts.push([+(Math.cos(a) * r).toFixed(2), +(Math.sin(a) * r).toFixed(2)]);
+    }
+    return pts;
+  })();
+
   function layout() {
-    var R_HOUSE = 26, R_COAST = 46, out = { things: {}, houses: {}, nodes: {} };
-    BRANDS.forEach(function (b, i) {
-      var a = i / BRANDS.length * Math.PI * 2 - Math.PI / 2, hx = Math.cos(a) * R_HOUSE, hz = Math.sin(a) * R_HOUSE, mine = THINGS.filter(function (t) { return t.brand === b.id; });
-      out.houses[b.id] = { x: hx, z: hz, a: a, n: mine.length };
-      mine.forEach(function (t, k) { var off = (k - (mine.length - 1) / 2) * 3.9; out.things[t.id] = { x: hx - Math.sin(a) * off + Math.cos(a) * 1.8, z: hz + Math.cos(a) * off + Math.sin(a) * 1.8, a: a, house: b.id }; });
+    var out = { things: {}, houses: {}, nodes: {} };
+    BRANDS.forEach(function (b) {
+      var st = HOUSE_SITES[b.id], mine = THINGS.filter(function (t) { return t.brand === b.id; });
+      out.houses[b.id] = { x: st.x, z: st.z, a: st.face, n: mine.length };
+      mine.forEach(function (t, k) {
+        var off = (k - (mine.length - 1) / 2) * 3.75;
+        out.things[t.id] = {
+          x: st.x - Math.sin(st.face) * off + Math.cos(st.face) * 1.65,
+          z: st.z + Math.cos(st.face) * off + Math.sin(st.face) * 1.65,
+          a: st.face,
+          house: b.id
+        };
+      });
     });
     var free = THINGS.filter(function (t) { return !t.brand; });
-    free.forEach(function (t, k) { var a = k / free.length * Math.PI * 2 - Math.PI / 2, r = R_COAST - 1 - (k % 2) * 5; out.things[t.id] = { x: Math.cos(a) * r, z: Math.sin(a) * r, a: a, k: k, n: free.length }; });
+    free.forEach(function (t, k) {
+      var pt = COAST_PATH[k] || [Math.cos(k) * 36, Math.sin(k) * 36];
+      var a = Math.atan2(pt[1], pt[0]);
+      out.things[t.id] = { x: pt[0], z: pt[1], a: a, k: k, n: free.length };
+    });
     SUBJECTS.forEach(function (s, si) {
       var mine = NODES.filter(function (n) { return n.subject === s.id; }), a0 = si / SUBJECTS.length * Math.PI * 2;
-      mine.forEach(function (n, k) { var a = a0 + (k - (mine.length - 1) / 2) * 0.15, r = 22 + (k % 3) * 13 + si % 2 * 6; out.nodes[n.id] = { x: Math.cos(a) * r, z: Math.sin(a) * r, y: -22 - (k % 4) * 10 - (si % 3) * 5 };   /* spread wide and at many depths, so the threads hang rather than meet in a knot */ });
+      mine.forEach(function (n, k) {
+        var a = a0 + (k - (mine.length - 1) / 2) * 0.15, r = 22 + (k % 3) * 13 + si % 2 * 6;
+        out.nodes[n.id] = { x: Math.cos(a) * r, z: Math.sin(a) * r, y: -22 - (k % 4) * 10 - (si % 3) * 5 };
+      });
     });
     return out;
   }
-  var api = { SUBJECTS: SUBJECTS, STAGES: STAGES, NODES: NODES, BRANDS: BRANDS, THINGS: THINGS, thing: function (id) { return T[id] || null; }, node: function (id) { return N[id] || null; }, brand: function (id) { return B[id] || null; }, subject: function (id) { return S[id] || null; }, layout: layout,
-    threads: function () { var n = 0; THINGS.forEach(function (t) { n += t.ideas.length; }); return n; }, NOTE: '这五十件是一份挑选，不是量出来的排名：选的是多数人从出生到成年都会用到的东西。品牌名只用来说明它是谁家的产品。' };
+
+  var api = {
+    SUBJECTS: SUBJECTS, STAGES: STAGES, NODES: NODES, BRANDS: BRANDS, THINGS: THINGS,
+    thing: function (id) { return T[id] || null; }, node: function (id) { return N[id] || null; },
+    brand: function (id) { return B[id] || null; }, subject: function (id) { return S[id] || null; },
+    layout: layout,
+    threads: function () { var n = 0; THINGS.forEach(function (t) { n += t.ideas.length; }); return n; },
+    NOTE: '这五十件是一份挑选，不是量出来的排名：选的是多数人从出生到成年都会用到的东西。品牌名只用来说明它是谁家的产品。'
+  };
   root.MaterialWorld = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
