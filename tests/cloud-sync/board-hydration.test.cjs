@@ -16,15 +16,17 @@ function section(start, end) {
   return html.slice(from, to);
 }
 
-function boot(source, seeded = true) {
+function boot(source, seeded = true, fixture = {}) {
   const effects = [], layoutEffects = [], state = [];
-  let stored, reads = 0, storedKey;
+  let reads = 0;
+  const storedKey = section('var STORAGE_BOARDS_KEY =', '// 32.0: cloud boards').match(/var STORAGE_BOARDS_KEY = "([^"]+)"/)[1];
   const context = vm.createContext({
     setTimeout: (fn, ms) => setTimeout(fn, ms).unref(),
     clearTimeout,
     isRemoteUpdateRef: { current: false },
     DEFAULT_PRESET_LABELS: [],
-    localStorage: { getItem: key => source === 'localStorage' && key === storedKey ? stored : null },
+    detectUrlInText: () => null,
+    localStorage: { getItem: key => source === 'localStorage' && key === storedKey ? fixture.legacy : null },
     indexedDB: {
       open(name) {
         assert.equal(name, 'focusboard_idb_v1');
@@ -34,11 +36,11 @@ function boot(source, seeded = true) {
             const tx = { objectStore: () => ({ put(value, key) {
               assert.equal(mode, 'readwrite');
               assert.equal(key, 'boards');
-              stored = value;
+              fixture.disk = value;
             }, get(key) {
               assert.equal(key, 'boards');
               reads++;
-              const read = { result: source === 'IndexedDB' ? stored : undefined };
+              const read = { result: fixture.disk };
               queueMicrotask(() => { read.onsuccess(); tx.oncomplete?.(); });
               return read;
             } }) };
@@ -69,8 +71,8 @@ function boot(source, seeded = true) {
   const outline = structuredClone(context.MINEST_EC6_OUTLINE);
   assert.equal(outline.columns[0].title, '开始与学习路线');
   outline.columns[0].title = title;
-  stored = JSON.stringify(seeded ? [outline] : [{ id: 'custom', title: 'Custom', columns: [] }]);
-  storedKey = context.STORAGE_BOARDS_KEY;
+  const storage = source === 'IndexedDB' ? 'disk' : 'legacy';
+  fixture[storage] ??= JSON.stringify(seeded ? [outline] : [{ id: 'custom', title: 'Custom', columns: [] }]);
   vm.runInContext(section('  var boardsState = (0, _.useState)', '  var viewModeState ='), context);
   if (!seeded) {
     vm.runInContext(section('  var idbSaveTokenRef =', '  (0, _.useEffect)(function() {\n    var warn'), context);
@@ -80,7 +82,10 @@ function boot(source, seeded = true) {
   return {
     start: async () => { effects.forEach(fn => fn()); await context.minestBoardsBoot; layout(); },
     boards: () => state[0],
-    stored: () => typeof stored === 'string' ? JSON.parse(stored) : stored,
+    stored: () => {
+      const data = fixture.disk ?? fixture.legacy;
+      return typeof data === 'string' ? JSON.parse(data) : data;
+    },
     edit(update) { state[0] = update(state[0]); layout(); return context.localBoardSaveRef.current; },
     reads: () => reads
   };
@@ -98,6 +103,44 @@ test('editing a default board added during hydration creates its missing Indexed
     ...b, columns: b.columns.map((col, i) => i === 0 ? { ...col, title } : col)
   } : b));
   assert.equal(page.stored().find(b => b.id === id)?.columns[0].title, title);
+});
+
+test('two tabs editing a default board absent from IndexedDB merge against the same seed', async () => {
+  const fixture = {};
+  const first = boot('IndexedDB', false, fixture);
+  const second = boot('IndexedDB', false, fixture);
+  await Promise.all([first.start(), second.start()]);
+  const id = 'board-ec6-outline';
+  const edit = (tab, index, title) => tab.edit(boards => boards.map(b => b.id === id ? {
+    ...b, columns: b.columns.map((col, i) => i === index ? { ...col, title } : col)
+  } : b));
+  const earlierTitle = 'First tab changed list one', laterTitle = 'Second tab changed list two';
+  await edit(first, 0, earlierTitle);
+  await edit(second, 1, laterTitle);
+  const reload = boot('IndexedDB', false, fixture);
+  await reload.start();
+  assert.deepEqual(Array.from(reload.boards().find(b => b.id === id).columns.slice(0, 2), c => c.title), [earlierTitle, laterTitle]);
+});
+
+test('first save of a legacy-only board preserves deleted lists and cards through reload', async () => {
+  const id = 'custom';
+  const fixture = { legacy: JSON.stringify([{ id, title: 'Legacy', columns: [
+    { id: 'remove-list', title: 'Remove list', cards: [] },
+    { id: 'keep-list', title: 'Keep list', cards: [{ id: 'remove-card', title: 'Remove card' }] }
+  ] }]) };
+  const page = boot('localStorage', false, fixture);
+  await page.start();
+  assert.equal(fixture.disk, undefined);
+  const legacyBoard = page.boards().find(b => b.id === id);
+  assert.equal(legacyBoard.columns[1].cards[0].createdAt, 1600000000000, 'the real loader normalized the legacy card');
+  await page.edit(boards => boards.map(b => b.id === id ? {
+    ...b, columns: [{ ...b.columns[1], cards: [] }]
+  } : b));
+  const reload = boot('IndexedDB', false, fixture);
+  await reload.start();
+  const restored = reload.boards().find(b => b.id === id);
+  assert.deepEqual(Array.from(restored.columns, c => c.id), ['keep-list']);
+  assert.equal(restored.columns[0].cards.length, 0);
 });
 
 for (const source of ['IndexedDB', 'localStorage']) {

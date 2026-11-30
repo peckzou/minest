@@ -9,7 +9,7 @@ function getItem(key){if(memory.has(key))return memory.get(key);return storage.g
 function setItem(key,value){value=String(value);memory.set(key,value);let localOK=false;try{storage.setItem(key,value);localOK=storage.getItem(key)===value;}catch(e){}
 let job=db.update(key,()=>value).then(result=>{failed.delete(key);return result;}).catch(e=>{if(!localOK){failed.set(key,e);if(onError)onError(e);throw e;}});jobs.add(job);job.then(()=>{jobs.delete(job);},()=>jobs.delete(job));job.catch(()=>{});return job;}
 return {ready,getItem,setItem,flush:async()=>{await ready;await Promise.all(Array.from(jobs));if(failed.size)throw failed.values().next().value;},database:db};}
-function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,format,seed}={}){
+function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,format,seed,normalizeLegacy=v=>v}={}){
  const pendingKey='minest.durable.pending:'+key;
  const local=k=>{try{return JSON.parse(storage.getItem(k));}catch(e){return null;}};
  const pendingEntry=()=>{try{
@@ -19,14 +19,20 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,format,seed}=
  }catch(e){return null;}};
  const staged=local(pendingKey);
  const legacyValue=local(legacy);
- const fallback=()=>legacyValue??seed?.();
+ const fallback=()=>legacyValue==null?seed?.():normalizeLegacy(legacyValue);
  const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
  const replay=(disk,journal,offline=disk==null)=>format
   ?format.replay(disk??fallback(),journal,offline)
   :disk==null?journal.value:merge(disk,journal.value,journal.base);
- let value=staged?(format?replay(fallback(),staged,true):staged.value):legacyValue,dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
- const ready=db.read(key).then(raw=>{
+ let value=staged&&!format?staged.value:legacyValue,dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
+ const unavailable=Symbol();
+ const ready=db.read(key).catch(()=>unavailable).then(raw=>{
   if(dirty)return;
+  if(raw===unavailable){
+   const pending=format&&pendingEntry();
+   if(pending)value=replay(undefined,pending.journal,true);
+   return;
+  }
   const pending=pendingEntry(),disk=readDisk(raw);
   if(pending){value=replay(disk,pending.journal);saveJournal(pending.journal,pending.raw,undefined,disk);}
   else if(raw!==undefined)value=disk;

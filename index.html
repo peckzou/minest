@@ -99,7 +99,7 @@ function getItem(key){if(memory.has(key))return memory.get(key);return storage.g
 function setItem(key,value){value=String(value);memory.set(key,value);let localOK=false;try{storage.setItem(key,value);localOK=storage.getItem(key)===value;}catch(e){}
 let job=db.update(key,()=>value).then(result=>{failed.delete(key);return result;}).catch(e=>{if(!localOK){failed.set(key,e);if(onError)onError(e);throw e;}});jobs.add(job);job.then(()=>{jobs.delete(job);},()=>jobs.delete(job));job.catch(()=>{});return job;}
 return {ready,getItem,setItem,flush:async()=>{await ready;await Promise.all(Array.from(jobs));if(failed.size)throw failed.values().next().value;},database:db};}
-function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,format,seed}={}){
+function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,format,seed,normalizeLegacy=v=>v}={}){
  const pendingKey='minest.durable.pending:'+key;
  const local=k=>{try{return JSON.parse(storage.getItem(k));}catch(e){return null;}};
  const pendingEntry=()=>{try{
@@ -109,14 +109,20 @@ function record(storage,db,key,{legacy=key,merge=(_old,next)=>next,format,seed}=
  }catch(e){return null;}};
  const staged=local(pendingKey);
  const legacyValue=local(legacy);
- const fallback=()=>legacyValue??seed?.();
+ const fallback=()=>legacyValue==null?seed?.():normalizeLegacy(legacyValue);
  const readDisk=v=>typeof v==='string'?JSON.parse(v):v;
  const replay=(disk,journal,offline=disk==null)=>format
   ?format.replay(disk??fallback(),journal,offline)
   :disk==null?journal.value:merge(disk,journal.value,journal.base);
- let value=staged?(format?replay(fallback(),staged,true):staged.value):legacyValue,dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
- const ready=db.read(key).then(raw=>{
+ let value=staged&&!format?staged.value:legacyValue,dirty=false,unsafe=false,job=Promise.resolve(),retry=null;
+ const unavailable=Symbol();
+ const ready=db.read(key).catch(()=>unavailable).then(raw=>{
   if(dirty)return;
+  if(raw===unavailable){
+   const pending=format&&pendingEntry();
+   if(pending)value=replay(undefined,pending.journal,true);
+   return;
+  }
   const pending=pendingEntry(),disk=readDisk(raw);
   if(pending){value=replay(disk,pending.journal);saveJournal(pending.journal,pending.raw,undefined,disk);}
   else if(raw!==undefined)value=disk;
@@ -404,10 +410,11 @@ function applyDiff(before, patch) {
 function indexBoards(boards) {
   return new Map((boards || []).filter(function(board) { return board && board.id; }).map(function(board) { return [board.id, board]; }));
 }
-function encodeBoardChange(prior, base, snapshot, restore) {
+function encodeBoardChange(prior, base, snapshot, restore, seeded) {
   var change = snapshot ? {snapshot: diff(base, snapshot)} : {deleted: true};
   if (base) change.base = diff(prior, base);
   if (restore) change.restore = true;
+  if (seeded) change.seeded = true;
   return change;
 }
 function createBoardEdit(next, base, options) {
@@ -416,12 +423,13 @@ function createBoardEdit(next, base, options) {
   var edits = [];
   new Set([...before.keys(), ...after.keys()]).forEach(function(id) {
     var old = before.get(id) || null, value = after.get(id) || null;
-    if (!restore.has(id) && !old && seeded && seeded.has(id) && minestSame(seeded.get(id), value)) return;
+    var seed = !old && value && !restore.has(id) && seeded && seeded.get(id);
+    if (seed) old = seed;
     if (old && minestSame(old, value)) old = previous.get(id) || old;
     if (!restore.has(id) && minestSame(old, value)) return;
     old = restore.has(id) ? null : old;
     var snapshot = JSON.parse(JSON.stringify({old: old, value: value}));
-    edits.push([id, [encodeBoardChange(null, snapshot.old, snapshot.value, restore.has(id))]]);
+    edits.push([id, [encodeBoardChange(null, snapshot.old, snapshot.value, restore.has(id), seed)]]);
   });
   var earlier = [...before.keys()], later = [...after.keys()];
   return {boardEdits: edits, orders: minestSame(earlier, later) ? [] : [[earlier, later]]};
@@ -431,7 +439,7 @@ function unpackBoardEdits(edits, visit) {
   edits.forEach(function(edit) {
     var base = 'base' in edit ? applyDiff(current, edit.base) : null;
     current = edit.deleted ? null : applyDiff(base, edit.snapshot);
-    if (visit) visit(base, current, edit.restore);
+    if (visit) visit(base, current, edit.restore, edit.seeded);
   });
   return current;
 }
@@ -445,8 +453,8 @@ function appendBoardEdit(previous, next) {
   var edits = new Map(previous.boardEdits);
   next.boardEdits.forEach(function(row) {
     var pending = edits.get(row[0]) || [], last = unpackBoardEdits(pending), fresh = [];
-    unpackBoardEdits(row[1], function(base, snapshot, restore) {
-      fresh.push(encodeBoardChange(last, base, snapshot, restore));
+    unpackBoardEdits(row[1], function(base, snapshot, restore, seeded) {
+      fresh.push(encodeBoardChange(last, base, snapshot, restore, seeded));
       last = snapshot;
     });
     edits.set(row[0], pending.concat(fresh));
@@ -458,10 +466,10 @@ function replayBoardEdit(disk, entry, offline) {
   var boards = indexBoards(disk), order = [...boards.keys()];
   entry.boardEdits.forEach(function(row) {
     var id = row[0];
-    unpackBoardEdits(row[1], function(base, snapshot, restore) {
+    unpackBoardEdits(row[1], function(base, snapshot, restore, seeded) {
       var current = boards.get(id);
       if (!snapshot) { boards.delete(id); return; }
-      if (restore || (!current && (!base || offline))) { boards.set(id, snapshot); return; }
+      if (restore || (!current && (!base || seeded || offline))) { boards.set(id, snapshot); return; }
       if (current) boards.set(id, minestMerge3(base ? [base] : [], [snapshot], [current], true)[0]);
     });
   });
@@ -43806,7 +43814,8 @@ var boardsDatabase = window.MinestDurable.database(window.indexedDB, IDB_DB_NAME
 var boardsRecord = window.MinestDurable.record(localStorage, boardsDatabase, IDB_BOARDS_RECORD_KEY, {
   legacy: STORAGE_BOARDS_KEY,
   format: window.MinestBoardMerge.journal,
-  seed: function() { return DEFAULT_SYSTEM_BOARDS; }
+  seed: function() { return DEFAULT_SYSTEM_BOARDS; },
+  normalizeLegacy: function(list) { return minestLoadStoredBoards(list); }
 });
 var minestBoardsBootDone, minestBoardsBoot = new Promise(function(r) { minestBoardsBootDone = r; setTimeout(r, 6000); });
 function idbGetBoards() { return boardsRecord.ready.then(function() { return boardsRecord.get(); }); }
@@ -85345,6 +85354,16 @@ function sanitizeLoadedBoards(list) {
     return y;
   }
 }
+function minestLoadStoredBoards(list) {
+  var parsed = sanitizeLoadedBoards(list);
+  if (!parsed.length) return y;
+  DEFAULT_SYSTEM_BOARDS.forEach(function(sb) {
+    var existing = parsed.find(function(b) { return b.id === sb.id; });
+    if (!existing) parsed.push(sb);
+    else if (sb.id !== "board-ec6-anchor-charts-143") existing.workspace = sb.workspace || 'ec-6 framework';
+  });
+  return parsed;
+}
 var Be = function() {
   var isLandscapeState = (0, _.useState)(function() {
     return window.innerWidth > window.innerHeight;
@@ -85388,21 +85407,7 @@ var Be = function() {
   var boardsState = (0, _.useState)(function() {
     try {
       var saved = localStorage.getItem(STORAGE_BOARDS_KEY);
-      if (saved) {
-        var parsed = sanitizeLoadedBoards(JSON.parse(saved));
-        if (parsed.length > 0) {
-          DEFAULT_SYSTEM_BOARDS.forEach(function(sb) {
-            var existing = parsed.find(function(b) { return b.id === sb.id; });
-            if (existing && sb.id === "board-ec6-anchor-charts-143") return;
-            if (!existing) {
-              parsed.push(sb);
-            } else {
-              existing.workspace = sb.workspace || 'ec-6 framework';
-            }
-          });
-          return parsed;
-        }
-      }
+      if (saved) return minestLoadStoredBoards(JSON.parse(saved));
     } catch (e) {}
     return y;
   });
