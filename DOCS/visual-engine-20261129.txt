@@ -1,0 +1,73 @@
+2026-11-29 — Minest Visual Engine 0.1 (visual-engine/), from the blueprint Minest_Visual_Engine_Blueprint_v0.1
+
+Started from origin/main as fetched today (be5a9834, "Backpack Index is back"); the work is on learning-games-20,
+which is that commit plus seven local ones. Nothing is committed, pushed or deployed. No existing file is changed
+except AGENTS.md (one line on the tests).
+
+What it is
+  visual-engine/index.html — one list of Items shown through a ViewPreset. The rail on the left is the blueprint's
+  six layers, top to bottom, each band holding its own choices; the list is on the right; a tap opens the item's slip
+  (meaning, group, status, tags, related items). Open it at /visual-engine/ on the local server.
+  The blueprint's phases 1 and 2, and the pack part of its workflow (recommend, preview, save, export):
+    Carrier   text (no border), card, plaque (the blueprint's 木牌; called 挂牌 because it also comes in paper and
+              metal), capsule (a fourth, beyond the MVP's three)
+    Material  paper, wood, metal — and 29 more from Minest's card styles, marked 候选 / 待验证
+    Layout    list, grid          Motion  none, fade, flip
+  Content is the 100 English words of the MVP (data/words100.js: five groups of twenty, 23 pairs of relations).
+
+Phase 0, the audit: what is reused, and how
+  - tools/cover-modes/card-styles.js (25 materials) and card-styles-3/materials.js (8) draw a material on a single
+    element through .cs-prev[data-s="…"] — the selector their own galleries use. A carrier's face is such an element,
+    so the engine has no surface CSS of its own: paper = hard-paper, wood = walnut, metal = titanium. Both scripts
+    are loaded as they are (both are already in every deployment). The carrier overrules only corner radius and size.
+  - Their light (--cs-px, --cs-py, --cs-ang) is driven here by the pointer over the view; card-styles.js's own loop
+    lights only the app's surfaces.
+  - card-styles.js reads and writes minest.cardStyle; on this page those two keys are kept under
+    minest.visualEngine.* (the way card-styles-2 does it), so the app's board style is not touched.
+  - Boards: engine/core.js fromBoards() turns a Minest board export into Items (column → groupId, label names →
+    tags, desc → subtitle, complete → status, a card's stack → relations both ways, an image cover → assets).
+  Looked at and not used yet: Card FX (tools/fx-71: holo, float, wave — written against the board's
+  article.kanban-card, would need its selector opened up), Cover Flow / rolodex / glass widgets
+  (tools/cover-modes), image views (tools/image-views), helix cards, My World displays. These are the blueprint's
+  phase 3.
+
+Files
+  visual-engine/engine/core.js    no page in it, runs in node: validate, normalize, the registries, support(),
+                                  resolvePreset(), recommend(), exportPack(), importAny(), fromBoards()
+  visual-engine/engine/render.js  MinestVisualEngine.mount(host, {onSelect}) → setItems, setPreset, select
+  visual-engine/app.js, ve.css    the page; keeps the preset, saved presets and an imported list on the device
+                                  (minest.visualEngine.v1)
+  visual-engine/specs/            item.schema.json and example-content.json (the blueprint's, unchanged),
+                                  view-preset.schema.json, compatibility.csv (written from core.js; a test fails if
+                                  they differ: 72 rows, 66 verified, 6 unsupported — text cannot flip)
+
+Rules the code holds to
+  - An Item has the blueprint's eight fields and nothing else; a colour or a path in the content is left out and
+    reported. Switching presets redraws from the same array; what is selected and turned over stays.
+  - A combination that is not allowed cannot be picked (the button is off and the band says why); a saved or
+    imported preset that asks for one is moved to the nearest allowed one.
+  - prefers-reduced-motion: the preset is kept, what plays is its reduceMotionFallback (none, or fade without
+    movement). Flip is then off; the meaning is on the slip.
+  - Without the card styles scripts the view is a plain white list that still reads and works.
+  - No network: system fonts, no images, every file local.
+
+Checked
+  node --test tests/visual-engine/*.cjs — Items, presets, the matrix, pack round trip under all 72 rows, boards in
+    (default_boards_extracted.json), the card styles loaded in a stub page: app key not read or written.
+  tools/visual-engine/browser.cjs (headless Chrome, 1280 × 860; one run in six timed out — see display-system-v2-20261129.txt, "Found on the way"): each of the 66 verified combinations shows 100
+    items, each at least 44 px, no title outside its carrier, one tab stop, content unchanged; tap, flip, slip,
+    relation; arrow keys, Home / End, Enter; the choice survives a reload; export → import → export identical;
+    reduced motion; card styles blocked; 390 × 844 with touch: list first, rail as a sheet, controls 44 px.
+  Scrolling the 100 items top to bottom in two seconds held 60 frames a second in that headless Chrome
+    (paper cards, wood plaques, metal list, holographic cards).
+Not checked
+  - A real phone or iPad, VoiceOver itself (roles and names are set; nobody listened to it), Safari.
+  - Offline as an installed app: the page needs no network once its files are there, but nothing caches them yet
+    (the offline work is on origin/claude/sleepy-mayer-7i9z36, not on main).
+  - The 29 library materials on plaque and capsule were not looked at one by one (hence 待验证); two were looked at
+    on cards (holographic, lacquer).
+  - Import through the file dialog by hand (the same code path was run in the page without the dialog).
+Not done
+  - No route in vercel.json and no link from the app: /visual-engine/ works as a folder; deployment waits for a yes.
+  - Phase 3 (Board, Gallery, Cover Flow as layouts), phase 4 resource packs with manifests, phase 5.
+  - Assets are carried in the Item and not drawn; status is shown on the slip only.

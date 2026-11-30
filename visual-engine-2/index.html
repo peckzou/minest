@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:,">
+<title>Minest · Universal Display System 展陈系统 V2</title>
+<script>/* the page's files are addressed from its folder */
+if (location.protocol !== 'file:' && !/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+<link rel="stylesheet" href="ud.css">
+</head>
+<body>
+<!--
+  Minest Universal Display System V2 — the same Items as Visual Engine 0.1 (visual-engine/), on three levels:
+  Item Carrier → Display Structure → Exhibition Space. Loaded as they are: Minest's card styles
+  (tools/cover-modes/card-styles.js, card-styles-3/materials.js) for the surfaces, and the 0.1 engine
+  (visual-engine/engine/core.js, render.js) for Items, materials and faces. The app's saved card style is
+  neither read nor written: the two keys card-styles.js uses are kept under this page's own names.
+-->
+<script>
+(function () {
+  var MAP = { 'minest.cardStyle': 'minest.visualEngine.cardStyle', 'minest.cardStyle.mindful': 'minest.visualEngine.cardStyle.mindful' };
+  var P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem;
+  function k(x) { return Object.prototype.hasOwnProperty.call(MAP, x) ? MAP[x] : x; }
+  P.getItem = function (x) { return g.call(this, k(x)); };
+  P.setItem = function (x, v) { return s.call(this, k(x), v); };
+  P.removeItem = function (x) { return r.call(this, k(x)); };
+})();
+</script>
+
+<div id="ud-app">
+  <header id="ud-top">
+    <h1>展陈系统 <span>Universal Display V2</span></h1>
+    <p id="ud-sum"></p>
+    <div id="ud-tools">
+      <button id="ud-undo" type="button">撤销</button><button id="ud-redo" type="button">重做</button>
+      <div class="ud-seg" id="ud-zoom" role="group" aria-label="缩放"></div>
+      <button id="ud-left-open" type="button" aria-controls="ud-left">编排</button><button id="ud-right-open" type="button" aria-controls="ud-right">层级</button>
+    </div>
+  </header>
+
+  <!-- the pipeline, in the order it is worked through; any step can be gone back to -->
+  <aside id="ud-left" aria-label="编排">
+    <button class="ud-close" id="ud-left-close" type="button">完成</button>
+    <ol id="ud-steps">
+      <li data-step="1"><h2><b>1</b> 内容 <i>List</i></h2>
+        <p id="ud-content"></p>
+        <div class="ud-acts"><button id="ud-import" type="button">导入</button><button id="ud-export" type="button">导出展厅</button><button id="ud-sample" type="button" hidden>换回 100 个单词</button></div></li>
+      <li data-step="2"><h2><b>2</b> 单体 <i>Item Carrier</i></h2>
+        <h3>载体</h3><div class="ud-seg" data-set="carrier" role="group" aria-label="载体"></div>
+        <h3>材质</h3><div class="ud-seg" data-set="material" role="group" aria-label="材质"></div>
+        <label class="ud-line" id="ud-lib-line" hidden>Minest 卡片风格里的<select id="ud-lib"></select></label>
+        <button id="ud-mix" type="button" class="ud-wide">混搭载体和材质</button>
+        <h3>单体动效</h3><div class="ud-seg" data-set="motion" role="group" aria-label="单体动效"></div></li>
+      <li data-step="3"><h2><b>3</b> 装置 <i>Display Structure</i></h2>
+        <h3>所有装置都换成</h3><div class="ud-seg" data-set="alltype" role="group" aria-label="所有装置都换成"></div>
+        <div class="ud-acts"><button id="ud-auto" type="button">按分组重新编排</button><button id="ud-add" type="button">加一个空装置</button></div></li>
+      <li data-step="4"><h2><b>4</b> 展厅 <i>Exhibition Space</i></h2>
+        <h3>灯光</h3><div class="ud-seg" data-set="lighting" role="group" aria-label="灯光"></div>
+        <div class="ud-acts"><button id="ud-tidy" type="button">把装置排回一行</button></div></li>
+    </ol>
+    <section id="ud-tpl" aria-labelledby="ud-tpl-h">
+      <h2 id="ud-tpl-h">模板</h2>
+      <p>套用到现在这份内容上。内容不变，外观、装置和灯光照模板重排。</p>
+      <div id="ud-tpl-list"></div>
+      <button id="ud-tpl-save" type="button" class="ud-wide">把现在的存成模板</button>
+    </section>
+  </aside>
+
+  <main id="ud-stage" aria-label="展厅"><div id="ud-host"></div></main>
+
+  <aside id="ud-right" aria-label="层级和属性">
+    <button class="ud-close" id="ud-right-close" type="button">关闭</button>
+    <section aria-labelledby="ud-tree-h"><h2 id="ud-tree-h">层级</h2><div id="ud-tree"></div></section>
+    <section aria-labelledby="ud-prop-h" aria-live="polite"><h2 id="ud-prop-h">属性</h2><div id="ud-prop"></div></section>
+  </aside>
+  <p id="ud-note" role="status"></p>
+</div>
+<input id="ud-file" type="file" accept="application/json,.json" hidden>
+
+<script src="../tools/cover-modes/card-styles.js"></script>
+<script src="../card-styles-3/materials.js"></script>
+<script src="../visual-engine/engine/core.js"></script>
+<script src="../visual-engine/engine/render.js"></script>
+<script src="../visual-engine/data/words100.js"></script>
+<script src="engine/space.js"></script>
+<script src="engine/stage.js"></script>
+<script src="app.js"></script>
+<noscript>展陈系统需要开启 JavaScript。</noscript>
+</body>
+</html>

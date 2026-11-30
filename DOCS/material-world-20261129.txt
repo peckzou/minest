@@ -16,3 +16,8 @@ Second pass: a brand's key (or 走近 on its card) brings the camera down to the
 back. The houses now face the sea. Apple, Tesla and Coca-Cola are fitted out (an oak table and a light wall; a dark
 floor, light strips and the car on it; a red counter and shelves of bottles) and their seven things are modelled
 more finely (screens, a contour bottle, a car body). The other five houses and 43 things are as before.
+
+Third pass (the user's call): no dots and threads under the island; the island is walked like the Philosophers'
+Island, in the Marble look. A small figure, W A S D / arrows / joystick, drag to look, wheel for distance; walk up to
+a thing and press E, tap a pin from afar to go there; a brand's key takes you to its house, a stage of life lists its
+things. The card still says what each thing can teach, as a plain list. The earlier fly-down camera is gone.

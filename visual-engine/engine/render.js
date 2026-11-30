@@ -15,32 +15,35 @@
     return n <= 8 ? 's' : n <= 16 ? 'm' : n <= 26 ? 'l' : 'xl';
   }
 
+  /* one face of one carrier. look: { carrier, material, style, layout } — style is the card style that draws the surface */
+  function face(it, side, p) {
+    var f = el('span', 've-face ve-' + side), surface = p.carrier !== 'text';
+    if (surface) { f.className += ' cs-prev'; f.setAttribute('data-s', p.style); }
+    else f.setAttribute('data-ink', p.material);
+    if (surface && p.carrier === 'plaque') { f.appendChild(el('i', 've-pin')); f.appendChild(el('i', 've-pin')); }
+    if (side === 'back') {
+      f.setAttribute('aria-hidden', 'true');
+      f.appendChild(el('span', 'cs-pt ve-answer', it.subtitle || it.title));
+      if (it.tags.length) { var row = el('span', 've-tags'); it.tags.slice(0, 3).forEach(function (t) { row.appendChild(el('span', 'cs-pl ve-tag', t)); }); f.appendChild(row); }
+      return f;
+    }
+    var title = el('span', 'cs-pt ve-title', it.title); title.setAttribute('data-len', size(it.title)); f.appendChild(title);
+    if (p.layout === 'list' && it.subtitle) f.appendChild(el('span', 've-sub', it.subtitle));
+    if (it.tags.length && p.carrier !== 'capsule') f.appendChild(el('span', 'cs-pl ve-tag', it.tags[0]));
+    return f;
+  }
+  VE.face = face; VE.titleSize = size;
+
   VE.mount = function (host, opts) {
     opts = opts || {};
     var items = [], byId = {}, preset = null, res = null, selected = null, flipped = {}, enterTimer = 0, lightRaf = 0, lightAt = null;
     var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     function hasLib() { return !!(window.MinestCardStyles && document.getElementById('cs-style-sheet')); }
 
-    function face(it, side, p) {
-      var f = el('span', 've-face ve-' + side), surface = p.carrier !== 'text';
-      if (surface) { f.className += ' cs-prev'; f.setAttribute('data-s', res.material.style); }
-      else f.setAttribute('data-ink', p.material);
-      if (surface && p.carrier === 'plaque') { f.appendChild(el('i', 've-pin')); f.appendChild(el('i', 've-pin')); }
-      if (side === 'back') {
-        f.setAttribute('aria-hidden', 'true');
-        f.appendChild(el('span', 'cs-pt ve-answer', it.subtitle || it.title));
-        if (it.tags.length) { var row = el('span', 've-tags'); it.tags.slice(0, 3).forEach(function (t) { row.appendChild(el('span', 'cs-pl ve-tag', t)); }); f.appendChild(row); }
-        return f;
-      }
-      var title = el('span', 'cs-pt ve-title', it.title); title.setAttribute('data-len', size(it.title)); f.appendChild(title);
-      if (p.layout === 'list' && it.subtitle) f.appendChild(el('span', 've-sub', it.subtitle));
-      if (it.tags.length && p.carrier !== 'capsule') f.appendChild(el('span', 'cs-pl ve-tag', it.tags[0]));
-      return f;
-    }
-
     function draw(animate) {
       res = VE.resolvePreset(preset, { reducedMotion: mq.matches });
       var p = res.preset, motion = res.motion, flip = motion === 'flip', n = 0, order = [], groups = {};
+      var look = { carrier: p.carrier, material: p.material, style: res.material.style, layout: p.layout };
       host.className = 've-view';
       host.setAttribute('data-carrier', p.carrier); host.setAttribute('data-material', p.material);
       host.setAttribute('data-layout', p.layout); host.setAttribute('data-motion', motion);
@@ -58,8 +61,8 @@
           b.setAttribute('aria-label', it.subtitle ? it.title + '，' + it.subtitle : it.title);
           if (flip) b.setAttribute('aria-pressed', flipped[it.id] ? 'true' : 'false');
           if (it.id === selected) b.setAttribute('aria-current', 'true');
-          fl.appendChild(face(it, 'front', p));
-          if (flip) fl.appendChild(face(it, 'back', p));
+          fl.appendChild(face(it, 'front', look));
+          if (flip) fl.appendChild(face(it, 'back', look));
           b.appendChild(fl); li.appendChild(b); ul.appendChild(li);
         });
         sec.appendChild(ul); host.appendChild(sec);

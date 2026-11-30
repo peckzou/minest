@@ -10,7 +10,7 @@ test('eight brand houses, Apple, Tesla and Coca-Cola among them, none empty', ()
   assert.equal(M.BRANDS.length, 8); for (const id of ['apple', 'tesla', 'cocacola']) assert.ok(M.brand(id));
   for (const b of M.BRANDS) assert.ok(M.THINGS.filter((t) => t.brand === b.id).length >= 1, b.name);
 });
-test('the web under the island: every idea is reached, every subject is used, ideas are shared', () => {
+test('what the things teach: every idea is reached, every subject is used, ideas are shared', () => {
   const used = {}; M.THINGS.forEach((t) => t.ideas.forEach((i) => { used[i] = (used[i] || 0) + 1; }));
   for (const n of M.NODES) { assert.ok(used[n.id] >= 2, n.id + ' is shared by at least two things'); assert.ok(M.subject(n.subject)); }
   for (const s of M.SUBJECTS) assert.ok(M.NODES.some((n) => n.subject === s.id));
@@ -20,5 +20,4 @@ test('where things stand: on the island, apart from each other, ideas under it',
   const L = M.layout(), ids = Object.keys(L.things); assert.equal(ids.length, 50);
   for (const id of ids) assert.ok(Math.hypot(L.things[id].x, L.things[id].z) < 50, id + ' is on the land');
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(Math.hypot(L.things[ids[i]].x - L.things[ids[j]].x, L.things[ids[i]].z - L.things[ids[j]].z) > 2, ids[i] + ' / ' + ids[j]);
-  for (const n of M.NODES) assert.ok(L.nodes[n.id].y < -10, n.id);
 });

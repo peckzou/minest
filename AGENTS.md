@@ -8,6 +8,11 @@
 - `rg` is not installed; use `git grep` / `grep`. Greps over the big pages are slow: narrow the pattern.
 - Tests: `node --test tests/live-games/*.cjs tests/teaching/*.cjs` and
   `for f in tools/santorini-69/tests/test_*_unit.mjs; do node $f; done`.
+- Visual Engine 0.1 (`visual-engine/`) and Display System V2 (`visual-engine-2/`, loads 0.1's engine):
+  `node --test tests/visual-engine/*.cjs tests/visual-engine-2/*.cjs`; in a page:
+  `PLAYWRIGHT_CORE=<path>/node_modules/playwright-core node tools/visual-engine/browser.cjs` (and `browser2.cjs`).
+  They serve the repo themselves. For a preview use `node tools/visual-engine/serve.cjs` (port 3979):
+  `python3 -m http.server` drops some files of a page that loads many at once.
 - A local server for the pages: `python3 -m http.server 3977`, then `/games.html` (the twenty games, no sign-in).
 - Headless checks use Playwright from another checkout with the system Chrome
   (`require('<path>/node_modules/playwright-core')`, `chromium.launch({ channel: 'chrome', args: ['--use-gl=angle'] })`).

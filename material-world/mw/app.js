@@ -1,8 +1,8 @@
-/* Minest · 我的物质世界 — the island. A round disc of sea with a soft low-poly island on it, in the manner of the
-   Marble island: a target pin over every thing, and under the disc a thread from each thing down to every idea it
-   can teach, coloured by subject; ideas are shared, so the threads make a web. Eight brand houses stand in a ring
-   (open pavilions, each brand's things on plinths inside); the other things stand along the coast in the order life
-   brings them. Tap a pin, a house or a dot; drag to turn; pinch or wheel to zoom. */
+/* Minest · 我的物质世界 — the island, walked like the Philosophers' Island but drawn in the Marble manner: a round disc
+   of sea, a soft low-poly island, a target pin over every thing. You walk it (W A S D / arrows, a joystick on touch
+   screens, drag to look round); eight brand houses stand in a ring, open to the sea, each brand's things inside; the
+   other things stand along the coast in the order life brings them. Walk up to a thing and press E, or tap its pin
+   from afar to go there. The map lists everything by stage of life and by house. */
 (function () {
   'use strict';
   var M = window.MaterialWorld, $ = function (id) { return document.getElementById(id); };
@@ -120,96 +120,96 @@
 
   // ---- every thing on its plinth, a target pin over it
   function pinTex(sel) { var c = document.createElement('canvas'); c.width = c.height = 96; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 48, 40, 0, 7); x.fill(); x.lineWidth = 9; x.strokeStyle = sel ? '#e2231a' : '#111'; x.stroke(); x.fillStyle = sel ? '#e2231a' : '#111'; x.beginPath(); x.arc(48, 48, 13, 0, 7); x.fill(); var t = new THREE.CanvasTexture(c); return t; }
-  var PIN = pinTex(false), PIN_ON = pinTex(true), pins = {}, models = {}, stemMat = new THREE.LineBasicMaterial({ color: 0x111111 });
+  var PIN = pinTex(false), PIN_ON = pinTex(true), pins = {}, models = {};
   M.THINGS.forEach(function (t) {
     var p = L.things[t.id], base = p.house ? 1.95 : 1.5, g = new THREE.Group(); g.position.set(p.x, base, p.z); g.rotation.y = -p.a + Math.PI / 2 + (p.house ? Math.PI : 0); world.add(g); models[t.id] = g; var fine = p.house === 'apple' || p.house === 'tesla' || p.house === 'cocacola';
     if (!fine) mesh(new THREE.CylinderGeometry(0.85, 0.95, p.house ? 0.9 : 0.3, 20), mat(p.house ? 0xfaf6ec : 0xf3ead2, { flatShading: false }), 0, p.house ? 0.45 : 0.15, 0, g);
     var m = thingModel(t); m.position.y = p.house === 'tesla' ? 0.07 : p.house ? 0.9 : 0.3; m.scale.setScalar(p.house === 'tesla' ? 1.45 : fine ? 1.25 : p.house ? 1.05 : 1.25); if (t.id === 'model3') m.rotation.y = 0.5; g.add(m);
-    var top = base + (p.house ? 6.2 : 3.2), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: PIN, depthTest: false, sizeAttenuation: false })); sp.scale.set(0.024, 0.024, 1); sp.position.set(p.x, top, p.z); sp.renderOrder = 5; sp.userData = { thing: t.id }; world.add(sp); pins[t.id] = sp; picks.push(sp);
-    if (!p.house) world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p.x, base + 1.6, p.z), new THREE.Vector3(p.x, top, p.z)]), stemMat));
+    var top = base + (p.house ? 4.6 : 2.9), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: PIN, depthTest: false, sizeAttenuation: false })); sp.scale.set(0.024, 0.024, 1); sp.position.set(p.x, top, p.z); sp.renderOrder = 5; sp.userData = { thing: t.id }; world.add(sp); pins[t.id] = sp; picks.push(sp);
     var hit = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(p.x, base + 1, p.z); hit.userData = { thing: t.id }; world.add(hit); picks.push(hit);
   });
 
-  // ---- under the disc: a thread from every thing to every idea it teaches, and the ideas as dots
-  var threads = [], dots = {};
-  M.NODES.forEach(function (n) { var p = L.nodes[n.id], s = M.subject(n.subject), d = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), new THREE.MeshBasicMaterial({ color: s.color })); d.position.set(p.x, p.y, p.z); d.userData = { node: n.id }; world.add(d); dots[n.id] = d; var hit = new THREE.Mesh(new THREE.SphereGeometry(2, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(d.position); hit.userData = { node: n.id }; world.add(hit); picks.push(hit); });
-  M.THINGS.forEach(function (t) {
-    var p = L.things[t.id];
-    t.ideas.forEach(function (id, k) {
-      var n = L.nodes[id], s = M.subject(M.node(id).subject), a = new THREE.Vector3(p.x, -2.4, p.z), e = new THREE.Vector3(n.x, n.y, n.z);
-      var c1 = new THREE.Vector3(p.x + (k - 1) * 0.5, n.y * 0.42, p.z), c2 = new THREE.Vector3(p.x * 0.35 + n.x * 0.65, n.y * 0.86, p.z * 0.35 + n.z * 0.65);
-      var line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3([a, c1, c2, e]).getPoints(26)), new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.9 }));
-      line.userData = { thing: t.id, node: id }; world.add(line); threads.push(line);
-    });
-  });
-
-  // ---- looking: turn, tilt a little, zoom
-  var V = { yaw: 0.5, pitch: 0.2, dist: 205, tx: 0, ty: -15, tz: 0 }, HOME = { pitch: 0.2, dist: 205, tx: 0, ty: -15, tz: 0 }, goal = null, inside = null, auto = !reduced, drag = null, pinch = null, ptrs = {};
-  function size() { var w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); V.fit = w < h ? 1.5 : 1; } }
-  canvas.addEventListener('pointerdown', function (e) { ptrs[e.pointerId] = e; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} var k = Object.keys(ptrs); if (k.length === 2) { pinch = { d: Math.hypot(ptrs[k[0]].clientX - ptrs[k[1]].clientX, ptrs[k[0]].clientY - ptrs[k[1]].clientY), dist: V.dist }; drag = null; } else drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; auto = false; });
-  canvas.addEventListener('pointermove', function (e) {
-    if (ptrs[e.pointerId]) ptrs[e.pointerId] = e; var k = Object.keys(ptrs);
-    if (pinch && k.length === 2) { var d = Math.hypot(ptrs[k[0]].clientX - ptrs[k[1]].clientX, ptrs[k[0]].clientY - ptrs[k[1]].clientY); goal = null; V.dist = Math.max(inside ? 12 : 90, Math.min(420, pinch.dist * pinch.d / Math.max(20, d))); return; }
-    if (!drag) { canvas.style.cursor = pickAt(e.clientX, e.clientY) ? 'pointer' : 'grab'; return; }
-    if (goal) { goal.yaw = null; goal.pitch = null; } V.yaw -= (e.clientX - drag.x) * 0.006; V.pitch = Math.max(-0.5, Math.min(1.1, V.pitch + (e.clientY - drag.y) * 0.004)); drag.x = e.clientX; drag.y = e.clientY;
-  });
-  function up(e) { delete ptrs[e.pointerId]; pinch = null; if (!drag) return; var moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0); drag = null; if (moved < 7 && e.type === 'pointerup') { var p = pickAt(e.clientX, e.clientY); if (p) open(p); else close(); } }
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', function (e) { e.preventDefault(); if (goal) goal.dist = null; V.dist = Math.max(inside ? 12 : 90, Math.min(420, V.dist * (e.deltaY > 0 ? 1.08 : 0.93))); auto = false; }, { passive: false });
-  var ray = new THREE.Raycaster();
-  function pickAt(x, y) {
-    var r = canvas.getBoundingClientRect(), best = null, bd = 16, v = new THREE.Vector3();   // a pin first: the one nearest the finger on the screen (pins overlap; a ray would take whichever is in front)
-    Object.keys(pins).forEach(function (id) { v.copy(pins[id].position).project(camera); if (v.z > 1) return; var d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - x, r.top + (1 - v.y) / 2 * r.height - y); if (d < bd) { bd = d; best = id; } });
-    if (best) return { thing: best }; ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); var hs = ray.intersectObjects(picks, false), first = null; for (var i = 0; i < hs.length; i++) { var u = hs[i].object.userData; if (u.thing) return u; if (!first) first = u; } return first; }
-
-  /* walking up to a house: the camera comes down to its open front; ← 回到全岛 goes back up */
-  function enter(id) {
-    var h = L.houses[id]; if (!h) return; inside = id; auto = false;
-    var yaw = Math.PI / 2 - h.a; while (yaw - V.yaw > Math.PI) yaw -= Math.PI * 2; while (yaw - V.yaw < -Math.PI) yaw += Math.PI * 2;
-    goal = { tx: h.x, ty: 3.2, tz: h.z, dist: Math.max(15, h.n * 2.8 + 9.5) * (canvas.clientWidth < canvas.clientHeight ? 1.7 : 1), pitch: 0.17, yaw: yaw }; $('back').hidden = false; document.body.classList.add('inside'); filter = { brand: id }; open({ brand: id });
+  // ---- you: a small rounded figure, seen from behind
+  var me = new THREE.Group(); world.add(me);
+  mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.95, 14), mat(0x2f6fd6, { flatShading: false }), 0, 0.82, 0, me); mesh(new THREE.SphereGeometry(0.36, 16, 12), mat(0xf2c9a0, { flatShading: false }), 0, 1.62, 0, me); mesh(new THREE.SphereGeometry(0.38, 16, 8, 0, 7, 0, 1.5), mat(0x5b3c22, { flatShading: false }), 0, 1.66, 0, me);
+  [-1, 1].forEach(function (sd) { mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.5, 8), mat(0x2b2f38, { flatShading: false }), sd * 0.17, 0.25, 0, me); });
+  var GY = 1.5, P = { x: 0, z: 44, yaw: 0, pitch: 0.32, dist: 9 }, keys = {}, joy = { x: 0, y: 0 }, bob = 0;
+  camera.fov = 55; camera.near = 0.2; camera.updateProjectionMatrix();
+  var solids = [{ x: 0, z: 0, r: 11.5 }]; M.THINGS.forEach(function (t) { var q = L.things[t.id]; solids.push({ x: q.x, z: q.z, r: t.id === 'model3' ? 1.9 : 1.0 }); });
+  M.BRANDS.forEach(function (b) { var h = L.houses[b.id], w = Math.max(6.4, h.n * 2.6 + 2); for (var k = -1; k <= 1; k++) solids.push({ x: h.x - Math.cos(h.a) * 2.3 - Math.sin(h.a) * k * w / 3, z: h.z - Math.sin(h.a) * 2.3 + Math.cos(h.a) * k * w / 3, r: w / 6 + 0.3 }); });   // the back wall of each house
+  function step(dt) {
+    var f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y, sd = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x, turn = (keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0);
+    P.yaw -= turn * 2 * dt; var n = Math.hypot(f, sd); if (n > 1) { f /= n; sd /= n; }
+    if (n > 0.05) {
+      var sp = (keys.shift ? 11 : 6.5) * dt, dx = (-Math.sin(P.yaw) * f + Math.cos(P.yaw) * sd) * sp, dz = (-Math.cos(P.yaw) * f - Math.sin(P.yaw) * sd) * sp, nx = P.x + dx, nz = P.z + dz;
+      solids.forEach(function (o) { var d = Math.hypot(nx - o.x, nz - o.z), r = o.r + 0.45; if (d < r && d > 0.001) { nx = o.x + (nx - o.x) / d * r; nz = o.z + (nz - o.z) / d * r; } });
+      var rr = Math.hypot(nx, nz); if (rr > 47.5) { nx *= 47.5 / rr; nz *= 47.5 / rr; }
+      P.x = nx; P.z = nz; me.rotation.y = Math.atan2(dx, dz); bob += dt * 11;
+    }
+    me.position.set(P.x, GY + (n > 0.05 && !reduced ? Math.abs(Math.sin(bob)) * 0.12 : 0), P.z);
   }
-  function leave() { inside = null; goal = { tx: HOME.tx, ty: HOME.ty, tz: HOME.tz, dist: HOME.dist, pitch: HOME.pitch, yaw: null }; $('back').hidden = true; document.body.classList.remove('inside'); setFilter(null); }
-  $('back').addEventListener('click', leave);
+  function standAt(x, z, a, back, side) { side = side || 0; P.x = x + Math.cos(a) * back - Math.sin(a) * side; P.z = z + Math.sin(a) * back + Math.cos(a) * side;   /* a step to one side, so you do not stand between the camera and the thing */ var r = Math.hypot(P.x, P.z); if (r > 47) { P.x *= 47 / r; P.z *= 47 / r; } P.yaw = Math.atan2(Math.cos(a), Math.sin(a)); P.pitch = 0.22; me.rotation.y = P.yaw + Math.PI; }
+  function goThing(id) { var q = L.things[id], t = M.thing(id); standAt(q.x, q.z, q.a, q.house ? 2.9 : 2.6, q.house ? 0.5 : 1.3); P.dist = 6;   /* in a house the things stand close together: a small side step keeps you nearest the one you came for */ say(t.icon + ' ' + t.name); }
+  function goHouse(id) { var h = L.houses[id]; standAt(h.x, h.z, h.a, 8.5); P.dist = Math.max(9, h.n * 2 + 6); say(M.brand(id).name + ' 馆'); }
 
-  // ---- what is chosen: its pin turns red, its threads stay, the rest fade; the card says what it teaches
-  var cur = null, filter = null;
-  function related(u) { var set = {}; if (!u) return null; if (u.thing) set[u.thing] = 1; if (u.brand) M.THINGS.forEach(function (t) { if (t.brand === u.brand) set[t.id] = 1; }); if (u.node) M.THINGS.forEach(function (t) { if (t.ideas.indexOf(u.node) >= 0) set[t.id] = 1; }); if (u.stage != null) M.THINGS.forEach(function (t) { if (t.stage === u.stage) set[t.id] = 1; }); return set; }
-  function paint() {
-    var u = cur || filter, set = related(u);
-    threads.forEach(function (l) { var on = !set || (set[l.userData.thing] && (!u.node || l.userData.node === u.node)); l.material.opacity = on ? (set ? 0.95 : 0.8) : 0.07; });
-    Object.keys(pins).forEach(function (id) { var on = !!(set && set[id] && (u.thing || u.brand)); pins[id].material.map = on ? PIN_ON : PIN; pins[id].material.opacity = !set || set[id] ? 1 : 0.28; pins[id].material.transparent = true; });
-    Object.keys(dots).forEach(function (id) { var on = !set || (u.node ? u.node === id : M.THINGS.some(function (t) { return set[t.id] && t.ideas.indexOf(id) >= 0; })); dots[id].material.opacity = on ? 1 : 0.15; dots[id].material.transparent = true; dots[id].scale.setScalar(u && u.node === id ? 1.9 : 1); });
+  // ---- what is near, what is open
+  var cur = null, near = null, seenHouse = null;
+  function findNear() {
+    var best = null, bd = 3.6; M.THINGS.forEach(function (t) { var q = L.things[t.id], d = Math.hypot(P.x - q.x, P.z - q.z); if (d < bd) { bd = d; best = t; } });
+    if ((best && best.id) !== (near && near.id)) { near = best; var b = $('prompt'); if (near) { b.innerHTML = '<span aria-hidden="true">' + near.icon + '</span> 看看「' + esc(near.name) + '」<kbd>E</kbd>'; b.hidden = false; } else b.hidden = true; paint(); }
+    var hb = null; M.BRANDS.forEach(function (b2) { var h = L.houses[b2.id]; if (Math.hypot(P.x - h.x - Math.cos(h.a) * 4, P.z - h.z - Math.sin(h.a) * 4) < 6.5) hb = b2; });
+    if ((hb && hb.id) !== seenHouse) { seenHouse = hb && hb.id; if (hb) say(hb.name + ' 馆 · ' + hb.about); }
   }
-  function ideaRow(id) { var n = M.node(id), s = M.subject(n.subject); return '<li><i style="background:' + s.color + '"></i><small>' + esc(s.name) + '</small><button type="button" data-node="' + n.id + '">' + esc(n.name) + '</button><span>' + esc(n.about) + '</span></li>'; }
+  function paint() { var on = cur && cur.thing ? cur.thing : near && near.id; Object.keys(pins).forEach(function (id) { pins[id].material.map = id === on ? PIN_ON : PIN; }); }
+  function ideaRow(id) { var n = M.node(id), sj = M.subject(n.subject); return '<li><i style="background:' + sj.color + '"></i><small>' + esc(sj.name) + '</small><b>' + esc(n.name) + '</b><span>' + esc(n.about) + '</span></li>'; }
   function thingRow(t) { return '<button type="button" class="thing" data-thing="' + t.id + '"><span aria-hidden="true">' + t.icon + '</span><b>' + esc(t.name) + '</b><small>' + esc(M.STAGES[t.stage].name) + (t.brand ? ' · ' + esc(M.brand(t.brand).name) : '') + '</small></button>'; }
   function open(u) {
     cur = u; var el = $('card'), h = '';
-    if (u.thing) { var t = M.thing(u.thing), b = t.brand && M.brand(t.brand); h = '<p class="k">第 ' + t.num + ' 件 · ' + esc(M.STAGES[t.stage].name) + ' ' + esc(M.STAGES[t.stage].age) + '</p><h2><span aria-hidden="true">' + t.icon + '</span> ' + esc(t.name) + '</h2><p class="en">' + esc(t.en) + (b ? ' · <button type="button" class="link" data-brand="' + b.id + '">' + esc(b.name) + ' 馆</button>' : '') + '</p><p class="about">' + esc(t.about) + '</p><p class="k">' + t.ideas.length + ' 条学习线</p><ul class="paths">' + t.ideas.map(ideaRow).join('') + '</ul>'; }
-    else if (u.brand) { var br = M.brand(u.brand), ts = M.THINGS.filter(function (x) { return x.brand === br.id; }); h = '<p class="k">品牌馆</p><h2>' + esc(br.name) + ' <small>' + esc(br.zh) + '</small></h2><p class="about">' + esc(br.about) + '</p>' + (inside === br.id ? '' : '<button type="button" class="go" data-enter="' + br.id + '">走近 ' + esc(br.name) + ' 馆</button>') + '<p class="k">馆里陈列的 ' + ts.length + ' 件</p><div class="things">' + ts.map(thingRow).join('') + '</div>'; }
-    else if (u.node) { var n = M.node(u.node), s = M.subject(n.subject), us = M.THINGS.filter(function (x) { return x.ideas.indexOf(n.id) >= 0; }); h = '<p class="k"><i style="background:' + s.color + '"></i> ' + esc(s.name) + '</p><h2>' + esc(n.name) + '</h2><p class="about">' + esc(n.about) + '</p><p class="k">' + us.length + ' 件东西都通到这里</p><div class="things">' + us.map(thingRow).join('') + '</div>'; }
-    el.innerHTML = '<button type="button" class="x" data-x aria-label="关上">✕</button>' + h; el.hidden = false; auto = false; paint();
+    if (u.thing) { var t = M.thing(u.thing), b = t.brand && M.brand(t.brand); h = '<p class="k">第 ' + t.num + ' 件 · ' + esc(M.STAGES[t.stage].name) + ' ' + esc(M.STAGES[t.stage].age) + '</p><h2><span aria-hidden="true">' + t.icon + '</span> ' + esc(t.name) + '</h2><p class="en">' + esc(t.en) + (b ? ' · <button type="button" class="link" data-brand="' + b.id + '">' + esc(b.name) + ' 馆</button>' : '') + '</p><p class="about">' + esc(t.about) + '</p><p class="k">从它能学到</p><ul class="paths">' + t.ideas.map(ideaRow).join('') + '</ul>'; }
+    else if (u.brand) { var br = M.brand(u.brand), ts = M.THINGS.filter(function (x) { return x.brand === br.id; }); h = '<p class="k">品牌馆</p><h2>' + esc(br.name) + ' <small>' + esc(br.zh) + '</small></h2><p class="about">' + esc(br.about) + '</p><p class="k">馆里陈列的 ' + ts.length + ' 件</p><div class="things">' + ts.map(thingRow).join('') + '</div>'; }
+    else if (u.stage != null) { var st = M.STAGES[u.stage], ss = M.THINGS.filter(function (x) { return x.stage === st.id; }); h = '<p class="k">人生阶段</p><h2>' + esc(st.name) + ' <small>' + esc(st.age) + '</small></h2><p class="k">这个阶段的 ' + ss.length + ' 件 · 点一件就走到它跟前</p><div class="things">' + ss.map(thingRow).join('') + '</div>'; }
+    el.innerHTML = '<button type="button" class="x" data-x aria-label="关上">✕</button>' + h; el.hidden = false; document.body.classList.add('reading'); paint();
   }
-  function close() { cur = null; $('card').hidden = true; paint(); }
-  $('card').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) return close(); if (b.hasAttribute('data-enter')) return enter(b.getAttribute('data-enter')); ['thing', 'brand', 'node'].forEach(function (k) { if (b.hasAttribute('data-' + k)) { var u = {}; u[k] = b.getAttribute('data-' + k); open(u); } }); });
-  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (cur) close(); else if (inside) leave(); else setFilter(null); } });
-
-  // ---- the strip of life (stages) and of houses; the numbers; the legend
-  function setFilter(f) { filter = f; cur = null; $('card').hidden = true; [].forEach.call(document.querySelectorAll('#stages button, #brands button'), function (b) { var on = !!f && ((f.stage != null && b.getAttribute('data-stage') === String(f.stage)) || (f.brand && b.getAttribute('data-brand') === f.brand)); b.setAttribute('aria-pressed', on); }); paint(); }
-  $('stages').innerHTML = M.STAGES.map(function (s) { return '<button type="button" data-stage="' + s.id + '" aria-pressed="false"><b>' + esc(s.name) + '</b><small>' + esc(s.age) + ' · ' + M.THINGS.filter(function (t) { return t.stage === s.id; }).length + '</small></button>'; }).join('');
+  function close() { cur = null; $('card').hidden = true; document.body.classList.remove('reading'); [].forEach.call(document.querySelectorAll('#stages button, #brands button'), function (b) { b.setAttribute('aria-pressed', 'false'); }); paint(); }
+  $('card').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) return close(); if (b.hasAttribute('data-thing')) { var id = b.getAttribute('data-thing'); goThing(id); return open({ thing: id }); } if (b.hasAttribute('data-brand')) { var bid = b.getAttribute('data-brand'); goHouse(bid); open({ brand: bid }); } });
+  $('prompt').addEventListener('click', function () { if (near) open({ thing: near.id }); });
+  var sayT = 0; function say(t) { var el = $('say'); el.textContent = t; el.hidden = false; clearTimeout(sayT); sayT = setTimeout(function () { el.hidden = true; }, 3200); }
+  $('stages').innerHTML = M.STAGES.map(function (st) { return '<button type="button" data-stage="' + st.id + '" aria-pressed="false"><b>' + esc(st.name) + '</b><small>' + esc(st.age) + ' · ' + M.THINGS.filter(function (t) { return t.stage === st.id; }).length + '</small></button>'; }).join('');
   $('brands').innerHTML = M.BRANDS.map(function (b) { return '<button type="button" data-brand="' + b.id + '" aria-pressed="false"><i style="background:' + b.color + '"></i>' + esc(b.name) + '</button>'; }).join('');
-  $('stages').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var s = +b.getAttribute('data-stage'); setFilter(filter && filter.stage === s ? null : { stage: s }); });
-  $('brands').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var id = b.getAttribute('data-brand'); if (inside === id) return leave(); enter(id); [].forEach.call(document.querySelectorAll('#brands button'), function (x) { x.setAttribute('aria-pressed', x === b); }); });
-  $('stats').innerHTML = '<span><b>' + M.threads() + '</b> 条学习线</span><span><b>' + M.THINGS.length + '</b> 件物品</span><span><b>' + M.BRANDS.length + '</b> 座品牌馆</span><span><b>' + M.NODES.length + '</b> 个道理</span>';
-  $('legend').innerHTML = M.SUBJECTS.map(function (s) { return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>'; }).join('');
+  $('stages').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; close(); b.setAttribute('aria-pressed', 'true'); open({ stage: +b.getAttribute('data-stage') }); });
+  $('brands').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var id = b.getAttribute('data-brand'); close(); b.setAttribute('aria-pressed', 'true'); goHouse(id); open({ brand: id }); canvas.focus(); });
   function listAll() { $('boot').innerHTML = '<p>这台设备打不开 3D 画面。五十件物品：</p>' + M.THINGS.map(function (t) { return '<p>' + t.icon + ' <b>' + esc(t.name) + '</b> — ' + esc(t.about) + '</p>'; }).join(''); }
 
+  // ---- keys, looking round, tapping, the joystick
+  window.addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (k === 'escape') return close(); if (k === 'e' || k === 'enter') { if (near && !(e.target && e.target.closest && e.target.closest('#card'))) { open({ thing: near.id }); e.preventDefault(); } return; } keys[k] = true; if (k.indexOf('arrow') === 0) e.preventDefault(); });
+  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; }); window.addEventListener('blur', function () { keys = {}; });
+  var drag = null, ray = new THREE.Raycaster();
+  function pickAt(x, y) {
+    var r = canvas.getBoundingClientRect(), best = null, bd = 18, v = new THREE.Vector3();
+    Object.keys(pins).forEach(function (id) { v.copy(pins[id].position).project(camera); if (v.z > 1) return; var d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - x, r.top + (1 - v.y) / 2 * r.height - y); if (d < bd) { bd = d; best = id; } });
+    if (best) return { thing: best };
+    ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); var hs = ray.intersectObjects(picks, false), first = null; for (var i = 0; i < hs.length; i++) { var u = hs[i].object.userData; if (u.thing) return u; if (!first) first = u; } return first;
+  }
+  canvas.addEventListener('pointerdown', function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
+  canvas.addEventListener('pointermove', function (e) { if (!drag || drag.id !== e.pointerId) return; P.yaw -= (e.clientX - drag.x) * 0.006; P.pitch = Math.max(0.02, Math.min(1.2, P.pitch + (e.clientY - drag.y) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; });
+  function up(e) { if (!drag || drag.id !== e.pointerId) return; var moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0); drag = null; if (moved > 7 || e.type !== 'pointerup') return; var u = pickAt(e.clientX, e.clientY); if (!u) return close(); if (u.thing) { var q = L.things[u.thing]; if (Math.hypot(P.x - q.x, P.z - q.z) > 6) goThing(u.thing); open({ thing: u.thing }); } else if (u.brand) { goHouse(u.brand); open({ brand: u.brand }); } }
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); P.dist = Math.max(3.5, Math.min(60, P.dist * (e.deltaY > 0 ? 1.1 : 0.91))); }, { passive: false });
+  var pad = $('pad'), knob = $('knob'), padId = null;
+  function padMove(e) { var r = pad.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2), n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } joy.x = x; joy.y = y; knob.style.transform = 'translate(' + x * 30 + 'px,' + y * 30 + 'px)'; }
+  pad.addEventListener('pointerdown', function (e) { padId = e.pointerId; try { pad.setPointerCapture(padId); } catch (x) {} padMove(e); e.preventDefault(); });
+  pad.addEventListener('pointermove', function (e) { if (e.pointerId === padId) padMove(e); });
+  function padEnd(e) { if (e.pointerId !== padId) return; padId = null; joy.x = joy.y = 0; knob.style.transform = ''; }
+  pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);
+
+  function size() { var w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); } }
+  var last = performance.now();
   function frame(now) {
-    size(); if (auto) V.yaw += 0.0012;
-    if (goal) { var k = reduced ? 1 : 0.09, far = 0; ['tx', 'ty', 'tz', 'dist', 'pitch', 'yaw'].forEach(function (f) { if (goal[f] == null) return; V[f] += (goal[f] - V[f]) * k; far = Math.max(far, Math.abs(goal[f] - V[f]) / (f === 'dist' ? 40 : 1)); }); if (far < 0.004) goal = null; }
-    var d = V.dist * (inside ? 1 : (V.fit || 1)), cp = Math.cos(V.pitch); camera.position.set(V.tx + Math.sin(V.yaw) * cp * d, V.ty + Math.sin(V.pitch) * d, V.tz + Math.cos(V.yaw) * cp * d); camera.lookAt(V.tx, V.ty, V.tz);
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; size(); step(dt); findNear();
+    var cp = Math.cos(P.pitch), tx = P.x, ty = GY + 1.7, tz = P.z; camera.position.set(tx + Math.sin(P.yaw) * cp * P.dist, ty + Math.sin(P.pitch) * P.dist, tz + Math.cos(P.yaw) * cp * P.dist); camera.lookAt(tx, ty, tz);
     renderer.render(scene, camera); requestAnimationFrame(frame);
   }
-  $('boot').hidden = true; paint(); requestAnimationFrame(frame);
-  if (/[?&]thing=([\w-]+)/.test(location.search) && M.thing(RegExp.$1)) open({ thing: RegExp.$1 });
-  window.MinestMaterial = { open: open, close: close, enter: enter, leave: leave, inside: function () { return inside; }, filter: setFilter, view: V, current: function () { return cur; }, counts: function () { return { pins: Object.keys(pins).length, threads: threads.length, dots: Object.keys(dots).length, houses: Object.keys(houseGroups).length }; }, screenOf: function (id) { var v = pins[id].position.clone().project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
+  $('boot').hidden = true; step(0); canvas.tabIndex = 0; requestAnimationFrame(frame);
+  if (/[?&]thing=([\w-]+)/.test(location.search) && M.thing(RegExp.$1)) { goThing(RegExp.$1); open({ thing: RegExp.$1 }); }
+  window.MinestMaterial = { open: open, close: close, goThing: goThing, goHouse: goHouse, player: P, near: function () { return near && near.id; }, current: function () { return cur; }, counts: function () { return { pins: Object.keys(pins).length, houses: Object.keys(houseGroups).length, lines: world.children.filter(function (o) { return o.isLine; }).length }; }, screenOf: function (id) { var v = pins[id].position.clone().project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
 })();
