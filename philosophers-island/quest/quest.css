@@ -35,3 +35,25 @@ body.pi-cine .piq-key,body.pi-cine .piq-mark{display:none!important}
 .piq-key.piq-pack{top:calc(50% + 66px);flex-direction:column;font:600 10px/1 -apple-system,"PingFang SC",sans-serif;gap:2px}
 .piq-key.piq-pack svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .piq-key.piq-pack i{display:none;right:-4px;top:-4px}
+/* the open world: materials, the build bar, wisps, quests */
+.piq-key.piw-make{top:calc(50% + 132px);flex-direction:column;font:600 10px/1 -apple-system,"PingFang SC",sans-serif;gap:2px}
+.piq-key.piw-make svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.piw-mats{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:29;display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:46vw;pointer-events:none}
+.piw-mats span{font:600 12px/1 -apple-system,"PingFang SC",sans-serif;color:#f3ecd6;padding:6px 9px 6px 20px;border-radius:999px;background:rgba(18,24,20,.72);border:1px solid rgba(243,236,214,.35);position:relative}
+.piw-mats span:before{content:"";position:absolute;left:8px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c)}
+.piw-track{position:fixed;right:14px;top:168px;z-index:29;width:210px;display:none;cursor:pointer;padding:10px 12px;border-radius:12px;background:rgba(18,24,20,.78);border:1px solid rgba(243,236,214,.4);color:#f3ecd6;font:13px/1.5 -apple-system,"PingFang SC",sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.piw-track small{display:block;color:#e9c46a;letter-spacing:.08em;font-size:11px}.piw-track b{display:block;font:700 14px/1.35 "Songti SC","Noto Serif SC",serif;margin:2px 0}.piw-track p{margin:0 0 6px;color:#cfd6c6}
+.piw-track button{all:unset;cursor:pointer;padding:3px 12px;border-radius:999px;background:#e9c46a;color:#1a1f1b;font-weight:600;font-size:12px}
+.piw-bar{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:60;display:none;width:min(720px,94vw);box-sizing:border-box;padding:12px 16px;border-radius:14px;background:rgba(18,24,20,.9);border:1px solid rgba(243,236,214,.45);color:#f3ecd6;font:14px/1.55 -apple-system,"PingFang SC",sans-serif;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 50px rgba(0,0,0,.45)}
+.piw-bar.on{display:block}.piw-h b{font:700 16px/1.3 "Songti SC","Noto Serif SC",serif;color:#fff3c9;margin-right:10px}.piw-h span{color:#b9c2b0;font-size:12.5px}
+.piw-msg{margin:6px 0 8px;padding:5px 10px;border-left:3px solid #e9c46a;background:rgba(233,196,106,.08);border-radius:0 8px 8px 0}.piw-msg.bad{border-color:#ff8f8f;background:rgba(255,143,143,.1)}.piw-msg.good{border-color:#7ddc9a;background:rgba(125,220,154,.1)}.piw-ask{margin:0 0 8px;color:#e9c46a;font-size:13px}
+.piw-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;align-items:center}.piw-row .piq-btn{margin:0}
+.piw-slot,.piw-mat,.piw-tool{all:unset;cursor:pointer;padding:6px 12px;border-radius:9px;border:1.5px solid rgba(243,236,214,.4);font-size:13.5px}
+.piw-slot.on{border-color:#e9c46a;background:rgba(233,196,106,.16)}.piw-slot.full{background:rgba(243,236,214,.1)}
+.piw-mat{padding-left:26px;position:relative;border-radius:999px}.piw-mat:before{content:"";position:absolute;left:10px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--c)}.piw-mat.on{border-color:var(--c);background:rgba(243,236,214,.14)}.piw-mat[disabled]{opacity:.35;cursor:not-allowed}
+.piw-tool{border-color:#e9c46a;color:#fff3c9;font-weight:600}.piw-tool:hover,.piw-slot:hover{background:rgba(243,236,214,.12)}
+.piw-pops{position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:61;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.piw-pop{padding:5px 14px;border-radius:999px;background:rgba(18,24,20,.88);border:1.5px solid #e9c46a;color:#f3ecd6;font:600 13px/1.3 -apple-system,"PingFang SC",sans-serif;animation:piwIn .25s ease-out;transition:opacity .5s,transform .5s}.piw-pop.out{opacity:0;transform:translateY(-10px)}
+@keyframes piwIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.piw-sw{display:flex;gap:8px;margin:4px 0 12px}.piw-sw button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;border:2px solid rgba(243,236,214,.35)}.piw-sw button.on{border-color:#fff3c9;box-shadow:0 0 0 3px rgba(233,196,106,.6)}
+@media (max-width:720px){.piw-track{top:auto;bottom:150px;right:8px;width:170px}.piw-mats{max-width:60vw;top:56px}.piw-bar{bottom:8px}}

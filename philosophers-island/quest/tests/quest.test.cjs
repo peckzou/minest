@@ -92,6 +92,16 @@ t('mergeState combines multi-device records without losing events, concepts or l
   assert.strictEqual(QA.toolOpen('socratic'), true);
 });
 
+t('the open world: every blueprint is a toolbox tool with a reason for each part, and every wisp yields to one tool', () => {
+  const WD = require('../quest-world-data.js');
+  assert.strictEqual(WD.BLUEPRINTS.length, 10); assert.strictEqual(WD.WISPS.length, 20);
+  assert.strictEqual(new Set(WD.BLUEPRINTS.map((b) => b.tool)).size, 10, 'one blueprint per tool');
+  WD.BLUEPRINTS.forEach((b) => { assert.ok(Data.tool(b.tool) && b.concept.def && b.misfit && b.pitch, b.id); b.slots.forEach((s) => assert.ok(WD.mat(s.need) && s.hint && s.because, b.id + ' ' + s.n)); assert.strictEqual(WD.WISPS.filter((w) => w.tool === b.id).length, 2, b.id + ' has two wisps'); });
+  WD.WISPS.forEach((w) => { assert.ok(w.claim && w.after, w.id); w.rounds.forEach((r) => { assert.ok(r.tiles.some((x) => x[1]) && r.tiles.some((x) => !x[1]), w.id + ' has right and wrong tiles'); r.tiles.forEach((x) => assert.ok(x[2], w.id + ' explains every tile')); }); });
+  WD.MATS.forEach((m) => assert.ok(WD.BLUEPRINTS.some((b) => b.slots.some((s) => s.need === m.id)), m.id + ' is used'));
+  WD.INTERESTS.forEach((i) => i.bps.forEach((b) => assert.ok(WD.bp(b), i.id)));
+});
+
 (async () => {
   const store = LKS.createStore({ local: LKS.memoryLocal(), userId: 'tester' });
   Q.addItem('reasoning', { id: 'r-tool-1', title: '概念辨析 · 观察与推测', text: '把看到的与推出来的分开', tool: 'distinguish' });

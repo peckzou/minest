@@ -1836,6 +1836,15 @@
       window.__philosophersIsland = window.__voxel = {
         controls: consoleControls, world, player, scene, camera, S, props, portals,
         setMode, teleport, interact, setTime, renderer, startArrival, endArrival, setStep, journey: J,
+        /* for add-ons (quest/): where the ground is, the explorer's own figure, and its colours */
+        groundY, explorer: () => YOU,
+        setExplorerLook: (o) => {
+          if (!YOU || !npcMeshes) return; Object.assign(YOU, o || {}); const i = npcs.indexOf(YOU), c = new THREE.Color();
+          const paint = (names, hex) => { c.setHex(hex); names.forEach((k) => npcMeshes[k].setColorAt(i, c)); };
+          paint(['body', 'skirt', 'shoulders', 'armL', 'armR'], YOU.robe); c.setHex(YOU.robe).multiplyScalar(0.55); npcMeshes.belt.setColorAt(i, c);
+          paint(['neck', 'head', 'nose', 'handL', 'handR'], YOU.skin); paint(['hair', 'hairBack', 'beard', 'stache', 'knot'], YOU.hair); paint(['legL', 'legR'], YOU.pants);
+          Object.values(npcMeshes).forEach((m) => { m.instanceColor.needsUpdate = true; });
+        },
         stats: () => {
           const r = renderer.info;
           return { drawCalls: r.render.calls, tris: r.render.triangles, fps: Math.round(fps), props: props ? props.stats() : null };

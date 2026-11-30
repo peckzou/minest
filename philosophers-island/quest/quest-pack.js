@@ -26,10 +26,15 @@
   }
   function tick() {
     requestAnimationFrame(tick); if (!g) return;
-    var S = V.S, on = S.tp && S.mode === 'walk' && !S.sit && !S.talk && !S.cine && S.tpD > 1.1;   /* exactly when app.js draws the explorer where the player is */
-    g.visible = !!on; if (!on) return;
-    var p = V.player, moving = Math.hypot(p.vel.x, p.vel.z) > 0.6;
-    g.position.set(p.pos.x, p.pos.y, p.pos.z); g.rotation.y = p.yaw + Math.PI; g.scale.setScalar(0.98);
+    var S = V.S, you = V.explorer ? V.explorer() : null, p = V.player, moving;
+    if (you) {   /* wherever app.js draws the explorer: third person, the landing, the round table, a walk with a philosopher */
+      g.visible = you.y > -40; if (!g.visible) return; var sit = S.talk && S.talk.mode !== 'walk' ? 0.3 : 0;
+      g.position.set(you.x, you.y - sit, you.z); g.rotation.y = you.yaw; moving = !S.talk && !S.cine && Math.hypot(p.vel.x, p.vel.z) > 0.6;
+    } else {
+      var on = S.tp && S.mode === 'walk' && !S.sit && !S.talk && !S.cine && S.tpD > 1.1; g.visible = !!on; if (!on) return;
+      g.position.set(p.pos.x, p.pos.y, p.pos.z); g.rotation.y = p.yaw + Math.PI; moving = Math.hypot(p.vel.x, p.vel.z) > 0.6;
+    }
+    g.scale.setScalar(0.98);
     parts.pack.position.y = 1.02 + (moving ? Math.sin(performance.now() / 95) * 0.012 : 0);
     flash *= 0.985; var k = 1 + flash * (0.8 + 0.6 * Math.sin(performance.now() / 120)); parts.clasp.scale.set(k, k, 1);
   }
