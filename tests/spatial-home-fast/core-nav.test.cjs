@@ -12,6 +12,7 @@ const start = app.indexOf('  function clunSrc(inside)');
 const launch = app.slice(start, app.indexOf('  /* 开屏放着的时候', start));
 const systemBar = read('tools/system-bar/system-bar.js');
 const systemClose = systemBar.match(/  function close\(b\) \{[\s\S]*?\n  \}/)[0];
+const systemDockTap = systemBar.slice(systemBar.indexOf('  var dockTap ='), systemBar.indexOf('  function key('));
 const systemKey = systemBar.match(/  function key\(cls, label, inner, fn\) \{[\s\S]*?\n  \}\n/)[0];
 const systemBack = systemBar.match(/  function back\(b\) \{[\s\S]*?\n  \}/)[0];
 const inRoom = systemBar.match(/  function inRoom\(\) \{[\s\S]*?\n  \}/)[0];
@@ -67,6 +68,7 @@ function setup() {
   panel.querySelector = () => exit;
   const calls = [];
   let watcher, now = 1000, todayOpen = false, roomOpen = false;
+  vm.runInNewContext(read('tools/system-bar/motion-gesture.js'), { window, performance: { now: () => now } });
   window.MinestRoutine = {
     isOpen: () => todayOpen,
     open: async () => { todayOpen = true; calls.push('today'); }
@@ -84,11 +86,13 @@ function setup() {
   const context = vm.createContext({
     window, document, Event, navigator: {}, location: { protocol: 'https:', search: '' },
     Date: { now: () => now },
+    performance: { now: () => now },
     $(id) { return id === 'exitBtn' ? roomExitButton : null; },
     exitHome(force) { assert.equal(force, true); roomOpen = false; calls.push('leave room'); },
     press(id) { if (id !== 'sh-exitBtn') return false; roomExitButton.click(); return true; },
     snap() {}, esc() { return true; },
     haptic() {}, pressFx() {},
+    gesture: window.MinestMotion.gesture,
     hook(action) { if (action !== 'close') return false; todayOpen = false; calls.push('close'); return true; },
     setTimeout() { return 1; }, clearTimeout() {}, setInterval() { return 1; }, clearInterval() {},
     prefetchRoom() {}, MutationObserver: class {
@@ -97,7 +101,7 @@ function setup() {
       disconnect() {}
     }
   });
-  vm.runInContext([termsSource, source, launch, systemClose, systemBack, inRoom, systemKey, roomExit,
+  vm.runInContext([termsSource, systemDockTap, source, launch, systemClose, systemBack, inRoom, systemKey, roomExit,
     'clunFirst(function () { window.roomOpened = true; });'].join('\n'), context);
   context.L = { el: panel };
   context.closeLib = () => panel.remove();
@@ -105,6 +109,7 @@ function setup() {
   return { nav, frame, buttons, window, calls, panel, routine, exit, discover, styles: document.head.style,
     dockClose: vm.runInContext("key('mn-sk-close', 'Close', '', close)", context),
     dockBack: vm.runInContext("key('mn-sk-back', 'Back', '', back)", context),
+    dockToggle: vm.runInContext("key('mn-sk-tools', 'Tools', '', function () {})", context),
     roomExitButton,
     enterRoom() {
       window.dispatchEvent(Object.assign(new Event('message'), { source: frame.contentWindow, data: { clun: 'enter' } }));
@@ -134,6 +139,7 @@ function setup() {
   for (const page of ['index.html', 'iphone.html', 'ipad.html', ...['iphone.html', 'iphone18.0.html', 'ipad.html'].map(file => 'ios/Minest/Minest/' + file)]) {
     const html = read(page);
     assert.ok(html.includes('<script id="mn-core-nav-js">\n' + source + '</script>'), page + ': core nav bundle');
+    assert.ok(html.includes(systemDockTap + systemKey), page + ': Dock capture precedes the system key handlers');
     assert.ok(html.includes(systemKey), page + ': system dock key handlers');
     const expectedClose = page.endsWith('ipad.html') ? systemClose.replace("    if (hook('close', b)) return;\n", '') : systemClose;
     assert.ok(html.includes(expectedClose), page + ': system dock close');
@@ -235,6 +241,35 @@ function setup() {
     dispatch('pointercancel', pointer);
     dispatch('click', { detail: 1, pointerId: pointer.pointerId });
     assert.deepEqual(calls, ['today', 'close', 'close'], 'click still works when pointerup did not activate the key');
+  }
+
+  {
+    const { dockToggle, advanceTime, window } = setup();
+    const pointer = { pointerId: 7, pointerType: 'touch', button: 0, clientX: 362, clientY: 702 };
+    const dispatch = (type, props) => window.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
+    const activate = () => {
+      dispatch('pointerdown', pointer);
+      for (const type of ['pointerdown', 'pointerup']) dockToggle.dispatchEvent(Object.assign(new Event(type), pointer));
+    };
+    const compat = (inDock = true, props = {}) =>
+      window.dispatchEvent(Object.assign(click({ closest: selector => selector === '.mn-bdock' && inDock }),
+        { detail: 1, ...pointer, ...props }));
+    let laterCapture = 0;
+    window.addEventListener('click', () => { laterCapture++; }, true);
+    activate();
+    assert.equal(compat(false), true, 'a click outside the Dock is not intercepted');
+    assert.equal(compat(true, { pointerId: 8 }), true, 'another pointer is not intercepted');
+    assert.equal(compat(true, { pointerType: 'mouse' }), true, 'mouse clicks are not swallowed by a touch');
+    assert.equal(compat(true, { detail: 0, pointerId: -1, pointerType: '' }), true, 'keyboard activation is not intercepted');
+    assert.equal(compat(), false, 'a compatibility click retargeted anywhere inside the Dock is prevented');
+    assert.equal(laterCapture, 4, 'the retargeted click cannot reach later capture handlers or the clicked key');
+    assert.equal(compat(), true, 'only the trailing click is swallowed');
+    activate();
+    advanceTime(401);
+    assert.equal(compat(), true, 'the Dock suppression expires');
+    activate();
+    dispatch('pointerdown', pointer);
+    assert.equal(compat(), true, 'a new press reusing the pointer ID is not swallowed');
   }
 
   for (const route of ['dockClose', 'roomExitButton', 'dockBack']) {

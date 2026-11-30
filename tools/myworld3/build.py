@@ -28,10 +28,11 @@ else:
     html = html.replace('</body>', '\n<!-- Minest Visual Library (tools/visual-library, from Codex 53.02) -->\n<script>\n' + vl + '\n</script>\n</body>', 1)
 assets = (HERE / 'dist' / 'assets3d.js').read_text(encoding='utf-8')
 uni = (HERE / 'universe.js').read_text(encoding='utf-8')
+motion = (REPO / 'tools' / 'system-bar' / 'motion-gesture.js').read_text(encoding='utf-8')
 disc = (REPO / 'tools' / 'discovery' / 'discovery.js').read_text(encoding='utf-8')
 assist = (REPO / 'tools' / 'discovery' / 'assist.js').read_text(encoding='utf-8')
 prompts = json.loads((REPO / 'tools' / 'discovery' / 'inspirations.json').read_text(encoding='utf-8'))
-for s in (assets, uni, disc, assist): assert '</script' not in s
+for s in (assets, uni, motion, disc, assist): assert '</script' not in s
 def once(s, a, b, what):
     n = s.count(a)
     if n != 1: sys.exit('%s: found %d' % (what, n))
@@ -54,6 +55,6 @@ old = re.search(r'className: "board-version", children: "([\d.]+)" \}', html).gr
 html = once(html, 'className: "board-version", children: "%s" }' % old, 'className: "board-version", children: "%s" }' % VER, 'version badge')
 tail = html.rindex('</body>')
 html = (html[:tail] + '\n<!-- ---- My World 3.0 (tools/myworld3) + Discovery Engine (tools/discovery) ---- -->\n<script type="text/plain" id="mn-assets3d-src">' + assets + '</script>\n'
-        '<script>\nwindow.__MINEST_INSPIRATIONS = ' + json.dumps(prompts, ensure_ascii=False, separators=(',', ':')) + ';\n' + disc + '\n' + assist + '\n</script>\n<script>\n' + uni + '\n</script>\n' + html[tail:])
+        '<script>\nwindow.__MINEST_INSPIRATIONS = ' + json.dumps(prompts, ensure_ascii=False, separators=(',', ':')) + ';\n' + disc + '\n' + assist + '\n</script>\n<script id="mn-motion-gesture">\n' + motion.rstrip() + '\n</script>\n<script>\n' + uni + '\n</script>\n' + html[tail:])
 OUT.write_text(html, encoding='utf-8')
 print('%s ← %s (+%d KB) sha %s' % (OUT.name, BASE.name, (len(html) - len(BASE.read_text(encoding="utf-8"))) // 1024, hashlib.sha256(html.encode()).hexdigest()[:12]))
