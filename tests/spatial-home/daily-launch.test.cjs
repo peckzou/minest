@@ -14,6 +14,7 @@ const base = ['iphone.html', 'ipad.html', 'index.html'];
 const pages = [...base, ...[...base, 'iphone18.0.html'].map(file => 'ios/Minest/Minest/' + file)];
 const iphone = read('iphone.html');
 const modelSource = bundle(iphone, 'mn-backpack-models');
+const backpackSource = read('spatial-home/js/backpack.js');
 const petSource = petBridge(iphone);
 
 for (const page of pages) {
@@ -23,7 +24,10 @@ for (const page of pages) {
   assert.doesNotMatch(html, /mn-three-preload|document\.write[^\n]+(?:three\.min|GLTFLoader)\.js|schedulePrefetch[^\n]+prefetchPetRaising/, page);
   assert.match(html, /if \(window\.Minest3D \|\| !bootsFirst\(\)\) return;/, page);
   assert.equal(bundle(html, 'mn-backpack-models'), modelSource, page);
-  assert.match(bundle(html, 'mn-spatial-home-support'), /function openInWorld\(\) \{\s+if \(root\.Minest3D\) return root\.Minest3D\.backpack\(\)\.then\(showWorldBackpack\)/, page);
+  const support = bundle(html, 'mn-spatial-home-support');
+  assert.match(support, /function openInWorld\(\) \{\s+if \(root\.Minest3D\) return root\.Minest3D\.backpack\(\)\.then\(showWorldBackpack\)/, page);
+  const drop = backpackSource.match(/    dropFromHome: function [\s\S]*?\n    }/)[0];
+  assert.ok(support.includes(drop), page);
   if (html.includes('function packOpen()')) assert.match(html, /function packOpen\(\) \{[^]*?return Minest3D\.backpack\(\)\.then\(function \(T\)/, page);
   assert.equal(petBridge(html), petSource, page);
 }
@@ -77,6 +81,8 @@ function run({query = '', boot, student = false, framed = false, storage = {}} =
   const win = {
     document: doc, location: {protocol: 'https:', search: query},
     localStorage: {
+      get length() { return Object.keys(storage).length; },
+      key: i => Object.keys(storage)[i] ?? null,
       getItem: key => key === 'minest.spatialHome.v1' ? JSON.stringify({boot}) : storage[key] ?? null,
       setItem: (key, value) => { storage[key] = value; }
     },
@@ -118,7 +124,7 @@ function run({query = '', boot, student = false, framed = false, storage = {}} =
   assert.deepEqual(daily.actions, ['open', 'open']);
 
   const world = run();
-  vm.runInContext(read('spatial-home/js/backpack.js'), world.context);
+  vm.runInContext(backpackSource, world.context);
   const first = world.win.Minest3D.backpack();
   assert.equal(first, world.win.Minest3D.backpack(), 'Backpack entries share one initialization');
   const T = await first;
@@ -127,6 +133,23 @@ function run({query = '', boot, student = false, framed = false, storage = {}} =
   assert.ok(world.win.SpatialFurnitureCatalog.some(item => item.id === 'vic-desk'));
   const pedestal = world.win.MinestBackpack.model(T, {kind: 'pedestal'});
   assert.equal(pedestal.group.children.length, 1);
+  const bp = world.win.MinestBackpack;
+  const ref = { sid: 'one-only' }, other = { sid: 'unrelated' };
+  bp.store.set('bp:home:victorian', { extras: [{uid: 'old', ref}, {uid: 'other', ref: other}] });
+  const synced = new Map([['bp:home:study', { extras: [{uid: 'remote', ref}] }]]);
+  world.win.MinestKnowledge = {
+    get: key => synced.get(key),
+    set: (key, value) => synced.set(key, value),
+    keys: prefix => [...synced.keys()].filter(key => key.startsWith(prefix))
+  };
+  bp.owned.set(ref, {w: 'home', env: 'victorian', uid: 'old'});
+  assert.equal(world.win.SpatialRoom, undefined);
+  bp.owned.set(ref, {w: 'oia', bid: 'island', id: 'placed'});
+  bp.owned.dropFromHome(ref, null, null);
+  bp.owned.clear(ref);
+  assert.equal(bp.owned.get(ref), null);
+  assert.deepEqual(Array.from(bp.store.get('bp:home:victorian').extras, x => x.uid), ['other']);
+  assert.equal(bp.store.get('bp:home:study').extras.length, 0);
   await world.win.MinestSpatialHome.open();
   assert.equal(world.modelRuns(), 1, 'Opening the room reuses Backpack model definitions');
   assert.deepEqual(world.actions, ['open']);

@@ -121,10 +121,14 @@ def update(s, launch):
         j = s.index('</script>\n', i)
         room, models = extract(s[i+len(DEFERRED_OPEN):j], BACKPACK_MARKERS)
         s = s[:i] + BACKPACK_OPEN + models + '</script>\n' + DEFERRED_OPEN + room + s[j:]
+    backpack = (ROOT / 'spatial-home/js/backpack.js').read_text()
     old = '  function openInWorld() { if (!registerKind()) return; oiaHost.THREE = root.THREE; open(oiaHost); }'
     if old in s:
-        backpack = (ROOT / 'spatial-home/js/backpack.js').read_text()
         s = once(s, old, backpack[backpack.index('  function openInWorld()'):backpack.index('\n  /* the entry in Santorini:')])
+    start = '    dropFromHome: function (ref, keepEnv, keepUid) {'
+    end = '\n    }\n  };'
+    i, k = s.index(start), backpack.index(start)
+    s = s[:i] + backpack[k:backpack.index(end, k)] + s[s.index(end, i):]
     old = "      packHost.THREE = window.THREE; try { a3(); } catch (e) {}\n      BP.open(packHost, 'index'); draw();"
     if old in s:
         s = once(s, old, """      return Minest3D.backpack().then(function (T) {

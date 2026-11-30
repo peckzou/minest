@@ -569,11 +569,19 @@
     clear: function (ref) { var k = ownedKey(ref); if (k) store.set('bp:owned:' + k, null); },
     /* take it out of every Spatial Home layout except (env, uid) */
     dropFromHome: function (ref, keepEnv, keepUid) {
-      var envs = (root.SpatialRoom && root.SpatialRoom.envs ? root.SpatialRoom.envs().map(function (e) { return e.id; }) : ['santorini', 'manhattan', 'alpine', 'train']);
-      envs.forEach(function (env) {
-        var L = store.get('bp:home:' + env); if (!L || !L.extras) return;
-        var n = L.extras.length; L.extras = L.extras.filter(function (e) { return !(e.ref && ownedKey(e.ref) === ownedKey(ref) && !(env === keepEnv && e.uid === keepUid)); });
-        if (L.extras.length !== n) store.set('bp:home:' + env, L);
+      var item = ownedKey(ref); if (!item) return;
+      var prefix = 'bp:home:', localPrefix = 'minest.' + prefix, keys = new Set(), K = KN();
+      try { if (K && K.keys) K.keys(prefix).forEach(function (k) { keys.add(k); }); } catch (e) {}
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(localPrefix) === 0) keys.add(k.slice('minest.'.length));
+        }
+      } catch (e) {}
+      keys.forEach(function (key) {
+        var L = store.get(key); if (!L || !Array.isArray(L.extras)) return;
+        var n = L.extras.length; L.extras = L.extras.filter(function (e) { return !(e.ref && ownedKey(e.ref) === item && !(key === prefix + keepEnv && e.uid === keepUid)); });
+        if (L.extras.length !== n) store.set(key, L);
       });
     }
   };
