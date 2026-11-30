@@ -186,7 +186,11 @@
   function esc() { return document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true })); }
   /* another layer can take a key over (the Duo's pages: tools/system-bar/duo-pages.js): true = done */
   function hook(n, b) { try { var h = window.MinestSystemBar && MinestSystemBar.hooks && MinestSystemBar.hooks[n]; return !!(h && h(b, ctx)); } catch (e) { return false; } }
-  function close(b) { if (hook('close', b)) return; var s0 = snap(); if (ctx === 'room' && press('sh-exitBtn')) return; if (!dockKey('.mn-sys-exit')) esc(); orNothing(b, s0, '没有可关闭的'); }
+  function close(b) {
+    if (window.MinestCoreNav && window.MinestCoreNav.closeOpening()) return;
+    if (hook('close', b)) return;
+    var s0 = snap(); if (ctx === 'room' && press('sh-exitBtn')) return; if (!dockKey('.mn-sys-exit')) esc(); orNothing(b, s0, '没有可关闭的');
+  }
   /* 2026-11-24 (the user: "系统返回键要真正返回之前的页面或操作，最重要的是层级的返回"): one level per press, innermost first —
      the opening's own layers (map / telescope / treehouse / inside the house) → what is open over the board (the Dock's back, Esc) →
      the room → the opening the board was opened from → the page before this one (Mac ⇄ iPhone); only then "已经是最前一页" */

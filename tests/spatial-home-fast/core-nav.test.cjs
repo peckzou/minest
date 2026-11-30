@@ -1,0 +1,122 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.join(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const source = read('spatial-home/js/core-nav.js');
+const app = read('spatial-home/js/app.js');
+const start = app.indexOf('  function clunSrc(inside)');
+const launch = app.slice(start, app.indexOf('  /* 开屏放着的时候', start));
+const systemClose = read('tools/system-bar/system-bar.js').match(/  function close\(b\) \{[\s\S]*?\n  \}/)[0];
+const click = target => Object.defineProperty(new Event('click', { cancelable: true }), 'target', { value: target });
+
+class Element extends EventTarget {
+  constructor() {
+    super();
+    this.style = {};
+    this.isConnected = true;
+    this.attrs = new Map();
+  }
+  setAttribute(key, value) { this.attrs.set(key, value); }
+  removeAttribute(key) { this.attrs.delete(key); }
+  focus() { this.focused = true; }
+  remove() { this.isConnected = false; }
+}
+
+function setup() {
+  const window = new EventTarget();
+  window.__MINEST_DUO__ = true;
+  const body = new Element();
+  const nav = new Element();
+  const frame = new Element();
+  const buttons = Object.fromEntries(['today', 'study', 'journal'].map(key => [key, new Element()]));
+  for (const [key, button] of Object.entries(buttons)) {
+    button.dataset = { core: key };
+    button.closest = () => button;
+  }
+  nav.querySelector = () => buttons.today;
+  nav.showPopover = () => {};
+  frame.showPopover = () => {};
+  frame.contentWindow = {};
+  body.prepend = el => { body.firstChild = el; };
+  body.appendChild = () => {};
+  const routine = new Element();
+  const panel = new Element();
+  const exit = new Element();
+  panel.querySelector = () => exit;
+  const calls = [];
+  let watcher;
+  window.MinestRoutine = {
+    isOpen: () => calls.includes('today'),
+    open: async () => { calls.push('today'); }
+  };
+  window.MinestDuo = { desk: () => calls.push('study') };
+  window.MinestInspire = { library: tab => calls.push('journal:' + tab) };
+  const document = {
+    body, head: { appendChild() {} },
+    createElement: tag => ({ nav, iframe: frame })[tag] || new Element(),
+    querySelector: selector => selector.startsWith('.mn-routine') && window.MinestRoutine.isOpen() ? routine :
+      ['.duo-desk', '.ins'].includes(selector) ? panel : null
+  };
+  const context = vm.createContext({
+    window, document, Event, navigator: {}, location: { protocol: 'https:', search: '' },
+    setTimeout() { return 1; }, clearTimeout() {}, setInterval() { return 1; }, clearInterval() {},
+    prefetchRoom() {}, MutationObserver: class {
+      constructor(cb) { watcher = cb; }
+      observe() {}
+      disconnect() {}
+    }
+  });
+  vm.runInContext(source + '\n' + launch + systemClose + "\nclunFirst(function () { window.roomOpened = true; });", context);
+  return { nav, frame, buttons, window, calls, panel, routine, exit, closePanel() { panel.remove(); watcher(); },
+    closeFromDock() { vm.runInContext('close({});', context); } };
+}
+
+(async () => {
+  for (const page of ['index.html', 'iphone.html', 'ipad.html', ...['iphone.html', 'iphone18.0.html', 'ipad.html'].map(file => 'ios/Minest/Minest/' + file)]) {
+    const html = read(page);
+    assert.ok(html.includes('<script id="mn-core-nav-js">\n' + source + '</script>'), page + ': core nav bundle');
+    assert.ok(html.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
+  }
+  assert.ok(!read('iPhoneDuo.html').includes('<script id="mn-core-nav-js">'));
+
+  for (const route of ['pointer', 'click', 'iframe']) {
+    const { nav, frame, window, calls, closeFromDock } = setup();
+    assert.match(nav.innerHTML, /data-core="today".*?>Today<.*data-core="study".*?>Study<.*data-core="journal".*?>Journal</);
+    assert.equal(nav.attrs.get('aria-label'), 'Daily tasks');
+    assert.equal(nav.attrs.get('popover'), 'manual');
+    if (route === 'iframe') {
+      window.dispatchEvent(Object.assign(new Event('message'), { source: {}, data: { clun: 'close' } }));
+      assert.deepEqual(calls, []);
+      window.dispatchEvent(Object.assign(new Event('message'), { source: frame.contentWindow, data: { clun: 'close' } }));
+    } else if (route === 'click') {
+      const dockClose = click({ closest: () => true });
+      assert.equal(window.dispatchEvent(dockClose), false, 'the opening owns the Dock ×');
+    } else closeFromDock();
+    assert.deepEqual(calls, ['today']);
+    assert.equal(frame.isConnected, false);
+    assert.equal(window.roomOpened, undefined, '× must not enter the room');
+  }
+
+  for (const key of ['study', 'journal']) {
+    const { nav, buttons, calls, closePanel, routine, exit } = setup();
+    nav.dispatchEvent(click(buttons[key]));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ['today', key === 'study' ? 'study' : 'journal:all']);
+    assert.equal(routine.inert, true);
+    assert.equal(nav.hidden, true);
+    assert.equal(exit.focused, true);
+    closePanel();
+    assert.equal(routine.inert, false);
+    assert.equal(nav.hidden, false);
+    assert.equal(buttons[key].focused, true);
+  }
+
+  const { frame, window, calls } = setup();
+  window.dispatchEvent(Object.assign(new Event('message'), { source: frame.contentWindow, data: { clun: 'enter' } }));
+  assert.equal(window.roomOpened, true, 'explicit entry still opens the room');
+  assert.deepEqual(calls, []);
+  console.log('core-nav: fixed entry points, Today close route, and focus restoration ok');
+})().catch(error => { console.error(error); process.exitCode = 1; });
