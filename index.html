@@ -796,6 +796,7 @@ try{if(new URLSearchParams(location.search).get('sync')==='1'){var showSync=func
       delete root.MinestSpatialHome;
       runBundle('mn-spatial-home');
       if (!root.MinestSpatialHome) { root.MinestSpatialHome = root.SpatialHome = facade; throw new Error('Spatial Home did not initialize'); }
+      if (root.MinestV70 && root.MinestV70._albumWire) root.MinestV70._albumWire(root.SpatialBridge);
       root.dispatchEvent(new Event('spatialhome:ready'));
       return root.MinestSpatialHome;
     }).catch(function (err) { room = null; throw err; });
@@ -186262,7 +186263,6 @@ html.mn70 #minest-pet-raising-overlay .minest-pet-x.idle:active { opacity: 1; }
     return true;
   }
   albumWire(window.SpatialBridge);
-  addEventListener('spatialhome:ready', function () { albumWire(window.SpatialBridge); });
 
   window.MinestV70 = {
     version: '70.0',

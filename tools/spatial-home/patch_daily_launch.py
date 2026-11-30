@@ -88,9 +88,6 @@ def wire(s):
         M = window[DYN[mode]] = { __lazy3D: true, open: function () { return dyn(mode); }, current: function () { return null; } };
       }
       if (M.__v2) return; M.__v2 = true;''')
-    if '  albumWire(window.SpatialBridge);' in s:
-        s = once(s, '  albumWire(window.SpatialBridge);', '''  albumWire(window.SpatialBridge);
-  addEventListener('spatialhome:ready', function () { albumWire(window.SpatialBridge); });''')
     s = once(s, '  window.MinestV2Routes = { open: open,', '''  addEventListener('minest:three-ready', hookDyn);
   addEventListener('spatialhome:ready', hookEC6);
   window.MinestV2Routes = { open: open,''')
@@ -100,6 +97,7 @@ def wire(s):
 def update(s, launch):
     if LAUNCH not in s:
         s = wire(s)
+    s = s.replace("  addEventListener('spatialhome:ready', function () { albumWire(window.SpatialBridge); });\n", '')
     app = (ROOT / 'spatial-home/js/app.js').read_text()
     # The bundle has page-specific patches in app.js; only sync the launch gates.
     for line in app.splitlines():

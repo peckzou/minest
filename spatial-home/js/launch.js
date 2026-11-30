@@ -65,6 +65,7 @@
       delete root.MinestSpatialHome;
       runBundle('mn-spatial-home');
       if (!root.MinestSpatialHome) { root.MinestSpatialHome = root.SpatialHome = facade; throw new Error('Spatial Home did not initialize'); }
+      if (root.MinestV70 && root.MinestV70._albumWire) root.MinestV70._albumWire(root.SpatialBridge);
       root.dispatchEvent(new Event('spatialhome:ready'));
       return root.MinestSpatialHome;
     }).catch(function (err) { room = null; throw err; });

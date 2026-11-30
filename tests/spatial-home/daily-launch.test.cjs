@@ -150,9 +150,13 @@ function run({query = '', boot, student = false, framed = false, storage = {}} =
   assert.equal(bp.owned.get(ref), null);
   assert.deepEqual(Array.from(bp.store.get('bp:home:victorian').extras, x => x.uid), ['other']);
   assert.equal(bp.store.get('bp:home:study').extras.length, 0);
+  const bridge = world.win.SpatialBridge = {};
+  const albumCalls = [];
+  world.win.MinestV70 = { _albumWire: bridge => albumCalls.push(bridge) };
   await world.win.MinestSpatialHome.open();
   assert.equal(world.modelRuns(), 1, 'Opening the room reuses Backpack model definitions');
   assert.deepEqual(world.actions, ['open']);
+  assert.deepEqual(albumCalls, [bridge]);
 
   const storage = {'minest.octoHidden': '0', 'minest.miniPetP0.visible': 'true'};
   const openPet = page => {
