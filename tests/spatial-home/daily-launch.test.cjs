@@ -8,7 +8,6 @@ const root = path.join(__dirname, '../..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const launch = read('spatial-home/js/launch.js');
 const three = read('vendor/three.min.js');
-const clunThree = read('spatial-home/clun/js/three-entry.js');
 const bundle = (html, id) => html.match(new RegExp('<script[^>]* id="' + id + '">([\\s\\S]*?)</script>'))[1];
 const petBridge = html => html.match(/<script>\n(\/\* 41\.377 Mini Pet bridge:[\s\S]*?)<\/script>/)[1];
 const base = ['iphone.html', 'ipad.html', 'index.html'];
@@ -20,8 +19,8 @@ const petSource = petBridge(iphone);
 
 for (const page of ['spatial-home/clun/index.html', 'spatial-home/clun-2/index.html']) {
   const html = read(page);
-  assert.match(html, /<script src="js\/three-entry\.js"><\/script>\s*<script src="js\/params\.js/);
-  assert.doesNotMatch(html, /<script src="[^"]*three\.min\.js/);
+  assert.match(html, /<script src="\.\.\/\.\.\/vendor\/three\.min\.js"><\/script>\s*<script src="js\/params\.js/,
+    'Clun initializes Three.js in the iframe before its scene scripts');
 }
 
 for (const page of pages) {
@@ -177,20 +176,8 @@ function run({query = '', boot, student = false, framed = false, storage = {}} =
   assert.deepEqual(world.actions, ['open']);
   assert.deepEqual(albumCalls, [bridge]);
 
-  const writes = [];
-  const doc = {write: html => writes.push(html)};
-  const child = { parent: world.win, document: doc };
-  vm.runInNewContext(clunThree, {window: child});
-  assert.deepEqual(writes, [], 'Embedded Clun does not request another copy of Three.js');
-  assert.deepEqual(world.requests, ['vendor/three.min.js', 'vendor/GLTFLoader.js']);
-  assert.equal(child.THREE.WebGLRenderer, T.WebGLRenderer);
-  const parentRenderer = T.WebGLRenderer;
-  child.THREE.WebGLRenderer = function () {};
-  assert.equal(T.WebGLRenderer, parentRenderer, 'The Clun renderer wrapper stays in the iframe');
-  const standalone = {document: doc};
-  standalone.parent = standalone;
-  vm.runInNewContext(clunThree, {window: standalone});
-  assert.deepEqual(writes, ['<script src="../../vendor/three.min.js"></script>']);
+  assert.deepEqual(world.requests, ['vendor/three.min.js', 'vendor/GLTFLoader.js'],
+    'Santorini, Backpack and Spatial Home share a single Three.js load in the parent');
 
   const storage = {'minest.octoHidden': '0', 'minest.miniPetP0.visible': 'true'};
   const openPet = page => {
