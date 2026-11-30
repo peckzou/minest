@@ -1,0 +1,13 @@
+2026-11-29 — 我的物质世界 (My Material World): a Marble-style island of fifty things
+
+material-world/ (new; /material once deployed). After the Marble island in Lionel Mora's video: a round disc of sea,
+a soft low-poly island, a target pin over every thing, and under the disc a thread from each thing to every idea it
+teaches, coloured by eight subjects. Tap a pin: its card lists its learning paths, its pin turns red, the other
+threads fade. Tap an idea: every thing that leads to it. Filters by stage of life and by brand house.
+Fifty things in six stages of life (birth → travel); 17 of them in eight brand houses (Apple, Tesla, Coca-Cola, LEGO,
+Nike, IKEA, Nintendo, Pampers), open pavilions with the things on plinths; 38 ideas; 150 threads.
+The fifty are my selection, not a measured ranking (the page says so). Brand names are text only: no logos drawn.
+The things are small models made of a few solids each; the short facts on the cards are from general knowledge
+and were not checked against sources one by one.
+Checked in headless Chrome: builds, a pin / idea / brand opens its card and highlights its threads, phone size.
+node --test tests/material-world/*.cjs (4). Not checked: a real phone, and it is not linked from anywhere or deployed.

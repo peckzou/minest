@@ -49,6 +49,10 @@
       "destination": "/iphone.html?play=1"
     },
     {
+      "source": "/material",
+      "destination": "/material-world/index.html"
+    },
+    {
       "source": "/literature",
       "destination": "/literature-world/index.html"
     },
