@@ -8,7 +8,7 @@
  *  - 6 Live Typographic `Aa` Craft Tiles (`TEXT_CRAFT_TILES`)
  */
 
-import { getSilhouetteCssClipPath } from './material-silhouettes.js?v=10p7';
+import { getSilhouetteCssClipPath } from './material-silhouettes.js?v=10p9';
 
 export const PARADIGM_VISUALS = {
   'kanban-board': {
@@ -50,6 +50,10 @@ export const PARADIGM_VISUALS = {
   'focus-arena': {
     short: '擂台',
     svg: `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="17" width="5.5" height="6" rx="1"/><rect x="11.2" y="13" width="5.6" height="10" rx="1"/><rect x="19" y="17" width="5.5" height="6" rx="1"/><circle cx="14" cy="8" r="2.6"/></svg>`
+  },
+  'curio-shelf': {
+    short: '博古',
+    svg: `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="21" height="20" rx="1.6"/><path d="M3.5 11h21M3.5 18h21M11 4v7M17.5 11v7M10 18v6"/><circle cx="14" cy="14.5" r="2.1"/><circle cx="7.2" cy="7.6" r="1.4"/></svg>`
   }
 };
 

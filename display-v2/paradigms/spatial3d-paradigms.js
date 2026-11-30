@@ -15,8 +15,8 @@
  */
 
 import * as THREE from 'three';
-import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p7';
-import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p7';
+import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p9';
+import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p9';
 
 const PALETTE = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6', '#fb923c', '#2dd4bf'];
 const SPIRAL_STRATA = [
@@ -482,6 +482,15 @@ export class Spatial3DParadigmsEngine {
     this.spotLight.intensity = 0;
 
     const brassRingMat = new THREE.MeshPhysicalMaterial({ color: '#d4af37', roughness: 0.25, metalness: 0.9 });
+    // Outer Celestial Armillary Meridian & Colure Rings
+    const armillaryA = new THREE.Mesh(new THREE.TorusGeometry(8.1, 0.026, 12, 96), brassRingMat);
+    armillaryA.name = 'armillary-outer-a';
+    armillaryA.rotation.set(0.52, 0.2, 0);
+    const armillaryB = new THREE.Mesh(new THREE.TorusGeometry(8.45, 0.022, 12, 96), brassRingMat);
+    armillaryB.name = 'armillary-outer-b';
+    armillaryB.rotation.set(-0.46, -0.35, 0.3);
+    this.worldGroup.add(armillaryA, armillaryB);
+
     const items = list.items;
 
     if (this.orreryLayout === 'gravity') {
@@ -635,11 +644,17 @@ export class Spatial3DParadigmsEngine {
       const px = Math.sin(angle) * R;
       const pz = Math.cos(angle) * R;
 
-      // Cantilevered spiral stair step from central pillar!
+      // Cantilevered spiral stair step + smoked-glass tread pad from central pillar!
       const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, R), stepMat);
       beam.position.set(px * 0.5, y - 0.52, pz * 0.5);
       beam.rotation.y = angle;
-      this.worldGroup.add(beam);
+      const tread = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.05, 0.62),
+        new THREE.MeshPhysicalMaterial({ color: '#38bdf8', roughness: 0.16, metalness: 0.3, transparent: true, opacity: 0.36 })
+      );
+      tread.position.set(px, y - 0.48, pz);
+      tread.rotation.y = angle;
+      this.worldGroup.add(beam, tread);
 
       const group = buildStandaloneCarrierGroup(item, state.appearances[item.id], origIdx, false);
       group.position.set(px, y, pz);
@@ -677,7 +692,12 @@ export class Spatial3DParadigmsEngine {
         const rim = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.025, 12, 48), brassMat);
         rim.rotation.x = Math.PI / 2;
         rim.position.y = -0.32;
-        pod.add(col, rim);
+        const beam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.92, 4.4, 24, 1, true),
+          new THREE.MeshBasicMaterial({ color: '#fef08a', transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        );
+        beam.position.y = 1.85;
+        pod.add(col, rim, beam);
 
         const carrier = buildStandaloneCarrierGroup(item, state.appearances[item.id], slotI, true);
         carrier.position.y = 0.68;
@@ -960,6 +980,10 @@ export class Spatial3DParadigmsEngine {
           );
           n.group.lookAt(this.core.camera.position);
         }
+        const armA = this.worldGroup.getObjectByName('armillary-outer-a');
+        const armB = this.worldGroup.getObjectByName('armillary-outer-b');
+        if (armA) armA.rotation.z = this.clock * 0.08;
+        if (armB) armB.rotation.y = -this.clock * 0.06;
       } else if (this.mode === 'chrono-timeline') {
         for (let i = 0; i < this.nodes.length; i++) {
           this.nodes[i].group.position.y = this.nodes[i].baseY + Math.sin(this.clock * 1.6 + i * 0.5) * 0.04;

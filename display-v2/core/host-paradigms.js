@@ -11,8 +11,8 @@
  *   - Persisted per-paradigm state (`paradigmState[id]`) stored cleanly without mutating `ContentItem` IDs or text!
  */
 
-import { resolveMaterialSpec, UNIVERSAL_CARRIERS } from './item-generator.js?v=10p7';
-import { getSilhouetteCssClipPath } from './material-silhouettes.js?v=10p7';
+import { resolveMaterialSpec, UNIVERSAL_CARRIERS } from './item-generator.js?v=10p9';
+import { getSilhouetteCssClipPath } from './material-silhouettes.js?v=10p9';
 
 export const HOST_PARADIGMS = [
   {
@@ -124,6 +124,17 @@ export const HOST_PARADIGMS = [
     badge: '三台闯关 · A/B对照',
     summary: '三维实战实验室：支持「三选一立体升降靶台闯关（答错下沉、答对金光升起）」、「左右双转台 A/B 概念对照」与「360°特写」。',
     controlsHint: '🎯 点击3D靶台闯关 · ⚖ 双转台对照 · 👁 模糊回忆'
+  },
+  {
+    id: 'curio-shelf',
+    no: '11',
+    icon: '🗄️',
+    name: '3D 博古陈列架',
+    en: '3D Curio & Treasure Shelf',
+    engineType: 'webgl-shelf',
+    badge: '多宝珍格 · 取下把玩',
+    summary: '三维实体博古多宝阁 / 悬浮玻璃架 / 标本柜：按器物形态定制黄铜三足托环、挂杆与微倾展托，支持自由拖放换格、点空格入架与空中 360° 取下把玩。',
+    controlsHint: '拖拽 3D 器物换格 · 点空格入架 · 🔍 取下至空中 360° 把玩 · 🎲 立体器物混排'
   }
 ];
 

@@ -11,8 +11,8 @@
  */
 
 import * as THREE from 'three';
-import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p7';
-import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p7';
+import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p9';
+import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p9';
 
 const ZONE_PALETTE = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6', '#fb923c', '#2dd4bf', '#60a5fa'];
 
@@ -364,7 +364,28 @@ export class SandtableAndPalace3DEngine {
     grid.material.transparent = true;
     grid.material.opacity = 0.42;
 
-    this.archGroup.add(brassFrame, tableSlab, grid);
+    // Brass corner turrets + central tactical compass rose + sweeping radar line
+    const brassHardwareMat = new THREE.MeshPhysicalMaterial({ color: '#d4af37', roughness: 0.22, metalness: 0.92 });
+    for (const [bx, bz] of [[-7.85, -5.35], [7.85, -5.35], [-7.85, 5.35], [7.85, 5.35]]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.46, 16), brassHardwareMat);
+      post.position.set(bx, -0.06, bz);
+      this.archGroup.add(post);
+    }
+    const compassOuter = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.22, 64), new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.28 }));
+    compassOuter.rotation.x = -Math.PI / 2;
+    compassOuter.position.y = 0.008;
+
+    const radarArm = new THREE.Group();
+    radarArm.name = 'sandtable-radar';
+    const sweepBeam = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.6, 0.22),
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    sweepBeam.rotation.x = -Math.PI / 2;
+    sweepBeam.position.set(2.3, 0.012, 0);
+    radarArm.add(sweepBeam);
+
+    this.archGroup.add(brassFrame, tableSlab, grid, compassOuter, radarArm);
 
     // 2. Compute or restore 3D tabletop X-Z coordinates + category terrain plateaus
     let posMap = this.sandPositionsByList.get(list.id);
@@ -457,7 +478,15 @@ export class SandtableAndPalace3DEngine {
         new THREE.MeshPhysicalMaterial({ color: '#1e293b', roughness: 0.28, metalness: 0.8, emissive: new THREE.Color(accent), emissiveIntensity: 0.22 })
       );
       puck.userData.itemId = item.id;
-      wrapper.add(puck);
+      const selBeacon = new THREE.Mesh(
+        new THREE.TorusGeometry(0.52, 0.025, 10, 32),
+        new THREE.MeshBasicMaterial({ color: '#fbbf24' })
+      );
+      selBeacon.name = 'puck-select-ring';
+      selBeacon.rotation.x = Math.PI / 2;
+      selBeacon.position.y = 0.05;
+      selBeacon.visible = false;
+      wrapper.add(puck, selBeacon);
 
       if (elev > 0.05) {
         const riser = new THREE.Mesh(
@@ -549,10 +578,17 @@ export class SandtableAndPalace3DEngine {
     const pillarMat = new THREE.MeshPhysicalMaterial({ color: '#334155', roughness: 0.32, metalness: 0.45 });
     const goldMat = new THREE.MeshPhysicalMaterial({ color: '#d4af37', roughness: 0.22, metalness: 0.9 });
 
-    // Grand Marble Promenade Floor connecting all 5 Loci Chambers
+    // Grand Marble Promenade Floor connecting all 5 Loci Chambers + Golden Pilgrimage Path
     const mainFloor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.25, 22), marbleMat);
     mainFloor.position.y = -0.14;
     this.archGroup.add(mainFloor);
+
+    const pathPts = PALACE_CHAMBERS.map((c) => new THREE.Vector3(c.center[0], c.center[1] + 0.03, c.center[2]));
+    const pathCurve = new THREE.CatmullRomCurve3(pathPts);
+    this.archGroup.add(new THREE.Mesh(
+      new THREE.TubeGeometry(pathCurve, 64, 0.045, 8, false),
+      new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.45 })
+    ));
 
     // Distinct 3D Architectural Landmarks for each of the 5 Loci Chambers!
     PALACE_CHAMBERS.forEach((ch, cIdx) => {
@@ -688,6 +724,8 @@ export class SandtableAndPalace3DEngine {
       const isSel = n.item.id === activeId || n.item.id === this.linkSourceId;
       const halo = n.group.getObjectByName('selection-halo');
       if (halo) halo.visible = isSel;
+      const puckRing = n.wrapper?.getObjectByName('puck-select-ring');
+      if (puckRing) puckRing.visible = isSel;
     }
   }
 
@@ -776,6 +814,10 @@ export class SandtableAndPalace3DEngine {
     if (fountainGem && !reducedMotion) {
       fountainGem.rotation.y = this.clock * 0.8;
       fountainGem.position.y = 1.35 + Math.sin(this.clock * 2.0) * 0.10;
+    }
+    const radar = this.archGroup.getObjectByName('sandtable-radar');
+    if (radar && !reducedMotion) {
+      radar.rotation.y = -this.clock * 0.55;
     }
 
     this.core.renderer.render(this.scene, this.core.camera);

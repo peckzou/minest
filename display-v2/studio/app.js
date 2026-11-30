@@ -8,22 +8,22 @@
  *  - Compact Top-Left Dataset Pill + Top-Right Icon Actions (`🎨`, `⊞`, `↶`, `↷`, `⤓`)
  */
 
-import { getItemAdapterSpec } from '../core/adapters.js?v=10p7';
+import { getItemAdapterSpec } from '../core/adapters.js?v=10p9';
 import {
   computeHostBerthPlacements,
   EXHIBITION_HOST_SYSTEMS,
   getExhibitionHostSpec
-} from '../core/exhibition-hosts-spec.js?v=10p7';
+} from '../core/exhibition-hosts-spec.js?v=10p9';
 import {
   cloneState,
   StateHistoryManager,
   V2PersistenceStore
-} from '../core/history.js?v=10p7';
+} from '../core/history.js?v=10p9';
 import {
   getHostParadigmSpec,
   HOST_PARADIGM_IDS,
   HOST_PARADIGMS
-} from '../core/host-paradigms.js?v=10p7';
+} from '../core/host-paradigms.js?v=10p9';
 import {
   analyzeDatasetFeatures,
   buildOfflineBundle,
@@ -34,7 +34,7 @@ import {
   resolveMaterialSpec,
   UNIVERSAL_CARRIERS,
   UNIVERSAL_MATERIALS
-} from '../core/item-generator.js?v=10p7';
+} from '../core/item-generator.js?v=10p9';
 import {
   applyTemplateToNewList,
   createAcceptance30List,
@@ -48,20 +48,21 @@ import {
   importV2Config,
   normalizeAppearance,
   projectBoardToLists
-} from '../core/schema.js?v=10p7';
+} from '../core/schema.js?v=10p9';
 import {
   CARRIER_VISUALS,
   computeMaterialOrbStyle,
   PARADIGM_VISUALS,
   TEXT_CRAFT_VISUALS
-} from '../core/visual-glyphs.js?v=10p7';
-import { HoloConsoleEngine } from '../paradigms/holo-console-engine.js?v=10p7';
-import { KanbanBoardEngine } from '../paradigms/kanban-engine.js?v=10p7';
-import { MachineryAndMatrix3DEngine } from '../paradigms/machinery-matrix-engines.js?v=10p7';
-import { SandtableAndPalace3DEngine } from '../paradigms/sandtable-palace-engines.js?v=10p7';
-import { Spatial3DParadigmsEngine } from '../paradigms/spatial3d-paradigms.js?v=10p7';
-import { ExhibitionSpaceManager } from '../render/exhibition.js?v=10p7';
-import { Accessible2DRenderer } from '../render/fallback2d.js?v=10p7';
+} from '../core/visual-glyphs.js?v=10p9';
+import { HoloConsoleEngine } from '../paradigms/holo-console-engine.js?v=10p9';
+import { KanbanBoardEngine } from '../paradigms/kanban-engine.js?v=10p9';
+import { MachineryAndMatrix3DEngine } from '../paradigms/machinery-matrix-engines.js?v=10p9';
+import { SandtableAndPalace3DEngine } from '../paradigms/sandtable-palace-engines.js?v=10p9';
+import { CurioShelf3DEngine } from '../paradigms/shelf-engine.js?v=10p9';
+import { Spatial3DParadigmsEngine } from '../paradigms/spatial3d-paradigms.js?v=10p9';
+import { ExhibitionSpaceManager } from '../render/exhibition.js?v=10p9';
+import { Accessible2DRenderer } from '../render/fallback2d.js?v=10p9';
 
 const BLUEPRINT_EXAMPLE_JSON = {
   version: '2.0-concept',
@@ -144,6 +145,7 @@ class VisualStudioApp {
     this.sandPalaceHostEl = document.getElementById('sandtable-palace-host');
     this.spatial3dHostEl = document.getElementById('spatial3d-host');
     this.machineryMatrixHostEl = document.getElementById('machinery-matrix-host');
+    this.shelfHostEl = document.getElementById('shelf-host');
     this.paletteEl = document.getElementById('visual-palette');
     this.listPopoverEl = document.getElementById('list-popover');
     this.focusCardEl = document.getElementById('focus-card');
@@ -179,6 +181,11 @@ class VisualStudioApp {
       this.sandPalaceEngine = new SandtableAndPalace3DEngine(this.sandPalaceHostEl, { onSelectItem: handleSelectFromParadigm });
       this.spatial3dEngine = new Spatial3DParadigmsEngine(this.spatial3dHostEl, { onSelectItem: handleSelectFromParadigm });
       this.machineryMatrixEngine = new MachineryAndMatrix3DEngine(this.machineryMatrixHostEl, { onSelectItem: handleSelectFromParadigm });
+      this.shelfEngine = new CurioShelf3DEngine(this.shelfHostEl, {
+        onSelectItem: handleSelectFromParadigm,
+        onMix3DShelfCarriers: () => this.mix3DShelfShowcase(),
+        onOpenQuickGenerator: () => document.getElementById('btn-quick-gen')?.click()
+      });
 
       this.space = new ExhibitionSpaceManager(this.viewportEl, {
         onSelectItem: (item, displayId) => {
@@ -219,6 +226,7 @@ class VisualStudioApp {
       this.sandPalaceEngine = null;
       this.spatial3dEngine = null;
       this.machineryMatrixEngine = null;
+      this.shelfEngine = null;
       this.space = null;
     }
 
@@ -251,6 +259,30 @@ class VisualStudioApp {
   toggleViewEngine() {
     this.viewEngine = this.viewEngine === '2d' ? '3d' : '2d';
     this.syncEverything({ keepCamera: true });
+  }
+
+  mix3DShelfShowcase() {
+    const curatedPairs = [
+      { type: 'crystal-sphere', material: 'clear-glass', textEffect: 'internal-etch' },
+      { type: 'material-card', material: 'hetian-jade', textEffect: 'gold-inlay' },
+      { type: 'stele', material: 'obsidian', textEffect: 'gold-inlay' },
+      { type: 'capsule', material: 'amber-fossil', textEffect: 'internal-etch' },
+      { type: 'wood-plaque', material: 'crimson-lacquer', textEffect: 'gold-inlay' },
+      { type: 'ribbon', material: 'silk-ribbon', textEffect: 'gold-inlay' },
+      { type: 'material-card', material: 'bamboo-slip', textEffect: 'engraved' },
+      { type: 'crystal-sphere', material: 'liquid-mercury', textEffect: 'embossed' },
+      { type: 'stele', material: 'porcelain', textEffect: 'printed' },
+      { type: 'material-card', material: 'mother-of-pearl', textEffect: 'embossed' },
+      { type: 'capsule', material: 'brass', textEffect: 'engraved' },
+      { type: 'material-card', material: 'wax-seal', textEffect: 'embossed' }
+    ];
+    this._shelfMixSeed = ((this._shelfMixSeed || 0) + 1) % curatedPairs.length;
+    this.mutateState('博古架 3D 器物混排', (draft) => {
+      this.activeList.items.forEach((it, idx) => {
+        const pick = curatedPairs[(idx + this._shelfMixSeed) % curatedPairs.length];
+        draft.appearances[it.id] = normalizeAppearance(pick);
+      });
+    });
   }
 
   async loadExternalBoards() {
@@ -413,12 +445,14 @@ class VisualStudioApp {
     const isSandPalace = !is2D && ['infinite-canvas', 'cover-flow'].includes(paradigmId) && Boolean(this.sandPalaceEngine);
     const isS3D = !is2D && ['knowledge-galaxy', 'chrono-timeline', 'focus-arena'].includes(paradigmId) && Boolean(this.spatial3dEngine);
     const isMachineryMatrix = !is2D && ['mechanical-atelier', 'periodic-matrix'].includes(paradigmId) && Boolean(this.machineryMatrixEngine);
+    const isShelf = !is2D && paradigmId === 'curio-shelf' && Boolean(this.shelfEngine);
     const isMuseum = !is2D && paradigmId === 'curated-museum' && Boolean(this.space);
 
     this.holoHostEl.hidden = !isHolo;
     this.sandPalaceHostEl.hidden = !isSandPalace;
     this.spatial3dHostEl.hidden = !isS3D;
     this.machineryMatrixHostEl.hidden = !isMachineryMatrix;
+    if (this.shelfHostEl) this.shelfHostEl.hidden = !isShelf;
     this.viewportEl.hidden = !isMuseum;
     document.getElementById('floating-3d-tools').hidden = !isMuseum || this.nativePodOpen;
 
@@ -427,6 +461,7 @@ class VisualStudioApp {
     if (!isSandPalace) this.sandPalaceEngine?.setModeAndActivate(this.sandPalaceEngine.mode, false);
     if (!isS3D) this.spatial3dEngine?.setModeAndActivate(this.spatial3dEngine.mode, false);
     if (!isMachineryMatrix) this.machineryMatrixEngine?.setModeAndActivate(this.machineryMatrixEngine.mode, false);
+    if (!isShelf) this.shelfEngine?.setActive(false);
 
     if (is2D) {
       this.fallback2d.render(this.activeList, state, this.selectedItemId);
@@ -465,6 +500,15 @@ class VisualStudioApp {
       if (this.machineryMatrixEngine) {
         this.machineryMatrixEngine.setModeAndActivate(paradigmId, true);
         this.machineryMatrixEngine.render(this.activeList, state, this.selectedItemId);
+      } else {
+        this.fallback2d.setVisible(true);
+        this.fallback2d.render(this.activeList, state, this.selectedItemId);
+      }
+      this.focusCardEl.hidden = true;
+    } else if (paradigmId === 'curio-shelf') {
+      if (this.shelfEngine) {
+        this.shelfEngine.setActive(true);
+        this.shelfEngine.render(this.activeList, state, this.selectedItemId);
       } else {
         this.fallback2d.setVisible(true);
         this.fallback2d.render(this.activeList, state, this.selectedItemId);
@@ -570,6 +614,12 @@ class VisualStudioApp {
       extraRow = `
         <div class="vp-context-row">
           <button type="button" class="vp-pill-btn" id="btn-vp-holo">⚡ 原生 Holo-Lab 2.0</button>
+        </div>
+      `;
+    } else if (paradigmId === 'curio-shelf') {
+      extraRow = `
+        <div class="vp-context-row">
+          <button type="button" class="vp-pill-btn" id="btn-vp-shelf-mix">🎲 博古架 3D 器物混排</button>
         </div>
       `;
     } else if (paradigmId === 'curated-museum') {
@@ -883,6 +933,10 @@ class VisualStudioApp {
         const hostId = archBtn.getAttribute('data-vp-arch');
         const spec = getExhibitionHostSpec(hostId);
         this.mutateState(spec.name, (d) => dockDisplaysToHostSystem(d, hostId), null, false);
+        return;
+      }
+      if (e.target.closest('#btn-vp-shelf-mix')) {
+        this.mix3DShelfShowcase();
       }
     });
 

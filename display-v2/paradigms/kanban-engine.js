@@ -9,8 +9,8 @@
  *  - Search filter, group reset, and inline mastery status toggle without altering `item.id` or `item.title`!
  */
 
-import { computeItemVisualSkinVars } from '../core/host-paradigms.js?v=10p7';
-import { defaultAppearanceForIndex } from '../core/schema.js?v=10p7';
+import { computeItemVisualSkinVars } from '../core/host-paradigms.js?v=10p9';
+import { defaultAppearanceForIndex } from '../core/schema.js?v=10p9';
 
 const COL_PALETTE = ['#38bdf8', '#34d399', '#f59e0b', '#a78bfa', '#fb7185', '#2dd4bf', '#facc15'];
 

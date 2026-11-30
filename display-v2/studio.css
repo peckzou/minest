@@ -1914,8 +1914,11 @@ html, body {
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
-  max-width: 96%;
+  max-width: calc(100vw - 450px);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.v2-s3d-tophud::-webkit-scrollbar { display: none; }
 
 .v2-s3d-bottomhud {
   position: absolute;

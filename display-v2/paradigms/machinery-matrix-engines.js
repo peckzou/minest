@@ -12,8 +12,8 @@
  */
 
 import * as THREE from 'three';
-import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p7';
-import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p7';
+import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p9';
+import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p9';
 
 const BIN_SPECS = [
   { box: 1, icon: '🔴', label: '生疏', x: -3.05, z: 2.35, color: '#f43f5e' },
@@ -354,6 +354,17 @@ export class MachineryAndMatrix3DEngine {
       trayRim.position.y = 0.12;
       trayBase.userData.leitnerBin = b.box;
       trayRim.userData.leitnerBin = b.box;
+      // Inclined brass chute guide rail from drum window down to each Leitner tray
+      const chuteCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(b.x * 0.25, 0.15, 0.65),
+        new THREE.Vector3(b.x * 0.65, -0.55, b.z * 0.58),
+        new THREE.Vector3(b.x, -1.16, b.z - 0.65)
+      );
+      const chuteRail = new THREE.Mesh(
+        new THREE.TubeGeometry(chuteCurve, 18, 0.024, 8, false),
+        new THREE.MeshPhysicalMaterial({ color: '#d4af37', roughness: 0.26, metalness: 0.88 })
+      );
+      this.rigGroup.add(chuteRail);
       trayGroup.add(trayBase, trayRim);
       this.rigGroup.add(trayGroup);
     });
@@ -490,7 +501,13 @@ export class MachineryAndMatrix3DEngine {
       const pillar = new THREE.Mesh(pillarGeo, towerMat);
       pillar.position.set(x, 0.5, z);
       pillar.userData.itemId = item.id;
-      this.itemsGroup.add(pillar);
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(0.94, 0.06, 0.94),
+        new THREE.MeshPhysicalMaterial({ color: '#f8fafc', roughness: 0.2, metalness: 0.85 })
+      );
+      cap.position.set(x, 1.03, z);
+      cap.userData.itemId = item.id;
+      this.itemsGroup.add(pillar, cap);
 
       const carrier = buildStandaloneCarrierGroup(item, state.appearances[item.id], idx, false);
       carrier.position.set(x, 1.35, z);
@@ -501,6 +518,7 @@ export class MachineryAndMatrix3DEngine {
       this.nodes.push({
         item,
         pillar,
+        cap,
         group: carrier,
         x,
         z,
@@ -726,7 +744,8 @@ export class MachineryAndMatrix3DEngine {
         n.curH += (n.targetH - n.curH) * Math.min(1, dt * 7.5);
         n.pillar.scale.y = Math.max(0.1, n.curH);
         n.pillar.position.y = n.curH * 0.5;
-        n.group.position.y = n.curH + 0.46 + (reducedMotion ? 0 : Math.sin(this.clock * 1.6 + i * 0.4) * 0.03);
+        if (n.cap) n.cap.position.y = n.curH + 0.03;
+        n.group.position.y = n.curH + 0.50 + (reducedMotion ? 0 : Math.sin(this.clock * 1.6 + i * 0.4) * 0.03);
         stepCarrierItemDynamics(n.group, this.clock, i, reducedMotion);
       }
     }

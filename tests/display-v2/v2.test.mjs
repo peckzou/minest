@@ -329,8 +329,8 @@ test('Layer 3: All 12 Exhibition Host Systems define distinct structural berths 
 });
 
 
-test('10 Distinct Underlying Host Paradigms: schema persistence, skin vars, elemental symbols & immutable Item IDs', () => {
-  assert.equal(HOST_PARADIGMS.length, 10);
+test('11 Distinct Underlying Host Paradigms (incl. 3D Curio Shelf): schema persistence, skin vars, elemental symbols & immutable Item IDs', () => {
+  assert.equal(HOST_PARADIGMS.length, 11);
   assert.deepEqual(HOST_PARADIGM_IDS, [
     'kanban-board',
     'holo-console',
@@ -341,7 +341,8 @@ test('10 Distinct Underlying Host Paradigms: schema persistence, skin vars, elem
     'mechanical-atelier',
     'curated-museum',
     'periodic-matrix',
-    'focus-arena'
+    'focus-arena',
+    'curio-shelf'
   ]);
 
   assert.equal(deriveElementSymbol('Photosynthesis'), 'Ph');

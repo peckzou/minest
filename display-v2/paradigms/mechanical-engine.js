@@ -7,8 +7,8 @@
  *  2. `split-flap`: Solari airport/train-station mechanical Split-Flap departure board with row-by-row clack animation!
  */
 
-import { computeItemVisualSkinVars } from '../core/host-paradigms.js?v=10p6';
-import { defaultAppearanceForIndex } from '../core/schema.js?v=10p6';
+import { computeItemVisualSkinVars } from '../core/host-paradigms.js?v=10p9';
+import { defaultAppearanceForIndex } from '../core/schema.js?v=10p9';
 
 export class MechanicalAtelierEngine {
   constructor(hostEl, callbacks = {}) {

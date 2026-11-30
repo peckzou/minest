@@ -18,9 +18,9 @@
  */
 
 import * as THREE from 'three';
-import { resolveMaterialSpec } from '../core/item-generator.js?v=10p7';
-import { getSilhouetteContourPoints } from '../core/material-silhouettes.js?v=10p7';
-import { getItemTypographyTextures, getMaterialPBRSet } from './textures.js?v=10p7';
+import { resolveMaterialSpec } from '../core/item-generator.js?v=10p9';
+import { getSilhouetteContourPoints } from '../core/material-silhouettes.js?v=10p9';
+import { getItemTypographyTextures, getMaterialPBRSet } from './textures.js?v=10p9';
 
 let sharedGeo = null;
 let sharedMountMat = null;

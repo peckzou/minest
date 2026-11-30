@@ -15,7 +15,7 @@ import { RoomEnvironment } from 'three/env';
 import { composeDisplay, resolveGalleryPlacementCollision } from '../core/adapters.js';
 import { getExhibitionHostSpec } from '../core/exhibition-hosts-spec.js';
 import { UnifiedMotionCoordinator } from '../core/motion.js';
-import { applyPoseToItemGroup, buildItemCarrierGroup, stepGlobalMaterialDynamics } from './carriers.js?v=10p7';
+import { applyPoseToItemGroup, buildItemCarrierGroup, stepGlobalMaterialDynamics } from './carriers.js?v=10p9';
 import { buildDisplayStructureGroup, updateDisplayStructureVisuals } from './displays.js';
 import { buildExhibitionHostScene } from './exhibition-hosts.js';
 
