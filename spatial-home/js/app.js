@@ -55,7 +55,8 @@
   /* ------------------------------------------------------------ scene */
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
   window.SpatialRoom.renderer = renderer;   // rooms that want reflections (env-glb.js) make their environment map with it
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var runtime = window.MinestRenderRuntime;
+  renderer.setPixelRatio(runtime.dpr());
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.05, 900);
@@ -123,6 +124,7 @@
     return new Promise(function (res) {
       if (S.motion || skipRun || dur <= 0) { fn(1); res(); return; }
       tweens.push({ t: 0, d: dur, fn: fn, res: res });
+      roomLoop.sync();
     });
   }
   function stepTweens(dt) {
@@ -1330,7 +1332,7 @@
     THREE: THREE, reduced: function () { return !!S.motion; }, toast: toast,
     hotbarVisible: function () { return !body.hidden && !inFeature && !edit && !busy; },
     functionObjects: function () { return objects.filter(function (o) { return o.id !== 'backpack'; }).map(function (o) { return { id: o.id, name: o.name, icon: o.icon, featureId: o.feature, feature: (B.FEATURES[o.feature] || {}).title || o.feature, place: placeType(o), group: o.group }; }); },
-    onClose: function (placing) { closeLocal(placing); },
+    onClose: function (placing) { closeLocal(placing); roomLoop.sync(); },
     status: function (it) {
       if (it.kind === 'function') { var o = objects.filter(function (q) { return q.id === it.ref.fn; })[0]; return o && o.stashed ? { badge: '在背包', cls: 'bag', text: '在背包里（功能仍可从下方入口进入）', placed: false } : { badge: '摆放中', cls: '', text: '摆在 ' + room.name, placed: true }; }
       if (it.kind === 'owned') { var f = findOwned(it.ref); if (f && f.oia) return { badge: '别处', cls: '', text: '摆在 My World 的岛上（放到这里会从那里移过来，不会多出一件）', placed: false }; return f ? { badge: f.env === room.envId ? '摆放中' : '别处', cls: '', text: '摆在 ' + envName(f.env) + (f.env === room.envId ? '' : '（放到这里会从那里移过来，不会多出一件）'), placed: f.env === room.envId } : { badge: '', cls: '', text: '在背包里', placed: false }; }
@@ -1472,12 +1474,14 @@
     else camera.clearViewOffset();
   }
   window.addEventListener('resize', resize); window.addEventListener('minest:fold', function () { resize(); dirty = true; }); resize();
-  var clock = new THREE.Clock(), T = 0, lastSave = 0;
-  function frame() {
-    requestAnimationFrame(frame);
-    var dt = Math.min(0.05, clock.getDelta());
+  var T = 0, lastSave = 0, frames = 0;
+  function roomVisible() {
+    return !paused && !body.hidden && !(BP && BP.isOpen && BP.isOpen()) && !window.SpatialRoom.hold;
+  }
+  function frame(now, delta) {
+    var dt = delta / 1000;
     stepTweens(dt);
-    if (paused || document.hidden || body.hidden || (BP && BP.isOpen && BP.isOpen()) || window.SpatialRoom.hold) return;   // hold: Scenic World is fully immersive over the room (scenic-window.js)
+    if (!roomVisible()) return;
     T += dt; move(dt); strollStep(dt);
     if (camAuto) { autoPose(camera.position, camera.quaternion); if (room.shake && !S.motion) { var sh = room.shake(T); camera.position.y += sh.y; camera.rotateZ(sh.roll); } }
     avatar.visible = mode === 'explore' && S.view === '3p' && boom > 0.7;
@@ -1488,9 +1492,17 @@
     for (var di = 0; di < DTICK.length; di++) try { DTICK[di](T); } catch (e) {}
     tickSwitches();
     room.tick(T); objects.forEach(function (o) { o.idle(T); var s = (o === hot ? 1.035 : 1) * (o.baseScale || 1); o.group.scale.setScalar(o.group.scale.x + (s - o.group.scale.x) * Math.min(1, dt * 12)); });
-    SPK(T); renderer.render(cineScene || scene, camera);
+    SPK(T); renderer.render(cineScene || scene, camera); frames++;
     if (dirty && T - lastSave > 2) { lastSave = T; save(); }
   }
+  var roomLoop = runtime.loop(frame, function () { return tweens.length > 0 || roomVisible(); });
+  new MutationObserver(roomLoop.sync).observe(body, { attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('spatialhome:visibility', roomLoop.sync);
+  runtime.observe('room', function () {
+    return { id: room.envId, dpr: renderer.getPixelRatio(), running: roomLoop.running(), frames: frames,
+      geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls,
+      released: window.SpatialRoom.releaseStats(), models: window.SpatialGLB ? window.SpatialGLB.stats() : null };
+  });
   $('brandName').textContent = room.name; $('credit').textContent = room.credit || '';   // a scanned room's licence credit stays on screen
   setMode(mode, true); autoPose(camera.position, camera.quaternion);
   window.addEventListener('pagehide', save);
@@ -1504,7 +1516,7 @@
     if (S.audio && S.audio.playing) MA.resume();
   }
   markAvailability();
-  frame();
+  roomLoop.sync();
 
   /* 2026-11-26 打开慢 / 黑边：扫描房间（维多利亚书房等）的模型还在路上时，画面只有桌上几件东西浮在一片黑里。现在先盖上
      上次离开这个房间时的画面（没有就用暖色底和转圈），模型画出来再淡掉；离开房间时存一张小图（每个房间、横竖屏各一张） */
@@ -1520,7 +1532,7 @@
   }
   function uncover() { if (!LC || LC.hidden) return; clearTimeout(lcT); LC.classList.remove('on'); setTimeout(function () { if (!LC.classList.contains('on')) LC.hidden = true; }, 480); }
   function snapSave() {
-    if (!room || room.ready !== true || body.hidden || paused) return;
+    if (!room || room.ready !== true || document.hidden || !roomVisible()) return;
     try {
       renderer.render(scene, camera);
       var c = renderer.domElement, k = Math.min(1, 640 / Math.max(c.width, c.height, 1)), t = document.createElement('canvas');
@@ -1537,7 +1549,7 @@
   function open() {
     if (inFeature) { B.leave('home'); return; }                                   // a feature is up: the usual way back
     if (!body.hidden) return;
-    body.hidden = false; paused = false; resize(); clock.getDelta(); markAvailability(); cover();
+    body.hidden = false; paused = false; resize(); roomLoop.sync(); markAvailability(); cover();
     if (mode === 'desk') { DK.yaw = 0; DK.pitch = 0; }
     camAuto = true; try { canvas.focus(); } catch (e) {}
     if (third()) gesture('wave', 1.6);

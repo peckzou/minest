@@ -1,0 +1,575 @@
+{
+  "chromium": "156.0.8078.47",
+  "quality": "high",
+  "requestedDpr": 1,
+  "sampleMs": 2500,
+  "views": {
+    "room:santorini": {
+      "error": "Uncaught TypeError: Cannot read properties of undefined (reading 'p')"
+    },
+    "room:manhattan": {
+      "loadMs": 6267.3,
+      "samples": 5,
+      "avgFrameMs": 494.9,
+      "p95FrameMs": 819.9,
+      "peakJsHeapBytes": 55997402,
+      "renderer": {
+        "geometries": 382,
+        "textures": 20,
+        "frame": 24,
+        "calls": 335,
+        "triangles": 185368,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:alpine": {
+      "loadMs": 6188.6,
+      "samples": 4,
+      "avgFrameMs": 936.45,
+      "p95FrameMs": 3249.9,
+      "peakJsHeapBytes": 121113579,
+      "renderer": {
+        "geometries": 385,
+        "textures": 18,
+        "frame": 19,
+        "calls": 338,
+        "triangles": 433232,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:train": {
+      "error": "Uncaught TypeError: Cannot read properties of undefined (reading 'p')"
+    },
+    "room:study": {
+      "error": "Uncaught TypeError: Cannot read properties of undefined (reading 'p')"
+    },
+    "room:meadow-office": {
+      "loadMs": 5619.6,
+      "samples": 15,
+      "avgFrameMs": 155.6,
+      "p95FrameMs": 263.6,
+      "peakJsHeapBytes": 47853933,
+      "renderer": {
+        "geometries": 351,
+        "textures": 13,
+        "frame": 25,
+        "calls": 323,
+        "triangles": 141652,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:garden-tea": {
+      "loadMs": 3020.6,
+      "samples": 17,
+      "avgFrameMs": 142.84,
+      "p95FrameMs": 517.6,
+      "peakJsHeapBytes": 57839872,
+      "renderer": {
+        "geometries": 444,
+        "textures": 17,
+        "frame": 33,
+        "calls": 409,
+        "triangles": 157704,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:lofoten-terrace": {
+      "loadMs": 2697.2,
+      "samples": 20,
+      "avgFrameMs": 121.07,
+      "p95FrameMs": 221.7,
+      "peakJsHeapBytes": 56277287,
+      "renderer": {
+        "geometries": 392,
+        "textures": 16,
+        "frame": 37,
+        "calls": 253,
+        "triangles": 138420,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:plitvice-terrace": {
+      "loadMs": 2859.4,
+      "samples": 20,
+      "avgFrameMs": 108.72,
+      "p95FrameMs": 222,
+      "peakJsHeapBytes": 53090235,
+      "renderer": {
+        "geometries": 384,
+        "textures": 16,
+        "frame": 36,
+        "calls": 251,
+        "triangles": 149856,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:bled-deck": {
+      "loadMs": 2116.1,
+      "samples": 18,
+      "avgFrameMs": 127.23,
+      "p95FrameMs": 195.9,
+      "peakJsHeapBytes": 47318142,
+      "renderer": {
+        "geometries": 506,
+        "textures": 15,
+        "frame": 33,
+        "calls": 450,
+        "triangles": 80143,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:hobbiton": {
+      "loadMs": 2844.3,
+      "samples": 11,
+      "avgFrameMs": 205.71,
+      "p95FrameMs": 227.7,
+      "peakJsHeapBytes": 43958794,
+      "renderer": {
+        "geometries": 538,
+        "textures": 17,
+        "frame": 24,
+        "calls": 488,
+        "triangles": 145954,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:cambridge-backs": {
+      "loadMs": 2597.5,
+      "samples": 14,
+      "avgFrameMs": 160.64,
+      "p95FrameMs": 195.7,
+      "peakJsHeapBytes": 48888411,
+      "renderer": {
+        "geometries": 456,
+        "textures": 18,
+        "frame": 28,
+        "calls": 430,
+        "triangles": 82306,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:santorini-oia": {
+      "loadMs": 2852.2,
+      "samples": 13,
+      "avgFrameMs": 182.04,
+      "p95FrameMs": 254,
+      "peakJsHeapBytes": 46848749,
+      "renderer": {
+        "geometries": 422,
+        "textures": 14,
+        "frame": 22,
+        "calls": 386,
+        "triangles": 161596,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:lauterbrunnen": {
+      "loadMs": 2582.3,
+      "samples": 15,
+      "avgFrameMs": 160.75,
+      "p95FrameMs": 477.2,
+      "peakJsHeapBytes": 46765141,
+      "renderer": {
+        "geometries": 415,
+        "textures": 16,
+        "frame": 28,
+        "calls": 395,
+        "triangles": 152388,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:maroon-bells": {
+      "loadMs": 2224.2,
+      "samples": 20,
+      "avgFrameMs": 118.6,
+      "p95FrameMs": 207.4,
+      "peakJsHeapBytes": 46890822,
+      "renderer": {
+        "geometries": 405,
+        "textures": 16,
+        "frame": 35,
+        "calls": 354,
+        "triangles": 81378,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:mt-hood": {
+      "loadMs": 3179.6,
+      "samples": 14,
+      "avgFrameMs": 170.41,
+      "p95FrameMs": 261.1,
+      "peakJsHeapBytes": 44736059,
+      "renderer": {
+        "geometries": 413,
+        "textures": 15,
+        "frame": 28,
+        "calls": 401,
+        "triangles": 82092,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:neuschwanstein": {
+      "loadMs": 3256.6,
+      "samples": 4,
+      "avgFrameMs": 1486.92,
+      "p95FrameMs": 2025.8,
+      "peakJsHeapBytes": 45512826,
+      "renderer": {
+        "geometries": 399,
+        "textures": 15,
+        "frame": 15,
+        "calls": 348,
+        "triangles": 82700,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:kings-hall": {
+      "loadMs": 23350.1,
+      "samples": 4,
+      "avgFrameMs": 602.38,
+      "p95FrameMs": 1130.7,
+      "peakJsHeapBytes": 157795481,
+      "renderer": {
+        "geometries": 1130,
+        "textures": 40,
+        "frame": 73,
+        "calls": 1061,
+        "triangles": 1318271,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:victorian": {
+      "loadMs": 14898.4,
+      "samples": 4,
+      "avgFrameMs": 319.88,
+      "p95FrameMs": 819.2,
+      "peakJsHeapBytes": 108912058,
+      "renderer": {
+        "geometries": 1015,
+        "textures": 74,
+        "frame": 76,
+        "calls": 939,
+        "triangles": 197580,
+        "points": 1008,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:studio": {
+      "loadMs": 4496,
+      "samples": 8,
+      "avgFrameMs": 290.66,
+      "p95FrameMs": 534.8,
+      "peakJsHeapBytes": 58305110,
+      "renderer": {
+        "geometries": 1194,
+        "textures": 33,
+        "frame": 29,
+        "calls": 647,
+        "triangles": 103396,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:living": {
+      "loadMs": 4389,
+      "samples": 8,
+      "avgFrameMs": 304.3,
+      "p95FrameMs": 603.3,
+      "peakJsHeapBytes": 63864634,
+      "renderer": {
+        "geometries": 1554,
+        "textures": 36,
+        "frame": 28,
+        "calls": 969,
+        "triangles": 143430,
+        "points": 1008,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:yard": {
+      "loadMs": 5768,
+      "samples": 5,
+      "avgFrameMs": 412.66,
+      "p95FrameMs": 713.5,
+      "peakJsHeapBytes": 54550952,
+      "renderer": {
+        "geometries": 1463,
+        "textures": 38,
+        "frame": 22,
+        "calls": 1089,
+        "triangles": 242252,
+        "points": 96,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:yard-back": {
+      "loadMs": 4717,
+      "samples": 4,
+      "avgFrameMs": 436.5,
+      "p95FrameMs": 523.6,
+      "peakJsHeapBytes": 52113474,
+      "renderer": {
+        "geometries": 1268,
+        "textures": 29,
+        "frame": 24,
+        "calls": 520,
+        "triangles": 203454,
+        "points": 96,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:church": {
+      "loadMs": 12429.9,
+      "samples": 5,
+      "avgFrameMs": 429,
+      "p95FrameMs": 800.7,
+      "peakJsHeapBytes": 61716322,
+      "renderer": {
+        "geometries": 1219,
+        "textures": 65,
+        "frame": 13,
+        "calls": 1095,
+        "triangles": 146373,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "clun": {
+      "loadMs": 2109.6,
+      "samples": 4,
+      "avgFrameMs": 486.3,
+      "p95FrameMs": 511.2,
+      "peakJsHeapBytes": 30789236,
+      "renderer": {
+        "geometries": 275,
+        "textures": 42,
+        "frame": 11,
+        "calls": 275,
+        "triangles": 73560,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "clun-valley": {
+      "loadMs": 1631.9,
+      "samples": 13,
+      "avgFrameMs": 188.63,
+      "p95FrameMs": 208.2,
+      "peakJsHeapBytes": 37781548,
+      "renderer": {
+        "geometries": 389,
+        "textures": 54,
+        "frame": 21,
+        "calls": 341,
+        "triangles": 87610,
+        "points": 110,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "clun-house": {
+      "loadMs": 2577.5,
+      "samples": 4,
+      "avgFrameMs": 631.83,
+      "p95FrameMs": 664.1,
+      "peakJsHeapBytes": 62749523,
+      "renderer": {
+        "geometries": 416,
+        "textures": 65,
+        "frame": 11,
+        "calls": 448,
+        "triangles": 104851,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "theme-park": {
+      "loadMs": 5041.4,
+      "samples": 5,
+      "avgFrameMs": 875.26,
+      "p95FrameMs": 1123.9,
+      "peakJsHeapBytes": 519324735,
+      "renderer": {
+        "geometries": 3295,
+        "textures": 163,
+        "frame": 8,
+        "calls": 3362,
+        "triangles": 2009503,
+        "points": 52,
+        "lines": 756
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "my-world-exterior": {
+      "loadMs": 2332.1,
+      "samples": 10,
+      "avgFrameMs": 242.76,
+      "p95FrameMs": 988.9,
+      "peakJsHeapBytes": 28552848,
+      "renderer": {
+        "geometries": 119,
+        "textures": 4,
+        "frame": 58,
+        "calls": 234,
+        "triangles": 9088,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "my-world-manor": {
+      "loadMs": 273.1,
+      "samples": 8,
+      "avgFrameMs": 277.9,
+      "p95FrameMs": 632.4,
+      "peakJsHeapBytes": 28103473,
+      "renderer": {
+        "geometries": 137,
+        "textures": 4,
+        "frame": 53,
+        "calls": 32,
+        "triangles": 74362,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "my-world-castle": {
+      "loadMs": 315.5,
+      "samples": 10,
+      "avgFrameMs": 219.11,
+      "p95FrameMs": 477.5,
+      "peakJsHeapBytes": 42715851,
+      "renderer": {
+        "geometries": 139,
+        "textures": 4,
+        "frame": 55,
+        "calls": 36,
+        "triangles": 75402,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "my-world-library": {
+      "loadMs": 403.2,
+      "samples": 7,
+      "avgFrameMs": 298.31,
+      "p95FrameMs": 769.7,
+      "peakJsHeapBytes": 46813953,
+      "renderer": {
+        "geometries": 142,
+        "textures": 4,
+        "frame": 54,
+        "calls": 42,
+        "triangles": 89530,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "badge-preview": {
+      "loadMs": 1714.6,
+      "samples": 4,
+      "avgFrameMs": 486.25,
+      "p95FrameMs": 807.7,
+      "peakJsHeapBytes": 28307240,
+      "renderer": {
+        "geometries": 24,
+        "textures": 9,
+        "frame": 30,
+        "calls": 31,
+        "triangles": 239434,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "badge-wall": {
+      "loadMs": 686.7,
+      "samples": 4,
+      "avgFrameMs": 225.38,
+      "p95FrameMs": 380.2,
+      "peakJsHeapBytes": 37066436,
+      "renderer": {
+        "geometries": 24,
+        "textures": 7,
+        "frame": 30,
+        "calls": 20,
+        "triangles": 150215,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": null
+    }
+  }
+}

@@ -14,7 +14,8 @@
 
   const canvas = $('gl');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  const runtime = window.MinestRenderRuntime;
+  renderer.setPixelRatio(runtime.dpr(1.25));
   if (THREE.ACESFilmicToneMapping !== undefined) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
@@ -586,11 +587,9 @@
     bar.style.width = '100%';
     $('loading').classList.add('done');
 
-    let last = performance.now(), frameN = 0;
-    function loop(now) {
-      requestAnimationFrame(loop);
-      if (document.hidden) { last = now; return; }
-      const dt = Math.min(0.05, (now - last) / 1000); last = now; S.elapsed += dt;
+    let frameN = 0;
+    function loop(now, delta) {
+      const dt = delta / 1000; S.elapsed += dt;
 
       if (props) props.update(dt, S.time, camera.position, nightF, (evMsg) => toast(evMsg));
 
@@ -647,7 +646,10 @@
       if ((frameN++ % 3) === 0) drawMinimap();
       renderer.render(scene, camera);
     }
-    requestAnimationFrame(loop);
+    const parkLoop = runtime.visibleLoop(loop, canvas);
+    runtime.observe('theme-park', () => ({ running: parkLoop.running(), dpr: renderer.getPixelRatio(),
+      frames: frameN, ...renderer.info.memory, calls: renderer.info.render.calls }));
+    parkLoop.sync();
   }
   boot();
 })();
