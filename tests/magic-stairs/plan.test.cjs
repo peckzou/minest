@@ -1,8 +1,8 @@
 /* 魔法阶梯塔: the plan, the walking, the questions.  node --test tests/magic-stairs/*.cjs */
 const { test } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
 const P = require(path.resolve(__dirname, '../../magic-stairs/ms/plan.js'));
-test('sixteen staircases, six of them turning, one turning staircase on every floor', () => {
-  assert.equal(P.STAIRS.length, 16); assert.equal(P.STAIRS.filter((s) => s.turns).length, 6);
+test('twenty-three staircases, nine of them turning, one turning staircase on every floor', () => {
+  assert.equal(P.FLOORS, 10); assert.equal(P.STAIRS.length, 23); assert.equal(P.STAIRS.filter((s) => s.turns).length, 9);
   for (let k = 0; k < P.FLOORS - 1; k++) { assert.equal(P.STAIRS.filter((s) => s.k === k && s.turns).length, 1); assert.ok(P.STAIRS.some((s) => s.k === k && !s.turns), 'floor ' + k + ' always has a way up'); }
 });
 test('no two staircases ever use the same side of a landing, at any moment of the cycle', () => {

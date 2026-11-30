@@ -32,3 +32,19 @@ Not checked: a real phone (joystick, frame rate), how the speech sounds (headles
 questions with a real board. The big app pages (index.html, iphone.html …) carry their own copy of the portal code
 and load entry.js by URL, so they list the tower too once deployed; they were not edited or tried.
 Preview: node tools/material-world/serve.cjs, then /magic-stairs/ (?floor=3 starts on a floor, ?mute=1, ?fresh=1).
+
+Second pass (the user: closer to the films; names as in the books, for this machine only)
+- Ten floors instead of seven, 23 staircases, nine of them turning. Bare stone as in the films: no runners, stone
+  rails, pointed doorways, a stone course under every floor.
+- The walls are covered: about 1,400 pictures, frame against frame, over the doors and the candles too.
+- About 40 of the ordinary pictures are a little alive: they watch you pass, blink, and now and then their sitter
+  walks out of the frame and comes back.
+- A living portrait hangs on a hinge: answer its password and it swings open on the way through behind it.
+- You arrive looking up the well; the view comes down by itself after two seconds (any key or drag takes over).
+- Names: the committed tower keeps its own people. magic-stairs/local/names.js (in .gitignore and .vercelignore,
+  so it is never committed or deployed) renames it on this machine: 霍格沃茨 · 大阶梯, 胖夫人 on the seventh floor,
+  卡多根爵士, 维奥莱特, 埃弗拉, 戴丽丝·德文特, 菲尼亚斯·奈杰勒斯·布莱克, 阿芒多·迪佩特, 邓布利多 at the top, and the four
+  house banners (letters, not the crests). Their lines are written for this, not quoted. ?plain=1 shows the tower
+  without the local file. The painted faces are still the tower's own drawings, not likenesses of the actors.
+Checked again in headless Chrome with and without the local file: the nine talks, the seals, the finale, a portrait
+swinging open, a phone-sized screen; 9 tests pass; about 60 frames a second there at 840k triangles (a phone was not tried).

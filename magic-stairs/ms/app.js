@@ -12,18 +12,20 @@
   catch (e) { $('boot').innerHTML = '<div><b>魔法阶梯塔</b><p>这台设备打不开 3D 画面。</p></div>'; return; }
   var coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) {}
   renderer.setPixelRatio(Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1));
-  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0x140d08); scene.fog = new THREE.FogExp2(0x160e08, 0.024);
   var camera = new THREE.PerspectiveCamera(62, 1, 0.08, 120);
-  scene.add(new THREE.AmbientLight(0xffd7a8, 0.25)); scene.add(new THREE.HemisphereLight(0xb8c4ff, 0x3a2410, 0.2));
+  scene.add(new THREE.AmbientLight(0xffd29a, 0.22)); scene.add(new THREE.HemisphereLight(0xaab8e6, 0x3a2410, 0.17));
   var moon = new THREE.DirectionalLight(0xc8d4ff, 0.24); moon.position.set(5, 60, 8); scene.add(moon);
-  var lantern = new THREE.PointLight(0xffbf80, 1.5, 24, 1.3); scene.add(lantern);
+  var lantern = new THREE.PointLight(0xffb870, 1.7, 26, 1.25); scene.add(lantern);
+  var LOCAL = window.MagicLocal || {}, NAME = LOCAL.title || '魔法阶梯塔';
   var W = window.MagicStairsBuild.build(THREE, scene, CAST);
+  $('title').querySelector('b').textContent = NAME; document.title = 'Minest · ' + NAME; $('boot').querySelector('b').textContent = NAME;
 
   /* ---- time, the walker, the keys ---- */
   var t0 = performance.now() / 1000, tOff = +(q.get('t') || 0), frozen = null;
   function now() { return frozen != null ? frozen : performance.now() / 1000 - t0 + tOff; }
-  var st = { on: 'floor', k: 0, x: 0, z: 8.5 }, yaw = 0, pitch = 0.16, camY = PL.EYE, keys = {}, joy = { x: 0, y: 0 }, lastAng = {};
+  var st = { on: 'floor', k: 0, x: 0.5, z: 2.5 }, yaw = 0.35, pitch = 1.05, intro = !q.get('floor') && !reduced ? 0 : -1, camY = PL.EYE, keys = {}, joy = { x: 0, y: 0 }, lastAng = {};
   function place(k, wall, back) { var w = PL.WALLS[wall], c = PL.inward(wall), d = back == null ? 2.2 : back; st = { on: 'floor', k: k, x: w.x + Math.cos(c) * d, z: w.z + Math.sin(c) * d }; yaw = Math.atan2(st.x - w.x, st.z - w.z); camY = k * PL.H + PL.EYE; }
   if (q.get('floor')) place(Math.max(0, Math.min(PL.FLOORS - 1, +q.get('floor'))), 0, 2.2);
   function step(dt, time) {
@@ -31,6 +33,8 @@
     var f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y, sd = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x, turn = (keys.arrowright || keys.e2 ? 1 : 0) - (keys.arrowleft || keys.q ? 1 : 0);
     yaw -= turn * 1.9 * dt; var n = Math.hypot(f, sd); if (n > 1) { f /= n; sd /= n; }
     if (st.on === 'stair') { var s = PL.STAIRS[st.i], a = PL.pose(s, time).angle; if (lastAng.i === st.i) yaw -= a - lastAng.a; lastAng = { i: st.i, a: a }; } else lastAng = {};
+    if (intro >= 0 && (n > 0.04 || drag)) intro = -1;
+    if (intro >= 0) { intro += dt; if (intro > 2.2) { var u = Math.min(1, (intro - 2.2) / 3.2); pitch = 1.05 + (0.14 - 1.05) * (u * u * (3 - 2 * u)); yaw = 0.35 + u * 0.25; if (u >= 1) intro = -1; } }
     if (n < 0.04) return;
     var sp = (keys.shift ? 6.2 : 3.9) * dt, dx = (-Math.sin(yaw) * f + Math.cos(yaw) * sd) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * sd) * sp, parts = Math.ceil(Math.hypot(dx, dz) / 0.08) || 1;
     for (var i = 0; i < parts; i++) PL.move(st, dx / parts, dz / parts, time);
@@ -55,7 +59,7 @@
   function paintSeals() {
     var n = sealCount(); $('seals').innerHTML = CAST.map(function (c) { return '<i class="' + (seals[c.id] ? 'on' : '') + '" title="' + esc(c.name) + '"></i>'; }).join('') + '<span>' + n + ' / ' + CAST.length + '</span>';
     var col = W.stars.geometry.attributes.color; CAST.forEach(function (c, i) { var on = seals[c.id] ? 1 : 0, k = STARC[i]; for (var j = 0; j < 40; j++) col.setXYZ(i * 40 + j, k[0] * on, k[1] * on, k[2] * on); }); col.needsUpdate = true;
-    W.living.forEach(function (l) { l.seal.material.color.setHex(seals[l.cast.id] ? 0xd22a30 : 0x2a1012); });
+    W.living.forEach(function (l) { l.seal.material.color.setHex(seals[l.cast.id] ? 0xb8161e : 0x2a1012); });
     W.rose.material.color.setScalar(0.55 + 0.45 * n / CAST.length);
   }
 
@@ -112,8 +116,8 @@
     if (b.hasAttribute('data-stairs')) { cur = { line: stairNews(Math.min(PL.FLOORS - 2, c.k)), q: null, tried: {} }; say(l, cur.line); return render(); }
     if (b.hasAttribute('data-o')) {
       var i = +b.getAttribute('data-o'), o = cur.q.options[i];
-      if (o === cur.q.right) { cur.solved = true; var first = !seals[c.id]; if (first) { seals[c.id] = 1; save(); paintSeals(); chime(sealCount() === CAST.length ? 4 : 3); }
-        cur.line = pick(c.right) + (first ? (sealCount() === CAST.length ? ' 九枚印齐了——去塔顶，抬头看！' : ' 这是你的第 ' + sealCount() + ' 枚印。') : ''); l.state.brow = 1; }
+      if (o === cur.q.right) { cur.solved = true; l.openTo = 1.8; l.openUntil = now() + 9; var first = !seals[c.id]; if (first) { seals[c.id] = 1; save(); paintSeals(); chime(sealCount() === CAST.length ? 4 : 3); }
+        cur.line = pick(c.right) + (c.through ? ' ' + c.through : '') + (first ? (sealCount() === CAST.length ? ' 九枚印齐了——去塔顶，抬头看！' : ' 这是你的第 ' + sealCount() + ' 枚印。') : ''); l.state.brow = 1; }
       else { cur.tried[i] = 1; cur.line = pick(c.wrong); l.state.frown = 1; }
       say(l, cur.line); render();
     }
@@ -175,6 +179,19 @@
     W.flames.material.size = 0.56 + Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.02;
     if (!reduced) W.banners.forEach(function (b, i) { b.rotation.z = Math.sin(time * 0.7 + i) * 0.03; });
     W.stars.material.opacity = 0.75 + Math.sin(time * 1.3) * 0.2;
+    /* the pictures that are a little alive: they watch you pass, blink, and now and then walk out of their frames */
+    var drawn = 0;
+    for (var ai = 0; ai < W.ambient.length; ai++) {
+      var am = W.ambient[(ai + frames) % W.ambient.length], ax = w.x - am.pos.x, ay = camY - am.pos.y, az = w.z - am.pos.z, ad = Math.hypot(ax, az);
+      if (ad > 17 || Math.abs(ay) > 8 || ax * am.normal.x + az * am.normal.z < 0) continue;
+      var as = am.state, alx = ax * am.normal.z - az * am.normal.x;
+      if (time > am.nextWalk) { am.away = am.away ? 0 : (Math.random() < 0.5 ? -1 : 1); am.nextWalk = time + (am.away ? 5 + Math.random() * 9 : 25 + Math.random() * 50); }
+      as.gx += (Math.max(-1, Math.min(1, -alx / 4)) - as.gx) * 0.2; as.gy += (Math.max(-1, Math.min(1, -ay / 3.5)) - as.gy) * 0.2;
+      as.sway += (am.away * 135 - as.sway) * 0.07; if (am.away) as.gx = am.away;
+      if (time > am.nextBlink) { am.blinkT = time; am.nextBlink = time + 2 + Math.random() * 5; }
+      as.blink = am.blinkT != null ? Math.max(0, 1 - Math.abs((time - am.blinkT) / 0.12 - 1)) : 0; as.tilt = Math.sin(time * 0.5 + am.pos.x * 3) * 0.025; as.time = time;
+      if (drawn < 3 && (!am.last || time - am.last > 0.09)) { PT.paint(am.ctx, am.w, am.h, am.spec, { gx: as.gx, gy: as.gy, blink: as.blink, tilt: as.tilt, sway: Math.abs(as.sway) > 0.5 ? as.sway : as.gx * 1.2, mouth: 0, time: time }); am.tex.needsUpdate = true; am.last = time; drawn++; }
+    }
     /* the living portraits */
     var best = null, bd = 4.4;
     W.living.forEach(function (l) {
@@ -196,6 +213,8 @@
         if (!talking && sameFloor && d < 5.2 && front > 0.5 && !l.hailed) { l.hailed = true; l.awake = true; var line = pick(l.cast.greet); bubble(l, line, 4.5); say(l, line); }
         if (!talking && d < 11 && time > l.nextIdle && time > l.bubbleUntil) { l.nextIdle = time + 9 + Math.random() * 10; var m = pick(l.cast.idle); bubble(l, m, 2.8); say(l, m, true); }
       } else if (!l.lastDraw) { PT.paint(l.ctx, 384, 512, l.cast.spec, s); l.tex.needsUpdate = true; l.lastDraw = time; }
+      if (l.openTo && (time > l.openUntil && talking !== l || d > 7)) l.openTo = 0;
+      if (Math.abs(l.open - l.openTo) > 0.002) { l.open += (l.openTo - l.open) * Math.min(1, dt * 3.2); l.hinge.rotation.y = l.baseRy - l.open; }
       var show = time < l.bubbleUntil && !talking;
       if (show) { v.set(l.pos.x, l.pos.y + 1.25, l.pos.z).project(camera); show = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; if (show) l.bubble.style.transform = 'translate(' + Math.round((v.x + 1) / 2 * canvas.clientWidth + 14) + 'px,' + Math.round((1 - v.y) / 2 * canvas.clientHeight - 30) + 'px)'; }
       l.bubble.classList.toggle('on', !!show);
@@ -212,6 +231,7 @@
     plan: PL, state: function () { var w = PL.where(st, now()); return { on: st.on, k: st.on === 'floor' ? st.k : PL.STAIRS[st.i].k, i: st.i, t: st.t, x: w.x, y: w.y, z: w.z, yaw: yaw, pitch: pitch, near: near && near.cast.id, talking: talking && talking.cast.id, seals: sealCount() }; },
     place: place, teleport: function (k, x, z) { st = { on: 'floor', k: k, x: x, z: z }; camY = k * PL.H + PL.EYE; }, look: function (y, p) { yaw = y; pitch = p; }, onStair: function (i, t) { st = { on: 'stair', i: i, t: t, s: 0 }; }, standAt: function (id) { var l = W.living.filter(function (x) { return x.cast.id === id; })[0]; st = { on: 'floor', k: l.cast.k, x: l.stand.x, z: l.stand.z }; camY = l.cast.k * PL.H + PL.EYE; yaw = Math.atan2(st.x - l.pos.x, st.z - l.pos.z); pitch = 0.14; return l.cast.name; },
     talk: function (id) { talk(W.living.filter(function (x) { return x.cast.id === id; })[0]); }, end: endTalk, question: function () { return cur && cur.q; }, line: function () { return cur && cur.line; },
+    open: function (id) { var l = W.living.filter(function (x) { return x.cast.id === id; })[0]; l.openTo = 1.8; l.openUntil = now() + 9; }, ambient: function () { return W.ambient.length; },
     time: now, freeze: function (t) { frozen = t; }, counts: function () { return { stairs: W.stairs.length, living: W.living.length, pictures: W.pictures, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, deck: deck.length, deckName: deckName }; }
   };
 })();

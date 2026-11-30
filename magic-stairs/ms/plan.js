@@ -1,21 +1,21 @@
-/* Minest · 魔法阶梯塔 (the Grand Staircase) — the plan of the tower, with nothing drawn: seven floors round a square
-   well, a landing at the middle of each wall, a gallery along the walls, and the staircases between landings. Six of
+/* Minest · 魔法阶梯塔 (the Grand Staircase) — the plan of the tower, with nothing drawn: ten floors round a square
+   well, a landing at the middle of each wall, a gallery along the walls, and the staircases between landings. Nine of
    the staircases turn: each is pinned to the landing at its foot and swings its head between the two neighbouring
    walls one floor up. Also here: where you may stand, how a step moves you (on a floor, onto a stair, carried by a
    stair that turns), and the questions the portraits ask. Loads in node for tests. */
 (function (root) {
   'use strict';
-  var H = 5, FLOORS = 7, HALF = 13, RL = 3.2, GAL = 1.5, EDGE = 12.6, SW = 0.85, EYE = 1.68;
+  var H = 5, FLOORS = 10, HALF = 13, RL = 3.2, GAL = 1.5, EDGE = 12.6, SW = 0.85, EYE = 1.68;
   var WALLS = [{ id: 'N', zh: '北', x: 0, z: -HALF }, { id: 'E', zh: '东', x: HALF, z: 0 }, { id: 'S', zh: '南', x: 0, z: HALF }, { id: 'W', zh: '西', x: -HALF, z: 0 }];
   var CHORD = Math.hypot(HALF, HALF), LEN = CHORD - 2 * RL, DOCK = 13, TURN = 7, CYCLE = 2 * (DOCK + TURN);
   function inward(i) { return Math.atan2(-WALLS[i].z, -WALLS[i].x); }
   function toward(a, b) { return Math.atan2(WALLS[b].z - WALLS[a].z, WALLS[b].x - WALLS[a].x); }
   /* the staircases. Rule (checked in the tests): on every landing each of its two sides is used by one staircase at
-     most, so no two staircases meet in the same place. Floors 0–2 turn about the north wall, floors 3–5 about the south. */
+     most, so no two staircases meet in the same place. The turning ones are pinned to the north wall for three floors, then the south for three, and so on. */
   var STAIRS = [];
   (function () {
     for (var k = 0; k < FLOORS - 1; k++) {
-      var p = k < 3 ? 0 : 2, both = k !== 2 && k !== 3;
+      var p = Math.floor(k / 3) % 2 ? 2 : 0, both = !(k % 3 === 2 && k + 1 < FLOORS - 1) && !(k % 3 === 0 && k > 0);
       STAIRS.push({ k: k, from: p, a: (p + 1) % 4, b: (p + 3) % 4, turns: true, phase: (k * 9.5 + 3) % CYCLE });
       STAIRS.push({ k: k, from: (p + 2) % 4, a: (p + 1) % 4, b: -1, turns: false });
       if (both) STAIRS.push({ k: k, from: (p + 3) % 4, a: (p + 2) % 4, b: -1, turns: false });
