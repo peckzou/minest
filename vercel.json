@@ -49,6 +49,42 @@
       "destination": "/iphone.html?play=1"
     },
     {
+      "source": "/material",
+      "destination": "/material-world/index.html"
+    },
+    {
+      "source": "/expo",
+      "destination": "/material-world/index.html"
+    },
+    {
+      "source": "/magic",
+      "destination": "/magic-platform/index.html"
+    },
+    {
+      "source": "/platform",
+      "destination": "/magic-platform/index.html"
+    },
+    {
+      "source": "/stairs",
+      "destination": "/magic-stairs/index.html"
+    },
+    {
+      "source": "/hall",
+      "destination": "/magic-hall/index.html"
+    },
+    {
+      "source": "/potions",
+      "destination": "/magic-potions/index.html"
+    },
+    {
+      "source": "/literature",
+      "destination": "/literature-world/index.html"
+    },
+    {
+      "source": "/games",
+      "destination": "/games.html"
+    },
+    {
       "source": "/vocab",
       "destination": "/vocab3d.html"
     },

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a9d8ff">
+<link rel="icon" href="data:,">
+<title>Minest · 文学世界 Literature World</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9d8ff; color: #10182b; font: 600 16px/1.5 system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; -webkit-tap-highlight-color: transparent; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  kbd { font: 800 12px/1 ui-monospace, Menlo, monospace; padding: 3px 7px; border-radius: 6px; background: rgba(255,255,255,.22); margin-left: 8px; }
+  @media (hover: none) { kbd { display: none; } }
+  #boot { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; font-size: 18px; }
+  #compassBtn { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); z-index: 5; border: 0; border-radius: 16px; padding: 11px 16px; min-height: 46px; background: rgba(16,24,43,.86); color: #fff; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  #compassBtn small { opacity: .75; margin-left: 6px; font-weight: 700; }
+  #tips { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); z-index: 4; margin: 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.72); font-size: 13px; max-width: 46vw; }
+  #prompt { position: fixed; left: 50%; bottom: max(108px, calc(env(safe-area-inset-bottom) + 96px)); transform: translateX(-50%); z-index: 5; border: 0; border-radius: 18px; padding: 13px 22px; min-height: 50px; background: #ffd84a; color: #2b2205; font-weight: 900; font-size: 17px; box-shadow: 0 5px 0 #b38f10; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  #prompt kbd { background: rgba(0,0,0,.14); }
+  #say { position: fixed; left: 50%; top: max(70px, calc(env(safe-area-inset-top) + 62px)); transform: translateX(-50%); z-index: 5; margin: 0; padding: 8px 16px; border-radius: 99px; background: rgba(16,24,43,.86); color: #fff; font-size: 15px; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  #pad { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 116px; height: 116px; border-radius: 50%; background: rgba(255,255,255,.34); border: 3px solid rgba(16,24,43,.5); z-index: 4; touch-action: none; display: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(16,24,43,.8); }
+  @media (pointer: coarse) { #pad { display: block; } #tips { display: none; } }
+  body.reading #pad, body.mapping #pad, body.reading #prompt, body.mapping #prompt, body.reading #tips, body.mapping #tips { display: none; }
+
+  #card, #compass { position: fixed; z-index: 10; background: #fffdf6; box-shadow: 0 0 0 4px #10182b, 0 18px 50px rgba(0,0,0,.35); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box; }
+  #card { right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); bottom: max(14px, env(safe-area-inset-bottom)); width: min(430px, calc(100vw - 28px)); border-radius: 26px; padding: 22px 22px 20px; border-top: 12px solid var(--tint, #888); }
+  #card .x, #compass .x { border: 0; background: #e9e4d6; width: 44px; height: 44px; border-radius: 12px; font-weight: 900; }
+  #card .x { position: absolute; right: 14px; top: 12px; }
+  #card .where { margin: 0 52px 6px 0; font-size: 13px; opacity: .7; }
+  #card h2 { margin: 0; font-size: clamp(28px, 6vw, 38px); line-height: 1.15; font-weight: 900; }
+  #card .en { margin: 4px 0 0; font-size: 16px; font-style: italic; opacity: .75; }
+  #card .by { margin: 2px 0 14px; font-size: 14px; opacity: .75; }
+  #card .about { margin: 0 0 12px; font-size: 18px; line-height: 1.6; font-weight: 600; }
+  #card .threads { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  #card .threads li { padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--tint) 22%, #fff); font-size: 14px; }
+  #card .ask { padding: 12px 14px; border-radius: 16px; background: #10182b; color: #fff; margin-bottom: 14px; }
+  #card .ask b { font-size: 12.5px; opacity: .7; } #card .ask p { margin: 4px 0 0; font-size: 18px; line-height: 1.45; font-weight: 800; }
+  #card .next b { display: block; font-size: 12.5px; opacity: .7; margin-bottom: 6px; }
+  #card .next button { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; padding: 11px 13px; margin-bottom: 6px; min-height: 48px; border: 0; border-radius: 14px; background: #f1ecdf; font-weight: 800; }
+  #card .next small { margin-left: auto; font-weight: 600; opacity: .7; font-size: 13px; }
+  #card .seen { width: 100%; margin-top: 8px; padding: 14px; min-height: 52px; border: 0; border-radius: 16px; background: #ffd84a; color: #2b2205; font-weight: 900; font-size: 17px; box-shadow: 0 5px 0 #b38f10; }
+  #card .seen.on { background: #1f9d55; color: #fff; box-shadow: 0 5px 0 #136b39; }
+
+  #compass { inset: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); max-width: 980px; margin: 0 auto; border-radius: 26px; padding: 18px 20px 24px; }
+  #compass .head { display: flex; align-items: center; justify-content: space-between; } #compass h2 { margin: 0; font-size: 30px; font-weight: 900; }
+  #compass .note { margin: 6px 0 14px; font-size: 14px; opacity: .75; max-width: 46em; }
+  #compass section { margin-bottom: 18px; padding-left: 14px; border-left: 8px solid var(--tint); }
+  #compass h3 { margin: 0; font-size: 21px; font-weight: 900; } #compass h3 small { font-size: 13px; font-weight: 700; opacity: .7; margin-left: 6px; }
+  #compass section > p { margin: 2px 0 8px; font-size: 14px; opacity: .8; }
+  #compass .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  #compass .row { display: flex; gap: 6px; }
+  #compass .go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; padding: 9px 12px; min-height: 52px; border: 0; border-radius: 14px; background: #f1ecdf; }
+  #compass .go span { font-size: 22px; } #compass .go b { font-weight: 800; white-space: nowrap; } #compass .go small { flex: 1; min-width: 0; font-size: 12.5px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #compass .go i { font-style: normal; color: #1f9d55; font-weight: 900; }
+  #compass .read { border: 0; border-radius: 14px; padding: 0 14px; min-height: 52px; background: #10182b; color: #fff; font-weight: 800; white-space: nowrap; }
+  body.no-gl #gl, body.no-gl #compassBtn, body.no-gl #compass .go { pointer-events: none; }
+  @media (max-width: 560px) { #card { left: 10px; right: 10px; width: auto; top: auto; bottom: 10px; max-height: 78vh; border-radius: 22px; padding: 18px 16px 16px; } #card .about { font-size: 17px; } #compass { padding: 14px 12px 20px; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="文学世界：一座可以走进去的小岛。方向键或 W A S D 行走，E 打开身边的作品，M 打开地图。"></canvas>
+<div id="boot" role="status">正在搭这座岛…</div>
+<button type="button" id="compassBtn">🧭 文学地图</button>
+<p id="tips">W A S D 走 · 拖动转头 · E 打开作品 · M 地图</p>
+<p id="say" role="status" aria-live="polite" hidden></p>
+<button type="button" id="prompt" hidden></button>
+<div id="pad" aria-hidden="true"><i id="knob"></i></div>
+<aside id="card" role="dialog" aria-modal="true" aria-label="作品" hidden></aside>
+<nav id="compass" aria-label="文学地图：全部 28 部作品" hidden></nav>
+<noscript>这座岛需要 JavaScript。</noscript>
+<script src="../philosophers-island/vendor/three.min.js"></script>
+<script src="lit/data.js?v=1"></script>
+<script src="lit/world.js?v=3"></script>
+<script src="../philosophers-island/pi-world/textures.js?v=62"></script>
+<script src="../philosophers-island/pi-world/mesher.js?v=62"></script>
+<script src="../philosophers-island/pi-world/props.js?v=63"></script>
+<script src="lit/app.js?v=3"></script>
+</body>
+</html>
