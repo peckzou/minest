@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Inline the Inspiration receipt changes without replacing page-specific My World code."""
+import argparse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+NATIVE = "ios/Minest/Minest/"
+PAGES = ("index.html", "iphone.html", "ipad.html", "iPhoneDuo.html",
+         *(NATIVE + name for name in ("index.html", "iphone.html", "iphone18.0.html", "ipad.html", "iPhoneDuo.html")))
+UNIVERSE = "/* Minest · My World 3.0 — Spatial Personal World"
+DISCOVERY = "/* Minest · Discovery & Inspiration Engine V1.0"
+
+
+def bounds(text, start, end):
+    i = text.index(start)
+    return i, text.index(end, i + len(start))
+
+
+def sync_section(script, source, start, end):
+    i, j = bounds(script, start, end)
+    a, b = bounds(source, start, end)
+    return script[:i] + source[a:b] + script[j:]
+
+
+def replace_once(script, old, new):
+    if script.count(old) + script.count(new) != 1:
+        raise ValueError(f"Expected one anchor: {old}")
+    return script.replace(old, new)
+
+
+def patch_universe(script, source):
+    script = sync_section(script, source, "  function arrivals(", "  function undoArrivals(")
+    script = sync_section(script, source, "  function onTop(", "  function openItem(")
+    start, end = bounds(source, "  function openInspiration(", "  function secAction(")
+    bridge = source[start:end]
+    if "  function openInspiration(" in script:
+        script = sync_section(script, source, "  function openInspiration(", "  function secAction(")
+    else:
+        marker = "  function secAction("
+        if script.count(marker) != 1:
+            raise ValueError(f"Expected one anchor: {marker}")
+        script = script.replace(marker, bridge + marker)
+    return replace_once(script, "return onTop(function () { MinestInspire.library(); });", "return openInspiration();")
+
+
+def patch_discovery(script, source):
+    script = sync_section(script, source, "  function closeLib()", "  function head(title, back)")
+    return replace_once(
+        replace_once(script, "answer(L.pid, tx, { inbox: ib }).then(", "trackLibrarySave(answer(L.pid, tx, { inbox: ib })).then("),
+        "applyGrow(item).then(", "trackLibrarySave(applyGrow(item)).then(",
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    check = parser.parse_args().check
+    universe = (ROOT / "tools/myworld3/universe.js").read_text(encoding="utf-8")
+    discovery = (ROOT / "tools/discovery/discovery.js").read_text(encoding="utf-8")
+    stale = []
+    for file in PAGES:
+        path = ROOT / file
+        with path.open(encoding="utf-8", newline="") as stream:
+            original = stream.read()
+        updated = original
+        for marker, patch, source in ((UNIVERSE, patch_universe, universe), (DISCOVERY, patch_discovery, discovery)):
+            i, j = bounds(updated, marker, "</script>")
+            updated = updated[:i] + patch(updated[i:j], source) + updated[j:]
+        if updated != original:
+            if check:
+                stale.append(file)
+            else:
+                with path.open("w", encoding="utf-8", newline="") as stream:
+                    stream.write(updated)
+    if stale:
+        raise SystemExit("Outdated Inspiration receipt code: " + ", ".join(stale))
+
+
+if __name__ == "__main__":
+    main()
