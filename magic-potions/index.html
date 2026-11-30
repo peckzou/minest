@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b120f">
+<link rel="icon" href="data:,">
+<title>Minest · 地下魔药课教室 — 坩埚与词卡配方</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #0b120f; color: #e8f0e6;
+    font: 500 15px/1.55 -apple-system, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid #7ef5bc; outline-offset: 2px; }
+
+  #boot { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; background: #0b120f; z-index: 5; }
+  #boot b { display: block; font: 600 26px/1.3 "Songti SC", Georgia, serif; color: #9cf5c8; letter-spacing: .1em; }
+
+  .chip {
+    border: 1px solid rgba(156, 245, 200, .32);
+    background: rgba(12, 22, 18, .78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-radius: 12px; padding: 8px 12px; min-height: 44px; box-sizing: border-box;
+  }
+  #top { position: fixed; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 10px; align-items: flex-start; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #title b { display: block; font: 600 17px/1.2 "Songti SC", Georgia, serif; color: #b8f7d4; letter-spacing: .06em; }
+  #title small { font-size: 12px; color: #96b8a6; }
+
+  #right { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; }
+  #right button { min-width: 44px; }
+  #phials { display: flex; align-items: center; gap: 5px; }
+  #phials i { width: 13px; height: 18px; border-radius: 4px 4px 7px 7px; background: rgba(156, 245, 200, .14); box-shadow: inset 0 0 0 1px rgba(156, 245, 200, .35); }
+  #phials i.on { box-shadow: 0 0 10px currentColor; }
+  #phials span { margin-left: 6px; font-size: 13px; color: #c8e8d6; font-variant-numeric: tabular-nums; }
+
+  #status {
+    position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%);
+    padding: 6px 14px; border-radius: 999px; background: rgba(12, 24, 19, .84);
+    border: 1px solid rgba(156, 245, 200, .3); font-size: 13px; color: #c8f2dc; white-space: nowrap; pointer-events: none;
+  }
+  #prompt {
+    position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    border: 1px solid rgba(130, 242, 186, .55); border-radius: 999px; padding: 11px 20px; min-height: 46px;
+    background: rgba(16, 48, 36, .92); color: #eafff3; font-weight: 600; white-space: nowrap;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .55);
+  }
+  kbd { font: 600 11.5px/1 ui-monospace, Menlo, monospace; padding: 3px 6px; border-radius: 5px; background: rgba(255, 255, 255, .18); margin-left: 8px; }
+
+  #brew {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(560px, calc(100% - 24px)); max-height: 66vh; overflow-y: auto; box-sizing: border-box;
+    padding: 16px 18px 14px; border-radius: 16px;
+    background: linear-gradient(180deg, #f5ecd2, #e7d6ae); color: #241a10;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(105, 72, 28, .45), inset 0 0 0 5px rgba(255, 250, 235, .35);
+  }
+  #brew .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border: 0; background: none; color: #6e5226; font-size: 17px; }
+  #brew .head { display: flex; align-items: baseline; gap: 10px; margin: 0 36px 4px 0; }
+  #brew .head b { font: 700 21px/1.2 "Songti SC", Georgia, serif; color: #1b4332; }
+  #brew .head small { font-size: 12px; color: #6e542a; }
+  #brew .note { margin: 0 0 10px; font: 500 14.5px/1.5 "Songti SC", Georgia, serif; color: #4a381e; }
+  #brew .steps { display: flex; gap: 6px; margin-bottom: 10px; }
+  #brew .steps span { flex: 1; height: 6px; border-radius: 999px; background: rgba(90, 65, 30, .18); }
+  #brew .steps span.done { background: #228b5b; }
+  #brew .steps span.cur { background: #c88a1e; }
+  #brew .q { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(27, 67, 50, .1); font-weight: 600; font-size: 15.5px; color: #182e24; }
+  #brew .msg { margin: 0 0 10px; font-weight: 600; font-size: 14.5px; color: #1f5c3e; }
+  #brew .msg.bad { color: #9c2424; }
+  #brew .opts { display: grid; gap: 7px; }
+  #brew .opts button, #brew .acts button {
+    min-height: 46px; padding: 9px 13px; border-radius: 11px;
+    border: 1px solid rgba(85, 58, 24, .38); background: rgba(255, 252, 242, .86);
+    color: #241a10; text-align: left; font-size: 15px;
+  }
+  #brew .opts button.no { opacity: .45; text-decoration: line-through; background: rgba(180, 50, 50, .12); }
+  #brew .opts button.yes { background: #1e6b48; color: #fff; border-color: #1e6b48; }
+  #brew .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #brew .acts button { text-align: center; background: #1b4332; color: #f2f9f4; border-color: #1b4332; }
+  #brew .acts button.soft { background: transparent; color: #3a2a16; }
+
+  #tips { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); margin: 0; font-size: 12px; color: #8cb29e; pointer-events: none; }
+  #pad { position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 116px; height: 116px; border-radius: 50%; background: rgba(156, 245, 200, .1); border: 1.5px solid rgba(156, 245, 200, .38); touch-action: none; display: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(156, 245, 200, .75); }
+  @media (pointer: coarse) { #pad { display: block; } #tips, kbd { display: none; } }
+  body.brewing #pad, body.brewing #prompt, body.brewing #tips { display: none; }
+  @media (max-width: 640px) { #right { top: calc(max(12px, env(safe-area-inset-top)) + 52px); } #status { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); } #title small { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="地下魔药课教室：哥特肋拱石室、标本药材架、六口沸腾坩埚与词卡配方台。"></canvas>
+<div id="boot" role="status"><div><b>地下魔药课教室</b><p>正在生起炉火、温热坩埚…</p></div></div>
+<div id="top">
+  <button type="button" id="toStairs" class="chip">↑ 回阶梯塔</button>
+  <div id="title" class="chip"><b>地下魔药课教室</b><small id="sub">地窖石室 · 词卡配方熬药</small></div>
+</div>
+<div id="right">
+  <div id="phials" class="chip" title="已炼成的魔药"></div>
+  <button type="button" id="sound" class="chip" aria-pressed="true" title="坩埚音效">🔊</button>
+</div>
+<p id="status" role="status" aria-live="polite" hidden></p>
+<button type="button" id="prompt" hidden></button>
+<section id="brew" aria-live="polite" hidden></section>
+<div id="pad" aria-hidden="true"><i id="knob"></i></div>
+<p id="tips">W A S D 行走 · 拖动环顾 · 走到坩埚前按 E 按配方熬药 · 南门返回阶梯塔</p>
+<noscript>这间魔药教室需要 JavaScript。</noscript>
+<script src="../vendor/three.min.js"></script>
+<script src="mp/plan.js?v=1"></script>
+<script>
+/* local/names.js is local-only (gitignored & vercelignored) for book-accurate dungeon naming on this machine */
+(function () {
+  var rest = ['mp/build.js?v=2', 'mp/app.js?v=2'];
+  function load(src, then) { var s = document.createElement('script'); s.src = src; s.onload = s.onerror = then; document.body.appendChild(s); }
+  function next() { var s = rest.shift(); if (s) load(s, next); }
+  if (/[?&]plain=1/.test(location.search)) next(); else load('local/names.js', next);
+})();
+</script>
+</body>
+</html>

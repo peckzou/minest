@@ -182,6 +182,31 @@
     /* a stone course round the well under every floor, and thin shafts up the walls */
     for (k = 1; k < PL.FLOORS; k++) for (i = 0; i < 4; i++) onWall(K, i, function () { K.box('matte', STONE2, HALF * 2, 0.22, 0.14, 0, k * H - 0.62, 0.07); });
     for (i = 0; i < 4; i++) onWall(K, i, function () { [-8.9, 8.9].forEach(function (u) { K.cyl('matte', STONE2, 0.16, 0.16, TOP, 8, u, TOP / 2, 0.1); }); });
+
+    /* Ground-floor West Archway Door (k=0, i=3): Emerald torch sconces & brass sign leading down to Potions Dungeon! */
+    onWall(K, 3, function () {
+      [-1.55, 1.55].forEach(function (ux) {
+        K.box('metal', 0x222624, 0.09, 0.34, 0.1, ux, 1.95, 0.12);
+        K.cyl('glow', 0x4ef5a8, 0.09, 0.04, 0.24, 10, ux, 2.22, 0.24);
+      });
+    });
+    var dSign = new T.Mesh(new T.PlaneGeometry(1.75, 0.3), new T.MeshBasicMaterial({
+      map: canvasTex(T, 512, 88, function (x) {
+        x.fillStyle = '#14241d'; x.fillRect(0, 0, 512, 88);
+        x.strokeStyle = '#6ad8a2'; x.lineWidth = 5; x.strokeRect(4, 4, 504, 80);
+        x.fillStyle = '#c8fae0'; x.font = '600 36px "Songti SC", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('↓ 地下魔药课教室', 256, 46);
+      })
+    }));
+    dSign.position.copy(wallToWorld(T, 3, 0, 3.88, 0.22));
+    dSign.rotation.y = WALL_RY[3];
+    tower.add(dSign);
+    var dHit = new T.Mesh(new T.BoxGeometry(2.4, 3.2, 0.9), new T.MeshBasicMaterial({ visible: false }));
+    dHit.position.copy(wallToWorld(T, 3, 0, 1.6, 0.3));
+    dHit.rotation.y = WALL_RY[3];
+    dHit.userData = { potionsDoor: true };
+    tower.add(dHit);
+    out.potionsDoor = { hit: dHit, pos: wallToWorld(T, 3, 0, 0, 0.4) };
     K.finish(tower);
 
     /* staircases */

@@ -48,3 +48,13 @@ Second pass (the user: closer to the films; names as in the books, for this mach
   without the local file. The painted faces are still the tower's own drawings, not likenesses of the actors.
 Checked again in headless Chrome with and without the local file: the nine talks, the seals, the finale, a portrait
 swinging open, a phone-sized screen; 9 tests pass; about 60 frames a second there at 840k triangles (a phone was not tried).
+
+Third pass — 地下魔药课教室 (magic-potions/, connected behind the ground-floor West archway door of magic-stairs/):
+- Gothic rib-vaulted stone dungeon under the lake: green underwater clerestory windows, wrought-iron candle chandeliers,
+  six floor-to-ceiling open apothecary cabinets filled with 210 glowing specimen jars, chalkboard & Master's dais.
+- Six cast-iron cauldrons over glowing coal braziers with rising bubbles, brass scales, mortars & reagent phials.
+- Card-driven 3-step potion brewing: walk up to any cauldron and press E (or click) to brew 6 potions by matching
+  vocabulary terms, English names, and meanings; wrong reagents puff dark smoke, completed potions glow & chime.
+- Bidirectional doorway: ground-floor West door in magic-stairs/ descends into magic-potions/, and the South door in
+  magic-potions/ returns to magic-stairs/ (?from=potions); also registered directly in Spatial Home's portal picker
+  (my-world-interiors/entry.js 'potions-dungeon'). Local-only Hogwarts naming in magic-potions/local/names.js (ignored).
