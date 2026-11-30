@@ -189,7 +189,8 @@
     if (tk.ready) return cb(tk.frame.contentWindow.MinestToolkit); if (tk.failed) return cb(null); tk.waiters.push(cb); if (tk.frame) return;
     tk.frame = el('iframe'); tk.frame.title = 'Minest 五张卡片'; ui.frame.appendChild(tk.frame); var n = 0;
     var done = function (ok) { if (tk.ready || tk.failed) return; tk.ready = ok; tk.failed = !ok; var w = tk.waiters; tk.waiters = []; w.forEach(function (f) { f(ok ? tk.frame.contentWindow.MinestToolkit : null); }); };
-    var poll = setInterval(function () { n++; var TK = null; try { TK = tk.frame.contentWindow.MinestToolkit; } catch (e) {} if (TK && TK.ks && TK.cards && Object.keys(TK.cards).length >= 5) { clearInterval(poll); done(true); } else if (n > 40) { clearInterval(poll); done(false); } }, 200);
+    var poll = setInterval(function () { n++; var TK = null; try { TK = tk.frame.contentWindow.MinestToolkit; } catch (e) {} var up = false; try { up = !!(TK && TK.ks && TK.cards && Object.keys(TK.cards).length >= 5 && TK.data && TK.data.models && TK.data.templates && TK.data.labs && TK.C && TK.C.node && TK.C.node('philosophy')); } catch (e) {}   /* the cards and their data (taxonomy, models, labs) are all in */
+      if (up) { clearInterval(poll); done(true); } else if (n > 50) { clearInterval(poll); done(false); } }, 200);
     tk.frame.src = TKURL;
   }
   function ensureKo(TK, title) { var ko = tk.ko && TK.ks.object(tk.ko); if (!ko) { ko = TK.createFromInput(title || '我看到的，就是我知道的吗？') || TK.ks.createObject(title || '哲学岛', {}); tk.ko = ko.id; try { root.localStorage.setItem('minest.pi.quest.ko', ko.id); } catch (e) {} } return ko; }
@@ -198,7 +199,9 @@
     o = o || {}; var c = D.CARDS.filter(function (x) { return x.id === card; })[0];
     toolkit(function (TK) {
       if (!TK) { toast('五张卡片没有加载出来：它们在 Minest 的 tools/toolkit 里，要从 Minest 打开小岛才能用'); Q.log('card.fail', { card: card }); if (onClose) onClose({ failed: true }); return; }
-      var ko; try { if (o.input) { ko = TK.createFromInput(o.input); tk.ko = ko.id; try { root.localStorage.setItem('minest.pi.quest.ko', ko.id); } catch (e) {} } else ko = ensureKo(TK); TK.open(card, { objectId: ko.id, model: o.model, lab: o.lab }); } catch (e) { if (onClose) onClose({ failed: true, error: String(e) }); return; }
+      var ko; try { ko = ensureKo(TK, o.input);   /* one object for the island: the first question starts it, later ones join it as notes */
+        if (o.input && ko.original_input !== o.input && !(ko.notes || []).some(function (n) { return n.text === o.input; })) TK.ks.addNote(ko.id, o.input, { kind: 'question', source: '哲学岛' });
+        TK.open(card, { objectId: ko.id, model: o.model, lab: o.lab }); } catch (e) { Q.log('card.fail', { card: card, error: String(e).slice(0, 120) }); if (root.console) console.warn('PIQuest card', e); if (onClose) onClose({ failed: true, error: String(e) }); return; }
       ui.frameTitle.textContent = 'Minest · ' + c.zh + ' ' + c.en + '　—　' + c.does; ui.frame.classList.add('on');
       ui.frameDone.onclick = function () { ui.frame.classList.remove('on'); var k = TK.ks.object(ko.id), pl = TK.placement(k) || {}, res = { ko: k, placement: pl, concepts: TK.ks.conceptsOf(k.id).length, relations: TK.ks.relations({ ko: k.id }).length };
         Q.log('card.use', { card: card, name: c.zh, ko: k.id, result: card === 'compass' ? (pl.primary ? '定位在 ' + pl.primary + (pl.confirmed ? '（你确认的）' : '（建议，还没确认）') : '还没有定位') : (res.concepts + ' 个概念，' + res.relations + ' 条联系'), confirmed: !!pl.confirmed });

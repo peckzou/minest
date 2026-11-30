@@ -173,7 +173,7 @@
 
   P.onIsland = function (v) { V = v; T = root.THREE; oar = buildOar();
     mark = el('div', 'piq-mark'); add(mark, el('i', '', '?'), el('b', '', '桨怎么了？· 按 E')); mark.addEventListener('click', function (e) { e.stopPropagation(); start(); }); document.body.appendChild(mark);
-    root.addEventListener('keydown', function (e) { if (e.code === 'KeyE' && near && !V.S.ui && !V.S.cine) { e.stopPropagation(); e.preventDefault(); start(); } }, true);
+    root.addEventListener('keydown', function (e) { if (e.code === 'KeyE' && near && !V.S.ui && !V.S.cine) { e.stopImmediatePropagation(); e.preventDefault(); start(); } }, true);
     tick(); };
   P.startLevel1 = start; P.level1 = { run: function () { return run; }, setOar: setOar };
   if (P.island()) P.onIsland(P.island());
