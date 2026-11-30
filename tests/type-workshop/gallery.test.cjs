@@ -93,7 +93,14 @@ const read = f => fs.readFileSync(f, 'utf8'), plain = x => JSON.parse(JSON.strin
   const bay = read('type3d/gallery-bay.js'), wrap = read('display-v2-plus/index.html'), addon = read('display-v2-plus/addon.js');
   assert(bay.includes("'../display-v2-plus/index.html?from=workshop'") && bay.includes("op: 'open-scenes'") && bay.includes("m.op === 'studio-ready'"));
   assert(wrap.includes("m.op === 'open-scenes'") && wrap.includes("'studio-ready'")); assert(addon.includes("m.op === 'open-scenes'") && addon.includes("op: 'studio-ready'"));
-  for (const f of ['type3d/gallery.js', 'type3d/gallery-bay.js']) assert(!/https?:\/\//.test(read(f)), f + ': nothing from another site');
+  /* the tool wall: every craft has its own set of four tools the wall can draw, and no two sets are the same */
+  const TK = await import('../../type3d/toolkits.js');
+  assert.deepEqual(Object.keys(TK.KITS).sort(), crafts.slice().sort());
+  for (const [c, k] of Object.entries(TK.KITS)) { assert.equal(k.length, 4, c); assert.equal(new Set(k).size, 4, c); for (const t of k) assert(TK.TOOL_NAMES.includes(t), c + ': ' + t); }
+  assert.equal(new Set(Object.values(TK.KITS).map(k => k.slice().sort().join())).size, 14);
+  const tkSrc = read('type3d/toolkits.js'); for (const t of TK.TOOL_NAMES) assert(new RegExp('\\n    ' + t + ': g =>').test(tkSrc), 'a drawing for ' + t);
+  for (const k of ["import { installToolkits } from './toolkits.js'", 'toolkits.update(dt)', 'id="hudKey"', 'id="hintKey"', 'const HALL = {', 'wallSeg(DL, DR, GDOOR.h, 3.6)', 'function walkTo(', 'DOOR_OUT, DOOR_IN']) assert(page.includes(k), 'workshop.html: ' + k);
+  for (const f of ['type3d/gallery.js', 'type3d/gallery-bay.js', 'type3d/toolkits.js']) assert(!/https?:\/\//.test(read(f)), f + ': nothing from another site');
   assert(!read('.vercelignore').split('\n').some(l => /^\/?type3d/.test(l)), 'type3d/ is deployed');
-  console.log('PASS: type workshop gallery — 14 crafts as studio looks, slots, mount / roll out / bring back as data, scenes the studio imports, hooks in place');
+  console.log('PASS: type workshop gallery — 14 crafts as studio looks, slots, mount / roll out / bring back as data, scenes the studio imports, the tool sets, hooks in place');
 })().catch(e => { console.error(e); process.exit(1); });

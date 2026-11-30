@@ -18,7 +18,9 @@ export function installGallery(ctx) {
   const { THREE, scene, M, glassMat, std, canvasTex, mesh, B, C, V, sm, lerp, reduce, DB, byId, listById, inFlight, shelfBoxes, startTraveller, glide, tween, wait,
     persist, notice, allocSlot, crateHome, Crate, packDims, listTitleOf, modeOf, wordUnits, PLANK_H, hero, h, btn, $ } = ctx;
   /* K: the displays are built a third larger than gallery.js's unit sizes — the words on them read from across the room */
-  const K = 1.35, DOOR = { x: 7.45, w: 1.92, h: 2.32, z: -1.35 }, BAY = V(DOOR.x, 0, -0.2), OUT = V(DOOR.x, 0, -2.9), STAND = { x: 5.85, z: 0.45 };
+  const { GDOOR, HALL } = ctx;
+  /* the bay is left of the door, so the doorway is free to walk through; a display is wheeled over to the door (FRONT), then through it */
+  const K = 1.35, DOOR = { x: GDOOR.x, w: GDOOR.w, h: GDOOR.h, z: -1.35 }, BAY = V(DOOR.x - 1.95, 0, 0.12), FRONT = V(DOOR.x, 0, 0.12), OUT = V(DOOR.x, 0, -3.0), STAND = { x: 4.6, z: 1.3 };
   const cyan = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.1, 1.5) }), glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
   const state = { open: 0, openTo: 0, turn: 0, group: null, type: null, displayId: null, moving: false, mounted: new Map(), panel: { listId: undefined } };
 
@@ -26,14 +28,15 @@ export function installGallery(ctx) {
   const door = new THREE.Group(); door.position.set(DOOR.x, 0, DOOR.z); scene.add(door); door.userData.galleryCam = true;
   for (const sx of [-1, 1]) mesh(B(0.1, DOOR.h + 0.1, 0.08), M.walnut, door, sx * (DOOR.w / 2 + 0.05), (DOOR.h + 0.1) / 2, 0.04);
   mesh(B(DOOR.w + 0.2, 0.12, 0.09), M.walnut, door, 0, DOOR.h + 0.11, 0.045);
-  const light = mesh(new THREE.PlaneGeometry(DOOR.w, DOOR.h), glow, door, 0, DOOR.h / 2, 0.006);                   // the gallery's light, seen when the shutter is up
+  const light = shutter0();      // (the doorway is a real opening into the hall: nothing painted in it)
+  function shutter0() { const m = new THREE.Object3D(); door.add(m); return m; }
   const slats = canvasTex(64, 256, (x, w, hh) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#5b4a38' : '#6d5a45'; x.fillRect(0, i * 16, w, 16); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, i * 16, w, 2); x.fillStyle = 'rgba(255,230,190,.12)'; x.fillRect(0, i * 16 + 2, w, 2); } });
   const shutter = mesh(B(DOOR.w, DOOR.h, 0.03).translate(0, -DOOR.h / 2, 0), std({ map: slats, roughness: 0.55, metalness: 0.35 }), door, 0, DOOR.h, 0.03);
   mesh(B(DOOR.w + 0.06, 0.1, 0.1), M.iron, door, 0, DOOR.h + 0.02, 0.06);                                          // the roller housing
   const handle = mesh(B(0.3, 0.03, 0.03), M.brass, shutter, 0, -DOOR.h + 0.16, 0.03);
   for (const m of [light, shutter, handle]) m.userData.gallery = true;
   const doorLamp = new THREE.PointLight(0xffe2b8, 0, 5, 2); doorLamp.position.set(DOOR.x, 1.5, DOOR.z + 0.5); scene.add(doorLamp);
-  for (const sx of [-1, 1]) mesh(B(0.03, 0.006, 1.6), M.steel, scene, DOOR.x + sx * 0.54, 0.003, (DOOR.z + BAY.z) / 2 - 0.1);   // the floor rails the displays roll on
+  for (const sx of [-1, 1]) mesh(B(0.03, 0.006, 3.4), M.steel, scene, DOOR.x + sx * 0.54, 0.003, -1.3);      // the rails run on into the hall   // the floor rails the displays roll on
   const signC = document.createElement('canvas'); signC.width = 512; signC.height = 96;
   const signTex = new THREE.CanvasTexture(signC); signTex.colorSpace = THREE.SRGBColorSpace;
   const sign = mesh(new THREE.PlaneGeometry(1.5, 0.281), std({ map: signTex, roughness: 0.4, metalness: 0.6 }), door, 0, DOOR.h + 0.38, 0.03); sign.userData.gallery = true;
@@ -97,7 +100,7 @@ export function installGallery(ctx) {
 
   /** the bay as the data says it is (no animation): the display that has not been rolled out, and its words */
   function sync() {
-    drawSign();
+    drawSign(); if (hall.live) hallSync();
     if (state.moving) return;
     const d = bayDisplay(DB.items);
     if (!d) { for (const id of [...state.mounted.keys()]) unstand(id); dropDisplay(); return; }
@@ -109,13 +112,84 @@ export function installGallery(ctx) {
     place();
   }
 
+  /* ---- the gallery hall: a room behind the back wall, entered by the door. Every display that was rolled out stands
+     in it with its words; on the left wall hangs the register of everything made — each word, its craft, where it is.
+     The words in it are live objects, so they are stood up when someone is at the door or inside, and put away after. ---- */
+  const HW = HALL.x1 - HALL.x0, HD = HALL.z1 - HALL.z0, HCX = (HALL.x0 + HALL.x1) / 2, HCZ = (HALL.z0 + HALL.z1) / 2;
+  const hallMat = { wall: std({ color: 0xe8dfcf, roughness: 0.9, envMapIntensity: 0.1 }), floor: std({ color: 0xa98f6c, roughness: 0.55, envMapIntensity: 0.25 }), ceil: std({ color: 0xd9d2c4, roughness: 0.95 }),
+    lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.3, 1.9) }) };
+  { const pl = (w, h2, x, y, z, rx, ry, m) => { const o = mesh(new THREE.PlaneGeometry(w, h2), m, scene, x, y, z); o.rotation.set(rx, ry, 0); return o; };
+    pl(HW, HD, HCX, 0.002, HCZ, -Math.PI / 2, 0, hallMat.floor); pl(HW, HD, HCX, HALL.h, HCZ, Math.PI / 2, 0, hallMat.ceil);
+    pl(HW, HALL.h, HCX, HALL.h / 2, HALL.z0, 0, 0, hallMat.wall);                                                   // far wall
+    pl(HD, HALL.h, HALL.x0, HALL.h / 2, HCZ, 0, Math.PI / 2, hallMat.wall); pl(HD, HALL.h, HALL.x1, HALL.h / 2, HCZ, 0, -Math.PI / 2, hallMat.wall);
+    const dl = DOOR.x - DOOR.w / 2, dr = DOOR.x + DOOR.w / 2;                                                         // the door wall, seen from inside
+    pl(dl - HALL.x0, HALL.h, (HALL.x0 + dl) / 2, HALL.h / 2, HALL.z1, 0, Math.PI, hallMat.wall); pl(HALL.x1 - dr, HALL.h, (dr + HALL.x1) / 2, HALL.h / 2, HALL.z1, 0, Math.PI, hallMat.wall);
+    pl(DOOR.w, HALL.h - DOOR.h, DOOR.x, (HALL.h + DOOR.h) / 2, HALL.z1, 0, Math.PI, hallMat.wall);
+    for (const sx of [-1, 1]) mesh(B(0.12, DOOR.h, HALL.z1 - DOOR.z + 0.02), M.walnut, scene, DOOR.x + sx * (DOOR.w / 2 + 0.06), DOOR.h / 2, (HALL.z1 + DOOR.z) / 2);     // the reveal of the doorway
+    mesh(B(DOOR.w + 0.24, 0.12, HALL.z1 - DOOR.z + 0.02), M.walnut, scene, DOOR.x, DOOR.h + 0.06, (HALL.z1 + DOOR.z) / 2);
+    for (const [x, z] of [[HALL.x0 + 2.3, HCZ + 2], [HCX, HCZ + 2], [HALL.x1 - 2.3, HCZ + 2], [HALL.x0 + 2.3, HCZ - 2.2], [HCX, HCZ - 2.2], [HALL.x1 - 2.3, HCZ - 2.2]]) { const o = mesh(B(1.5, 0.03, 0.5), hallMat.lamp, scene, x, HALL.h - 0.02, z); void o; }
+    for (const [x, z] of [[HALL.x0 + 2.6, HCZ + 1], [HALL.x1 - 2.6, HCZ - 1.2]]) { const l = new THREE.PointLight(0xfff0d8, 26, 16, 2); l.position.set(x, HALL.h - 0.5, z); scene.add(l); }
+    mesh(B(HW, 0.1, 0.03), M.walnut, scene, HCX, 0.05, HALL.z0 + 0.015); }
+  /* the register of all works, on the left wall */
+  const regC = document.createElement('canvas'); regC.width = 2048; regC.height = 1024;
+  const regTex = new THREE.CanvasTexture(regC); regTex.colorSpace = THREE.SRGBColorSpace; regTex.anisotropy = 8;
+  const reg = mesh(new THREE.PlaneGeometry(5.6, 2.8), std({ map: regTex, roughness: 0.85, envMapIntensity: 0.1 }), scene, HALL.x0 + 0.045, 1.75, HCZ - 0.6); reg.rotation.y = Math.PI / 2;
+  mesh(B(0.05, 2.92, 5.72), M.walnut, scene, HALL.x0 + 0.0, 1.75, HCZ - 0.6);
+  let regKey = '';
+  function drawRegister() {
+    const items = [...DB.items].sort((a, b) => (a.made || 0) - (b.made || 0)), key = items.map(it => it.id + (it.loc ? it.loc.kind + (it.loc.shipped ? 1 : 0) : '') + it.use).join('|');
+    if (key === regKey) return; regKey = key;
+    const x = regC.getContext('2d'), W2 = 2048, H2 = 1024;
+    x.fillStyle = '#f4eee0'; x.fillRect(0, 0, W2, H2); x.fillStyle = '#2a1d10'; x.textBaseline = 'middle';
+    x.font = '700 62px ui-monospace, Menlo, monospace'; x.fillText('A L L   W O R K S', 70, 78);
+    x.font = '500 30px ui-monospace, Menlo, monospace'; x.fillStyle = '#6b563c';
+    const shown = items.filter(it => it.loc && it.loc.kind === 'gallery' && it.loc.shipped).length;
+    x.fillText(items.length ? `${items.length} made · ${shown} standing in this hall · the rest in the workshop` : 'Nothing made yet — the typewriter is through the door', 70, 138);
+    x.fillStyle = '#2a1d10'; x.fillRect(70, 170, W2 - 140, 3);
+    const cols = 4, rows = 20, cw = (W2 - 140) / cols;
+    items.slice(0, cols * rows).forEach((it, i) => { const c = Math.floor(i / rows), r = i % rows, px = 70 + c * cw, py = 208 + r * 40, k = it.loc && it.loc.kind;
+      const where = k === 'gallery' ? (it.loc.shipped ? 'here' : 'display bay') : k === 'shelf' ? 'shelf ' + (it.loc.slot + 1) : k === 'room' ? 'room' : k === 'city' ? 'city' : 'bench';
+      x.font = '700 27px ui-monospace, Menlo, monospace'; x.fillStyle = k === 'gallery' && it.loc.shipped ? '#1f6a3a' : '#2a1d10'; x.fillText(it.word.slice(0, 14), px, py);
+      x.font = '500 20px ui-monospace, Menlo, monospace'; x.fillStyle = '#7a654a'; x.fillText(`${(it.mode || 'neon')} · ${where}`.toUpperCase(), px + 250, py + 1); });
+    if (items.length > cols * rows) { x.font = '500 24px ui-monospace, Menlo, monospace'; x.fillStyle = '#7a654a'; x.fillText(`… and ${items.length - cols * rows} more`, 70, H2 - 26); }
+    regTex.needsUpdate = true;
+  }
+  /* the displays that were rolled out, standing in rows facing the door */
+  const hall = { live: false, idle: 0, shown: new Map() }, HALL_CAP = 60;
+  /* four to a row, two each side of the aisle that runs on from the door; three rows */
+  const HALL_SPOTS = 12, AISLE = [-3.1, -1.5, 1.5, 3.1];
+  const hallSpot = i => V(DOOR.x + AISLE[i % 4], 0, HALL.z1 - 2.9 - Math.floor(i / 4) * 2.6);
+  function hallClear() { for (const [, d] of hall.shown) { for (const m of d.words) m.S.dispose(); d.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); d.g.removeFromParent(); } hall.shown.clear(); }
+  function hallSync() {
+    drawRegister();
+    const out = galleryDisplays(DB.items).filter(d => d.shipped).reverse().slice(-HALL_SPOTS), want = new Map(out.map((d, i) => [d.id, { d, i }]));
+    for (const [id, sh] of [...hall.shown]) { const w = want.get(id); if (!w || w.d.type !== sh.type || w.d.items.map(it => it.id + ':' + it.loc.slot).join() !== sh.key) { for (const m of sh.words) m.S.dispose(); sh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); sh.g.removeFromParent(); hall.shown.delete(id); } }
+    let standing = [...hall.shown.values()].reduce((n, d) => n + d.words.length, 0);
+    for (const [id, { d, i }] of want) {
+      let sh = hall.shown.get(id);
+      if (!sh) { const g = buildDisplay(d.type); g.userData.galleryCam = false; g.position.copy(hallSpot(i)); scene.add(g);
+        sh = { g, type: d.type, key: d.items.map(it => it.id + ':' + it.loc.slot).join(), words: [], turn: 0 }; hall.shown.set(id, sh);
+        for (const it of d.items) { if (standing >= HALL_CAP) break; const S = modeOf(it).build(it.word, it.look); sh.words.push({ S, s: scaleOf(it, d.type, it.loc.slot), slot: it.loc.slot }); standing++; } }
+      sh.g.position.copy(hallSpot(i));
+    }
+  }
+  function hallTick(dt, hp) {
+    const near = hp.z < -1.3 || state.open > 0.15;
+    if (near) { hall.idle = 0; if (!hall.live) { hall.live = true; hallSync(); } } else if (hall.live && (hall.idle += dt) > 2.5) { hall.live = false; hallClear(); }
+    if (!hall.live) return;
+    for (const [, sh] of hall.shown) {
+      if (sh.type === 'orbit') { if (!reduce) sh.turn += dt * 0.22; const r = sh.g.userData.rings; if (r[0]) r[0].rotation.y = sh.turn; if (r[1]) r[1].rotation.y = -sh.turn; }
+      for (const m of sh.words) { const p = slotPose(sh.type, m.slot, sh.turn); m.S.s = m.s; m.S.root.position.set(sh.g.position.x + p.x * K, p.y * K + PLANK_H * m.s, sh.g.position.z + p.z * K + 0.52 * m.s); m.S.root.rotation.y = 0; }
+    }
+  }
+
   /* ---- jobs ---- */
   function* shutterTo(v) { state.openTo = v; let t = 0; while (Math.abs(state.open - v) > 0.01 && t < 4) t += yield; }
   function* rollIn(type, id) {
     state.moving = true; ctx.focus(door);
     yield* shutterTo(1);
     const g = setDisplay(type, id, OUT); ctx.focus(g); place();
-    yield* glide(g, BAY, reduce ? 0.6 : 2.2);
+    yield* glide(g, FRONT, reduce ? 0.5 : 2.0); yield* glide(g, BAY, reduce ? 0.4 : 1.5);
     yield* shutterTo(0);
     state.moving = false; ctx.focus(null);
   }
@@ -170,7 +244,7 @@ export function installGallery(ctx) {
     startTraveller((function* () {
       ctx.focus(state.group);
       yield* shutterTo(1);
-      yield* glide(state.group, OUT, reduce ? 0.6 : 2.6);
+      yield* glide(state.group, FRONT, reduce ? 0.4 : 1.5); yield* glide(state.group, OUT, reduce ? 0.5 : 2.2);
       done(); for (const id of [...state.mounted.keys()]) unstand(id); dropDisplay();
       ctx.focus(door); yield* shutterTo(0);
       state.moving = false; ctx.focus(null); walk(false); sync(); ctx.refresh();
@@ -188,7 +262,7 @@ export function installGallery(ctx) {
     startTraveller((function* () {
       ctx.focus(door); yield* shutterTo(1);
       const g = setDisplay(d.type, d.id, OUT); for (const it of d.items) if (!state.mounted.has(it.id)) stand(it); place(); ctx.focus(g);
-      yield* glide(g, BAY, reduce ? 0.6 : 2.4);
+      yield* glide(g, FRONT, reduce ? 0.5 : 2.0); yield* glide(g, BAY, reduce ? 0.4 : 1.5);
       yield* shutterTo(0);
       state.moving = false; ctx.focus(null); walk(false); sync(); ctx.refresh();
     })());
@@ -222,7 +296,7 @@ export function installGallery(ctx) {
   /* the typist goes over to the bay while things happen there, and back to the typewriter after (only from the typewriter) */
   let walked = false;
   function walk(to) {
-    if (to) { if (!walked && (ctx.flowAway('At the display bay…') || ctx.roaming())) { walked = !ctx.roaming(); hero.goTo(STAND.x, STAND.z, -0.9, false); } }     // already up and walking about: he goes over, and stays up after
+    if (to) { if (!walked && ctx.flowAway('At the display bay…')) { walked = true; hero.goTo(STAND.x, STAND.z, -0.9, false); } }     // (a typist already up and about stays where he is)     // already up and walking about: he goes over, and stays up after
     else if (walked) { walked = false; ctx.flowBack(); }
   }
 
@@ -237,8 +311,7 @@ export function installGallery(ctx) {
   function enter() {
     if (ov) return true;
     if (!scenes().length) { notice('Nothing is on show yet — mount a list on a display and roll it out'); return false; }
-    walk(true); if (walked) hero.goTo(DOOR.x - 1.05, DOOR.z + 1.05, 0.5, false);
-    state.openTo = 1; ctx.focus(door);
+    state.openTo = 1;
     ov = h('div', { id: 'galOv', role: 'dialog', 'aria-label': 'Gallery' });
     frame = h('iframe', { title: 'Gallery — Visual Studio', allow: 'fullscreen; gyroscope; accelerometer', src: new URL('../display-v2-plus/index.html?from=workshop', import.meta.url).href });
     const back = h('button', { class: 'back', type: 'button', onclick: leave }, '⟵ Back to the workshop');
@@ -252,7 +325,7 @@ export function installGallery(ctx) {
     /* the studio's frame had the keyboard: take it back now. Otherwise the window gets it back on your next click, the
        workshop re-reads its store on that (its own 'focus' handler) and redraws its panels under the click, which is lost. */
     try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); window.focus(); } catch (e) { /* not ours to focus */ }
-    state.openTo = 0; ctx.focus(null); walk(false);
+    state.openTo = 0;
   }
   addEventListener('message', e => {
     if (!frame || e.source !== frame.contentWindow) return; const m = e.data; if (!m || typeof m !== 'object') return;
@@ -291,28 +364,32 @@ export function installGallery(ctx) {
       h('div', { class: 'row2' }, h('span', { class: 'w' }, kindOf(d.type).label), h('span', null, words(d.items.length))),
       h('div', { class: 's' }, title(d.listId) + ' · ' + d.items.map(it => it.word).slice(0, 6).join(' · ') + (d.items.length > 6 ? ' …' : '')),
       h('div', { class: 'acts' }, btn('Bring back', () => bringBack(d.id)), btn('↩ Back to the shelf', () => dismount(d.id))))) : h('div', { class: 'muted' }, 'Nothing has been rolled out yet.'),
-      h('div', { class: 'acts' }, btn('▸ Enter the gallery', enter, { disabled: !out.length, title: 'The Visual Studio, with what is on show' }))));
+      h('div', { class: 'acts' }, btn('▸ Walk into the gallery', () => { if (ctx.walkTo(DOOR.x, HALL.z1 - 2.2)) ctx.openPanel(null); }, { title: 'The hall behind the door: every display that was rolled out, and the register of all works' }),
+        btn('Open in the Visual Studio', enter, { disabled: !out.length, title: 'The 3D studio and the flat views, with what is on show' }))));
   }
 
   function update(dt, time) {
-    state.open += Math.max(-dt / (reduce ? 0.2 : 0.9), Math.min(dt / (reduce ? 0.2 : 0.9), state.openTo - state.open));
+    const hp = ctx.heroPos(), atDoor = hp.z < -1.3 || (hp.z < 1.25 && Math.abs(hp.x - DOOR.x) < 1.3), want = Math.max(state.openTo, atDoor ? 1 : 0);
+    state.open += Math.max(-dt / (reduce ? 0.2 : 0.9), Math.min(dt / (reduce ? 0.2 : 0.9), want - state.open));
+    hallTick(dt, hp);
     const o = sm(Math.max(0, Math.min(1, state.open)));
-    shutter.scale.y = Math.max(0.03, 1 - 0.97 * o); glow.color.setRGB(0.95 * o, 0.78 * o, 0.56 * o); doorLamp.intensity = 3.2 * o;
+    shutter.scale.y = Math.max(0.03, 1 - 0.97 * o); doorLamp.intensity = 1.6 * o;
     if (state.type === 'orbit' && state.group) { if (!reduce) state.turn += dt * 0.22; const r = state.group.userData.rings; if (r[0]) r[0].rotation.y = state.turn; if (r[1]) r[1].rotation.y = -state.turn; }
     place();
     /* with the Gallery panel open and nothing else going on, the eye rests on the bay (or the door) */
-    const want = ctx.panel() === 'gal' && !ov && ctx.idle() ? (state.group || door) : null;
-    if (want && !ctx.focused()) { ctx.focus(want); resting = want; }
-    else if (resting && (!want || ctx.focused() !== resting)) { if (ctx.focused() === resting) ctx.focus(null); resting = null; }
+    const rest = ctx.panel() === 'gal' && !ov && ctx.idle() ? (state.group || door) : null;
+    if (rest && !ctx.focused()) { ctx.focus(rest); resting = rest; }
+    else if (resting && (!rest || ctx.focused() !== resting)) { if (ctx.focused() === resting) ctx.focus(null); resting = null; }
   }
   let resting = null;
 
   drawSign();
   /** where the camera stands for the bay (k grows on a narrow screen: further back) */
-  const _look = V(DOOR.x - 0.25, 1.2, -0.55), _eye = V();
+  const _look = V(DOOR.x - 1.1, 1.2, -0.3), _eye = V();
   const view = k => ({ look: _look, eye: _eye.set(_look.x - 1.55 * k, _look.y + 0.75 * k, _look.z + 3.9 * k) });
   /** what a tap can land on: the door and the display — the Gallery panel opens */
   const pickables = () => { const out = [light, shutter, handle, sign]; if (state.group) state.group.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
   return { sync, update, render, mount, ship, bringBack, dismount, enter, leave, pickables, view,
+    get hall() { return { live: hall.live, displays: hall.shown.size, standing: [...hall.shown.values()].reduce((n, d) => n + d.words.length, 0) }; },
     get state() { const d = bayDisplay(DB.items); return { open: +state.open.toFixed(2), moving: state.moving, bay: d ? { id: d.id, type: d.type, n: d.items.length } : null, standing: state.mounted.size, shipped: galleryDisplays(DB.items).filter(x => x.shipped).length, overlay: !!ov, scenes: scenes() }; } };
 }

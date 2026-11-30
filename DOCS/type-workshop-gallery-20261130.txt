@@ -114,3 +114,49 @@ Checked: node tools/release/check.mjs; tools/visual-engine/browser-workshop.cjs 
   resets it, SIT DOWN returns to the seat and the typewriter types. Looked at 1440 × 860, 840 × 533 and 390 × 844.
 Not checked: touch dragging and pinch on a real phone (the wheel has no touch counterpart yet); walking is in straight
   lines on the open floor in front of the benches only — the typist does not walk between the furniture.
+
+------------------------------------------------------------------------------------------------------------------
+Third pass, 2026-12-01 — a gallery hall you walk into; a set of tools for each craft; less on the picture
+
+Asked: (1) the workshop larger still, above all the gallery — a hall one can walk into and see everything made;
+(2) the tools laid out set by set, so a word feels made with its set; (3) too much text over the picture: tidy the
+positions, and let it be hidden and shown.
+
+The gallery hall (type3d/gallery-bay.js; the wall and the walking are in workshop.html)
+  The back wall has a real doorway now (it was a painted light). Behind it is a hall 9.2 × 9.2 m, 3.9 m high, pale
+  walls, its own lamps. Every display that was rolled out stands in it with its words — four to a row, two each side
+  of the aisle from the door, three rows (twelve displays; the newest twelve if there are more; at most sixty live
+  words). On the left wall hangs ALL WORKS: every word made, its craft and where it is now (here, the bay, a shelf
+  slot, the bench, the room, the city) — the ones standing in the hall in green.
+  Walking: a tap on the hall's floor, the arrows, or "Walk into the gallery" in the Gallery panel. The way in and out
+  is by the door — a walk from one side of the wall to the other goes through it, and the shutter rolls up as the
+  typist comes near. The eye follows him from behind, in the workshop too, and stays inside the walls.
+  The hall's words are stood up when someone is at the door or inside and put away 2.5 s after — they are live objects.
+  The display bay moved left of the door so the doorway is free; a display is wheeled to the door, then through.
+  "Open in the Visual Studio" (display-v2-plus on what is on show) is still there, as a second key in the panel.
+
+The tool wall (type3d/toolkits.js)
+  On the right-hand wall, a board with a tray for each of the fourteen crafts: its four tools and its name on a brass
+  plate (neon: torch, glass tubes, pliers, electrode bulb · carve: mallet, chisel, gouge, saw · orb: blowpipe, tongs,
+  torch, glass sphere · …; the table is KITS). The tray of the craft in hand leaves the wall — an outline marked
+  IN USE stays — and rests on a slanted cart beside the station; change the craft and the trays change places.
+  A word already on the platform keeps its own craft's tray out until it is packed.
+
+Less on the picture
+  Two keys at the top right. ? shows or hides the written hints (off once anything has been made; on for a first
+  visit). ◐ hides everything but itself — the room alone; the station's own lever, wheel and switch and the keyboard
+  still work. Both are kept. The title is gone; the readout shows only when there is a list to read out and not
+  while walking; on a phone: back and the two keys / the three tabs / the view key left, the craft right.
+
+Checked: node tools/release/check.mjs; tests/type-workshop/gallery.test.cjs (every craft has four tools the wall can
+  draw, no two sets alike); browser-workshop.cjs with: into the hall by the door and never through the wall, the door
+  open, the rolled-out display there with its ten words, the arrows inside, out again and the hall put away; fourteen
+  trays, the craft's tray on the cart, changing with the craft; hints off / on, ◐ leaves only itself and is kept over
+  a reload; no control over another at 1440, 840 and 390 wide. Looked at the hall, the tool wall, the cart, and the
+  three sizes.
+Not checked / known
+  - The typist does not hold a tool in his hand; the set is beside him on the cart.
+  - The hall is plain (walls, lamps, the register, the displays). Words that were never rolled out are in the register
+    only, not standing in the hall — they are still boxed on the shelf.
+  - In the hall the typist walks straight to where you tap: he can pass through a display.
+  - A real phone; frame rate with many displays in the hall on a slow device.

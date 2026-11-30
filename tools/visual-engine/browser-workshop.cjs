@@ -30,8 +30,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   /* the Gallery panel: the list on the shelf, three displays to choose from; nothing to enter yet */
   await p.click('#tabGal');
   assert.match(await p.textContent('#pGal'), /Sample · ten words · 10 words boxed/);
-  assert.deepEqual(await W(() => [...document.querySelectorAll('#pGal .acts button')].map(b => b.textContent)), ['Holo wall · 12', 'Modular shelf · 10', 'Orbit · 10', '▸ Enter the gallery']);
-  assert(await p.isDisabled('#pGal button:has-text("Enter the gallery")'));
+  assert.deepEqual(await W(() => [...document.querySelectorAll('#pGal .acts button')].map(b => b.textContent)), ['Holo wall · 12', 'Modular shelf · 10', 'Orbit · 10', '▸ Walk into the gallery', 'Open in the Visual Studio']);
+  assert(await p.isDisabled('#pGal button:has-text("Open in the Visual Studio")'));
 
   /* MOUNT on a holo wall: the shutter goes up, the display comes in, the words stand on it, the typist is at the bay */
   await p.click('#pGal button:has-text("Holo wall")');
@@ -61,7 +61,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   assert.deepEqual([st.open, st.bay, st.standing, st.shipped], [0, null, 0, 1]);
   assert.deepEqual(st.scenes.map(s => [s.listId, s.items.length, s.displays.map(d => d.type + d.itemIds.length).join()]), [['Workshop · Sample · ten words', 9, 'holo-wall9']]);
   assert((await stored()).filter(it => it.loc.kind === 'gallery').every(it => it.loc.shipped));
-  assert(!(await p.isDisabled('#pGal button:has-text("Enter the gallery")')));
+  assert(!(await p.isDisabled('#pGal button:has-text("Open in the Visual Studio")')));
   /* it is all in the records: after a reload the gallery still holds it */
   await p.reload(); await p.waitForFunction(() => window.__workshop && __workshop.state.items === 10, null, { timeout: 30000 }); await idle('reload');
   assert.equal(await W(() => __workshop.gallery.state.shipped), 1);
@@ -81,7 +81,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   await W(() => __workshop.gallery.mount('mtwl_test', 'orbit')); await idle('mount orbit');
   const turn0 = await W(() => __workshop.gallery.state.standing); assert.equal(turn0, 10);
   await W(() => __workshop.gallery.ship(__workshop.gallery.state.bay.id)); await idle('roll out orbit');
-  await p.click('#pGal button:has-text("Enter the gallery")');
+  await p.click('#pGal button:has-text("Open in the Visual Studio")');
   let studio = null;
   for (let i = 0; i < 200 && !studio; i++) { const f = p.frames().find(f => /\/display-v2\/index\.html/.test(f.url())); if (f && await f.evaluate(() => !!window.MinestDisplayStudioV2 && /^Workshop/.test(MinestDisplayStudioV2.activeList.id)).catch(() => false)) studio = f; else await p.waitForTimeout(100); }
   assert(studio, 'the Visual Studio opened on the workshop\'s list');
@@ -131,7 +131,44 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   assert.deepEqual(await W(() => __workshop.heroAt), seat);
   await W(() => __workshop.type('OK')); assert.equal(await W(() => document.getElementById('txt').textContent), 'OK');
 
+  /* the gallery is a hall you walk into: through the door (never the wall), the door opens for you; every display
+     that was rolled out stands in it with its words; walking out and sitting down puts them away again */
+  await W(() => { for (const c of 'OK') __workshop.backspace(); });
+  await p.setViewportSize({ width: 1440, height: 860 });
+  assert.deepEqual(await W(() => __workshop.gallery.hall), { live: false, displays: 0, standing: 0 });
+  assert.equal(await W(() => __workshop.walkTo(7.45, -5)), true);
+  let wentByDoor = false;
+  for (let i = 0; i < 400; i++) { const [x, z] = await W(() => __workshop.heroAt); if (z < 0.6 && z > -1.9) { assert(Math.abs(x - 7.45) < 0.45, `through the wall at x ${x}, z ${z}`); wentByDoor = true; } if (z < -4.9) break; await p.waitForTimeout(100); }
+  assert(wentByDoor, 'he went in by the door'); assert((await W(() => __workshop.heroAt))[1] < -4.9, 'he is inside');
+  assert.deepEqual(await W(() => [__workshop.gallery.state.open, __workshop.gallery.hall]), [1, { live: true, displays: 1, standing: 10 }]);
+  await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(1500); assert((await W(() => __workshop.heroAt))[1] < -4.9, 'the arrows walk inside the hall');
+  await W(() => __workshop.sitDown());
+  await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 60000 });
+  await p.waitForFunction(() => !__workshop.gallery.hall.live && __workshop.gallery.state.open === 0, null, { polling: 200, timeout: 15000 });
+
+  /* the tool wall: a tray for each of the 14 crafts; the tray of the craft in hand is on the cart, and changes with it */
+  await p.waitForFunction(() => !__workshop.toolkits.state.moving, null, { polling: 100, timeout: 10000 });
+  assert.deepEqual(await W(() => __workshop.toolkits.state), { trays: 14, craft: 'neon', onCart: ['neon'], moving: false });
+  await W(() => __workshop.setMode('carve'));
+  await p.waitForFunction(() => { const t = __workshop.toolkits.state; return !t.moving && t.onCart.join() === 'carve'; }, null, { polling: 100, timeout: 10000 });
+  await W(() => __workshop.setMode('neon'));
+
+  /* less on the picture: hints are off once something has been made, ? shows them; ◐ hides all but itself, and both are kept */
+  assert.deepEqual(await W(() => [__workshop.hud, getComputedStyle(document.getElementById('hint')).display]), [{ hints: false, shown: true }, 'none']);
+  await p.click('#hintKey'); assert.notEqual(await W(() => getComputedStyle(document.getElementById('hint')).display), 'none');
+  await p.click('#hudKey');
+  assert.deepEqual(await W(() => [...document.querySelectorAll('.hud, #msw, #tkb')].filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0 && e.textContent.trim()).map(e => e.id)), ['hudKeys']);
+  await p.reload(); await p.waitForFunction(() => window.__workshop && __workshop.state.items === 10, null, { timeout: 30000 });
+  assert.deepEqual(await W(() => __workshop.hud), { hints: true, shown: false });
+  await p.click('#hudKey'); assert.equal(await W(() => getComputedStyle(document.getElementById('tabs')).display), 'flex');
+  for (const vp of [{ width: 1440, height: 860 }, { width: 840, height: 533 }, { width: 390, height: 844 }]) {      // no control over another at three sizes
+    await p.setViewportSize(vp); await p.waitForTimeout(300);
+    assert.deepEqual(await W(() => { const box = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }, hit = (a, c) => a[0] < c[2] - 1 && c[0] < a[2] - 1 && a[1] < c[3] - 1 && c[1] < a[3] - 1;
+      const els = ['back', 'tabLists', 'tabInv', 'tabGal', 'viewBtn', 'hintKey', 'hudKey', 'msw', 'flow', 'tgt'].map(id => document.getElementById(id)).filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0);
+      const over = []; for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) if (hit(box(els[i]), box(els[j]))) over.push(els[i].id + '×' + els[j].id); return over; }), [], vp.width + ' wide');
+  }
+
   assert.deepEqual(errors, []);
   await browser.close(); if (server) server.close();
-  console.log('PASS: type workshop in the page — mount on a display, recall one word, roll out, reload, bring back, back to the shelf, orbit, enter the Visual Studio on what is on show, come back, controls and readouts, walking and looking round');
+  console.log('PASS: type workshop in the page — mount on a display, recall one word, roll out, reload, bring back, back to the shelf, orbit, enter the Visual Studio on what is on show, come back, controls and readouts, walking and looking round, the gallery hall, the tool wall, hide and show');
 })().catch(e => { console.error(e); process.exit(1); });
