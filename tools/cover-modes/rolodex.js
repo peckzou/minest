@@ -77,6 +77,7 @@
 
   var threePromise = null;
   function ensureThree() {
+    if (window.Minest3D) return window.Minest3D.three();
     if (window.THREE) return Promise.resolve(window.THREE);
     if (threePromise) return threePromise;
     threePromise = new Promise(function (resolve, reject) {

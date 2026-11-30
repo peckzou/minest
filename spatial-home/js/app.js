@@ -1651,7 +1651,7 @@
     f.addEventListener('minest:open-web', function () { feature = '@mac-web'; end(); });
     function on(e) {
       if (e.source !== f.contentWindow || !e.data || typeof e.data.clun !== 'string') return;
-      if (e.data.clun === 'ready') { ready = true; clearTimeout(to); prefetchRoom(); }
+      if (e.data.clun === 'ready') { ready = true; clearTimeout(to); if (!window.Minest3D) prefetchRoom(); }
       else if (e.data.clun === 'web') { feature = '@mac-web'; end(); }
       else if (e.data.clun === 'enter') { feature = typeof e.data.feature === 'string' ? e.data.feature : (typeof e.data.action === 'string' && /^(pack|env|views|set)$/.test(e.data.action) ? '@' + e.data.action : null); end(); }   /* 进房间后打开某个功能，或按房间顶栏的同一个按钮（@pack 背包、@env 环境、@views 窗外、@set 设置） */   /* Clun 里点了 ≡ 的某项、或书桌上的打字机 / 羽毛笔：进房间后打开它 */
     }
@@ -1660,7 +1660,7 @@
   /* 开屏放着的时候，把要进的房间的模型先下好（扫描房间 8 MB，iOS App 里走网络） */
   function prefetchRoom() { try { var env = settings().env || 'victorian'; if (window.SpatialGLB) setTimeout(function () { SpatialGLB.prefetch(env); }, 600); } catch (e) {} }
   function boot() {
-    if (!bootsFirst()) return;
+    if (window.Minest3D || !bootsFirst()) return;
     clunFirst(enterRoom);
   }
   /* 🌐 里的 Home：关掉房间（不再渲染），重新放一遍 Clun 开屏；点门进屋后照常回到房间 */
@@ -1670,6 +1670,7 @@
     clunFirst(enterRoom, true);
   };
   PUB.house = function () { if (document.getElementById('mn-clun-splash')) return; try { PUB.close(true); } catch (e) {} clunFirst(enterRoom, true, true); };
+  if (window.Minest3D) PUB.enter = enterRoom;
   function enterRoom(feature) {
     if (feature === '@mac-web') {
       try { PUB.close(); if (window.SpatialBridge) SpatialBridge.release(); if (window.MinestStartControls) MinestStartControls.showBoardDock(); } catch (e) {}
@@ -1691,5 +1692,5 @@
   }
   /* 2026-11-26：开屏不再等整页（几十 MB）的 load 事件，DOM 好了就放；页面 load 之后在后台把模型解码脚本预热 */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 0); }, { once: true }); else setTimeout(boot, 0);
-  (function () { function go() { setTimeout(function () { try { if (window.SpatialGLB) SpatialGLB.warm(); } catch (e) {} }, 2500); } if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); })();
+  if (!window.Minest3D) (function () { function go() { setTimeout(function () { try { if (window.SpatialGLB) SpatialGLB.warm(); } catch (e) {} }, 2500); } if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); })();
 })();

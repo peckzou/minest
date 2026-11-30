@@ -33,6 +33,18 @@ MAIN_PAGES = ['iPhoneDuo.html', 'iPhoneDuo69.html', 'iPhoneDuo70.html', 'iphone.
 SRC = ROOT / 'spatial-home'
 JS = ['voxel.js', 'room.js', 'env-manhattan.js', 'env-alpine.js', 'env-train.js', 'study/world.js', 'study/textures.js', 'study/scene.js', 'env-study.js', 'env-glb.js', 'pixicons.js', 'furniture.js', 'laptop.js', 'realistic.js', 'scenic-window.js', 'objects.js', 'entries.js', 'board-ec6.js', 'mochi-day.js', 'backpack.js', 'media.js', 'portal-tsq.js', 'views.js', 'holo-lab.js', 'fold.js', 'home-store.js', 'home-defaults.js', 'bridge.js', 'app.js']
 CSS_OPEN, JS_OPEN = '<style id="mn-spatial-home-css">\n', '<script id="mn-spatial-home">\n'
+DEFERRED_OPEN = '<script type="text/plain" id="mn-spatial-home">\n'
+SUPPORT_OPEN = '<script id="mn-spatial-home-support">\n'
+BACKPACK_OPEN = '<script type="text/plain" id="mn-backpack-models">\n'
+SUPPORT_MARKERS = [
+    '/* Minest · Magical Backpack V1.0',
+    '/* Minest · Spatial Home — where the room keeps what you set',
+]
+BACKPACK_MARKERS = [
+    '/* Minest · Spatial Home — voxel kit.',
+    '/* Minest · Spatial Home — block-style pixel icons',
+    "/* Minest · Spatial Home — period furniture for the King's Hall showroom",
+]
 
 
 def md5(b): return hashlib.md5(b).hexdigest()
@@ -47,15 +59,34 @@ def cut(s, opener, closer):
     return s[:i] + s[j:], True
 
 
-def blocks(boot_default=None):
+def extract(js, markers):
+    parts = []
+    for marker in markers:
+        i = js.index(marker)
+        end = '})(window);\n'
+        j = js.index(end, i) + len(end)
+        parts.append(js[i:j])
+        js = js[:i] + js[j:]
+    return js, '\n'.join(parts)
+
+
+def deferred(js):
+    js, support = extract(js, SUPPORT_MARKERS)
+    js, models = extract(js, BACKPACK_MARKERS)
+    return (SUPPORT_OPEN + support + '</script>\n' + BACKPACK_OPEN + models + '</script>\n' +
+            DEFERRED_OPEN + js + '</script>\n')
+
+
+def blocks(boot_default=None, lazy=False):
     css = (SRC / 'home.css').read_text(encoding='utf-8')
     js = '\n'.join((SRC / 'js' / f).read_text(encoding='utf-8') for f in JS)
     for bad in ('</script', '</style'):
         assert bad not in js.lower() and bad not in css.lower(), 'a closing tag inside the code would end the block early'
-    return (CSS_OPEN + css + '</style>\n' +
-            JS_OPEN + 'window.__SPATIAL_HOME_EMBEDDED__ = true;\n' +
-            ('' if boot_default is None else 'window.__SPATIAL_HOME_BOOT_DEFAULT__ = %s;\n' % ('true' if boot_default else 'false')) +
-            js + '\n</script>\n')
+    flags = 'window.__SPATIAL_HOME_EMBEDDED__ = true;\n'
+    if boot_default is not None and not lazy:
+        flags += 'window.__SPATIAL_HOME_BOOT_DEFAULT__ = %s;\n' % ('true' if boot_default else 'false')
+    script = deferred(flags + js + '\n') if lazy else JS_OPEN + flags + js + '\n</script>\n'
+    return CSS_OPEN + css + '</style>\n' + script
 
 
 def opt(args, name):
@@ -65,11 +96,15 @@ def opt(args, name):
 def patched(s, remove, boot_default):
     # already in: replaced where it stands (other blocks after it keep running after it); else put in before </body>
     i = s.find(CSS_OPEN)
+    lazy = '<script id="mn-daily-launch">' in s
     s, _ = cut(s, CSS_OPEN, '</style>')
     s, _ = cut(s, JS_OPEN, '</script>')
+    s, _ = cut(s, SUPPORT_OPEN, '</script>')
+    s, _ = cut(s, BACKPACK_OPEN, '</script>')
+    s, _ = cut(s, DEFERRED_OPEN, '</script>')
     if not remove:
         k = i if i >= 0 else s.rindex('</body>')
-        s = s[:k] + blocks(boot_default) + s[k:]
+        s = s[:k] + blocks(boot_default, lazy=lazy) + s[k:]
     return s
 
 
@@ -83,7 +118,7 @@ def main():
             if not p.exists(): print('  missing (skipped):', f); continue
             raw = p.read_bytes(); s = raw.decode('utf-8')
             if '--check' in args:
-                print('%-40s %s' % (f, 'in' if JS_OPEN in s else 'not in')); continue
+                print('%-40s %s' % (f, 'in' if JS_OPEN in s or DEFERRED_OPEN in s else 'not in')); continue
             out = patched(s, remove, boot_default).encode('utf-8')
             if out == raw: print('  up to date:', f); continue
             p.write_bytes(out); print('  patched:', f, len(out))
@@ -91,7 +126,7 @@ def main():
     raw = PAGE.read_bytes(); before = md5(raw); s = raw.decode('utf-8')
     same = [m for m in MIRRORS if (ROOT / m).exists() and md5((ROOT / m).read_bytes()) == before]
     differ = [m for m in MIRRORS if m not in same]
-    has = CSS_OPEN in s, JS_OPEN in s
+    has = CSS_OPEN in s, JS_OPEN in s or DEFERRED_OPEN in s
     if '--check' in args:
         print('index.html: Spatial Home css %s, script %s' % ('in' if has[0] else 'not in', 'in' if has[1] else 'not in'))
         print('mirrors identical to index.html:', len(same), '/', len(MIRRORS))
