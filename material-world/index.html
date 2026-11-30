@@ -12,7 +12,7 @@
   #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
   button { font: inherit; color: inherit; cursor: pointer; } [hidden] { display: none !important; }
   :focus-visible { outline: 3px solid #e2231a; outline-offset: 2px; }
-  h1 { position: absolute; left: 22px; top: 16px; margin: 0; font: 900 clamp(24px, 3.4vw, 38px)/1 "Arial Rounded MT Bold", "PingFang SC", system-ui, sans-serif; color: #e2231a; letter-spacing: .02em; pointer-events: none; }
+  h1 { position: absolute; left: 22px; top: 16px; margin: 0; font: 600 clamp(20px, 2.4vw, 28px)/1 "Avenir Next", "PingFang SC", system-ui, sans-serif; color: #1c1c1e; letter-spacing: .12em; pointer-events: none; }
   h1 { max-width: 34%; }
   h1 small { display: block; margin-top: 6px; font: 500 13px/1.4 "Avenir Next", "PingFang SC", system-ui, sans-serif; color: #6b6558; letter-spacing: 0; }
   #boot { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; overflow: auto; }
@@ -44,12 +44,12 @@
   body.inside h1 small, body.inside #stats, body.inside #note, body.inside #stages { display: none; } body.inside #card { top: 124px; }
   #card .go { display: block; width: 100%; margin: 0 0 14px; min-height: 46px; border: 0; border-radius: 10px; background: #e2231a; color: #fff; font-weight: 700; font-size: 15px; }
   #say { position: absolute; left: 50%; top: 132px; transform: translateX(-50%); margin: 0; padding: 8px 16px; border-radius: 99px; background: rgba(28,28,30,.86); color: #fff; font-size: 14px; max-width: 80%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-  #prompt { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); border: 0; border-radius: 16px; padding: 12px 20px; min-height: 48px; background: #e2231a; color: #fff; font-weight: 700; font-size: 16px; white-space: nowrap; box-shadow: 0 4px 0 #9c140e; }
+  #prompt { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); border: 0; border-radius: 16px; padding: 12px 20px; min-height: 48px; background: rgba(28,28,30,.9); color: #fff; font-weight: 600; font-size: 15px; white-space: nowrap; }
   kbd { font: 700 12px/1 ui-monospace, Menlo, monospace; padding: 3px 7px; border-radius: 6px; background: rgba(255,255,255,.25); margin-left: 8px; }
   #tips { position: absolute; left: 22px; bottom: 16px; margin: 0; font-size: 12.5px; color: #6b6558; pointer-events: none; }
   #pad { position: absolute; left: 18px; bottom: 18px; width: 116px; height: 116px; border-radius: 50%; background: rgba(255,255,255,.5); border: 2px solid rgba(28,28,30,.4); touch-action: none; display: none; } #knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(28,28,30,.8); }
   @media (pointer: coarse) { #pad { display: block; } #tips, kbd { display: none; } }
-  #sheet { inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: linear-gradient(#cfe9f7, #fdfbf3 62%); }
+  #sheet { inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: linear-gradient(#b9d3e2, #e9eef0 60%); }
   #card .paths b { font: italic 400 18px/1.3 Georgia, "Songti SC", serif; }
   #note { position: absolute; right: 20px; bottom: 16px; margin: 0; max-width: 34%; font-size: 11.5px; line-height: 1.45; color: #8a8475; text-align: right; pointer-events: none; }
   @media (max-width: 760px) { h1 small, #note { display: none; } #stages { left: 12px; right: 12px; top: 54px; max-width: none; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; } #brands { left: 12px; right: 12px; top: 108px; max-width: none; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; } #stages button, #brands button { flex: none; } body.reading #pad, body.reading #prompt { display: none; } #card { left: 10px; right: 10px; width: auto; top: auto; bottom: 52px; max-height: 52%; } #legend { font-size: 11px; gap: 3px 10px; } }
@@ -71,7 +71,7 @@
 </div>
 <noscript>这座岛需要 JavaScript。</noscript>
 <script src="../philosophers-island/vendor/three.min.js"></script>
-<script src="mw/data.js?v=11"></script>
-<script src="mw/app.js?v=11"></script>
+<script src="mw/data.js?v=13"></script>
+<script src="mw/app.js?v=13"></script>
 </body>
 </html>
