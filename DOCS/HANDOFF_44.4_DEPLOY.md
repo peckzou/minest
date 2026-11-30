@@ -16,6 +16,8 @@
 
 ## 2. 一次发布的标准步骤
 
+发布前，按[发布基线](RELEASE_BASELINE.md)确认候选版本的 regression 和 perf 检查都通过。
+
 1. **以上一版为基础新建版本文件**：`iPhoneX.Y.html`，更新 `<title>` 和 `board-version` 标签。
 2. **复制成三个入口**：
    ```bash

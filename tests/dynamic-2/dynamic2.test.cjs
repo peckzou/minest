@@ -10,7 +10,7 @@ const html = rd('dynamic-2/index.html'), v2 = rd('dynamic-2/v2.js'), fx = rd('dy
 const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), css = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
 const ONE = ['knowledge-drive/sfx.js', 'knowledge-drive/drive.js', 'knowledge-drive/cars.js', 'knowledge-rail/rail-common.js', 'knowledge-rail/train.js', 'knowledge-rail/metro.js', 'knowledge-rail/tower.js', 'knowledge-rail/showcase-common.js',
   'knowledge-rail/rack.js', 'knowledge-rail/library.js', 'knowledge-rail/museum.js', 'knowledge-rail/city.js', 'knowledge-rail/galaxy.js', 'knowledge-balloon/balloon.js'];
-assert.deepStrictEqual(srcs, ['../vendor/three.min.js', 'v2-data.js', 'v2-fx.js'].concat(ONE.map(f => '../tools/' + f), ['v2.js']), 'three.js, the cards and the lens, then the 1.0 scripts as they are, then the 2.0 layer');
+assert.deepStrictEqual(srcs, ['../vendor/three.min.js', '../v2-bridge/bridge.js', 'v2-data.js', 'v2-fx.js'].concat(ONE.map(f => '../tools/' + f), ['v2.js']), 'three.js, the bridge, the cards and the lens, then the 1.0 scripts as they are, then the 2.0 layer');
 assert.deepStrictEqual(css, ['../tools/knowledge-drive/drive.css', '../tools/knowledge-rail/rail.css', '../tools/knowledge-rail/phase3.css', '../tools/knowledge-balloon/balloon.css', 'v2.css']);
 srcs.concat(css).forEach(s => assert(fs.existsSync(path.join(R, 'dynamic-2', s)), s + ' exists'));
 // the order Minest itself puts them in its pages (patch_knowledge_drive.py), without its own gallery (entry.js) and Duo layer
