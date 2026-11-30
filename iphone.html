@@ -67,7 +67,23 @@
 
   var DONE = 'minest.onboarding.v1';
   var APP_KEY = /^(?:minest[._-]|focusboard_|liquid-routine\.|mn[-_])/i;
-  var BOOT_KEYS = new Set(['minest.sync-device.v1', 'minest.duo.kind', 'minest.duo.fold']);
+  var BOOT_KEYS = new Set([
+    'minest_ai_token', 'minest.sync-device.v1', 'minest.sync-management.v1.anonymous',
+    'minest.learn.device', 'minest.duo.kind', 'minest.duo.fold', 'minest_immersive_hint'
+  ]);
+  var BOOT_DEFAULTS = new Map([
+    ['focusboard_active_id_v7_2', 'board-ec6-outline'],
+    ['focusboard_theme_mode_v7', 'dark'],
+    ['focusboard_view_mode_v7', 'board'],
+    ['minest.cardStyle', 'default'],
+    ['minest.homeStore.outbox.v1', '{}'],
+    ['minest.iphone.dockPos', 'right'],
+    ['minest.ipad.dockPos', 'bottom'],
+    ['minest.stand.uid', 'null'],
+    ['minest.web.sim', '0'],
+    ['mn_dock_pill_v1', '1'],
+    ['mn_sys_tools_v1', '0']
+  ]);
   var query = new URLSearchParams(location.search);
   if (window.top !== window || query.get('home') === '1') return;
 
@@ -78,7 +94,10 @@
   function hasLocalHistory() {
     for (var i = 0; i < localStorage.length; i++) {
       var key = localStorage.key(i);
-      if (APP_KEY.test(key) && !BOOT_KEYS.has(key)) return true;
+      if (!APP_KEY.test(key) || BOOT_KEYS.has(key)) continue;
+      if (BOOT_DEFAULTS.has(key) && BOOT_DEFAULTS.get(key) === localStorage.getItem(key)) continue;
+      if (key === 'minest.rewards.day.v1' && /^\{"day":"\d{4}-\d{2}-\d{2}"\}$/.test(localStorage.getItem(key))) continue;
+      return true;
     }
     return false;
   }
@@ -99,7 +118,11 @@
         try {
           if (!db.objectStoreNames.contains(store)) { resolve(false); return; }
           var cursor = db.transaction(store, 'readonly').objectStore(store).openKeyCursor();
-          cursor.onsuccess = function () { resolve(!!cursor.result); };
+          cursor.onsuccess = function () {
+            var row = cursor.result;
+            if (row && name === 'minest.durable.v1' && BOOT_KEYS.has(row.key)) row.continue();
+            else resolve(!!row);
+          };
           cursor.onerror = function () { reject(cursor.error); };
         } catch (e) { reject(e); }
         finally { db.close(); }
