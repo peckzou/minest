@@ -1,0 +1,63 @@
+{
+  "chromium": "156.0.8078.47",
+  "quality": "high",
+  "requestedDpr": 1,
+  "sampleMs": 2500,
+  "views": {
+    "room:santorini": {
+      "loadMs": 4212,
+      "samples": 9,
+      "avgFrameMs": 272.83,
+      "p95FrameMs": 599.2,
+      "peakJsHeapBytes": 84344715,
+      "renderer": {
+        "geometries": 379,
+        "textures": 27,
+        "frame": 47,
+        "calls": 331,
+        "triangles": 141656,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:train": {
+      "loadMs": 3745.3,
+      "samples": 5,
+      "avgFrameMs": 408.7,
+      "p95FrameMs": 424.3,
+      "peakJsHeapBytes": 169206952,
+      "renderer": {
+        "geometries": 169,
+        "textures": 22,
+        "frame": 41,
+        "calls": 102,
+        "triangles": 347636,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    },
+    "room:study": {
+      "loadMs": 6115.8,
+      "samples": 7,
+      "avgFrameMs": 356.04,
+      "p95FrameMs": 461.7,
+      "peakJsHeapBytes": 60102709,
+      "renderer": {
+        "geometries": 409,
+        "textures": 36,
+        "frame": 44,
+        "calls": 322,
+        "triangles": 163330,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": null
+    }
+  },
+  "roomFrom": "manhattan"
+}

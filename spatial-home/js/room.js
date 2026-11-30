@@ -37,11 +37,12 @@
     v.box(WIN.a, 0, -D - T, W, H, -D, 'plaster');
     v.box(-WIN.a, 0, -D - T, WIN.a, WIN.y0 - 0.05, -D, 'plaster');
     v.box(-WIN.a - 0.05, WIN.y0 - 0.05, -D - T - 0.04, WIN.a + 0.05, WIN.y0, -D + 0.06, 'stone', 0.04);   // sill slab
-    for (x = -WIN.a; x < WIN.a - 0.001; x += 0.05) {
-      var top = q(archTop(x + 0.025));
-      v.box(x, top, -D - T, x + 0.05, H, -D, 'plaster');
-      var low = Math.min(top, q(archTop(x - 0.025)), q(archTop(x + 0.075)));                           // no gaps where the arch is steep
-      v.box(x, Math.max(WIN.y1, low - 0.06), -D - 0.2, x + 0.05, top, -D - 0.1, 'blue');                 // arched frame
+    var detail = root.MinestRenderRuntime ? root.MinestRenderRuntime.tier.detail : 1, archStep = 0.05 / detail;
+    for (x = -WIN.a; x < WIN.a - 0.001; x += archStep) {
+      var top = q(archTop(x + archStep / 2)), edge = Math.min(x + archStep, WIN.a);
+      v.box(x, top, -D - T, edge, H, -D, 'plaster');
+      var low = Math.min(top, q(archTop(x - archStep / 2)), q(archTop(x + archStep * 1.5)));              // no gaps where the arch is steep
+      v.box(x, Math.max(WIN.y1, low - 0.06), -D - 0.2, edge, top, -D - 0.1, 'blue');                      // arched frame
     }
     v.box(-WIN.a, WIN.y0, -D - 0.2, -WIN.a + 0.06, WIN.y1 + 0.05, -D - 0.1, 'blue');                     // jambs
     v.box(WIN.a - 0.06, WIN.y0, -D - 0.2, WIN.a, WIN.y1 + 0.05, -D - 0.1, 'blue');
@@ -429,6 +430,7 @@
         'cabinet.left': { p: [2.74, 0.8, 0.72], ry: -Math.PI / 2 }, 'cabinet.right': { p: [2.74, 0.8, 1.66], ry: -Math.PI / 2 },
         'wall.right': { p: [W - 0.005, 1.55, 1.66], ry: -Math.PI / 2 }, 'floor.pack': { p: [-1.45, 0, -1.85], ry: 0.45 }, 'floor.gramo': { p: [2.25, 0, 0.15], ry: -Math.PI / 2 }, 'floor.film': { p: [-1.8, 0, 0.3], ry: 0 },
         'floor.portal': { p: [2.26, 0, 2.4], ry: Math.PI },   // the Times Square archway on the door wall, right of the door
+        'floor.window': { p: [-1.2, 0, 2.45], ry: Math.PI, w: 3.0, h: 2.7 },
         'floor.holo': { p: [1.6, 0, 1.05], ry: -Math.PI / 2 }   // the holo lab console, on the open floor right of the room
       },
       desk: { pos: [0, 1.34, -0.92], look: [0, 0.93, -2.2] },
@@ -444,9 +446,35 @@
      Every environment returns the same shape: anchors with the same names (the things are put on them), desk, start,
      solids, optional areas (walkable rectangles beyond the room, e.g. a terrace), avatar, tick(t), setTime(mode), dispose().
      The interior furniture keeps its footprint in every environment, so each thing lands in the same kind of place. */
+  var retained = new WeakSet(), released = { geometries: 0, materials: 0, textures: 0, shadowMaps: 0 };
+  function assetsOf(tree) {
+    var assets = { geometries: new Set(), materials: new Set(), textures: new Set(), shadowMaps: new Set() };
+    tree.traverse(function (m) {
+      if (m.geometry) assets.geometries.add(m.geometry);
+      if (m.shadow && (m.shadow.map || m.shadow.mapPass)) assets.shadowMaps.add(m.shadow);
+      if (!m.material) return;
+      [].concat(m.material).forEach(function (mat) {
+        assets.materials.add(mat);
+        Object.keys(mat).forEach(function (key) {
+          if (mat[key] && mat[key].isTexture) assets.textures.add(mat[key]);
+        });
+      });
+    });
+    return assets;
+  }
+  function retainTree(o) {
+    var assets = assetsOf(o);
+    Object.keys(assets).forEach(function (key) { assets[key].forEach(function (a) { retained.add(a); }); });
+  }
   function disposeTree(o) {
     if (o.parent) o.parent.remove(o);
-    o.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach(function (x) { if (x.map && x.map !== SV.grainMap) { /* shared grain stays */ } x.dispose(); }); });
+    var assets = assetsOf(o);
+    Object.keys(assets).forEach(function (key) {
+      assets[key].forEach(function (a) {
+        if (a === SV.grainMap || retained.has(a)) return;
+        a.dispose(); released[key]++;
+      });
+    });
   }
   var ENVS = [{ id: 'santorini', name: 'Santorini Atelier', zh: '圣托里尼工作室', icon: '🏛', build: build }];
   function register(def) { ENVS = ENVS.filter(function (e) { return e.id !== def.id; }); ENVS.push(def); }
@@ -473,7 +501,8 @@
       r.envId = e.id; return r;
     },
     envs: function () { return ENVS.map(function (e) { return { id: e.id, name: e.name, zh: e.zh, icon: e.icon }; }); },
-    register: register, timeOfDay: timeOfDay, disposeTree: disposeTree,
+    register: register, timeOfDay: timeOfDay, disposeTree: disposeTree, retainTree: retainTree,
+    releaseStats: function () { return Object.assign({}, released); },
     /* the shared pieces, in another environment's materials */
     parts: {
       theme: function (th) { TH = th || null; }, mk: mk,

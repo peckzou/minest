@@ -19,9 +19,11 @@ the other without undoing it):
    bundle). A mirror that differs is reported and left alone.
 Nothing else in the page is changed."""
 import hashlib, sys
+from runpy import run_path
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+V2_ROUTES = ROOT / 'tools/v2-routes/patch_v2_routes.py'
 PAGE = ROOT / 'index.html'
 MIRRORS = ['iPhoneDuo.html', 'iPhoneDuo69.html', 'iphone.html', 'ios/Minest/Minest/iPhoneDuo.html',
            'ios/Minest/Minest/index.html', 'ios/Minest/Minest/ipad.html', 'ios/Minest/Minest/iphone.html',
@@ -31,7 +33,7 @@ MAIN_PAGES = ['iPhoneDuo.html', 'iPhoneDuo69.html', 'iPhoneDuo70.html', 'iphone.
               'ios/Minest/Minest/iPhoneDuo.html', 'ios/Minest/Minest/index.html', 'ios/Minest/Minest/ipad.html',
               'ios/Minest/Minest/iphone.html', 'ios/Minest/Minest/iphone18.0.html', 'ios/MinestProject/MyApp/iphone.html']
 SRC = ROOT / 'spatial-home'
-JS = ['voxel.js', 'room.js', 'env-manhattan.js', 'env-alpine.js', 'env-train.js', 'study/world.js', 'study/textures.js', 'study/scene.js', 'env-study.js', 'env-glb.js', 'pixicons.js', 'furniture.js', 'laptop.js', 'realistic.js', 'scenic-window.js', 'objects.js', 'entries.js', 'board-ec6.js', 'mochi-day.js', 'backpack.js', 'media.js', 'portal-tsq.js', 'views.js', 'holo-lab.js', 'fold.js', 'home-store.js', 'home-defaults.js', 'bridge.js', 'app.js']
+JS = ['voxel.js', 'runtime.js', 'room.js', 'env-manhattan.js', 'env-alpine.js', 'env-train.js', 'study/world.js', 'study/textures.js', 'study/scene.js', 'env-study.js', 'env-glb.js', 'pixicons.js', 'furniture.js', 'laptop.js', 'realistic.js', 'scenic-window.js', 'objects.js', 'entries.js', 'board-ec6.js', 'mochi-day.js', 'backpack.js', 'media.js', 'portal-tsq.js', 'views.js', 'holo-lab.js', 'fold.js', 'home-store.js', 'home-defaults.js', 'bridge.js', 'app.js']
 CSS_OPEN, JS_OPEN = '<style id="mn-spatial-home-css">\n', '<script id="mn-spatial-home">\n'
 DEFERRED_OPEN = '<script type="text/plain" id="mn-spatial-home">\n'
 SUPPORT_OPEN = '<script id="mn-spatial-home-support">\n'
@@ -104,7 +106,10 @@ def patched(s, remove, boot_default):
     s, _ = cut(s, DEFERRED_OPEN, '</script>')
     if not remove:
         k = i if i >= 0 else s.rindex('</body>')
-        s = s[:k] + blocks(boot_default, lazy=lazy) + s[k:]
+        built = blocks(boot_default, lazy=lazy)
+        if '<script id="mn-v2-routes">' in s:
+            built = run_path(str(V2_ROUTES))['swap_routes'](built)
+        s = s[:k] + built + s[k:]
     return s
 
 

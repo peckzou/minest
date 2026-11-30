@@ -29,6 +29,13 @@ for (const page of pages) {
   assert.ok(html.includes('<script type="text/plain" id="mn-spatial-home">'), page);
   assert.doesNotMatch(html, /mn-three-preload|document\.write[^\n]+(?:three\.min|GLTFLoader)\.js|schedulePrefetch[^\n]+prefetchPetRaising/, page);
   assert.match(html, /if \(window\.Minest3D \|\| !bootsFirst\(\)\) return;/, page);
+  const roomSource = bundle(html, 'mn-spatial-home');
+  assert.ok(roomSource.includes("'https://minest-app.vercel.app/spatial-home/clun-2/' + q : 'spatial-home/clun-2/index.html' + q"), page);
+  assert.ok(roomSource.includes("'https://minest-app.vercel.app/holo-lab-2/index.html'"), page);
+  assert.ok(roomSource.includes("'../holo-lab-2/index.html' : 'holo-lab-2/index.html'"), page);
+  assert.ok(roomSource.includes("url: '../hologram-2/index.html', web: 'hologram-2/index.html', flat: 'https://minest-app.vercel.app/hologram-2/index.html', entry: 'hologram-2/index.html'"), page);
+  if (page !== 'ios/Minest/Minest/index.html')
+    assert.ok(html.includes("new URL('type3d-2/index.html', location.href).href : SITE + 'type3d-2/index.html'"), page);
   assert.equal(bundle(html, 'mn-backpack-models'), modelSource, page);
   const support = bundle(html, 'mn-spatial-home-support');
   assert.match(support, /function openInWorld\(\) \{\s+if \(root\.Minest3D\) return root\.Minest3D\.backpack\(\)\.then\(showWorldBackpack\)/, page);

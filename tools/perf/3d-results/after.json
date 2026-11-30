@@ -1,0 +1,1464 @@
+{
+  "chromium": "156.0.8078.47",
+  "quality": "high",
+  "requestedDpr": 1,
+  "sampleMs": 2500,
+  "views": {
+    "room:santorini": {
+      "loadMs": 2955.1,
+      "samples": 8,
+      "avgFrameMs": 286.06,
+      "p95FrameMs": 487.1,
+      "peakJsHeapBytes": 58678643,
+      "renderer": {
+        "geometries": 379,
+        "textures": 19,
+        "frame": 30,
+        "calls": 332,
+        "triangles": 141872,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "santorini",
+            "dpr": 1,
+            "running": true,
+            "frames": 17,
+            "geometries": 379,
+            "textures": 19,
+            "calls": 332,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:manhattan": {
+      "loadMs": 3633.4,
+      "samples": 6,
+      "avgFrameMs": 413.45,
+      "p95FrameMs": 1091.4,
+      "peakJsHeapBytes": 60989932,
+      "renderer": {
+        "geometries": 382,
+        "textures": 20,
+        "frame": 22,
+        "calls": 335,
+        "triangles": 185368,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "manhattan",
+            "dpr": 1,
+            "running": true,
+            "frames": 14,
+            "geometries": 382,
+            "textures": 20,
+            "calls": 335,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:alpine": {
+      "loadMs": 3841,
+      "samples": 5,
+      "avgFrameMs": 499.32,
+      "p95FrameMs": 819.8,
+      "peakJsHeapBytes": 123341968,
+      "renderer": {
+        "geometries": 385,
+        "textures": 18,
+        "frame": 25,
+        "calls": 338,
+        "triangles": 433232,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "alpine",
+            "dpr": 1,
+            "running": true,
+            "frames": 15,
+            "geometries": 385,
+            "textures": 18,
+            "calls": 338,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:train": {
+      "loadMs": 4616.1,
+      "samples": 5,
+      "avgFrameMs": 419.78,
+      "p95FrameMs": 1692.9,
+      "peakJsHeapBytes": 104675658,
+      "renderer": {
+        "geometries": 145,
+        "textures": 13,
+        "frame": 19,
+        "calls": 107,
+        "triangles": 347676,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "train",
+            "dpr": 1,
+            "running": true,
+            "frames": 12,
+            "geometries": 145,
+            "textures": 13,
+            "calls": 107,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:study": {
+      "loadMs": 6120.4,
+      "samples": 6,
+      "avgFrameMs": 356.87,
+      "p95FrameMs": 638.5,
+      "peakJsHeapBytes": 46818591,
+      "renderer": {
+        "geometries": 385,
+        "textures": 28,
+        "frame": 27,
+        "calls": 322,
+        "triangles": 163330,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "study",
+            "dpr": 1,
+            "running": true,
+            "frames": 16,
+            "geometries": 385,
+            "textures": 28,
+            "calls": 322,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:meadow-office": {
+      "loadMs": 3058.3,
+      "samples": 19,
+      "avgFrameMs": 123.06,
+      "p95FrameMs": 488.4,
+      "peakJsHeapBytes": 45264703,
+      "renderer": {
+        "geometries": 355,
+        "textures": 13,
+        "frame": 32,
+        "calls": 322,
+        "triangles": 141232,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "meadow-office",
+            "dpr": 1,
+            "running": true,
+            "frames": 31,
+            "geometries": 355,
+            "textures": 13,
+            "calls": 322,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 1,
+              "loads": 1,
+              "evicted": 0,
+              "entries": 1,
+              "pending": 0,
+              "bytes": 2249264,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:garden-tea": {
+      "loadMs": 2915.3,
+      "samples": 16,
+      "avgFrameMs": 152.97,
+      "p95FrameMs": 603.4,
+      "peakJsHeapBytes": 57316408,
+      "renderer": {
+        "geometries": 444,
+        "textures": 17,
+        "frame": 32,
+        "calls": 409,
+        "triangles": 157704,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "garden-tea",
+            "dpr": 1,
+            "running": true,
+            "frames": 31,
+            "geometries": 444,
+            "textures": 17,
+            "calls": 409,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 1,
+              "loads": 1,
+              "evicted": 0,
+              "entries": 1,
+              "pending": 0,
+              "bytes": 2249264,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:lofoten-terrace": {
+      "loadMs": 2769.8,
+      "samples": 19,
+      "avgFrameMs": 124.77,
+      "p95FrameMs": 647.4,
+      "peakJsHeapBytes": 51571897,
+      "renderer": {
+        "geometries": 392,
+        "textures": 16,
+        "frame": 36,
+        "calls": 253,
+        "triangles": 138420,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "lofoten-terrace",
+            "dpr": 1,
+            "running": true,
+            "frames": 35,
+            "geometries": 392,
+            "textures": 16,
+            "calls": 253,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 1,
+              "loads": 1,
+              "evicted": 0,
+              "entries": 1,
+              "pending": 0,
+              "bytes": 2249264,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:plitvice-terrace": {
+      "loadMs": 2911.6,
+      "samples": 19,
+      "avgFrameMs": 129.75,
+      "p95FrameMs": 641.7,
+      "peakJsHeapBytes": 56428531,
+      "renderer": {
+        "geometries": 384,
+        "textures": 16,
+        "frame": 35,
+        "calls": 251,
+        "triangles": 149856,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "plitvice-terrace",
+            "dpr": 1,
+            "running": true,
+            "frames": 34,
+            "geometries": 384,
+            "textures": 16,
+            "calls": 251,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 1,
+              "loads": 1,
+              "evicted": 0,
+              "entries": 1,
+              "pending": 0,
+              "bytes": 2249264,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:bled-deck": {
+      "loadMs": 2231.1,
+      "samples": 20,
+      "avgFrameMs": 118.75,
+      "p95FrameMs": 141.5,
+      "peakJsHeapBytes": 46157388,
+      "renderer": {
+        "geometries": 506,
+        "textures": 15,
+        "frame": 31,
+        "calls": 450,
+        "triangles": 80143,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "bled-deck",
+            "dpr": 1,
+            "running": true,
+            "frames": 31,
+            "geometries": 506,
+            "textures": 15,
+            "calls": 450,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:hobbiton": {
+      "loadMs": 2622.9,
+      "samples": 12,
+      "avgFrameMs": 187.24,
+      "p95FrameMs": 244.9,
+      "peakJsHeapBytes": 55122088,
+      "renderer": {
+        "geometries": 538,
+        "textures": 17,
+        "frame": 24,
+        "calls": 488,
+        "triangles": 145954,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "hobbiton",
+            "dpr": 1,
+            "running": true,
+            "frames": 24,
+            "geometries": 538,
+            "textures": 17,
+            "calls": 488,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:cambridge-backs": {
+      "loadMs": 2602.8,
+      "samples": 14,
+      "avgFrameMs": 163.17,
+      "p95FrameMs": 218.4,
+      "peakJsHeapBytes": 42267195,
+      "renderer": {
+        "geometries": 456,
+        "textures": 18,
+        "frame": 28,
+        "calls": 429,
+        "triangles": 82294,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "cambridge-backs",
+            "dpr": 1,
+            "running": true,
+            "frames": 28,
+            "geometries": 456,
+            "textures": 18,
+            "calls": 429,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:santorini-oia": {
+      "loadMs": 2879.8,
+      "samples": 15,
+      "avgFrameMs": 157.21,
+      "p95FrameMs": 200.5,
+      "peakJsHeapBytes": 47241982,
+      "renderer": {
+        "geometries": 422,
+        "textures": 14,
+        "frame": 28,
+        "calls": 386,
+        "triangles": 161596,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "santorini-oia",
+            "dpr": 1,
+            "running": true,
+            "frames": 28,
+            "geometries": 422,
+            "textures": 14,
+            "calls": 386,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:lauterbrunnen": {
+      "loadMs": 2377.6,
+      "samples": 13,
+      "avgFrameMs": 183.29,
+      "p95FrameMs": 260,
+      "peakJsHeapBytes": 47545259,
+      "renderer": {
+        "geometries": 415,
+        "textures": 16,
+        "frame": 27,
+        "calls": 395,
+        "triangles": 152388,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "lauterbrunnen",
+            "dpr": 1,
+            "running": true,
+            "frames": 27,
+            "geometries": 415,
+            "textures": 16,
+            "calls": 395,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:maroon-bells": {
+      "loadMs": 2357.8,
+      "samples": 24,
+      "avgFrameMs": 100.77,
+      "p95FrameMs": 112.3,
+      "peakJsHeapBytes": 47379304,
+      "renderer": {
+        "geometries": 405,
+        "textures": 16,
+        "frame": 40,
+        "calls": 354,
+        "triangles": 81378,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "maroon-bells",
+            "dpr": 1,
+            "running": true,
+            "frames": 40,
+            "geometries": 405,
+            "textures": 16,
+            "calls": 354,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:mt-hood": {
+      "loadMs": 3054.6,
+      "samples": 20,
+      "avgFrameMs": 122.21,
+      "p95FrameMs": 144,
+      "peakJsHeapBytes": 46887379,
+      "renderer": {
+        "geometries": 413,
+        "textures": 15,
+        "frame": 35,
+        "calls": 399,
+        "triangles": 81452,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "mt-hood",
+            "dpr": 1,
+            "running": true,
+            "frames": 35,
+            "geometries": 413,
+            "textures": 15,
+            "calls": 399,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:neuschwanstein": {
+      "loadMs": 2157.1,
+      "samples": 19,
+      "avgFrameMs": 122.37,
+      "p95FrameMs": 264.1,
+      "peakJsHeapBytes": 44665761,
+      "renderer": {
+        "geometries": 399,
+        "textures": 15,
+        "frame": 34,
+        "calls": 348,
+        "triangles": 82700,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "neuschwanstein",
+            "dpr": 1,
+            "running": true,
+            "frames": 34,
+            "geometries": 399,
+            "textures": 15,
+            "calls": 348,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:kings-hall": {
+      "loadMs": 17631,
+      "samples": 4,
+      "avgFrameMs": 405.55,
+      "p95FrameMs": 1050.2,
+      "peakJsHeapBytes": 136409396,
+      "renderer": {
+        "geometries": 1130,
+        "textures": 40,
+        "frame": 75,
+        "calls": 1062,
+        "triangles": 1318351,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "kings-hall",
+            "dpr": 1,
+            "running": true,
+            "frames": 22,
+            "geometries": 1130,
+            "textures": 40,
+            "calls": 1062,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 1,
+              "loads": 1,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:victorian": {
+      "loadMs": 13410.9,
+      "samples": 4,
+      "avgFrameMs": 463.22,
+      "p95FrameMs": 906.3,
+      "peakJsHeapBytes": 121465140,
+      "renderer": {
+        "geometries": 1015,
+        "textures": 74,
+        "frame": 76,
+        "calls": 939,
+        "triangles": 197580,
+        "points": 1008,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "victorian",
+            "dpr": 1,
+            "running": true,
+            "frames": 23,
+            "geometries": 1015,
+            "textures": 74,
+            "calls": 939,
+            "released": {
+              "geometries": 598,
+              "materials": 123,
+              "textures": 26,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 1,
+              "loads": 1,
+              "evicted": 0,
+              "entries": 1,
+              "pending": 0,
+              "bytes": 8220812,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:studio": {
+      "loadMs": 4621.9,
+      "samples": 8,
+      "avgFrameMs": 282.75,
+      "p95FrameMs": 538.3,
+      "peakJsHeapBytes": 61203517,
+      "renderer": {
+        "geometries": 1194,
+        "textures": 33,
+        "frame": 29,
+        "calls": 647,
+        "triangles": 103396,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "studio",
+            "dpr": 1,
+            "running": true,
+            "frames": 17,
+            "geometries": 1194,
+            "textures": 33,
+            "calls": 647,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:living": {
+      "loadMs": 6263.9,
+      "samples": 9,
+      "avgFrameMs": 274.39,
+      "p95FrameMs": 551.3,
+      "peakJsHeapBytes": 62269794,
+      "renderer": {
+        "geometries": 1554,
+        "textures": 36,
+        "frame": 31,
+        "calls": 969,
+        "triangles": 143430,
+        "points": 1008,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "living",
+            "dpr": 1,
+            "running": true,
+            "frames": 17,
+            "geometries": 1554,
+            "textures": 36,
+            "calls": 969,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:yard": {
+      "loadMs": 5599.5,
+      "samples": 4,
+      "avgFrameMs": 713.25,
+      "p95FrameMs": 1560.8,
+      "peakJsHeapBytes": 66306638,
+      "renderer": {
+        "geometries": 1463,
+        "textures": 38,
+        "frame": 21,
+        "calls": 1089,
+        "triangles": 242252,
+        "points": 96,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "yard",
+            "dpr": 1,
+            "running": true,
+            "frames": 13,
+            "geometries": 1463,
+            "textures": 38,
+            "calls": 1089,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:yard-back": {
+      "loadMs": 4588.2,
+      "samples": 6,
+      "avgFrameMs": 384.68,
+      "p95FrameMs": 566,
+      "peakJsHeapBytes": 57158113,
+      "renderer": {
+        "geometries": 1268,
+        "textures": 29,
+        "frame": 24,
+        "calls": 520,
+        "triangles": 203454,
+        "points": 96,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "yard-back",
+            "dpr": 1,
+            "running": true,
+            "frames": 14,
+            "geometries": 1268,
+            "textures": 29,
+            "calls": 520,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:church": {
+      "loadMs": 12582.4,
+      "samples": 6,
+      "avgFrameMs": 416.97,
+      "p95FrameMs": 740.5,
+      "peakJsHeapBytes": 62062872,
+      "renderer": {
+        "geometries": 1219,
+        "textures": 65,
+        "frame": 17,
+        "calls": 1096,
+        "triangles": 146793,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "church",
+            "dpr": 1,
+            "running": true,
+            "frames": 17,
+            "geometries": 1219,
+            "textures": 65,
+            "calls": 1096,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0,
+              "shadowMaps": 0
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "clun": {
+      "loadMs": 2170.2,
+      "samples": 4,
+      "avgFrameMs": 475.45,
+      "p95FrameMs": 497.1,
+      "peakJsHeapBytes": 33341515,
+      "renderer": {
+        "geometries": 275,
+        "textures": 42,
+        "frame": 11,
+        "calls": 275,
+        "triangles": 73560,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "clun": {
+            "running": true,
+            "dpr": 1,
+            "frames": 11,
+            "geometries": 275,
+            "textures": 42,
+            "calls": 275
+          }
+        }
+      }
+    },
+    "clun-valley": {
+      "loadMs": 1597.1,
+      "samples": 12,
+      "avgFrameMs": 190.26,
+      "p95FrameMs": 550.2,
+      "peakJsHeapBytes": 36103727,
+      "renderer": {
+        "geometries": 389,
+        "textures": 54,
+        "frame": 22,
+        "calls": 341,
+        "triangles": 87610,
+        "points": 110,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "clun": {
+            "running": true,
+            "dpr": 1,
+            "frames": 22,
+            "geometries": 389,
+            "textures": 54,
+            "calls": 341
+          }
+        }
+      }
+    },
+    "clun-house": {
+      "loadMs": 2251.9,
+      "samples": 4,
+      "avgFrameMs": 605.25,
+      "p95FrameMs": 619.7,
+      "peakJsHeapBytes": 63824620,
+      "renderer": {
+        "geometries": 416,
+        "textures": 65,
+        "frame": 11,
+        "calls": 448,
+        "triangles": 104851,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "clun": {
+            "running": true,
+            "dpr": 1,
+            "frames": 11,
+            "geometries": 416,
+            "textures": 65,
+            "calls": 448
+          }
+        }
+      }
+    },
+    "theme-park": {
+      "loadMs": 7973.2,
+      "samples": 5,
+      "avgFrameMs": 793.22,
+      "p95FrameMs": 825.8,
+      "peakJsHeapBytes": 489136042,
+      "renderer": {
+        "geometries": 3296,
+        "textures": 163,
+        "frame": 9,
+        "calls": 3362,
+        "triangles": 2009415,
+        "points": 52,
+        "lines": 756
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "theme-park": {
+            "running": true,
+            "dpr": 1,
+            "frames": 9,
+            "geometries": 3296,
+            "textures": 163,
+            "calls": 3362
+          }
+        }
+      }
+    },
+    "my-world-exterior": {
+      "loadMs": 2573.2,
+      "samples": 16,
+      "avgFrameMs": 151.72,
+      "p95FrameMs": 225,
+      "peakJsHeapBytes": 28589128,
+      "renderer": {
+        "geometries": 119,
+        "textures": 4,
+        "frame": 63,
+        "calls": 234,
+        "triangles": 9088,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "my-world": {
+            "running": true,
+            "room": "exterior",
+            "dpr": 1,
+            "cachedRooms": 1,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0
+            },
+            "geometries": 119,
+            "textures": 4,
+            "calls": 234
+          }
+        }
+      }
+    },
+    "my-world-manor": {
+      "loadMs": 340,
+      "samples": 7,
+      "avgFrameMs": 243.63,
+      "p95FrameMs": 502.9,
+      "peakJsHeapBytes": 27758265,
+      "renderer": {
+        "geometries": 137,
+        "textures": 4,
+        "frame": 51,
+        "calls": 32,
+        "triangles": 74362,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "my-world": {
+            "running": true,
+            "room": "manor",
+            "dpr": 1,
+            "cachedRooms": 0,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0
+            },
+            "geometries": 137,
+            "textures": 4,
+            "calls": 32
+          }
+        }
+      }
+    },
+    "my-world-castle": {
+      "loadMs": 408.3,
+      "samples": 10,
+      "avgFrameMs": 240.69,
+      "p95FrameMs": 499.9,
+      "peakJsHeapBytes": 43688192,
+      "renderer": {
+        "geometries": 139,
+        "textures": 4,
+        "frame": 55,
+        "calls": 36,
+        "triangles": 75402,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "my-world": {
+            "running": true,
+            "room": "castle",
+            "dpr": 1,
+            "cachedRooms": 1,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0
+            },
+            "geometries": 139,
+            "textures": 4,
+            "calls": 36
+          }
+        }
+      }
+    },
+    "my-world-library": {
+      "loadMs": 442,
+      "samples": 8,
+      "avgFrameMs": 270.91,
+      "p95FrameMs": 291,
+      "peakJsHeapBytes": 46317676,
+      "renderer": {
+        "geometries": 142,
+        "textures": 4,
+        "frame": 53,
+        "calls": 42,
+        "triangles": 89530,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "my-world": {
+            "running": true,
+            "room": "library",
+            "dpr": 1,
+            "cachedRooms": 1,
+            "released": {
+              "geometries": 0,
+              "materials": 0,
+              "textures": 0
+            },
+            "geometries": 142,
+            "textures": 4,
+            "calls": 42
+          }
+        }
+      }
+    },
+    "badge-preview": {
+      "loadMs": 1629.2,
+      "samples": 4,
+      "avgFrameMs": 529.83,
+      "p95FrameMs": 928.6,
+      "peakJsHeapBytes": 35694098,
+      "renderer": {
+        "geometries": 24,
+        "textures": 9,
+        "frame": 30,
+        "calls": 31,
+        "triangles": 239434,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "badge": {
+            "running": true,
+            "releasedContexts": 0,
+            "cachedThumbnails": 6,
+            "queuedThumbnails": 117,
+            "dpr": 1,
+            "geometries": 24,
+            "textures": 9,
+            "calls": 31
+          }
+        }
+      }
+    },
+    "badge-wall": {
+      "loadMs": 710.1,
+      "samples": 4,
+      "avgFrameMs": 202.15,
+      "p95FrameMs": 306.2,
+      "peakJsHeapBytes": 37833539,
+      "renderer": {
+        "geometries": 24,
+        "textures": 7,
+        "frame": 30,
+        "calls": 20,
+        "triangles": 150215,
+        "points": 0,
+        "lines": 0
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "badge": {
+            "running": true,
+            "releasedContexts": 0,
+            "cachedThumbnails": 9,
+            "queuedThumbnails": 114,
+            "dpr": 1,
+            "geometries": 24,
+            "textures": 7,
+            "calls": 20
+          }
+        }
+      }
+    }
+  }
+}

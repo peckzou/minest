@@ -189738,7 +189738,7 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
     }
   };
 
-  root.SpatialVoxel = { VB: VB, PAL: PAL, MAT: MAT, rng: rng, lin: lin };
+  root.SpatialVoxel = { VB: VB, PAL: PAL, MAT: MAT, rng: rng, lin: lin, get grainMap() { return grainTex; } };
 })(window);
 
 /* Minest · Spatial Home — block-style pixel icons (2026-11-13). Original 16×16 pixel art in a blocky voxel-game look,
@@ -191521,6 +191521,103 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
 <script type="text/plain" id="mn-spatial-home">
 window.__SPATIAL_HOME_EMBEDDED__ = true;
 
+/* Minest · shared 3D quality and lifecycle. */
+(function (root) {
+  'use strict';
+  var tiers = {
+    high: { dpr: 2, textures: 0, detail: 1, modelCacheBytes: 16 * 1024 * 1024 },
+    medium: { dpr: 1.5, textures: 1024, detail: 0.75, modelCacheBytes: 8 * 1024 * 1024 },
+    low: { dpr: 1, textures: 768, detail: 0.5, modelCacheBytes: 4 * 1024 * 1024 }
+  };
+  var query = new URLSearchParams(root.location.search), nav = root.navigator;
+  var ios = /iPhone|iPad|iPod/.test(nav.userAgent || '') || (/Macintosh/.test(nav.userAgent || '') && nav.maxTouchPoints > 1);
+  var name = query.get('quality');
+  if (!Object.prototype.hasOwnProperty.call(tiers, name)) {
+    name = nav.deviceMemory > 0 && nav.deviceMemory <= 2 ? 'low'
+      : ios || (nav.connection && nav.connection.saveData) || (nav.deviceMemory > 0 && nav.deviceMemory <= 4) ? 'medium' : 'high';
+  }
+  var tier = Object.freeze(Object.assign({ name: name }, tiers[name]));
+  function dpr(limit) { return Math.min(root.devicePixelRatio || 1, tier.dpr, limit || Infinity); }
+
+  function loop(draw, active) {
+    var id = null, last = null, away = false, stopped = false;
+    function step(now) {
+      id = null;
+      if (!allowed()) { last = null; return; }
+      var dt = last === null ? 0 : Math.min(50, now - last);
+      last = now;
+      draw(now, dt);
+      sync();
+    }
+    function allowed() { return !stopped && !away && !root.document.hidden && (!active || active()); }
+    function sync() {
+      if (allowed()) { if (id === null) id = root.requestAnimationFrame(step); }
+      else { if (id !== null) root.cancelAnimationFrame(id); id = null; last = null; }
+    }
+    function hide() { away = true; sync(); }
+    function show() { away = false; sync(); }
+    root.document.addEventListener('visibilitychange', sync);
+    root.addEventListener('pagehide', hide);
+    root.addEventListener('pageshow', show);
+    return { sync: sync, running: function () { return id !== null; }, dispose: function () {
+      stopped = true; sync();
+      root.document.removeEventListener('visibilitychange', sync);
+      root.removeEventListener('pagehide', hide);
+      root.removeEventListener('pageshow', show);
+    } };
+  }
+
+  function visibleLoop(draw, element, active) {
+    var visible = true;
+    var runner = loop(draw, function () { return visible && element.isConnected && !element.hidden && (!active || active()); });
+    var observer = new root.IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      runner.sync();
+    });
+    observer.observe(element);
+    return { sync: runner.sync, running: runner.running, dispose: function () { observer.disconnect(); runner.dispose(); } };
+  }
+
+  function byteCache(budget) {
+    var entries = new Map(), pending = new Map(), bytes = 0;
+    var hits = 0, misses = 0, loads = 0, evicted = 0;
+    function load(key, fetch) {
+      if (entries.has(key)) {
+        var entry = entries.get(key); entries.delete(key); entries.set(key, entry);
+        hits++; return Promise.resolve(entry);
+      }
+      if (pending.has(key)) { hits++; return pending.get(key); }
+      misses++;
+      var result;
+      try { result = fetch(); } catch (error) { result = Promise.reject(error); }
+      var request = Promise.resolve(result).then(function (data) {
+        pending.delete(key); loads++;
+        if (data.byteLength <= budget) {
+          entries.set(key, data); bytes += data.byteLength;
+          while (bytes > budget) {
+            var old = entries.keys().next().value;
+            bytes -= entries.get(old).byteLength; entries.delete(old); evicted++;
+          }
+        }
+        return data;
+      }, function (error) { pending.delete(key); throw error; });
+      pending.set(key, request);
+      return request;
+    }
+    return { load: load, stats: function () {
+      return { hits: hits, misses: misses, loads: loads, evicted: evicted, entries: entries.size, pending: pending.size, bytes: bytes, budget: budget };
+    } };
+  }
+
+  var views = Object.create(null);
+  root.__minest3d = { snapshot: function () {
+    var data = { quality: tier.name, views: {} };
+    Object.keys(views).forEach(function (name) { data.views[name] = views[name](); });
+    return data;
+  } };
+  root.MinestRenderRuntime = { tier: tier, dpr: dpr, loop: loop, visibleLoop: visibleLoop, byteCache: byteCache, observe: function (name, stats) { views[name] = stats; } };
+})(window);
+
 /* Minest · Spatial Home — the Santorini Atelier (environment "santorini").
    A 6 × 5 m whitewashed room with a deep arched window over the caldera. Everything is built from boxes (voxel.js).
    Coordinates: x right, y up, z towards the door; the window wall is z = -D. Units are metres.
@@ -191560,11 +191657,12 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     v.box(WIN.a, 0, -D - T, W, H, -D, 'plaster');
     v.box(-WIN.a, 0, -D - T, WIN.a, WIN.y0 - 0.05, -D, 'plaster');
     v.box(-WIN.a - 0.05, WIN.y0 - 0.05, -D - T - 0.04, WIN.a + 0.05, WIN.y0, -D + 0.06, 'stone', 0.04);   // sill slab
-    for (x = -WIN.a; x < WIN.a - 0.001; x += 0.05) {
-      var top = q(archTop(x + 0.025));
-      v.box(x, top, -D - T, x + 0.05, H, -D, 'plaster');
-      var low = Math.min(top, q(archTop(x - 0.025)), q(archTop(x + 0.075)));                           // no gaps where the arch is steep
-      v.box(x, Math.max(WIN.y1, low - 0.06), -D - 0.2, x + 0.05, top, -D - 0.1, 'blue');                 // arched frame
+    var detail = root.MinestRenderRuntime ? root.MinestRenderRuntime.tier.detail : 1, archStep = 0.05 / detail;
+    for (x = -WIN.a; x < WIN.a - 0.001; x += archStep) {
+      var top = q(archTop(x + archStep / 2)), edge = Math.min(x + archStep, WIN.a);
+      v.box(x, top, -D - T, edge, H, -D, 'plaster');
+      var low = Math.min(top, q(archTop(x - archStep / 2)), q(archTop(x + archStep * 1.5)));              // no gaps where the arch is steep
+      v.box(x, Math.max(WIN.y1, low - 0.06), -D - 0.2, edge, top, -D - 0.1, 'blue');                      // arched frame
     }
     v.box(-WIN.a, WIN.y0, -D - 0.2, -WIN.a + 0.06, WIN.y1 + 0.05, -D - 0.1, 'blue');                     // jambs
     v.box(WIN.a - 0.06, WIN.y0, -D - 0.2, WIN.a, WIN.y1 + 0.05, -D - 0.1, 'blue');
@@ -191952,6 +192050,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
         'cabinet.left': { p: [2.74, 0.8, 0.72], ry: -Math.PI / 2 }, 'cabinet.right': { p: [2.74, 0.8, 1.66], ry: -Math.PI / 2 },
         'wall.right': { p: [W - 0.005, 1.55, 1.66], ry: -Math.PI / 2 }, 'floor.pack': { p: [-1.45, 0, -1.85], ry: 0.45 }, 'floor.gramo': { p: [2.25, 0, 0.15], ry: -Math.PI / 2 }, 'floor.film': { p: [-1.8, 0, 0.3], ry: 0 },
         'floor.portal': { p: [2.26, 0, 2.4], ry: Math.PI },   // the Times Square archway on the door wall, right of the door
+        'floor.window': { p: [-1.2, 0, 2.45], ry: Math.PI, w: 3.0, h: 2.7 },
         'floor.holo': { p: [1.6, 0, 1.05], ry: -Math.PI / 2 }   // the holo lab console, on the open floor right of the room
       },
       desk: { pos: [0, 1.34, -0.92], look: [0, 0.93, -2.2] },
@@ -191967,9 +192066,35 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
      Every environment returns the same shape: anchors with the same names (the things are put on them), desk, start,
      solids, optional areas (walkable rectangles beyond the room, e.g. a terrace), avatar, tick(t), setTime(mode), dispose().
      The interior furniture keeps its footprint in every environment, so each thing lands in the same kind of place. */
+  var retained = new WeakSet(), released = { geometries: 0, materials: 0, textures: 0, shadowMaps: 0 };
+  function assetsOf(tree) {
+    var assets = { geometries: new Set(), materials: new Set(), textures: new Set(), shadowMaps: new Set() };
+    tree.traverse(function (m) {
+      if (m.geometry) assets.geometries.add(m.geometry);
+      if (m.shadow && (m.shadow.map || m.shadow.mapPass)) assets.shadowMaps.add(m.shadow);
+      if (!m.material) return;
+      [].concat(m.material).forEach(function (mat) {
+        assets.materials.add(mat);
+        Object.keys(mat).forEach(function (key) {
+          if (mat[key] && mat[key].isTexture) assets.textures.add(mat[key]);
+        });
+      });
+    });
+    return assets;
+  }
+  function retainTree(o) {
+    var assets = assetsOf(o);
+    Object.keys(assets).forEach(function (key) { assets[key].forEach(function (a) { retained.add(a); }); });
+  }
   function disposeTree(o) {
     if (o.parent) o.parent.remove(o);
-    o.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach(function (x) { if (x.map && x.map !== SV.grainMap) { /* shared grain stays */ } x.dispose(); }); });
+    var assets = assetsOf(o);
+    Object.keys(assets).forEach(function (key) {
+      assets[key].forEach(function (a) {
+        if (a === SV.grainMap || retained.has(a)) return;
+        a.dispose(); released[key]++;
+      });
+    });
   }
   var ENVS = [{ id: 'santorini', name: 'Santorini Atelier', zh: '圣托里尼工作室', icon: '🏛', build: build }];
   function register(def) { ENVS = ENVS.filter(function (e) { return e.id !== def.id; }); ENVS.push(def); }
@@ -191996,7 +192121,8 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       r.envId = e.id; return r;
     },
     envs: function () { return ENVS.map(function (e) { return { id: e.id, name: e.name, zh: e.zh, icon: e.icon }; }); },
-    register: register, timeOfDay: timeOfDay, disposeTree: disposeTree,
+    register: register, timeOfDay: timeOfDay, disposeTree: disposeTree, retainTree: retainTree,
+    releaseStats: function () { return Object.assign({}, released); },
     /* the shared pieces, in another environment's materials */
     parts: {
       theme: function (th) { TH = th || null; }, mk: mk,
@@ -192754,6 +192880,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     out['floor.gramo'] = { p: [5.05, 0, 0.2], ry: -Math.PI / 2 };                // the gramophone at the collection end
     out['floor.film'] = { p: [-4.0, 0, 0.05], ry: 0 };
     out['floor.portal'] = { p: [-5.86, 0, 0], ry: Math.PI / 2 };
+    out['floor.window'] = { p: [0, 0.84, WID - 0.06], ry: Math.PI, w: 2.2, h: 1.5 };
     out['floor.holo'] = { p: [-3.0, 0, -0.95], ry: 0 };                            // the holo lab console in the lounge                  // the Times Square archway on the lounge end wall                            // the projector in the lounge, its screen towards the right windows               // the magic ornament on the window sill
     return out;
   }
@@ -193522,6 +193649,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       'floor.gramo': { p: [X1 - SHD - 0.4, 0, -0.35], ry: -PI / 2 },        // the gramophone in front of the east shelves
       'floor.film': { p: [-1.7, 0, 0.95], ry: 0 },                          // the film projector and its screen, on the open floor by the easel
       'floor.portal': { p: [X0 + SHD + 0.2, 0, 2.3], ry: PI / 2 },
+      'floor.window': PT.anchors(W.win.y0)['floor.window'],
       'floor.holo': { p: [2.15, 0, 0.25], ry: -PI / 2 }                     // the holo lab console, open floor before the east shelves          // the Times Square archway, west side by the reading corner
     };
     /* what you cannot walk through: the Study's own colliders that reach the floor, and the pieces added here */
@@ -193569,21 +193697,22 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     return loaderP;
   }
   /* 2026-11-26 打开快：模型的字节在房间一搭就开始下（或更早：开屏时 SpatialGLB.prefetch），不再等房间搭完、解码脚本 onload 之后 */
-  var GLB_BYTES = {}, GLB_DEFS = {};
+  var GLB_BYTES = root.MinestRenderRuntime.byteCache(root.MinestRenderRuntime.tier.modelCacheBytes), GLB_DEFS = {};
   function glbUrl(def) { return siteBase() + (def.lite && TEXCAP && TEXCAP <= 1024 ? def.lite : def.glb); }   // phones: the same model with its textures already at 1024² (a third of the bytes)
   function glbBytes(def) {
-    var u = glbUrl(def); if (GLB_BYTES[u]) return GLB_BYTES[u];
-    var p = GLB_BYTES[u] = new Promise(function (res, rej) {
-      var x = new XMLHttpRequest(); x.open('GET', u, true); x.responseType = 'arraybuffer';
-      x.onload = function () { if ((x.status === 200 || x.status === 0) && x.response && x.response.byteLength) res(x.response); else rej(new Error('glb ' + x.status)); };
-      x.onerror = function () { rej(new Error('glb network')); }; x.send();
+    var u = glbUrl(def);
+    return GLB_BYTES.load(u, function () {
+      return new Promise(function (res, rej) {
+        var x = new XMLHttpRequest(); x.open('GET', u, true); x.responseType = 'arraybuffer';
+        x.onload = function () { if ((x.status === 200 || x.status === 0) && x.response && x.response.byteLength) res(x.response); else rej(new Error('glb ' + x.status)); };
+        x.onerror = function () { rej(new Error('glb network')); }; x.send();
+      });
     });
-    p.catch(function () { if (GLB_BYTES[u] === p) delete GLB_BYTES[u]; });
-    return p;
   }
   var GLB_PENDING = 0;
   root.SpatialGLB = { prefetch: function (id) { var d = GLB_DEFS[id]; if (!d) return false; gltfLoader().catch(function () {}); glbBytes(d).catch(function () {}); return true; },
-    warm: function () { gltfLoader().catch(function () {}); }, has: function (id) { return !!GLB_DEFS[id]; }, pending: function () { return GLB_PENDING > 0; } };
+    warm: function () { gltfLoader().catch(function () {}); }, has: function (id) { return !!GLB_DEFS[id]; }, pending: function () { return GLB_PENDING > 0; },
+    stats: GLB_BYTES.stats };
   function raw(attr, i, c) {
     var a = attr.isInterleavedBufferAttribute ? attr.data.array : attr.array, v = c === 0 ? attr.getX(i) : c === 1 ? attr.getY(i) : attr.getZ(i);
     if (!attr.normalized) return v;
@@ -193913,6 +194042,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       box.setFromObject(n); box.getCenter(c); c.y = box.min.y; var size = box.getSize(new THREE.Vector3());
       var t = n.clone(true); n.matrixWorld.decompose(P, Q, S); t.position.copy(P).sub(c); t.quaternion.copy(Q); t.scale.copy(S);
       var g = new THREE.Group(); g.add(t); t.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      SR.retainTree(g);
       TPL[k] = { group: g, node: mv.node, hb: [size.x, size.y, size.z], place: c.y > 0.08 ? 'surface' : (mv.place || 'floor') };
       n.parent.remove(n);
       items.push({ kind: k, title: mv.name, p: [+c.x.toFixed(3), +c.y.toFixed(3), +c.z.toFixed(3)], ry: 0, uid: 9500 + i });
@@ -193927,8 +194057,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
      after loading is drawn down on a canvas. Desktops keep the full textures. ?texcap=N forces a cap (0 = off). */
   var TEXCAP = (function () {
     var q = /[?&]texcap=(\d+)/.exec(location.search || ''); if (q) return +q[1];
-    var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
-    return ios ? 1024 : 0;
+    return root.MinestRenderRuntime.tier.textures;
   })();
   function capDecode(GL) {
     if (!TEXCAP || !GL.register) return;
@@ -194814,14 +194943,16 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       if (def.chandelier) chandelier(g, def.chandelier[0], def.chandelier[1], def.chandelier[2]);                                   // the whole hall can be walked; the model's own obstacles stop you
 
       var envObj = null, bytes = glbBytes(def), pend = true; GLB_PENDING++;   // the download starts now, while the room is still being built
-      function ready(ok) { if (pend) { pend = false; GLB_PENDING--; } if (!envObj || envObj.ready) return; envObj.ready = true; envObj.failed = !ok; try { root.dispatchEvent(new CustomEvent('spatialhome:envready', { detail: { env: def.id, ok: !!ok } })); } catch (er) {} }
+      function settle() { if (pend) { pend = false; GLB_PENDING--; } }
+      function ready(ok) { settle(); if (!holder.parent || !envObj || envObj.ready) return; envObj.ready = true; envObj.failed = !ok; try { root.dispatchEvent(new CustomEvent('spatialhome:envready', { detail: { env: def.id, ok: !!ok } })); } catch (er) {} }
       function failed(e) { ready(false); if (root.console) console.warn('Spatial Home: ' + def.id + ' model could not load', e); }
       Promise.all([gltfLoader(), bytes]).then(function (got) {
+        if (!holder.parent) return;
         var GL = new THREE.GLTFLoader(); if (root.MeshoptDecoder && GL.setMeshoptDecoder) GL.setMeshoptDecoder(root.MeshoptDecoder);
         capDecode(GL);                                                  // phones: decode every texture at most 1024²
-        var url = glbUrl(def); if (GLB_BYTES[url] === bytes) delete GLB_BYTES[url];   // parsed once: let the 8 MB go
+        var url = glbUrl(def);
         GL.parse(got[1], url.replace(/[^/]*$/, ''), function (gl) {
-          if (!holder.parent) return;                                   // the room was switched away while loading
+          if (!holder.parent) { SR.disposeTree(gl.scene); return; }
           var m = gl.scene; capLoaded(m); m.position.fromArray(def.offset); m.rotation.y = def.ry || 0;
           m.traverse(function (o) { if (o.isMesh && o.material) { o.material.side = THREE.DoubleSide; o.receiveShadow = !!def.lit; if (o.material.map) o.material.map.anisotropy = 4; } });
           holder.add(m); cut(m, def.cut); if (def.niches) carveNiches(m, def.niches); if (def.glass) cutGlass(m, def.glass, def.glassThr != null ? def.glassThr : 232);
@@ -194840,7 +194971,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
         surfaces: surfaces, dress: def.dress || null, view: def.view || null, realistic: !!def.realistic, upgrade: def.upgrade || null, movable: !!def.movable,
         defaultLayout: def.layout ? function () { return JSON.parse(JSON.stringify(def.layout)); } : null,
         setTime: function (m) { tmode = m || 'auto'; if (fin && fin.setTime) fin.setTime(tmode); }, tick: function (t) { if (fin && fin.tick) fin.tick(t); },
-        dispose: function () { if (fin && fin.dispose) fin.dispose(); SR.disposeTree(holder); scene.background = null; }
+        dispose: function () { settle(); if (fin && fin.dispose) fin.dispose(); SR.disposeTree(holder); scene.background = null; }
       });
     };
   }
@@ -196754,7 +196885,11 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     });
   }
   function frameFade(k) { if (!WIN) return; WIN.metal.transparent = k < 1; WIN.metal.opacity = k; WIN.frame.visible = k > 0.02; }
-  function hold(on) { if (root.SpatialRoom) root.SpatialRoom.hold = on; }
+  function hold(on) {
+    if (!root.SpatialRoom || !!root.SpatialRoom.hold === on) return;
+    root.SpatialRoom.hold = on;
+    root.dispatchEvent(new Event('spatialhome:visibility'));
+  }
   /* ---- into a Scenic World photo scene (the one in the window): full screen, from the scene's own viewpoint ----
      The room stops drawing; the scene is drawn from the origin with a free look (drag), near / far (pinch, wheel),
      within the photograph. The strip at the bottom picks another scene — it is what the window will show after.
@@ -196764,7 +196899,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     return new Promise(function (res) {
       if (IMM) return res(null);
       var R = root.SpatialRoom && root.SpatialRoom.renderer; if (!R || !WIN || !WIN.scene) return res(null);
-      var cam = new THREE.PerspectiveCamera(34, 1, 0.5, 400), st = { yaw: 0, pitch: 0, fov: 34, ptrs: {}, d0: 0, f0: 34 }, raf = 0, alive = true;
+      var cam = new THREE.PerspectiveCamera(34, 1, 0.5, 400), st = { yaw: 0, pitch: 0, fov: 34, ptrs: {}, d0: 0, f0: 34 }, closing = false;
       var el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:2147483600;opacity:0;transition:opacity .45s ease;touch-action:none;cursor:grab';
       el.innerHTML = '<div style="position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none">' +
         '<div data-t style="pointer-events:auto;padding:8px 14px;border-radius:14px;background:rgba(12,16,22,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#f5f8fc;font:600 14px -apple-system,system-ui,sans-serif"></div>' +
@@ -196779,7 +196914,6 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
         return { y: Math.max(0, Math.atan(v.tanH * 1.2) - Math.atan(th)), p: Math.max(0, Math.atan(v.tanV * 1.2) - Math.atan(tv)) }; }
       function clampSt() { var L = limits(); st.yaw = Math.max(-L.y, Math.min(L.y, st.yaw)); st.pitch = Math.max(-L.p, Math.min(L.p, st.pitch)); }
       function draw() {
-        if (!alive) return; raf = requestAnimationFrame(draw);
         var v = WIN.scene(); if (!v) return;
         var sz = R.getSize(new THREE.Vector2()); cam.aspect = sz.x / Math.max(1, sz.y); cam.fov = st.fov; cam.updateProjectionMatrix();
         cam.position.set(0, 0, 0); cam.rotation.set(st.pitch, st.yaw, 0, 'YXZ');
@@ -196787,7 +196921,8 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
         var prev = R.getRenderTarget(); R.setRenderTarget(null); R.render(WIN.sScene, cam); R.setRenderTarget(prev);
         v.group.rotation.copy(r0); v.group.position.copy(p0);
       }
-      function close() { if (!alive) return; el.style.opacity = '0'; setTimeout(function () { alive = false; cancelAnimationFrame(raf); el.remove(); IMM = null; hold(false); res(null); }, 420); root.removeEventListener('keydown', key, true); }
+      var loop = root.MinestRenderRuntime.visibleLoop(draw, el);
+      function close() { if (closing) return; closing = true; el.style.opacity = '0'; setTimeout(function () { loop.dispose(); el.remove(); IMM = null; hold(false); res(null); }, 420); root.removeEventListener('keydown', key, true); }
       function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
       root.addEventListener('keydown', key, true);
       el.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
@@ -196802,7 +196937,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       el.addEventListener('wheel', function (e) { e.preventDefault(); st.fov = Math.max(22, Math.min(40, st.fov + e.deltaY * 0.02)); clampSt(); }, { passive: false });
       var cv0 = R.domElement, hidden = []; if (cv0.parentNode) Array.prototype.forEach.call(cv0.parentNode.children, function (c) { if (c !== cv0 && c.style.visibility !== 'hidden') { hidden.push(c); c.style.visibility = 'hidden'; } });   // the room's buttons and labels step aside
       var close0 = close; close = function () { hidden.forEach(function (c) { c.style.visibility = ''; }); hidden = []; close0(); };
-      hold(true); draw(); requestAnimationFrame(function () { el.style.opacity = '1'; });
+      hold(true); loop.sync(); requestAnimationFrame(function () { el.style.opacity = '1'; });
     });
   }
   function setLevel(level, v, dur) {
@@ -200355,7 +200490,8 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   /* ------------------------------------------------------------ scene */
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
   window.SpatialRoom.renderer = renderer;   // rooms that want reflections (env-glb.js) make their environment map with it
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var runtime = window.MinestRenderRuntime;
+  renderer.setPixelRatio(runtime.dpr());
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.05, 900);
@@ -200423,6 +200559,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     return new Promise(function (res) {
       if (S.motion || skipRun || dur <= 0) { fn(1); res(); return; }
       tweens.push({ t: 0, d: dur, fn: fn, res: res });
+      roomLoop.sync();
     });
   }
   function stepTweens(dt) {
@@ -201630,7 +201767,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     THREE: THREE, reduced: function () { return !!S.motion; }, toast: toast,
     hotbarVisible: function () { return !body.hidden && !inFeature && !edit && !busy; },
     functionObjects: function () { return objects.filter(function (o) { return o.id !== 'backpack'; }).map(function (o) { return { id: o.id, name: o.name, icon: o.icon, featureId: o.feature, feature: (B.FEATURES[o.feature] || {}).title || o.feature, place: placeType(o), group: o.group }; }); },
-    onClose: function (placing) { closeLocal(placing); },
+    onClose: function (placing) { closeLocal(placing); roomLoop.sync(); },
     status: function (it) {
       if (it.kind === 'function') { var o = objects.filter(function (q) { return q.id === it.ref.fn; })[0]; return o && o.stashed ? { badge: '在背包', cls: 'bag', text: '在背包里（功能仍可从下方入口进入）', placed: false } : { badge: '摆放中', cls: '', text: '摆在 ' + room.name, placed: true }; }
       if (it.kind === 'owned') { var f = findOwned(it.ref); if (f && f.oia) return { badge: '别处', cls: '', text: '摆在 My World 的岛上（放到这里会从那里移过来，不会多出一件）', placed: false }; return f ? { badge: f.env === room.envId ? '摆放中' : '别处', cls: '', text: '摆在 ' + envName(f.env) + (f.env === room.envId ? '' : '（放到这里会从那里移过来，不会多出一件）'), placed: f.env === room.envId } : { badge: '', cls: '', text: '在背包里', placed: false }; }
@@ -201772,12 +201909,14 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     else camera.clearViewOffset();
   }
   window.addEventListener('resize', resize); window.addEventListener('minest:fold', function () { resize(); dirty = true; }); resize();
-  var clock = new THREE.Clock(), T = 0, lastSave = 0;
-  function frame() {
-    requestAnimationFrame(frame);
-    var dt = Math.min(0.05, clock.getDelta());
+  var T = 0, lastSave = 0, frames = 0;
+  function roomVisible() {
+    return !paused && !body.hidden && !(BP && BP.isOpen && BP.isOpen()) && !window.SpatialRoom.hold;
+  }
+  function frame(now, delta) {
+    var dt = delta / 1000;
     stepTweens(dt);
-    if (paused || document.hidden || body.hidden || (BP && BP.isOpen && BP.isOpen()) || window.SpatialRoom.hold) return;   // hold: Scenic World is fully immersive over the room (scenic-window.js)
+    if (!roomVisible()) return;
     T += dt; move(dt); strollStep(dt);
     if (camAuto) { autoPose(camera.position, camera.quaternion); if (room.shake && !S.motion) { var sh = room.shake(T); camera.position.y += sh.y; camera.rotateZ(sh.roll); } }
     avatar.visible = mode === 'explore' && S.view === '3p' && boom > 0.7;
@@ -201788,9 +201927,17 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     for (var di = 0; di < DTICK.length; di++) try { DTICK[di](T); } catch (e) {}
     tickSwitches();
     room.tick(T); objects.forEach(function (o) { o.idle(T); var s = (o === hot ? 1.035 : 1) * (o.baseScale || 1); o.group.scale.setScalar(o.group.scale.x + (s - o.group.scale.x) * Math.min(1, dt * 12)); });
-    SPK(T); renderer.render(cineScene || scene, camera);
+    SPK(T); renderer.render(cineScene || scene, camera); frames++;
     if (dirty && T - lastSave > 2) { lastSave = T; save(); }
   }
+  var roomLoop = runtime.visibleLoop(frame, document.documentElement, function () { return tweens.length > 0 || roomVisible(); });
+  new MutationObserver(roomLoop.sync).observe(body, { attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('spatialhome:visibility', roomLoop.sync);
+  runtime.observe('room', function () {
+    return { id: room.envId, dpr: renderer.getPixelRatio(), running: roomLoop.running(), frames: frames,
+      geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls,
+      released: window.SpatialRoom.releaseStats(), models: window.SpatialGLB ? window.SpatialGLB.stats() : null };
+  });
   $('brandName').textContent = room.name; $('credit').textContent = room.credit || '';   // a scanned room's licence credit stays on screen
   setMode(mode, true); autoPose(camera.position, camera.quaternion);
   window.addEventListener('pagehide', save);
@@ -201804,7 +201951,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     if (S.audio && S.audio.playing) MA.resume();
   }
   markAvailability();
-  frame();
+  roomLoop.sync();
 
   /* 2026-11-26 打开慢 / 黑边：扫描房间（维多利亚书房等）的模型还在路上时，画面只有桌上几件东西浮在一片黑里。现在先盖上
      上次离开这个房间时的画面（没有就用暖色底和转圈），模型画出来再淡掉；离开房间时存一张小图（每个房间、横竖屏各一张） */
@@ -201820,7 +201967,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   }
   function uncover() { if (!LC || LC.hidden) return; clearTimeout(lcT); LC.classList.remove('on'); setTimeout(function () { if (!LC.classList.contains('on')) LC.hidden = true; }, 480); }
   function snapSave() {
-    if (!room || room.ready !== true || body.hidden || paused) return;
+    if (!room || room.ready !== true || document.hidden || !roomVisible()) return;
     try {
       renderer.render(scene, camera);
       var c = renderer.domElement, k = Math.min(1, 640 / Math.max(c.width, c.height, 1)), t = document.createElement('canvas');
@@ -201837,7 +201984,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   function open() {
     if (inFeature) { B.leave('home'); return; }                                   // a feature is up: the usual way back
     if (!body.hidden) return;
-    body.hidden = false; paused = false; resize(); clock.getDelta(); markAvailability(); cover();
+    body.hidden = false; paused = false; resize(); roomLoop.sync(); markAvailability(); cover();
     if (mode === 'desk') { DK.yaw = 0; DK.pitch = 0; }
     camAuto = true; try { canvas.focus(); } catch (e) {}
     if (third()) gesture('wave', 1.6);
@@ -201874,7 +202021,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     return /[?&]home=1\b/.test(q) || (!framed && bootOn() && !/[?&]home=0\b/.test(q));
   }
   var PUB = {
-    version: '1.0',
+    version: '1.0', fastOpen: 'SpatialGLB = { prefetch',
     open: function () { document.documentElement.classList.remove('mn-mac-web'); var a = mount(); a.open(); return a; },
     close: function (force) { if (API) API.close(force === true); },
     isOpen: function () { return !!(API && API.isOpen()); },

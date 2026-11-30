@@ -290,7 +290,11 @@
     });
   }
   function frameFade(k) { if (!WIN) return; WIN.metal.transparent = k < 1; WIN.metal.opacity = k; WIN.frame.visible = k > 0.02; }
-  function hold(on) { if (root.SpatialRoom) root.SpatialRoom.hold = on; }
+  function hold(on) {
+    if (!root.SpatialRoom || !!root.SpatialRoom.hold === on) return;
+    root.SpatialRoom.hold = on;
+    root.dispatchEvent(new Event('spatialhome:visibility'));
+  }
   /* ---- into a Scenic World photo scene (the one in the window): full screen, from the scene's own viewpoint ----
      The room stops drawing; the scene is drawn from the origin with a free look (drag), near / far (pinch, wheel),
      within the photograph. The strip at the bottom picks another scene — it is what the window will show after.
@@ -300,7 +304,7 @@
     return new Promise(function (res) {
       if (IMM) return res(null);
       var R = root.SpatialRoom && root.SpatialRoom.renderer; if (!R || !WIN || !WIN.scene) return res(null);
-      var cam = new THREE.PerspectiveCamera(34, 1, 0.5, 400), st = { yaw: 0, pitch: 0, fov: 34, ptrs: {}, d0: 0, f0: 34 }, raf = 0, alive = true;
+      var cam = new THREE.PerspectiveCamera(34, 1, 0.5, 400), st = { yaw: 0, pitch: 0, fov: 34, ptrs: {}, d0: 0, f0: 34 }, closing = false;
       var el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:2147483600;opacity:0;transition:opacity .45s ease;touch-action:none;cursor:grab';
       el.innerHTML = '<div style="position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none">' +
         '<div data-t style="pointer-events:auto;padding:8px 14px;border-radius:14px;background:rgba(12,16,22,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#f5f8fc;font:600 14px -apple-system,system-ui,sans-serif"></div>' +
@@ -315,7 +319,6 @@
         return { y: Math.max(0, Math.atan(v.tanH * 1.2) - Math.atan(th)), p: Math.max(0, Math.atan(v.tanV * 1.2) - Math.atan(tv)) }; }
       function clampSt() { var L = limits(); st.yaw = Math.max(-L.y, Math.min(L.y, st.yaw)); st.pitch = Math.max(-L.p, Math.min(L.p, st.pitch)); }
       function draw() {
-        if (!alive) return; raf = requestAnimationFrame(draw);
         var v = WIN.scene(); if (!v) return;
         var sz = R.getSize(new THREE.Vector2()); cam.aspect = sz.x / Math.max(1, sz.y); cam.fov = st.fov; cam.updateProjectionMatrix();
         cam.position.set(0, 0, 0); cam.rotation.set(st.pitch, st.yaw, 0, 'YXZ');
@@ -323,7 +326,8 @@
         var prev = R.getRenderTarget(); R.setRenderTarget(null); R.render(WIN.sScene, cam); R.setRenderTarget(prev);
         v.group.rotation.copy(r0); v.group.position.copy(p0);
       }
-      function close() { if (!alive) return; el.style.opacity = '0'; setTimeout(function () { alive = false; cancelAnimationFrame(raf); el.remove(); IMM = null; hold(false); res(null); }, 420); root.removeEventListener('keydown', key, true); }
+      var loop = root.MinestRenderRuntime.visibleLoop(draw, el);
+      function close() { if (closing) return; closing = true; el.style.opacity = '0'; setTimeout(function () { loop.dispose(); el.remove(); IMM = null; hold(false); res(null); }, 420); root.removeEventListener('keydown', key, true); }
       function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
       root.addEventListener('keydown', key, true);
       el.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
@@ -338,7 +342,7 @@
       el.addEventListener('wheel', function (e) { e.preventDefault(); st.fov = Math.max(22, Math.min(40, st.fov + e.deltaY * 0.02)); clampSt(); }, { passive: false });
       var cv0 = R.domElement, hidden = []; if (cv0.parentNode) Array.prototype.forEach.call(cv0.parentNode.children, function (c) { if (c !== cv0 && c.style.visibility !== 'hidden') { hidden.push(c); c.style.visibility = 'hidden'; } });   // the room's buttons and labels step aside
       var close0 = close; close = function () { hidden.forEach(function (c) { c.style.visibility = ''; }); hidden = []; close0(); };
-      hold(true); draw(); requestAnimationFrame(function () { el.style.opacity = '1'; });
+      hold(true); loop.sync(); requestAnimationFrame(function () { el.style.opacity = '1'; });
     });
   }
   function setLevel(level, v, dur) {
