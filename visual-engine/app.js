@@ -34,13 +34,34 @@ window.MinestVisualEngineEmbed.connect('ve1', function (host) {
   function note(t) { $('ve-note').textContent = t || ''; }
   function same(a, b) { return DIMS.every(function (d) { return a[d] === b[d]; }); }
 
-  var view = VE.mount($('ve-view'), { onSelect: function (it, related) { detail(it, related); if (studio && it) studio.select(it.id); } });
+  var view = VE.mount($('ve-view'), { name: function () { return content.name; }, onSelect: function (it, related) { detail(it, related); if (studio && it) studio.select(it.id); } });
 
+  /* a preset may need what the engine borrows from Minest (Card FX, the Cover Flow engine, the image views' look):
+     it is fetched first; if it cannot be, the engine falls back and the note says to what */
+  var KIND = { fx: 'Card FX', coverflow: '封面流引擎', views: '图片视图的样式' };
   function apply(p, animate) {
+    var want = VE.resolvePreset(p).preset, need = VE.extras.needs(want).filter(function (k) { return !VE.extras.has(k); });
+    if (!need.length) { show(p, animate, want); return; }
+    Promise.all(need.map(function (k) { return VE.extras.load(k); })).then(function (ok) {
+      show(p, animate, want);
+      var lost = need.filter(function (k, i) { return !ok[i]; });
+      if (lost.length) note('没有取到' + lost.map(function (k) { return KIND[k]; }).join('和') + '，所以改用了' + VE.presetName(preset).detail + '。');
+    });
+  }
+  function show(p, animate, asked) {
     res = view.setPreset(p, animate); preset = res.preset;
     paint(); persist();
+    return asked;
   }
-  function setDim(dim, id) { var p = JSON.parse(JSON.stringify(preset)); p[dim] = id; p.id = 'custom'; apply(p, true); }
+  function setDim(dim, id) {
+    var p = JSON.parse(JSON.stringify(preset)), was = { carrier: p.carrier, motion: p.motion }; p[dim] = id; p.id = 'custom';
+    /* a layout that shows cards, or brings its own motion, takes the rest with it: say what moved */
+    var to = VE.resolvePreset(p).preset, moved = [];
+    if (dim === 'layout' && to.carrier !== was.carrier) moved.push('载体换成了' + VE.find('carrier', to.carrier).zh);
+    if (dim === 'layout' && to.motion !== was.motion) moved.push('动效换成了' + VE.find('motion', to.motion).zh);
+    apply(p, true);
+    note(moved.length ? VE.find('layout', id).zh + '：' + moved.join('，') + '。' : '');
+  }
 
   /* ---- the rail ---- */
   function chip(p, reason, onRemove) {
@@ -55,6 +76,7 @@ window.MinestVisualEngineEmbed.connect('ve1', function (host) {
   }
   function paint() {
     var p = preset, lib = res.material.tier === 'library';
+    var reasons = { carrier: [], material: [], layout: [], motion: [] };
     [].forEach.call(document.querySelectorAll('.ve-seg'), function (seg) {
       var dim = seg.getAttribute('data-dim'); seg.textContent = '';
       VE[dim + 's'].forEach(function (o) {
@@ -62,15 +84,17 @@ window.MinestVisualEngineEmbed.connect('ve1', function (host) {
         var probe = { carrier: p.carrier, material: p.material, layout: p.layout, motion: p.motion }; probe[dim] = o.id;
         var b = el('button', '', o.zh); b.type = 'button';
         b.setAttribute('aria-pressed', p[dim] === o.id ? 'true' : 'false');
-        if (VE.support(probe.carrier, probe.material, probe.layout, probe.motion) === 'unsupported') b.disabled = true;
+        var no = dim === 'layout' ? '' : VE.why(probe.carrier, probe.material, probe.layout, probe.motion);    /* a layout can always be chosen: it takes the carrier and motion it needs */
+        if (no) { b.disabled = true; if (reasons[dim].indexOf(no) < 0) reasons[dim].push(no); }
         b.onclick = function () { setDim(dim, o.id); };
         seg.appendChild(b);
       });
     });
     var sel = $('ve-lib'); sel.value = lib ? p.material : ''; sel.disabled = p.carrier === 'text';
-    var why = { motion: p.carrier === 'text' ? '文本没有背面，所以不能翻面。' : '',
+    var lay = VE.find('layout', p.layout);
+    var why = { motion: reasons.motion.join(''), carrier: reasons.carrier.join(''),
       material: p.carrier === 'text' ? '文本没有表面，只能用纸、木、金属三种字。' : lib ? '这个材质是为卡片画的' + (p.carrier === 'card' ? '。' : '，在' + VE.find('carrier', p.carrier).zh + '上还没逐个看过。') : '',
-      carrier: lib ? '用着卡片风格的材质时，文本不可选。' : '' };
+      layout: lay.tier === 'engine' ? '这是 Minest 的 3D 封面引擎：下面一排键是它的十三种队形。' : lay.tier === 'view' ? '有图的条目显示图，没有图的把字当图。' : '' };
     [].forEach.call(document.querySelectorAll('.ve-why'), function (n) { n.textContent = why[n.getAttribute('data-why')]; });
     $('ve-calm').value = p.accessibility.reduceMotionFallback;
 

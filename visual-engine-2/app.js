@@ -85,7 +85,7 @@ window.MinestVisualEngineEmbed.connect('ve2', function (host) {
     seg(box('material'), VE.materials.filter(function (m) { return m.tier === 'base'; }), function (id) { return !mixed && cfg.look.material === id; }, function (id) { edit(function (c) { c.look.material = id; c.mix = 'none'; }); });
     $('ud-lib').value = !mixed && lib ? cfg.look.material : '';
     $('ud-mix').setAttribute('aria-pressed', mixed ? 'true' : 'false');
-    seg(box('motion'), VE.motions, function (id) { return cfg.motion === id; }, function (id) { edit(function (c) { c.motion = id; }, { enter: true }); });
+    seg(box('motion'), VE.motions.filter(function (m) { return !m.tier; }), function (id) { return cfg.motion === id; }, function (id) { edit(function (c) { c.motion = id; }, { enter: true }); });
     seg(box('alltype'), DS.displays, function (id) { return cfg.displays.every(function (d) { return d.type === id; }); }, function (id) { edit(function (c) { c.displays.forEach(function (d) { d.type = id; d.x = d.y = null; }); }); });
     seg(box('lighting'), DS.lights, function (id) { return cfg.space.lighting === id; }, function (id) { edit(function (c) { c.space.lighting = id; }); });
     seg($('ud-zoom'), [{ id: .5, zh: '50%' }, { id: .75, zh: '75%' }, { id: 1, zh: '100%' }], function (z) { return cfg.space.zoom === z; }, function (z) { edit(function (c) { c.space.zoom = z; }, { history: false }); });

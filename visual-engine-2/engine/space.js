@@ -17,7 +17,10 @@
     { id: 'plaque', zh: '挂牌', name: 'Plaque', w: 184, h: 64, maxWord: 18, maxTitle: 44 },
     { id: 'sphere', zh: '水晶球', name: 'Crystal sphere', w: 112, h: 112, maxWord: 11, maxTitle: 24 },
     { id: 'card', zh: '卡片', name: 'Card', w: 116, h: 154, maxWord: 13, maxTitle: 40 },
-    { id: 'capsule', zh: '胶囊', name: 'Capsule', w: 0, h: 46, maxWord: 18, maxTitle: 30 }
+    { id: 'capsule', zh: '胶囊', name: 'Capsule', w: 0, h: 46, maxWord: 18, maxTitle: 30 },
+    { id: 'text', zh: '文本', name: 'Borderless text', w: 0, h: 44, maxWord: 20, maxTitle: 44 },
+    { id: 'ribbon', zh: '丝带', name: 'Ribbon', w: 228, h: 56, maxWord: 20, maxTitle: 44 },
+    { id: 'stele', zh: '石碑', name: 'Stele', w: 118, h: 170, maxWord: 12, maxTitle: 30 }
   ];
   /* ---- level 2: what a display declares ---- */
   var DISPLAYS = [
@@ -39,17 +42,19 @@
   function bounds(item, carrier) {
     var c = by(CARRIERS, carrier);
     if (carrier === 'capsule') return { w: Math.round(clamp(44 + item.title.length * 9.5, 96, 236)), h: item.title.length > 22 ? 60 : c.h };
+    if (carrier === 'text') return { w: Math.round(clamp(16 + Math.min(item.title.length, 22) * 11.5, 64, 264)), h: item.title.length > 22 ? 62 : c.h };
     return { w: c.w, h: c.h };
   }
   /* the size a title is set at, in px: the largest at which its longest word stays whole and its lines fit the carrier */
-  var TYPE = { plaque: { inner: 132, high: 50, max: 20 }, sphere: { inner: 80, high: 66, max: 17 }, card: { inner: 94, high: 96, max: 18 }, capsule: { inner: 200, high: 50, max: 15 } };
+  var TYPE = { plaque: { inner: 132, high: 50, max: 20 }, sphere: { inner: 80, high: 66, max: 17 }, card: { inner: 94, high: 96, max: 18 }, capsule: { inner: 200, high: 50, max: 15 },
+    text: { inner: 250, high: 54, max: 19 }, ribbon: { inner: 160, high: 46, max: 18 }, stele: { inner: 92, high: 96, max: 17 } };
   function titleSize(item, carrier) {
     var t = TYPE[carrier], len = item.title.length, fs = Math.min(t.max, t.inner / (longestWord(item.title) * .64));
     while (fs > 11 && Math.ceil(len * .72 * fs / t.inner) * fs * 1.14 > t.high) fs -= .5;   /* .72: lines break at words, so they are not full */
     return Math.max(11, Math.floor(fs * 2) / 2);
   }
   /* what stands between a carrier and a display that cannot hold it as it is */
-  function mount(carrier, displayType) { return carrier === 'sphere' ? (displayType === 'shelf' ? 'base' : displayType === 'holo' ? 'ring' : '') : ''; }
+  function mount(carrier, displayType) { return carrier === 'sphere' ? (displayType === 'shelf' ? 'base' : displayType === 'holo' ? 'ring' : '') : carrier === 'stele' ? 'plinth' : ''; }   /* a stele always stands on its plinth */
 
   /* the look of one Item: its own override, else the mix, else the default; a carrier that cannot carry the
      title readably gives way to the plaque, and that is reported (fallback) */
@@ -75,10 +80,10 @@
       /* rows, filled left to right. On the shelf an Item stands on its board; on the screen it floats mid-row. */
       var shelf = type === 'shelf', inner = shelf ? 740 : 700, side = shelf ? 26 : 30, gap = shelf ? 18 : 22, x = 0, y = shelf ? 26 : 30, row = [], BASE = 12, widest = 0;
       var flush = function () {
-        var rh = row.reduce(function (m, b) { return Math.max(m, b.h + (b.mount === 'base' ? BASE : 0)); }, 0);
+        var rh = row.reduce(function (m, b) { return Math.max(m, b.h + (b.mount === 'base' || b.mount === 'plinth' ? BASE : 0)); }, 0);
         var used = row.reduce(function (s, b) { return s + b.w; }, 0) + gap * (row.length - 1), cx = side + (inner - used) / 2;
         widest = Math.max(widest, used);
-        row.forEach(function (b) { slots.push({ id: b.id, x: cx, y: shelf ? y + rh - b.h - (b.mount === 'base' ? BASE : 0) : y + (rh - b.h) / 2, w: b.w, h: b.h, mount: b.mount }); cx += b.w + gap; });
+        row.forEach(function (b) { slots.push({ id: b.id, x: cx, y: shelf ? y + rh - b.h - (b.mount === 'base' || b.mount === 'plinth' ? BASE : 0) : y + (rh - b.h) / 2, w: b.w, h: b.h, mount: b.mount }); cx += b.w + gap; });
         if (shelf) extras.push({ kind: 'board', x: 0, y: y + rh, w: inner + side * 2, h: 14 });
         y += rh + (shelf ? 14 + 26 : gap); row = []; x = 0;
       };

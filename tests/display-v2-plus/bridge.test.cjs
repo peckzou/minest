@@ -20,6 +20,16 @@ const VE = require('../../visual-engine/engine/core.js'), DS = require('../../vi
   for (const c of Object.values(BR.CARRIER_OUT)) assert(S.CARRIER_TYPES.includes(c), c);
   for (const d of Object.values(BR.DISPLAY_OUT)) assert(S.DISPLAY_TYPES.includes(d), d);
   for (const l of Object.values(BR.LIGHT_OUT)) assert(S.LIGHTING_PRESETS.includes(l), l);
+  /* each of the studio's seven carriers has its own in the flat hall and comes back as itself; the 0.1 engine has all but the sphere */
+  for (const c of G.UNIVERSAL_CARRIERS) assert.equal(BR.CARRIER_OUT[BR.CARRIER_IN[c.id]], c.id, c.id + ' there and back');
+  assert.equal(new Set(G.UNIVERSAL_CARRIERS.map(c => BR.CARRIER_IN[c.id])).size, 7);
+  for (const c of ['frameless', 'ribbon', 'stele', 'capsule', 'wood-plaque', 'material-card']) {
+    const one = { id: 'l', title: 'L', items: [{ id: 'a', text: 'Alpha' }, { id: 'b', text: 'Beta' }] }, st = { appearances: { a: { type: c, material: 'oak' }, b: { type: c, material: 'oak' } }, displays: [{ id: 'd', type: 'modular-shelf', itemIds: ['a', 'b'] }] };
+    const sc = BR.fromStudio(one, st);
+    assert.equal(sc.config.look.carrier, BR.CARRIER_IN[c]); assert.equal(sc.preset.carrier, BR.CARRIER_IN[c]); assert.deepEqual(VE.resolvePreset(sc.preset).notes, [], c + ': a 0.1 preset the engine allows');
+    assert.equal(BR.toStudio(sc.items, DS.normalizeConfig(sc.config, sc.items).config, { listId: 'l' }).appearances.a.type, c);
+  }
+  assert.equal(BR.fromStudio({ items: [{ id: 'a', text: 'A' }] }, { appearances: { a: { type: 'crystal-sphere', material: 'clear-glass' } } }).preset.carrier, 'capsule');
   /* with Minest's card styles loaded (as in the page) the nearer material is taken, and each still goes back to a studio id */
   const fresh = () => { for (const k of Object.keys(require.cache)) if (/visual-engine\/(engine\/core|bridge\/display-v2)\.js$/.test(k)) delete require.cache[k]; return [require('../../visual-engine/engine/core.js'), require('../../visual-engine/bridge/display-v2.js')]; };
   const [VE2, BR2] = fresh();

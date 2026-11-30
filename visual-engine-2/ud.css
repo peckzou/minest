@@ -196,3 +196,25 @@ button:disabled { opacity: .42; cursor: default; }
 .ud-hosted #ud-host { padding-bottom: 84px; }
 .ud-hosted #ud-note { bottom: 96px; }
 #ud-to-studio { background: var(--pick) !important; border-color: var(--pick) !important; color: var(--ink); }
+
+/* ---- three more carriers (2026-11-30): borderless text, ribbon, stele ---- */
+.ud-item[data-carrier="text"] { border-radius: 6px; }
+.ud-item[data-carrier="text"] .ve-face { overflow: visible; align-items: center; justify-content: center; text-align: center; padding: 0 4px; font-family: "Iowan Old Style", "Palatino", "Songti SC", Georgia, serif; color: #1c2430; }
+.ud-item[data-carrier="text"] .ve-front .ve-tag { display: none; }
+.ud-item[data-carrier="text"] .ve-face[data-ink="wood"] { color: #5b351b; text-shadow: 0 1px 0 rgba(255,240,214,.9); }
+.ud-item[data-carrier="text"] .ve-face[data-ink="metal"] { font-family: "SF Pro Display", "Helvetica Neue", var(--ui); color: #39424f; }
+/* on the lit pane, and on an orbit in a dark hall, the letters are light */
+.ud-station[data-type="holo"] .ud-item[data-carrier="text"] .ve-face, .ud-hall[data-light="spotlight"] .ud-station[data-type="orbit"] .ud-item[data-carrier="text"] .ve-face { color: #eaf7ff; text-shadow: 0 0 12px rgba(110,220,255,.55); }
+.ud-station[data-type="holo"] .ud-item[data-carrier="text"] .ve-face[data-ink="wood"], .ud-hall[data-light="spotlight"] .ud-station[data-type="orbit"] .ud-item[data-carrier="text"] .ve-face[data-ink="wood"] { color: #f3d9a8; text-shadow: none; }
+
+.ud-item[data-carrier="ribbon"] { border-radius: 4px; filter: drop-shadow(0 5px 4px rgba(11,18,32,.3)); }
+.ud-item[data-carrier="ribbon"] .ve-face.cs-prev { border-radius: 0 !important; box-shadow: none !important; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%); }
+.ud-item[data-carrier="ribbon"] .ve-front { align-items: center; justify-content: center; text-align: center; padding: 4px 32px; }
+.ud-item[data-carrier="ribbon"] .ve-answer { font-size: 15px; }
+.ud-hall[data-lib="0"] .ud-item[data-carrier="ribbon"] .ve-face.cs-prev { border-radius: 0; }
+
+.ud-item[data-carrier="stele"] { border-radius: 9px; }
+.ud-item[data-carrier="stele"] .ve-face.cs-prev { border-radius: 58px 58px 3px 3px / 42px 42px 3px 3px !important; }
+.ud-item[data-carrier="stele"] .ve-front { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 9px; padding: 30px 12px 14px; }
+.ud-item[data-carrier="stele"] .ve-back { padding: 28px 12px 12px; }
+.ud-mount-plinth { bottom: -12px; width: 116%; height: 12px; border-radius: 2px 2px 4px 4px; background: linear-gradient(180deg, #a9b0b9, #6b7480 70%, #4c545f); box-shadow: 0 6px 8px -4px rgba(11,18,32,.5), inset 0 1px 0 rgba(255,255,255,.4); }

@@ -22,7 +22,8 @@ if (location.protocol !== 'file:' && !/\/$|\.html$/.test(location.pathname)) loc
 (function () {
   var MAP = { 'minest.cardStyle': 'minest.visualEngine.cardStyle', 'minest.cardStyle.mindful': 'minest.visualEngine.cardStyle.mindful' };
   var P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem;
-  function k(x) { return Object.prototype.hasOwnProperty.call(MAP, x) ? MAP[x] : x; }
+  /* the Cover Flow engine keeps its mode, speed and card shape under minest.cover…: here under this page's names too */
+  function k(x) { return Object.prototype.hasOwnProperty.call(MAP, x) ? MAP[x] : /^minest\.cover/.test(x) ? 'minest.visualEngine.' + String(x).slice(7) : x; }
   P.getItem = function (x) { return g.call(this, k(x)); };
   P.setItem = function (x, v) { return s.call(this, k(x), v); };
   P.removeItem = function (x) { return r.call(this, k(x)); };
@@ -51,7 +52,7 @@ if (location.protocol !== 'file:' && !/\/$|\.html$/.test(location.pathname)) loc
         <p>点一下选中并看详情；方向键在条目间移动。</p>
         <label class="ve-line">系统要求减少动态效果时<select id="ve-calm"><option value="none">不要入场动画</option><option value="fade">只留淡入</option></select></label></li>
       <li data-layer="5"><h2><b>05</b> 动效 <i>Motion</i></h2><div class="ve-seg" data-dim="motion" role="group" aria-label="动效"></div><p class="ve-why" data-why="motion"></p></li>
-      <li data-layer="4"><h2><b>04</b> 布局 <i>Layout</i></h2><div class="ve-seg" data-dim="layout" role="group" aria-label="布局"></div></li>
+      <li data-layer="4"><h2><b>04</b> 布局 <i>Layout</i></h2><div class="ve-seg" data-dim="layout" role="group" aria-label="布局"></div><p class="ve-why" data-why="layout"></p></li>
       <li data-layer="3"><h2><b>03</b> 材质 <i>Material</i></h2><div class="ve-seg" data-dim="material" role="group" aria-label="材质"></div>
         <label class="ve-line" id="ve-lib-line" hidden>Minest 卡片风格里的<select id="ve-lib"></select></label><p class="ve-why" data-why="material"></p></li>
       <li data-layer="2"><h2><b>02</b> 载体 <i>Carrier</i></h2><div class="ve-seg" data-dim="carrier" role="group" aria-label="载体"></div><p class="ve-why" data-why="carrier"></p></li>
@@ -78,6 +79,7 @@ if (location.protocol !== 'file:' && !/\/$|\.html$/.test(location.pathname)) loc
 <script src="../card-styles-3/materials.js"></script>
 <script src="engine/core.js"></script>
 <script src="engine/render.js"></script>
+<script src="engine/extras.js"></script>
 <script src="data/words100.js"></script>
 <script src="../v2-bridge/bridge.js"></script>
 <script src="bridge/display-v2.js"></script>

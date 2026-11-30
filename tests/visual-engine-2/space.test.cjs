@@ -55,6 +55,18 @@ for (const it of words) for (const c of Object.keys(inner)) if (DS.fits(it, c)) 
   const fs_ = DS.titleSize(it, c), w = Math.max(...it.title.split(/\s+/).map(x => x.length));
   assert(fs_ >= 11 && w * .64 * fs_ <= inner[c] + 1, it.title + ' on a ' + c);
 }
+/* every carrier, alone, in each static display: the same Items, none overlapping, a title size that keeps its words whole */
+assert.deepEqual(DS.carriers.map(c => c.id), ['plaque', 'sphere', 'card', 'capsule', 'text', 'ribbon', 'stele']);
+for (const c of DS.carriers) for (const type of ['holo', 'shelf']) {
+  const cfg = DS.normalizeConfig({ look: { carrier: c.id, material: 'wood' }, displays: [{ id: 'one', type, itemIds: thirty.map(i => i.id) }] }, thirty).config, L = layouts(cfg, thirty).one;
+  assert.equal(L.slots.length, 30, c.id + ' on ' + type);
+  for (let i = 0; i < 30; i++) { assert(L.slots[i].x >= 0 && L.slots[i].x + L.slots[i].w <= L.w, c.id + ' inside'); for (let j = i + 1; j < 30; j++) assert(apart(L.slots[i], L.slots[j]), c.id + ' on ' + type + ': ' + L.slots[i].id + ' and ' + L.slots[j].id); }
+  thirty.forEach((it, i) => { const l = DS.lookOf(cfg, it, i); assert(DS.titleSize(it, l.carrier) >= 11); assert.equal(l.fallback, !DS.fits(it, c.id)); });
+}
+/* a stele stands on its plinth wherever it is, and the shelf leaves it the room */
+assert.deepEqual(['shelf', 'holo', 'orbit'].map(t => DS.mount('stele', t)), ['plinth', 'plinth', 'plinth']);
+{ const cfg = DS.normalizeConfig({ look: { carrier: 'stele', material: 'metal' }, displays: [{ id: 'one', type: 'shelf', itemIds: thirty.map(i => i.id) }] }, thirty).config, L = layouts(cfg, thirty).one;
+  for (const sl of L.slots.filter(x => x.mount === 'plinth')) assert(L.extras.some(b => b.kind === 'board' && Math.abs(b.y - (sl.y + sl.h + 12)) < .01), 'the plinth of ' + sl.id + ' is on a board'); }
 /* a sphere on a shelf stands on a base, on a holo screen over a ring; an Item's own look wins over the mix */
 assert.deepEqual([DS.mount('sphere', 'shelf'), DS.mount('sphere', 'holo'), DS.mount('sphere', 'orbit'), DS.mount('card', 'shelf')], ['base', 'ring', '', '']);
 const own = plain(mixed); own.looks[thirty[0].id] = { carrier: 'capsule', material: 'metal' };

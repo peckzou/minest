@@ -186,3 +186,64 @@ button { cursor: pointer; }
 .ve-hosted #ve-stage { padding-bottom: 100px; }
 .ve-hosted #ve-rail { padding-bottom: 100px; }
 .ve-hosted #ve-detail { padding-bottom: 96px; }
+
+/* ---- two more carriers (2026-11-30): ribbon, stele ---- */
+.ve-art { display: block; position: relative; height: 100%; border-radius: 16px; }
+.ve-view[data-carrier="plaque"] .ve-art, .ve-view[data-carrier="stele"] .ve-art { border-radius: 9px; }
+.ve-view[data-carrier="capsule"] .ve-art { border-radius: 999px; }
+.ve-view[data-carrier="text"] .ve-art, .ve-view[data-carrier="ribbon"] .ve-art { border-radius: 4px; }
+.ve-art > .ve-item { height: 100%; }
+
+/* ribbon: a strip with swallow-tail ends; the shadow follows the cut, so it is on the button, not the face */
+.ve-view[data-carrier="ribbon"] { --ve-notch: 15px; }
+.ve-view[data-layout="grid"][data-carrier="ribbon"] { --ve-min: 232px; }
+.ve-view[data-carrier="ribbon"] .ve-item { border-radius: 4px; filter: drop-shadow(0 6px 5px rgba(11,18,32,.22)); }
+.ve-view[data-carrier="ribbon"] .ve-face.cs-prev { border-radius: 0 !important; box-shadow: none !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--ve-notch)) 50%, 100% 100%, 0 100%, var(--ve-notch) 50%); }
+.ve-view[data-layout="grid"][data-carrier="ribbon"] .ve-front { align-items: center; justify-content: center; text-align: center; min-height: 58px; height: 100%; padding: 8px 34px; }
+.ve-view[data-carrier="ribbon"][data-layout="list"] .ve-front { padding-left: 36px; padding-right: 36px; }
+.ve-view[data-carrier="ribbon"] .ve-back { flex-direction: row; padding: 6px 34px; }
+.ve-view[data-carrier="ribbon"] .ve-back .ve-tags { display: none; }
+.ve-view[data-carrier="ribbon"] .ve-answer { font-size: 16px; }
+.ve-view[data-lib="0"][data-carrier="ribbon"] .ve-face.cs-prev { border-radius: 0; }
+
+/* stele: an upright slab with a round head, standing on a plinth */
+.ve-view[data-layout="grid"][data-carrier="stele"] { --ve-min: 138px; }
+.ve-view[data-layout="grid"][data-carrier="stele"] .ve-items { row-gap: 24px; }
+.ve-view[data-layout="grid"][data-carrier="stele"] .ve-item { padding: 0 9px; box-sizing: border-box; border-radius: 9px; }
+.ve-view[data-layout="grid"][data-carrier="stele"] .ve-flipper { height: 176px; }
+.ve-view[data-layout="grid"][data-carrier="stele"] .ve-face.cs-prev { border-radius: 60px 60px 3px 3px / 44px 44px 3px 3px !important; }
+.ve-view[data-layout="grid"][data-carrier="stele"] .ve-front { height: 100%; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 34px 12px 16px; }
+.ve-view[data-layout="grid"][data-carrier="stele"] .ve-back { padding: 30px 12px 14px; }
+.ve-plinth { display: block; height: 13px; margin: 0 -9px; border-radius: 2px 2px 4px 4px; background: linear-gradient(180deg, #a9b0b9, #6b7480 70%, #4c545f); box-shadow: 0 8px 10px -5px rgba(11,18,32,.45), inset 0 1px 0 rgba(255,255,255,.4); }
+.ve-view[data-layout="list"] .ve-plinth { display: none; }
+.ve-view[data-layout="list"][data-carrier="stele"] .ve-face.cs-prev { border-radius: 28px 28px 3px 3px / 22px 22px 3px 3px !important; }
+.ve-view[data-layout="list"][data-carrier="stele"] .ve-front { padding-left: 24px; padding-right: 22px; }
+
+/* ---- Minest's image views as layouts (their look is tools/image-views/source/image-views.css) ---- */
+.ve-view { --miv-bg: #fff; --miv-fg: #0b1220; --miv-sub: rgba(60,60,67,.6); --miv-fill: rgba(118,118,128,.14); }
+.ve-view .ve-items.miv-photos { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 2px; }
+.ve-view .miv-tile.ve-item { border-radius: 0; perspective: none; }
+.ve-view .miv-tile .ve-face { position: absolute; inset: 0; height: 100%; align-items: center; justify-content: center; text-align: center; padding: 10px; border-radius: 0 !important; }
+.ve-view .miv-tile .ve-face .ve-tag, .ve-view .miv-pin-text .ve-tag { display: none; }
+.ve-view .miv-tile .ve-title { font-size: 15px !important; }
+.ve-view .miv-tile .ve-title[data-len="l"], .ve-view .miv-tile .ve-title[data-len="xl"] { font-size: 12.5px !important; }
+.ve-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 8px 6px; font: 700 12.5px/1.25 var(--ui); color: #fff; text-align: left; background: linear-gradient(180deg, transparent, rgba(0,0,0,.72)); overflow-wrap: anywhere; pointer-events: none; }
+.ve-view .miv-masonry { gap: 14px; }
+.ve-view .miv-masonry-col { flex: 1 1 0; gap: 18px; }
+.ve-view .miv-pin-image.ve-item { cursor: pointer; perspective: none; border-radius: 16px; background: none !important; }
+.ve-view .miv-pin-image.ve-has-img { aspect-ratio: .8; background: var(--miv-fill) !important; }
+.ve-view .miv-pin-image .ve-face.miv-pin-text { height: auto; min-height: 132px; border-radius: 16px !important; align-items: center; justify-content: center; padding: 18px 16px; }
+.ve-view .miv-pin-text .ve-title { font-size: 19px; }
+.ve-view .miv-pin-text .ve-title[data-len="l"], .ve-view .miv-pin-text .ve-title[data-len="xl"] { font-size: 16px; }
+.ve-view .miv-pin-title { color: #2b3a4f; font-family: var(--ui); }
+.ve-view .miv-pin-meta { padding: 7px 4px 0; }
+.ve-view[data-lib="0"] .miv-pin-text, .ve-view[data-lib="0"] .miv-tile .ve-face { color: var(--ink); }
+
+/* ---- Minest's 3D Cover engine in the view (tools/cover-modes/cover-modes.js draws inside this slot) ---- */
+.ve-cover { position: relative; height: max(440px, calc(100vh - 170px)); border-radius: 18px; overflow: hidden; background: #0b1220; color: #fff; isolation: isolate; }
+.ve-hosted .ve-cover { height: max(420px, calc(100vh - 270px)); }
+
+/* ---- Minest's Card FX on the carriers (tools/fx-71): its foil sits on the article round each Item ---- */
+.ve-view .ve-art.kanban-card { isolation: isolate; }
+.ve-view .ve-art.kanban-card .cfx-foil { border-radius: inherit; }

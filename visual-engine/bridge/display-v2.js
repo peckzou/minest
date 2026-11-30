@@ -6,8 +6,8 @@
      toStudio(items, config, o)         → a V2 JSON that display-v2's importV2Config takes
      presetToStudio(items, preset, o)   → the same, from a 0.1 ViewPreset (every Item the one look)
      read(data)                         → { list, state } when data is display-v2's V2 JSON or offline bundle, else null
-   The 3D studio has 7 carriers and 26 materials, the flat engines 4 and 3 (+ Minest's card styles); a look that has
-   no counterpart takes the nearest one. o.origin (the studio's own appearances) lets an Item that was not changed
+   Each of the studio's 7 carriers has its own here (the 0.1 engine has no sphere: a capsule stands in). Of its 26
+   materials each takes the nearest of the 3 base ones and Minest's card styles. o.origin (the studio's own appearances) lets an Item that was not changed
    here go back exactly as it came. */
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
@@ -20,10 +20,10 @@
 
   /* ---- carriers ---- */
   var CARRIER_IN = { 'wood-plaque': 'plaque', plaque: 'plaque', 'crystal-sphere': 'sphere', sphere: 'sphere', 'material-card': 'card', card: 'card',
-    capsule: 'capsule', 'capsule-pill': 'capsule', frameless: 'plaque', 'frameless-text': 'plaque', ribbon: 'plaque', stele: 'plaque' };
-  var CARRIER_OUT = { plaque: 'wood-plaque', sphere: 'crystal-sphere', card: 'material-card', capsule: 'capsule', text: 'frameless' };
-  /* the 0.1 engine has no sphere, but has borderless text */
-  var CARRIER_IN_01 = { plaque: 'plaque', sphere: 'capsule', card: 'card', capsule: 'capsule' };
+    capsule: 'capsule', 'capsule-pill': 'capsule', frameless: 'text', 'frameless-text': 'text', ribbon: 'ribbon', stele: 'stele' };
+  var CARRIER_OUT = { plaque: 'wood-plaque', sphere: 'crystal-sphere', card: 'material-card', capsule: 'capsule', text: 'frameless', ribbon: 'ribbon', stele: 'stele' };
+  /* the 0.1 engine has every carrier but the sphere */
+  var CARRIER_IN_01 = { plaque: 'plaque', sphere: 'capsule', card: 'card', capsule: 'capsule', text: 'text', ribbon: 'ribbon', stele: 'stele' };
 
   /* ---- materials: the studio's id → [a Minest card style when it is loaded, the base material otherwise] ---- */
   var MATERIAL_IN = {
@@ -102,6 +102,7 @@
     });
     var config = { look: { carrier: carrier, material: material }, mix: 'none', looks: own, motion: most(motions) || 'none', space: { lighting: LIGHT_IN[env.lighting] || 'soft-museum' }, displays: displays };
     var preset = { id: 'from-display-v2', carrier: CARRIER_IN_01[carrier] || 'card', material: material, layout: 'grid', motion: config.motion };
+    if (preset.carrier === 'text' && VE.find('material', material).tier === 'library') preset.material = MATERIAL_IN[most(items.map(function (it) { return (apps[it.id] || {}).material; }))] ? MATERIAL_IN[most(items.map(function (it) { return (apps[it.id] || {}).material; }))][1] : 'paper';   /* letters only: the base material */
     return { name: str(list.title) || str(list.shortTitle) || '3D 工作台的内容', listId: str(list.id) || str(state.listId), items: items, issues: norm.issues, config: config, preset: preset, origin: apps };
   }
 

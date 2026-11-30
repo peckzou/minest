@@ -44,13 +44,13 @@
           var e = L.entries[k], it = e.item, b = el('button', 've-item ud-item'), fl = el('span', 've-flipper');
           b.type = 'button'; b.setAttribute('data-id', it.id); b.setAttribute('data-carrier', e.look.carrier); b.tabIndex = k ? -1 : 0;
           b.setAttribute('aria-label', it.subtitle ? it.title + '，' + it.subtitle : it.title);
-          if (flip) b.setAttribute('aria-pressed', flipped[it.id] ? 'true' : 'false');
+          if (flip && e.look.carrier !== 'text') b.setAttribute('aria-pressed', flipped[it.id] ? 'true' : 'false');
           if (sel && sel.kind === 'item' && sel.id === it.id) b.setAttribute('aria-current', 'true');
           b.style.width = px(s.w); b.style.height = px(s.h); b.style.setProperty('--i', Math.min(n++, 30));
           if (ring) { b.style.left = px(s.cx - s.w / 2); b.style.top = px(s.cy - s.h / 2); ring.parts.push({ el: b, slot: s }); }
           else { b.style.left = px(s.x); b.style.top = px(s.y); }
           var front = VE.face(it, 'front', e.look); front.querySelector('.ve-title').style.fontSize = DS.titleSize(it, e.look.carrier) + 'px';
-          fl.appendChild(front); if (flip) fl.appendChild(VE.face(it, 'back', e.look));
+          fl.appendChild(front); if (flip && e.look.carrier !== 'text') fl.appendChild(VE.face(it, 'back', e.look));   /* borderless text has no back */
           if (e.look.carrier === 'sphere') fl.appendChild(el('i', 'ud-gloss'));
           b.appendChild(fl);
           if (s.mount) b.appendChild(el('i', 'ud-mount ud-mount-' + s.mount));

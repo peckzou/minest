@@ -34,8 +34,25 @@ assert.deepEqual(VE.normalize(messy.items).items, messy.items);
 /* the allowed combinations: the file is what the code says */
 assert.equal(read('visual-engine/specs/compatibility.csv'), VE.matrixCsv());
 const rows = VE.matrix();
-assert.equal(rows.length, 4 * 3 * 2 * 3);
-for (const r of rows) assert.equal(r.support, r.carrier === 'text' && r.motion === 'flip' ? 'unsupported' : 'verified');
+assert.equal(rows.length, 6 * 3 * 5 * 6);
+/* the rules, said once more here: Cover Flow and the image views show cards and bring their own motion (the views
+   allow fade); borderless text has no back to flip to and no surface for Card FX */
+const FX = ['holo', 'float', 'wave'], allowed = r => r.layout === 'coverflow' ? r.carrier === 'card' && r.motion === 'none'
+  : r.layout === 'photos' || r.layout === 'pins' ? r.carrier === 'card' && (r.motion === 'none' || r.motion === 'fade')
+  : !(r.carrier === 'text' && (r.motion === 'flip' || FX.includes(r.motion)));
+for (const r of rows) {
+  assert.equal(r.support, allowed(r) ? 'verified' : 'unsupported', JSON.stringify(r));
+  assert.equal(!!VE.why(r.carrier, r.material, r.layout, r.motion), !allowed(r), 'a reason for every combination that is not allowed, and only for those');
+  /* asked for anyway, a combination moves to one that is allowed and says what moved */
+  const got = VE.resolvePreset(r);
+  assert.notEqual(got.support, 'unsupported'); assert.equal(got.notes.length > 0, !allowed(r));
+  if (allowed(r)) assert.deepEqual([got.preset.carrier, got.preset.layout, got.preset.motion], [r.carrier, r.layout, r.motion]);
+  else assert.equal(got.preset.layout, r.layout, 'the layout asked for is kept; carrier and motion follow it');
+}
+assert.equal(rows.filter(r => r.support === 'verified').length, 207);
+/* what the page could not fetch gives way: Cover Flow and the views to a grid, Card FX to fade */
+assert.deepEqual(['coverflow', 'pins', 'grid'].map(l => VE.resolvePreset({ carrier: 'card', material: 'paper', layout: l, motion: l === 'grid' ? 'wave' : 'none' }, { missing: ['coverflow', 'views', 'fx'] }).preset).map(p => p.layout + '/' + p.motion), ['grid/none', 'grid/none', 'grid/fade']);
+assert.equal(VE.resolvePreset({ carrier: 'card', material: 'paper', layout: 'coverflow', motion: 'none' }, { missing: ['fx'] }).preset.layout, 'coverflow');
 assert.equal(VE.support('sphere', 'glass', 'cover-flow', 'flip'), 'unknown');
 
 /* a preset: the blueprint's own sample is understood; what is not allowed moves to what is, and says so */
@@ -96,13 +113,25 @@ assert.equal(VE.recommend(words.items, { width: 390 })[0].preset.layout, 'list',
 /* the page: its scripts, in order, all there; the two it borrows are in every deployment */
 const html = read('visual-engine/index.html');
 const srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
-assert.deepEqual(srcs, ['../tools/cover-modes/card-styles.js', '../card-styles-3/materials.js', 'engine/core.js', 'engine/render.js', 'data/words100.js', '../v2-bridge/bridge.js', 'bridge/display-v2.js', 'bridge/embed.js', 'app.js']);
+assert.deepEqual(srcs, ['../tools/cover-modes/card-styles.js', '../card-styles-3/materials.js', 'engine/core.js', 'engine/render.js', 'engine/extras.js', 'data/words100.js', '../v2-bridge/bridge.js', 'bridge/display-v2.js', 'bridge/embed.js', 'app.js']);
 for (const s of srcs) assert(fs.existsSync(path.join('visual-engine', s)), s);
 assert(fs.existsSync('visual-engine/ve.css') && html.includes('href="ve.css"'));
 const ignore = read('.vercelignore').split('\n');
 assert(ignore.includes('!tools/cover-modes/card-styles.js'));
 assert(!ignore.some(l => /^\/?(visual-engine|card-styles-3)\b/.test(l)));
-assert(!/https?:\/\//.test(html + read('visual-engine/app.js') + read('visual-engine/engine/render.js') + read('visual-engine/ve.css')), 'nothing is fetched from another site');
+/* what a view fetches from Minest when it is first asked for (engine/extras.js): each file is there, and each is deployed */
+const extras = read('visual-engine/engine/extras.js'), fetched = [...extras.matchAll(/'(tools\/[^']+\.(?:js|css))'/g)].map(m => m[1]);
+assert.deepEqual(fetched.sort(), ['tools/cover-modes/cover-modes.js', 'tools/cover-modes/explode.js', 'tools/cover-modes/glass-widgets.js', 'tools/cover-modes/rolodex.js', 'tools/fx-71/card-fx.js', 'tools/fx-71/fx.css', 'tools/image-views/source/image-views.css']);
+for (const f of fetched) {
+  assert(fs.existsSync(f), f);
+  const dir = path.dirname(f), iDir = ignore.indexOf('!' + dir), iRest = ignore.indexOf(dir + '/*'), iKeep = ignore.indexOf('!' + f);
+  assert(ignore.indexOf('tools/*') < iDir && iDir < iRest && iRest < iKeep, 'the deployment keeps ' + f);
+}
+/* the hooks those files are used by are still in them */
+for (const k of ["'.fb-board-stage article.kanban-card[data-card-id], .board-swimlane-scroll article.kanban-card[data-card-id]'", "window.addEventListener('minest:cardfx'", 'window.MinestCardFX =']) assert(read('tools/fx-71/card-fx.js').includes(k), 'card-fx.js: ' + k);
+for (const k of ['MinestAI.board()', 'MinestImageViews.cards(b, null,', '.sf-slot[data-sf-view="coverflow"]', 'window.__cmStandalone', 'window.MinestCoverModes =']) assert(read('tools/cover-modes/cover-modes.js').includes(k), 'cover-modes.js: ' + k);
+for (const k of ['.miv-photos{', '.miv-photos .miv-tile{', '.miv-masonry{', '.miv-pin-image{', '.miv-pin-title{']) assert(read('tools/image-views/source/image-views.css').includes(k), 'image-views.css: ' + k);
+assert(!/https?:\/\//.test(html + read('visual-engine/app.js') + read('visual-engine/engine/render.js') + extras + read('visual-engine/ve.css')), 'nothing is fetched from another site');
 
 /* with the card styles loaded as the page loads them: the app's saved style is neither read nor written,
    the three base materials are theirs, and the rest join as library materials */
@@ -133,5 +162,5 @@ for (const m of VE.materials.filter(m => m.tier === 'library')) {
   assert.equal(VE.support('card', m.id, 'grid', 'flip'), 'candidate'); assert.equal(VE.support('plaque', m.id, 'list', 'none'), 'needs-validation'); assert.equal(VE.support('text', m.id, 'list', 'none'), 'unsupported');
 }
 assert.equal(VE.resolvePreset({ carrier: 'text', material: 'lacquer', layout: 'list', motion: 'none' }).preset.carrier, 'card');
-assert.equal(VE.matrix().length, 72, 'the matrix is the base pack only');
-console.log('PASS: visual engine 0.1 — Items, presets, 72 base combinations, pack round trip, boards in, card styles borrowed unchanged');
+assert.equal(VE.matrix().length, 540, 'the matrix is the base pack only');
+console.log('PASS: visual engine 0.1 — Items, presets, 540 base combinations (207 allowed), pack round trip, boards in, card styles borrowed unchanged');

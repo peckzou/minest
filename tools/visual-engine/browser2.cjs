@@ -34,7 +34,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   /* every display as each of the three, mixed and with each carrier alone: the same 100, nothing cut, nothing overlapping */
   for (const type of ['全息屏', '展架', '旋转轨道']) {
     await p.click(`.ud-seg[data-set="alltype"] button:has-text("${type}")`);
-    for (const carrier of [null, '挂牌', '水晶球', '卡片', '胶囊']) {
+    for (const carrier of [null, '挂牌', '水晶球', '卡片', '胶囊', '文本', '丝带', '石碑']) {
       if (carrier) await p.click(`.ud-seg[data-set="carrier"] button:has-text("${carrier}")`); else if (await p.getAttribute('#ud-mix', 'aria-pressed') !== 'true') await p.click('#ud-mix');
       s = await survey(); const name = type + ' / ' + (carrier || '混搭');
       assert.deepEqual([s.n, s.ids, s.small], [100, 100, 0], name); assert.deepEqual(s.cut, [], name); assert.deepEqual(s.hit, [], name); assert.equal(s.same, content, name);
@@ -119,5 +119,5 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 
   assert.deepEqual(errors, []);
   await browser.close(); if (server) server.close();
-  console.log('PASS: display system V2 in the page — 3 displays × 5 looks × 100 Items, undo/redo, orbit hold and release, tap, drag Items and displays, reopen, template on a new list, pack round trip, keys, reduced motion, phone');
+  console.log('PASS: display system V2 in the page — 3 displays × 8 looks × 100 Items, undo/redo, orbit hold and release, tap, drag Items and displays, reopen, template on a new list, pack round trip, keys, reduced motion, phone');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -86,7 +86,9 @@
     { id: 'text', zh: '文本', name: 'Borderless text' },
     { id: 'card', zh: '卡片', name: 'Card' },
     { id: 'plaque', zh: '挂牌', name: 'Plaque' },
-    { id: 'capsule', zh: '胶囊', name: 'Capsule' }
+    { id: 'capsule', zh: '胶囊', name: 'Capsule' },
+    { id: 'ribbon', zh: '丝带', name: 'Ribbon' },
+    { id: 'stele', zh: '石碑', name: 'Stele' }
   ];
   /* style: the id of the material in Minest's card styles (tools/cover-modes/card-styles.js, card-styles-3/materials.js) */
   var MATERIALS = [
@@ -94,8 +96,14 @@
     { id: 'wood', zh: '木', name: 'Wood', style: 'walnut', tier: 'base' },
     { id: 'metal', zh: '金属', name: 'Metal', style: 'titanium', tier: 'base' }
   ];
-  var LAYOUTS = [{ id: 'list', zh: '列表', name: 'List' }, { id: 'grid', zh: '网格', name: 'Grid' }];
-  var MOTIONS = [{ id: 'none', zh: '无', name: 'None' }, { id: 'fade', zh: '淡入', name: 'Fade' }, { id: 'flip', zh: '翻面', name: 'Flip' }];
+  /* tier 'view': the tile is the layout's own, so the carrier is a card. tier 'engine': Minest's Cover Flow engine
+     (tools/cover-modes/cover-modes.js) draws it, loaded as it is: its own cards, its own motion. */
+  var LAYOUTS = [{ id: 'list', zh: '列表', name: 'List' }, { id: 'grid', zh: '网格', name: 'Grid' },
+    { id: 'photos', zh: '照片格', name: 'Photos', tier: 'view' }, { id: 'pins', zh: '瀑布流', name: 'Pins', tier: 'view' },
+    { id: 'coverflow', zh: '封面流', name: 'Cover Flow', tier: 'engine' }];
+  /* tier 'fx': Minest's board Card FX (tools/fx-71/card-fx.js), loaded as it is */
+  var MOTIONS = [{ id: 'none', zh: '无', name: 'None' }, { id: 'fade', zh: '淡入', name: 'Fade' }, { id: 'flip', zh: '翻面', name: 'Flip' },
+    { id: 'holo', zh: '镭射', name: 'Holo', tier: 'fx' }, { id: 'float', zh: '悬浮', name: 'Float', tier: 'fx' }, { id: 'wave', zh: '波浪', name: 'Wave', tier: 'fx' }];
   var ALIAS = { material: { 'wood-engraved': 'wood', 'hard-paper': 'paper', walnut: 'wood', titanium: 'metal' } };
   var REG = { carrier: CARRIERS, material: MATERIALS, layout: LAYOUTS, motion: MOTIONS };
   var DEFAULT = { carrier: 'card', material: 'paper', layout: 'grid', motion: 'fade' };
@@ -115,12 +123,25 @@
     return n;
   }
 
-  /* verified · candidate · needs-validation · unsupported · unknown */
+  /* verified · candidate · needs-validation · unsupported · unknown
+     why(): the reason a combination is not allowed, in the user's words ('' when it is) */
+  function why(carrier, material, layout, motion) {
+    var c = find('carrier', carrier), m = find('material', material), l = find('layout', layout), mo = find('motion', motion);
+    if (!c || !m || !l || !mo) return '';
+    if (l.tier === 'engine' && c.id !== 'card') return '封面流画的是卡片。';
+    if (l.tier === 'engine' && mo.id !== 'none') return '封面流有它自己的动效。';
+    if (l.tier === 'view' && c.id !== 'card') return l.zh + '里每一格就是一张卡片。';
+    if (l.tier === 'view' && mo.id !== 'none' && mo.id !== 'fade') return l.zh + '只有淡入。';
+    if (c.id === 'text' && m.tier === 'library') return '文本没有表面，只能用纸、木、金属三种字。';
+    if (c.id === 'text' && mo.id === 'flip') return '文本没有背面，所以不能翻面。';
+    if (c.id === 'text' && mo.tier === 'fx') return '文本没有表面，镭射、悬浮、波浪的光没处落。';
+    return '';
+  }
   function support(carrier, material, layout, motion) {
     var c = find('carrier', carrier), m = find('material', material);
     if (!c || !m || !find('layout', layout) || !find('motion', motion)) return 'unknown';
-    if (c.id === 'text' && motion === 'flip') return 'unsupported';     /* nothing behind a word with no body */
-    if (m.tier === 'library') return c.id === 'text' ? 'unsupported' : c.id === 'card' ? 'candidate' : 'needs-validation';
+    if (why(carrier, material, layout, motion)) return 'unsupported';
+    if (m.tier === 'library') return c.id === 'card' ? 'candidate' : 'needs-validation';
     return 'verified';
   }
   function matrix() {
@@ -146,8 +167,18 @@
       if (!hit && p[dim] != null) notes.push(dim + ' "' + p[dim] + '" is not known: ' + DEFAULT[dim] + ' is used');
       out[dim] = (hit || find(dim, DEFAULT[dim])).id;
     });
+    /* what the page could not load (env.missing: 'coverflow', 'views', 'fx') gives way first */
+    var missing = (env && env.missing) || [], lay = find('layout', out.layout), mot = find('motion', out.motion);
+    if (lay.tier === 'engine' && missing.indexOf('coverflow') >= 0) { out.layout = 'grid'; notes.push('the Cover Flow engine is not here: a grid is used'); }
+    if (lay.tier === 'view' && missing.indexOf('views') >= 0) { out.layout = 'grid'; notes.push('the image views\' stylesheet is not here: a grid is used'); }
+    if (mot.tier === 'fx' && missing.indexOf('fx') >= 0) { out.motion = 'fade'; notes.push('Card FX is not here: fade is used'); }
+    lay = find('layout', out.layout);
+    if (lay.tier && out.carrier !== 'card') { out.carrier = 'card'; notes.push(lay.name + ' shows cards: a card is used'); }
+    if (lay.tier === 'engine' && out.motion !== 'none') { out.motion = 'none'; notes.push('Cover Flow has its own motion'); }
+    if (lay.tier === 'view' && out.motion !== 'none' && out.motion !== 'fade') { out.motion = 'fade'; notes.push(lay.name + ' has fade only: fade is used'); }
     if (out.carrier === 'text' && find('material', out.material).tier === 'library') { out.carrier = 'card'; notes.push('borderless text has no surface for this material: a card is used'); }
     if (out.carrier === 'text' && out.motion === 'flip') { out.motion = 'fade'; notes.push('borderless text has no back to flip to: fade is used'); }
+    if (out.carrier === 'text' && find('motion', out.motion).tier === 'fx') { out.motion = 'fade'; notes.push('borderless text has no surface for Card FX: fade is used'); }
     var ia = list(p.interaction).filter(function (x) { return INTERACTIONS.indexOf(x) >= 0; });
     out.interaction = ia.length ? ia : INTERACTIONS.slice();
     var fb = isObj(p.accessibility) && p.accessibility.reduceMotionFallback === 'fade' ? 'fade' : 'none';
@@ -167,7 +198,11 @@
     preset('metal-plaque-list', 'plaque', 'metal', 'list', 'none'),
     preset('text-list', 'text', 'paper', 'list', 'none'),
     preset('wood-capsule-grid', 'capsule', 'wood', 'grid', 'fade'),
-    preset('metal-card-grid', 'card', 'metal', 'grid', 'flip')
+    preset('metal-card-grid', 'card', 'metal', 'grid', 'flip'),
+    preset('paper-coverflow', 'card', 'paper', 'coverflow', 'none'),
+    preset('paper-pins', 'card', 'paper', 'pins', 'fade'),
+    preset('wood-ribbon-list', 'ribbon', 'wood', 'list', 'none'),
+    preset('metal-stele-grid', 'stele', 'metal', 'grid', 'fade')
   ];
 
   /* ---- what a list looks like, and two to four presets that suit it ---- */
@@ -188,7 +223,11 @@
       'metal-plaque-list': [(long ? 2 : 0) + (narrow ? 1 : 0), long ? '有较长的标题：列表里整行都给它' : '窄屏上列表更好读'],
       'text-list': [(f.count > 150 ? 2 : 0) + (narrow ? 1 : 0) + (f.maxTitle > 40 ? 1 : 0), f.count > 150 ? '条目很多：只留文字最轻' : '只要文字，最快读完'],
       'wood-capsule-grid': [(f.avgTitle <= 10 && f.count >= 40 ? 2 : 0) - (long ? 3 : 0), '标题都很短，胶囊能排得最密'],
-      'metal-card-grid': [f.subtitles >= .5 ? 1 : 0, '金属卡片，翻面看释义']
+      'metal-card-grid': [f.subtitles >= .5 ? 1 : 0, '金属卡片，翻面看释义'],
+      'paper-coverflow': [f.count >= 5 && f.count <= 64 ? (f.images >= .5 ? 3 : 1) : 0, f.images >= .5 ? '多数条目有图：一张一张翻着看' : '条目不多，可以一张一张翻着看'],
+      'paper-pins': [f.images >= .5 ? 3 : 0, '多数条目有图：瀑布流里图最大'],
+      'wood-ribbon-list': [f.avgTitle >= 14 && f.maxTitle <= 44 ? 1 : 0, '标题是短语，丝带一行写得下'],
+      'metal-stele-grid': [f.count <= 24 && f.maxTitle <= 16 ? 1 : 0, '条目少而短，各立一块碑']
     };
     var ranked = PRESETS.map(function (p, i) { return { preset: p, reason: rules[p.id][1], score: rules[p.id][0], i: i }; })
       .sort(function (a, b) { return b.score - a.score || a.i - b.i; });
@@ -215,6 +254,6 @@
 
   return { VERSION: VERSION, PACK: PACK, ITEM_KEYS: ITEM_KEYS, validateItem: validateItem, normalize: normalize, fromBoards: fromBoards,
     carriers: CARRIERS, materials: MATERIALS, layouts: LAYOUTS, motions: MOTIONS, find: find, addLibraryMaterials: addLibraryMaterials,
-    support: support, matrix: matrix, matrixCsv: matrixCsv, resolvePreset: resolvePreset, presetName: presetName, presets: PRESETS,
+    support: support, why: why, matrix: matrix, matrixCsv: matrixCsv, resolvePreset: resolvePreset, presetName: presetName, presets: PRESETS,
     analyze: analyze, recommend: recommend, exportPack: exportPack, importAny: importAny };
 });
