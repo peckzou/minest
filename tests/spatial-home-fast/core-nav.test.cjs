@@ -55,7 +55,7 @@ function setup() {
   window.MinestDuo = { desk: () => calls.push('study') };
   window.MinestInspire = { library: tab => calls.push('journal:' + tab) };
   const document = {
-    body, head: { appendChild() {} },
+    body, head: { appendChild(el) { this.style = el.textContent; } },
     createElement: tag => ({ nav, iframe: frame })[tag] || new Element(),
     querySelector: selector => selector.startsWith('.mn-routine') && window.MinestRoutine.isOpen() ? routine :
       ['.duo-desk', '.ins'].includes(selector) ? panel : null
@@ -70,7 +70,7 @@ function setup() {
     }
   });
   vm.runInContext(source + '\n' + launch + systemClose + "\nclunFirst(function () { window.roomOpened = true; });", context);
-  return { nav, frame, buttons, window, calls, panel, routine, exit, closePanel() { panel.remove(); watcher(); },
+  return { nav, frame, buttons, window, calls, panel, routine, exit, styles: document.head.style, closePanel() { panel.remove(); watcher(); },
     closeFromDock() { vm.runInContext('close({});', context); } };
 }
 
@@ -81,6 +81,8 @@ function setup() {
     assert.ok(html.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
   }
   assert.ok(!read('iPhoneDuo.html').includes('<script id="mn-core-nav-js">'));
+  assert.match(setup().styles, /html:has\(\.dv:not\(\[hidden\]\)\) \.mn-routine\{visibility:hidden;pointer-events:none\}/,
+    'Discover must not be covered when Journal closes and restores Today');
 
   for (const route of ['pointer', 'click', 'iframe']) {
     const { nav, frame, window, calls, closeFromDock } = setup();
