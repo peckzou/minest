@@ -85318,16 +85318,6 @@ var Be = function() {
               parsed.push(sb);
             } else {
               existing.workspace = sb.workspace || 'ec-6 framework';
-              if (sb.columns && sb.columns.length > 0) {
-                sb.columns.forEach(function(scol) {
-                  var c = (existing.columns || []).find(function(col) { return col.id === scol.id; });
-                  if (c) {
-                    c.title = scol.title;
-                    c.titleZh = scol.titleZh || '';
-                    c.titleBilingual = scol.titleBilingual || '';
-                  }
-                });
-              }
             }
           });
           return parsed;
@@ -85369,16 +85359,6 @@ var Be = function() {
           sanitized.push(sb);
         } else {
           existing.workspace = sb.workspace || 'ec-6 framework';
-          if (sb.columns && sb.columns.length > 0) {
-            sb.columns.forEach(function(scol) {
-              var c = (existing.columns || []).find(function(col) { return col.id === scol.id; });
-              if (c) {
-                c.title = scol.title;
-                c.titleZh = scol.titleZh || '';
-                c.titleBilingual = scol.titleBilingual || '';
-              }
-            });
-          }
         }
       });
       setBoards(function(cur) {
