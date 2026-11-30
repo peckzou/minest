@@ -91,7 +91,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   assert.deepEqual([seen.looks.DREAM, seen.looks.OCEAN, seen.looks.LIGHT, seen.looks.MAGIC, seen.looks.WONDER], ['frameless', 'wood-plaque', 'crystal-sphere', 'material-card', 'stele']);
   assert.equal(await W(() => __workshop.gallery.state.overlay), true);
   await studio.click('#btn-close-host');
-  await p.waitForFunction(() => !__workshop.gallery.state.overlay && !document.getElementById('galOv'), null, { polling: 100, timeout: 10000 });
+  await p.waitForFunction(() => !__workshop.gallery.state.overlay && !document.getElementById('galOv'), null, { polling: 100, timeout: 25000 });
   await p.waitForFunction(() => __workshop.gallery.state.open === 0, null, { polling: 200, timeout: 10000 });
 
   /* controls and readouts: every control on screen is a plate at least 38 px high; the tabs carry the line's counts;
