@@ -8,6 +8,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '../..');
 const PORT = Number(process.env.PORT || 3988);
+const HOME = process.env.HOME_PATH || '/material-world/';
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -25,7 +26,7 @@ const MIME = {
 const srv = http.createServer((req, res) => {
   let u = decodeURIComponent((req.url || '/').split('?')[0]);
   if (u === '/' || u === '/index.html') {
-    res.writeHead(302, { Location: '/material-world/' });
+    res.writeHead(302, { Location: HOME });
     return res.end();
   }
   if (u.endsWith('/')) u += 'index.html';

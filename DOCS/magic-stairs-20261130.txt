@@ -74,3 +74,13 @@ Fourth pass — Final 1:1 Film-Accurate Wizarding World Trilogy (magic-stairs/ +
   House-Point Hourglasses that fill with rubies/emeralds/sapphires/topazes as you answer card questions.
 - Potions Dungeon 1:1 upgrade (magic-potions/): 9-meter suspended sea-serpent/dragon skeleton spine under the vault,
   coiled copper alembic condenser on the Master's desk, and rippling sub-lake emerald water caustics across the floor.
+
+Fifth pass — 1:1 King's Cross Island Platform 9 & 10 -> Platform 9¾ (magic-platform/):
+- Film-accurate King's Cross central Island Platform: Track 9 on the left & Track 10 on the right BOTH feature full-scale
+  British InterCity trains (yellow warning nose, blue/slate livery, lit windows & pantographs) immediately visible on entry.
+- Central spine of Victorian soot-weathered London-stock brick arch piers with [Platform 9] & [Platform 10] signs and
+  the iconic dark-green cast-iron lattice Victorian footbridge spanning overhead under twin yellow-glazed vaulted sheds.
+- First-person luggage trolley carrying a brass-bound steamer trunk & snowy white owl in a wire cage: slow walking bounces
+  off the brick pier; running briskly (or pressing Space / [⚡ 推车冲进砖墙！]) charges through the golden-shimmering 3rd
+  brick pier straight onto Platform 9¾ beside the billowing Scarlet 5972 Steam Locomotive, with 3 carriage boarding doors
+  leading to the Great Hall, Grand Staircase, and Potions Dungeon. Registered in Spatial Home as 'platform-934'.

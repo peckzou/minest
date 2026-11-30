@@ -97,3 +97,11 @@ Eighth & Ninth pass — Grand Archipelago Expansion: 20 Architectural Buildings 
   - Leica, Steinway, Swiss Horology (Rolex), Dyson, Sony, MUJI, Atelier (Hermès), Alpine Basecamp, and Observatory (NASA).
 - Expanded collection to 500 curated real-world items across all 6 life stages (1,500 knowledge threads), backed by 74
   unique binary glTF 2.0 (.glb) 3D models cached & cloned once with InstancedMesh pedestals and [🔍 500件图鉴] search.
+
+Tenth pass — World Material Expo Island: 24 Multi-Tier Category Display Racks & Minimalist Floating Pill UI:
+- Eliminated all loose single-item ground pedestals: 100% of the 500 items are now shelved inside either the 20 Expo
+  Theme Pavilions or 24 architectural 3-tier illuminated walnut Category Display Racks (博古分类展架) with overhanging
+  canopy roofs and bilingual category fascias along the Expo promenade, plus a World Expo Welcome Arch & lagoon flags.
+- Redesigned main UI (`material-world/index.html`): removed the 26-button top-right wall of pills in favor of a clean
+  editorial header and a single bottom-center frosted-glass Floating Pill Dock (`🚶 漫步逛展` · `🏛 20座主场馆` ·
+  `🗄 24座分类展架` · `🔍 搜索500件` · `🚂 9¾ 魔法世界`).

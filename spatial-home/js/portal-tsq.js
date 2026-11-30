@@ -93,7 +93,7 @@
   function interiorsBase() { return /^https?:$/.test(location.protocol) ? (/\/spatial-home\//.test(location.pathname) ? '../my-world-interiors/' : 'my-world-interiors/') : 'https://minest-app.vercel.app/my-world-interiors/'; }
   function loadInteriors(cb) {
     if (root.MinestInteriors) return cb(root.MinestInteriors);
-    var s = document.createElement('script'); s.src = interiorsBase() + 'entry.js?v=20261132'; s.onload = function () { cb(root.MinestInteriors || null); }; s.onerror = function () { cb(null); };
+    var s = document.createElement('script'); s.src = interiorsBase() + 'entry.js?v=20261133'; s.onload = function () { cb(root.MinestInteriors || null); }; s.onerror = function () { cb(null); };
     document.head.appendChild(s);
   }
   function choose(cb, container) {

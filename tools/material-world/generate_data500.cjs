@@ -743,32 +743,111 @@ for (const r of allRaw) {
   r[8] = fixed.slice(0, 3);
 }
 
+// 24 Curated Museum Display Racks (분门别类展架) — ZERO loose items scattered on the ground!
+const RACKS = [
+  // Stage 0 · 初生两架
+  ['rack_0_feed',  0, '初生喂养与洗护展架', 'Infant Feeding & Care Rack',     '#55b8d9'],
+  ['rack_0_sleep', 0, '初生安睡与感官展架', 'Nursery Sleep & Sensory Rack',   '#e89bb0'],
+  ['rack_0_gear',  0, '婴儿推车与安全出行廊', 'Baby Stroller & Travel Gallery', '#5a7898'],
+  // Stage 1 · 幼儿四架
+  ['rack_1_block', 1, '蒙氏木玩与拼搭展架', 'Wooden & Building Toys Rack',    '#e68a38'],
+  ['rack_1_art',   1, '绘本故事与涂鸦画具架', 'Picture Books & Crayons Rack',   '#e05848'],
+  ['rack_1_table', 1, '学饮餐具与生活习惯架', 'Toddler Tableware & Habits Rack','#48b298'],
+  ['rack_1_ride',  1, '幼儿骑行与户外戏水廊', 'Tricycles & Outdoor Play Rack',  '#3b82d6'],
+  // Stage 2 · 上学四架
+  ['rack_2_write', 2, '书写笔墨与纸本展架', 'Pens, Ink & Notebooks Rack',     '#386cb8'],
+  ['rack_2_math',  2, '几何尺规与算盘教具架', 'Geometry & Abacus Tools Rack',   '#7a5fd0'],
+  ['rack_2_sci',   2, '校园科学实验与标本架', 'School Science & Optics Rack',   '#2fa56b'],
+  ['rack_2_sport', 2, '课间球类与校园乐器架', 'School Sports & Flutes Rack',    '#e09b24'],
+  // Stage 3 · 少年四架
+  ['rack_3_music', 3, '少年弦乐与黑胶合成架', 'Guitars, Vinyl & Synths Rack',   '#b84228'],
+  ['rack_3_tech',  3, '数码计算与创客电子架', 'Coding, Makers & Gadgets Rack',  '#2c4870'],
+  ['rack_3_sport', 3, '竞技滑板与体能训练架', 'Skateboards & Athletics Rack',   '#288868'],
+  ['rack_3_style', 3, '青春衣饰与胶片记忆架', 'Youth Apparel & Film Camera Rack','#6e4888'],
+  // Stage 4 · 成家五架
+  ['rack_4_coffee',4, '咖啡茶器与餐桌瓷器架', 'Coffee, Tea & Tableware Rack',   '#8c4a28'],
+  ['rack_4_cook',  4, '铸铁锅具与烘焙厨电架', 'Cast-Iron & Kitchen Craft Rack', '#c83e2b'],
+  ['rack_4_furn',  4, '起居家具与床品织物廊', 'Living Furniture & Textiles Gallery','#9e6b42'],
+  ['rack_4_light', 4, '包豪斯灯具与香氛绿植架','Lighting, Plants & Clocks Rack', '#3d7a4c'],
+  ['rack_4_clean', 4, '洁净家电与五金修缮架', 'Home Appliances & Toolbox Rack', '#4a5564'],
+  // Stage 5 · 远行四架
+  ['rack_5_camp',  5, '高山露营与荒野炉具架', 'Alpine Camping & Stoves Rack',   '#2f6b48'],
+  ['rack_5_nav',   5, '航海六分仪与追星光学架','Navigation & Stargazing Rack',   '#1e4278'],
+  ['rack_5_pack',  5, '环球行囊与随身装备架', 'Global Luggage & Travel Gear Rack','#b86828'],
+  ['rack_5_water', 5, '水上赛艇与远征车船廊', 'Kayaks, Cruisers & Overland Gallery','#1b6e8c']
+];
+
+const FLOOR_MODEL_SET = new Set([
+  'stroller','carseat','tricycle','bicycle','bed','fridge','washer','suitcase',
+  'supercar','gtcar','suv','model3','yacht','sailboat','speedboat','clunhouse','piano','crib','billy','chair','charger','sofa','tent'
+]);
+
+function classifyRack(r) {
+  const [id, , zh, en, stage, brand, model, , ideas] = r;
+  if (brand) return '';
+  const txt = (zh + ' ' + en + ' ' + model).toLowerCase();
+  const isBig = FLOOR_MODEL_SET.has(model);
+  if (stage === 0) {
+    if (isBig || /推车|安全座椅|健身挂架|澡盆|网兜|雨罩|挂包/.test(txt)) return 'rack_0_gear';
+    if (/睡|毯|襁褓|夜灯|八音盒|玩偶|脚印|视觉卡|纪念|胎帽/.test(txt) || ideas.includes('sleep')) return 'rack_0_sleep';
+    return 'rack_0_feed';
+  }
+  if (stage === 1) {
+    if (isBig || /车|雨伞|背心|木马|滑板|雨披/.test(txt)) return 'rack_1_ride';
+    if (/书|绘本|画|蜡笔|颜料|折纸|彩泥|粘土|粉笔/.test(txt) || ideas.includes('color')) return 'rack_1_art';
+    if (/勺|杯|牙|壶|餐盘|碗|存钱罐|厨具|皂|创可贴|帽|镜/.test(txt)) return 'rack_1_table';
+    return 'rack_1_block';
+  }
+  if (stage === 2) {
+    if (/科学|磁铁|显微镜|星盘|地球仪|指南针|太阳能|烧杯|观察|潜望镜|弹簧秤|实验|三棱镜|拱桥/.test(txt)) return 'rack_2_sci';
+    if (/尺|圆规|算盘|魔方|分数|象棋|秒表/.test(txt) || ideas.includes('measure')) return 'rack_2_math';
+    if (/球|跳绳|口琴|竖笛|轮滑|自行车|尤克里里|谱架|滑翔机/.test(txt) || isBig) return 'rack_2_sport';
+    return 'rack_2_write';
+  }
+  if (stage === 3) {
+    if (/琴|吉他|音箱|唱片|节拍器|合成器|琴包/.test(txt) || ideas.includes('sound')) return 'rack_3_music';
+    if (/滑板|网球|自行车|哑铃|泳镜|球拍|运动|手环|空顶帽/.test(txt) || isBig) return 'rack_3_sport';
+    if (/计算器|键盘|万用表|单片机|阅读器|3d|vr|手绘板|优盘|日晷|月球/.test(txt) || ideas.includes('chip')) return 'rack_3_tech';
+    return 'rack_3_style';
+  }
+  if (stage === 4) {
+    if (isBig && /床|椅|桌|穿衣镜|梯|晾衣/.test(txt) || /被|四件套|窗帘|地毯|阅读书架|鞋拔/.test(txt)) return 'rack_4_furn';
+    if (/咖啡|茶|杯|醒酒|奶缸|滤水|摩卡|法压/.test(txt)) return 'rack_4_coffee';
+    if (/锅|厨师机|华夫|炸锅|砧板|胡椒|秤|围裙|烤面包|料理机/.test(txt)) return 'rack_4_cook';
+    if (/灯|钟|绿植|花|香薰|盆景|晴雨瓶|沙漏|相册|风铃/.test(txt)) return 'rack_4_light';
+    return 'rack_4_clean';
+  }
+  // stage === 5
+  if (isBig && /船|艇|跑车|房车|滑板车|车顶/.test(txt) || /冲浪|潜水|浮潜/.test(txt)) return 'rack_5_water';
+  if (/六分仪|望远镜|追星|卫星|高度计|登月|地球/.test(txt)) return 'rack_5_nav';
+  if (/睡袋|登山杖|炉|太阳能|净水|头灯|露营刀|月亮椅|防熊/.test(txt)) return 'rack_5_camp';
+  return 'rack_5_pack';
+}
+
 // Write material-world/mw/data.js cleanly
-const outCode = `/* Minest · 我的物质世界 (My Material World — 20 Architectural Buildings & 500 Real .glb 3D Items)
-   - 500 curated objects across the 6 stages of human life (Birth -> Childhood -> School -> Youth -> Home -> Exploration),
-     each backed by a genuine binary glTF 2.0 (.glb) 3D asset in material-world/models/ (including Dream Cars, Yachts &
-     Sailboats, and the Clun House manor exported from spatial-home/clun/).
-   - 20 distinct architectural landmark pavilions & estates widely spaced across a grand Marble archipelago (R_DISC = 210),
-     plus scenic coastal & parkland promenades for the unbranded life-stage collection.
-   - Pure data & layout module; loads cleanly in Node for unit tests. */
+const outCode = `/* Minest · 我的物质世界 (My Material World — 20 Architectural Buildings, 24 Curated Display Racks & 500 Real .glb 3D Items)
+   - ZERO loose items scattered on the ground: every single one of the 500 .glb 3D items is neatly categorized and
+     displayed inside either one of the 20 Architectural Brand/Theme Buildings or one of the 24 Multi-Tier Museum
+     Display Racks (博古分类展架 & 展廊)! */
 (function (root) {
   'use strict';
   var SUBJECTS = ${JSON.stringify(SUBJECTS)}.map(function (s) { return { id: s[0], name: s[1], en: s[2], color: s[3] }; });
   var STAGES = ${JSON.stringify(STAGES)}.map(function (s, i) { return { id: i, name: s[0], age: s[1] }; });
   var NODES = ${JSON.stringify(NODES)}.map(function (n) { return { id: n[0], subject: n[1], name: n[2], about: n[3] }; });
   var BRANDS = ${JSON.stringify(BRANDS)}.map(function (b) { return { id: b[0], name: b[1], zh: b[2], color: b[3], roof: b[4], about: b[5] }; });
-  var RAW = ${JSON.stringify(allRaw)};
+  var RACKS = ${JSON.stringify(RACKS)}.map(function (rk) { return { id: rk[0], stage: rk[1], name: rk[2], en: rk[3], color: rk[4] }; });
+  var RAW = ${JSON.stringify(allRaw.map(r => [...r, classifyRack(r)]))};
 
   var THINGS = RAW.map(function (r, i) {
     return {
       num: i + 1, id: r[0], icon: r[1], name: r[2], en: r[3],
       stage: r[4], brand: r[5], model: r[6], shape: r[6], color: r[7],
-      ideas: r[8], about: r[9]
+      ideas: r[8], about: r[9], rack: r[10] || ''
     };
   });
 
   function by(a) { var m = {}; a.forEach(function (x) { m[x.id] = x; }); return m; }
-  var T = by(THINGS), N = by(NODES), B = by(BRANDS), S = by(SUBJECTS);
+  var T = by(THINGS), N = by(NODES), B = by(BRANDS), S = by(SUBJECTS), RK = by(RACKS);
 
   /* 20 Architectural Estate Sites across the Grand Archipelago (R_DISC = 210):
      - Inner Parkland & Lagoon Ring (8 estates, r ~ 56..74)
@@ -801,44 +880,62 @@ const outCode = `/* Minest · 我的物质世界 (My Material World — 20 Archi
   };
 
   function layout() {
-    var out = { things: {}, houses: {}, nodes: {} };
+    var out = { things: {}, houses: {}, racks: {}, nodes: {} };
+
+    // 1. Inside the 20 Architectural Brand/Theme Buildings: organized on multi-tier interior display shelves/bays!
     BRANDS.forEach(function (b) {
       var st = HOUSE_SITES[b.id], mine = THINGS.filter(function (t) { return t.brand === b.id; });
       out.houses[b.id] = { x: st.x, z: st.z, a: st.face, n: mine.length };
+      var cols = Math.min(5, mine.length);
       mine.forEach(function (t, k) {
-        var row = k < 5 ? 0 : 1;
-        var rowCount = row === 0 ? Math.min(5, mine.length) : (mine.length - 5);
-        var idxInRow = row === 0 ? k : (k - 5);
-        var off = (idxInRow - (rowCount - 1) / 2) * 3.25;
-        var fwd = row === 0 ? 1.55 : 4.45;
+        var tier = Math.floor(k / cols); // tier 0 = lower counter/bay, tier 1 = upper shelf!
+        var col = k % cols;
+        var rowCols = tier === 0 ? cols : Math.min(cols, mine.length - tier * cols);
+        var off = (col - (rowCols - 1) / 2) * 2.55;
+        var fwd = tier === 0 ? 1.55 : 0.72; // Upper display shelf tucked neatly behind lower counter inside building!
         out.things[t.id] = {
           x: +(st.x - Math.sin(st.face) * off + Math.cos(st.face) * fwd).toFixed(2),
           z: +(st.z + Math.cos(st.face) * off + Math.sin(st.face) * fwd).toFixed(2),
           a: st.face,
-          house: b.id
+          house: b.id,
+          tier: tier,
+          slot: col
         };
       });
     });
 
-    // Place the ~396 unbranded life-stage exhibits along 3 spacious concentric garden & coastal promenades
-    // (r ~ 138m, 148m, 158m) arranged chronologically from Stage 0 -> Stage 5, leaving the Southern Harbour Pier gap open!
-    var free = THINGS.filter(function (t) { return !t.brand; });
-    var arcSpan = Math.PI * 2 - 0.28;
-    var rings = [137.5, 147.5, 157.5];
-    free.forEach(function (t, k) {
-      var ringIdx = k % 3;
-      var slot = Math.floor(k / 3);
-      var totalSlots = Math.ceil(free.length / 3);
-      var a = 1.72 + ((slot + (ringIdx * 0.33)) / totalSlots) * arcSpan;
+    // 2. 24 Categorized Multi-Tier Museum Display Racks (博古分类展架) arranged around the Scenic Coastal Boulevard (r ~ 148m):
+    //    Every unbranded item sits neatly on a shelf slot (col, tier) of its category rack — ZERO single items on the grass!
+    var arcSpan = Math.PI * 2 - 0.34;
+    RACKS.forEach(function (rk, ri) {
+      var a = 1.74 + ((ri + 0.5) / RACKS.length) * arcSpan;
       var wave = Math.sin(a * 2 + 0.4) * 4.5 + Math.cos(a * 3 - 0.9) * 2.8;
-      var r = rings[ringIdx] + wave;
-      out.things[t.id] = {
-        x: +(Math.cos(a) * r).toFixed(2),
-        z: +(Math.sin(a) * r).toFixed(2),
-        a: a,
-        k: k,
-        n: free.length
-      };
+      var rr = 148.0 + wave;
+      var rx = +(Math.cos(a) * rr).toFixed(2);
+      var rz = +(Math.sin(a) * rr).toFixed(2);
+      var face = a + Math.PI; // Rack faces inward toward the island promenade!
+      var mine = THINGS.filter(function (t) { return t.rack === rk.id; });
+      var tiers = 3;
+      var cols = Math.max(3, Math.ceil(mine.length / tiers));
+      var colStep = 1.38;
+      var rackW = cols * colStep + 0.9;
+      out.racks[rk.id] = { x: rx, z: rz, a: face, cols: cols, tiers: tiers, w: +rackW.toFixed(2), n: mine.length };
+
+      mine.forEach(function (t, idx) {
+        var tier = idx % tiers; // 0 = bottom deck, 1 = eye-level shelf, 2 = top gallery shelf
+        var col = Math.floor(idx / tiers);
+        var off = (col - (cols - 1) / 2) * colStep;
+        var shelfY = 0.58 + tier * 0.98;
+        out.things[t.id] = {
+          x: +(rx - Math.sin(face) * off).toFixed(2),
+          z: +(rz + Math.cos(face) * off).toFixed(2),
+          a: face,
+          rack: rk.id,
+          tier: tier,
+          col: col,
+          shelfY: +shelfY.toFixed(2)
+        };
+      });
     });
 
     SUBJECTS.forEach(function (s, si) {
@@ -852,14 +949,15 @@ const outCode = `/* Minest · 我的物质世界 (My Material World — 20 Archi
   }
 
   var api = {
-    SUBJECTS: SUBJECTS, STAGES: STAGES, NODES: NODES, BRANDS: BRANDS, THINGS: THINGS,
+    SUBJECTS: SUBJECTS, STAGES: STAGES, NODES: NODES, BRANDS: BRANDS, RACKS: RACKS, THINGS: THINGS,
     thing: function (id) { return T[id] || null; },
     node: function (id) { return N[id] || null; },
     brand: function (id) { return B[id] || null; },
+    rack: function (id) { return RK[id] || null; },
     subject: function (id) { return S[id] || null; },
     layout: layout,
     threads: function () { var n = 0; THINGS.forEach(function (t) { n += t.ideas.length; }); return n; },
-    NOTE: '五百件藏品涵盖从出生、求学、成家到远行的物质世界（含 Dream Car、游艇帆船与 Clun 红砖庄园），陈列于二十座建筑展馆与海岸步道。'
+    NOTE: '全部 500 件真实 .glb 3D 藏品均按门类陈列于 20 座主题建筑馆与 24 座多层博古分类展架，无一露天零散单摆。'
   };
   root.MaterialWorld = api;
   if (typeof module !== 'undefined') module.exports = api;

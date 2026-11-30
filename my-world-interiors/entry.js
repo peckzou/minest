@@ -3,6 +3,7 @@
 if(window.MinestInteriors)return;
 const current=document.currentScript,base=new URL('./',current.src);
 const rooms={
+ 'platform-934':{name:'魔法火车站台 · 推车穿砖墙',icon:'🚂',note:'推着皮箱与白猫头鹰手推车冲进 9与10号间砖墙 · 登绯红蒸汽特快前往城堡',localCollection:false,page:'../magic-platform/index.html'},
  'grand-staircase':{name:'魔法阶梯塔 · 会转的楼梯',icon:'✦',note:'十层石塔 · 伦勃朗油画肖像 · 连通大礼堂与魔药室',localCollection:false,page:'../magic-stairs/index.html'},
  'great-hall':{name:'魔法大礼堂 · 悬浮烛火',icon:'🕯',note:'四院橡木长桌 · 280支悬浮蜡烛 · 变幻星空天顶与学院宝石沙漏',localCollection:false,page:'../magic-hall/index.html'},
  'potions-dungeon':{name:'地下魔药课教室 · 坩埚熬药',icon:'🧪',note:'哥特肋拱地窖 · 悬吊龙骨与水波光影 · 按词卡配方熬制六锅魔药',localCollection:false,page:'../magic-potions/index.html'},

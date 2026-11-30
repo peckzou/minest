@@ -43,13 +43,22 @@ test('what the 500 things teach: every idea is reached, every subject is used, 1
   assert.equal(M.threads(), 1500);
 });
 
-test('where 500 things & 20 buildings stand: on the grand island, buildings >= 34m apart, exhibits apart', () => {
+test('zero loose ground items: all 500 items are shelved inside 20 Expo Buildings or 24 Multi-Tier Category Racks', () => {
   const L = M.layout(), ids = Object.keys(L.things);
   assert.equal(ids.length, 500);
-  for (const id of ids) assert.ok(Math.hypot(L.things[id].x, L.things[id].z) < 175, id + ' is on the land');
+  assert.equal(M.RACKS.length, 24);
+  for (const t of M.THINGS) {
+    const q = L.things[t.id];
+    assert.ok(q.house || q.rack, t.id + ' must belong to an Expo building or a Category Display Rack (never loose on the grass!)');
+    assert.ok(Math.hypot(q.x, q.z) < 175, t.id + ' is on the Expo island');
+  }
+  // Check 3D (x, shelfY/tier, z) slot separation so no two items occupy the same rack/building slot
   for (let i = 0; i < ids.length; i++) {
     for (let j = i + 1; j < ids.length; j++) {
-      assert.ok(Math.hypot(L.things[ids[i]].x - L.things[ids[j]].x, L.things[ids[i]].z - L.things[ids[j]].z) > 2.2, ids[i] + ' / ' + ids[j]);
+      const a = L.things[ids[i]], b = L.things[ids[j]];
+      const ay = a.shelfY != null ? a.shelfY : (a.tier || 0) * 1.1;
+      const by = b.shelfY != null ? b.shelfY : (b.tier || 0) * 1.1;
+      assert.ok(Math.hypot(a.x - b.x, ay - by, a.z - b.z) > 0.85, ids[i] + ' / ' + ids[j] + ' distinct 3D shelf slot');
     }
   }
   const hids = Object.keys(L.houses);
@@ -60,6 +69,9 @@ test('where 500 things & 20 buildings stand: on the grand island, buildings >= 3
       assert.ok(d >= 34, hids[i] + ' & ' + hids[j] + ' are widely separated (' + d.toFixed(1) + 'm)');
     }
   }
+  const rids = Object.keys(L.racks);
+  assert.equal(rids.length, 24);
+  for (const rid of rids) assert.ok(L.racks[rid].n >= 4, rid + ' has categorized items');
 });
 
 test('all 500 items resolve to valid binary glTF 2.0 (.glb) 3D models with CC0 attribution', () => {

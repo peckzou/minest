@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eae4d8">
 <link rel="icon" href="data:,">
-<title>Minest · 我的物质世界 My Material World</title>
+<title>Minest · 海岛物质世界博览会 World Material Expo</title>
 <style>
   html, body {
     margin: 0; height: 100%; overflow: hidden;
@@ -17,164 +17,187 @@
     position: fixed;
     inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     background: radial-gradient(ellipse at 50% 42%, #fdfbf5 0%, #f7f3e8 68%, #efe9da 100%);
-    border-radius: 18px;
-    box-shadow: 0 0 0 1px rgba(60, 52, 40, .12);
+    border-radius: 20px;
+    box-shadow: 0 0 0 1px rgba(60, 52, 40, .11);
     overflow: hidden;
   }
   #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
-  button { font: inherit; color: inherit; cursor: pointer; }
+  button, a { font: inherit; color: inherit; cursor: pointer; }
   [hidden] { display: none !important; }
   :focus-visible { outline: 2.5px solid #1c1d20; outline-offset: 2px; }
 
+  /* Minimal Editorial Header (Top-Left only — zero clutter!) */
   #topLeft {
-    position: absolute; left: 20px; top: 18px; display: flex; align-items: center; gap: 12px; pointer-events: none;
+    position: absolute; left: 24px; top: 20px; pointer-events: none;
+  }
+  #badge {
+    display: inline-block; margin-bottom: 4px; padding: 2px 9px; border-radius: 999px;
+    background: rgba(28, 29, 32, .08); color: #524d43; font: 700 10.5px/1.6 "Avenir Next", sans-serif; letter-spacing: .14em;
   }
   h1 {
     margin: 0;
-    font: 600 clamp(18px, 2vw, 24px)/1.15 "Avenir Next", "PingFang SC", system-ui, sans-serif;
-    color: #1c1d20; letter-spacing: .06em;
+    font: 600 clamp(19px, 2.1vw, 25px)/1.15 "Songti SC", Georgia, "PingFang SC", serif;
+    color: #18191c; letter-spacing: .05em;
   }
   h1 small {
     display: block; margin-top: 4px;
     font: 400 12.5px/1.35 "Avenir Next", "PingFang SC", system-ui, sans-serif;
-    color: #5b574e; letter-spacing: 0;
-  }
-  #viewBtn, #catBtn {
-    pointer-events: auto;
-    border: 1px solid rgba(28, 29, 32, .16);
-    background: rgba(252, 250, 245, .86);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border-radius: 999px;
-    padding: 8px 14px; min-height: 38px;
-    font: 600 13px/1 "Avenir Next", "PingFang SC", system-ui, sans-serif;
-    box-shadow: 0 2px 10px rgba(30, 26, 20, .06);
-  }
-  #viewBtn[aria-pressed="true"] { background: #1c1d20; color: #fff; border-color: #1c1d20; }
-  #searchBox {
-    width: 100%; box-sizing: border-box; margin: 10px 0 8px; padding: 9px 12px;
-    border-radius: 10px; border: 1px solid rgba(60, 52, 40, .22); background: #fff;
-    font: 500 14px/1.3 "Avenir Next", "PingFang SC", sans-serif;
+    color: #645f55; letter-spacing: 0;
   }
 
   #loading {
-    position: absolute; left: 20px; top: 74px;
-    padding: 5px 11px; border-radius: 999px;
-    background: rgba(28, 29, 32, .74); color: #f6f4ee;
+    position: absolute; right: 22px; top: 20px;
+    padding: 6px 13px; border-radius: 999px;
+    background: rgba(28, 29, 32, .78); color: #f6f4ee;
     font-size: 12px; pointer-events: none;
   }
 
   #boot { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; overflow: auto; }
 
-  #stages, #brands { position: absolute; right: 18px; display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
-  #stages { top: 16px; }
-  #brands { top: 64px; }
-  #stages button, #brands button {
-    border: 1px solid rgba(60, 52, 40, .14);
-    background: rgba(253, 251, 246, .84);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border-radius: 10px;
-    padding: 5px 10px; min-height: 38px;
-    text-align: left;
-    transition: background .15s, color .15s;
+  /* Clean Bottom-Center Floating Frosted-Glass Expo Pill Dock (replaces 26 scattered buttons!) */
+  #dock {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px; padding: 5px;
+    background: rgba(252, 250, 245, .86);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-radius: 999px;
+    box-shadow: 0 12px 36px rgba(28, 24, 18, .14), 0 0 0 1px rgba(60, 52, 40, .12);
+    z-index: 3; max-width: calc(100% - 24px); overflow-x: auto;
   }
-  #stages b { display: block; font: 600 13.5px/1.15 "Avenir Next", "PingFang SC", system-ui, sans-serif; }
-  #stages small { font-size: 10.5px; color: #746e61; }
-  #brands button { display: flex; align-items: center; gap: 6px; font: 600 13px/1 "Avenir Next", system-ui, sans-serif; min-height: 34px; border-radius: 999px; padding: 5px 11px; }
-  #brands i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
-  #stages button[aria-pressed="true"], #brands button[aria-pressed="true"] { background: #1c1d20; color: #fff; border-color: #1c1d20; }
-  #stages button[aria-pressed="true"] small { color: #c8c2b6; }
+  #dock button, #dock a {
+    border: 0; background: transparent; text-decoration: none;
+    border-radius: 999px; padding: 9px 15px; min-height: 40px; box-sizing: border-box;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    font: 600 13.5px/1 "Avenir Next", "PingFang SC", system-ui, sans-serif;
+    color: #25262a; transition: background .16s, color .16s;
+  }
+  #dock button:hover, #dock a:hover { background: rgba(28, 29, 32, .07); }
+  #dock button[aria-pressed="true"] { background: #1c1d20; color: #fff; }
+  #dock .sep { width: 1px; height: 20px; background: rgba(60, 52, 40, .15); flex: none; margin: 0 2px; }
+  #dock a.portal { background: rgba(132, 26, 32, .10); color: #7c1820; }
+  #dock a.portal:hover { background: #7c1820; color: #fff6e0; }
 
+  /* Sleek Museum Guide Card / Expo Directory Drawer */
   #card {
-    position: absolute; left: 20px; top: 82px;
-    width: min(340px, calc(100% - 40px));
-    max-height: calc(100% - 140px);
+    position: absolute; left: 22px; top: 94px;
+    width: min(370px, calc(100% - 44px));
+    max-height: calc(100% - 178px);
     overflow-y: auto; overscroll-behavior: contain;
     background: rgba(253, 251, 247, .94);
-    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    border-radius: 16px;
-    box-shadow: 0 16px 44px rgba(32, 28, 20, .16), 0 0 0 1px rgba(60, 52, 40, .12);
-    padding: 18px 18px 16px; box-sizing: border-box;
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(32, 28, 20, .16), 0 0 0 1px rgba(60, 52, 40, .11);
+    padding: 18px 18px 16px; box-sizing: border-box; z-index: 4;
   }
-  #card .x { position: absolute; right: 8px; top: 8px; width: 40px; height: 40px; border: 0; background: none; font-size: 15px; color: #7b7568; }
-  #card .k { margin: 0 0 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .09em; color: #827b6d; }
-  #card .k + .paths, #card .k + .things { margin-top: 6px; }
-  #card h2 { margin: 0 32px 0 0; font: 600 24px/1.22 Georgia, "Songti SC", serif; color: #18191c; }
-  #card h2 small { font-size: 15px; font-weight: 400; color: #7b7568; }
-  #card .en { margin: 3px 0 10px; font: italic 400 14.5px/1.4 Georgia, serif; color: #686256; }
+  #card .x { position: absolute; right: 8px; top: 8px; width: 40px; height: 40px; border: 0; background: none; font-size: 15px; color: #7b7568; border-radius: 50%; }
+  #card .x:hover { background: rgba(0,0,0,.05); }
+  #card .k { margin: 0 0 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .11em; color: #827b6d; text-transform: uppercase; }
+  #card .k + .paths, #card .k + .things, #card .k + .grid2 { margin-top: 8px; }
+  #card h2 { margin: 0 32px 0 0; font: 600 23px/1.24 Georgia, "Songti SC", serif; color: #18191c; }
+  #card h2 small { font-size: 14px; font-weight: 400; color: #7b7568; }
+  #card .en { margin: 4px 0 10px; font: italic 400 14px/1.4 Georgia, serif; color: #686256; }
   #card .link { border: 0; background: none; padding: 0; font: inherit; font-style: normal; color: #1c1d20; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   #card .about { margin: 0 0 10px; font-size: 14.5px; line-height: 1.6; color: #2b2c30; }
-  #card .hint { margin: 0 0 12px; padding: 6px 10px; border-radius: 8px; background: rgba(28, 29, 32, .05); font-size: 12px; color: #5b564b; }
+  #card .hint { margin: 0 0 12px; padding: 7px 10px; border-radius: 9px; background: rgba(28, 29, 32, .05); font-size: 12px; color: #5b564b; }
   #card .paths { list-style: none; margin: 0; padding: 0; }
   #card .paths li { display: grid; grid-template-columns: 14px 1fr; padding: 7px 0; border-top: 1px solid rgba(60, 52, 40, .09); }
   #card .paths i { width: 8px; height: 8px; border-radius: 50%; grid-row: 1 / span 3; margin-top: 5px; }
   #card .paths small { font-size: 10px; letter-spacing: .07em; color: #827b6d; }
-  #card .paths b { font: 600 15.5px/1.3 Georgia, "Songti SC", serif; }
+  #card .paths b { font: 600 15px/1.3 Georgia, "Songti SC", serif; }
   #card .paths span { font-size: 12.5px; color: #585348; }
+
+  #card .stagePills { display: flex; gap: 5px; flex-wrap: wrap; margin: 10px 0; }
+  #card .stagePills button {
+    border: 1px solid rgba(60,52,40,.15); background: rgba(255,255,255,.72); border-radius: 999px;
+    padding: 5px 11px; font-size: 12.5px; font-weight: 600;
+  }
+  #card .stagePills button.on { background: #1c1d20; color: #fff; border-color: #1c1d20; }
+
+  #card .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  #card .pavCard {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left;
+    border: 1px solid rgba(60, 52, 40, .12); background: rgba(255, 255, 255, .82);
+    border-radius: 12px; padding: 9px 11px; transition: border-color .15s, transform .12s;
+  }
+  #card .pavCard:hover { border-color: #1c1d20; transform: translateY(-1px); }
+  #card .pavCard span.top { display: flex; align-items: center; gap: 6px; width: 100%; font-weight: 700; font-size: 13.5px; }
+  #card .pavCard i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  #card .pavCard small { font-size: 11.5px; color: #726c60; }
+
   #card .things { display: grid; gap: 5px; }
   #card .thing {
     display: flex; align-items: baseline; gap: 8px; text-align: left;
-    border: 1px solid rgba(60, 52, 40, .12); background: rgba(255, 255, 255, .75);
+    border: 1px solid rgba(60, 52, 40, .11); background: rgba(255, 255, 255, .78);
     border-radius: 10px; padding: 8px 11px; min-height: 42px;
   }
-  #card .thing b { font: 600 14.5px/1.2 "Avenir Next", "PingFang SC", sans-serif; }
-  #card .thing small { margin-left: auto; font-size: 12px; color: #7b7568; }
+  #card .thing:hover { border-color: #1c1d20; }
+  #card .thing b { font: 600 14px/1.25 "Avenir Next", "PingFang SC", sans-serif; }
+  #card .thing small { margin-left: auto; font-size: 11.5px; color: #7b7568; text-align: right; }
+  #searchBox {
+    width: 100%; box-sizing: border-box; margin: 10px 0 8px; padding: 9px 12px;
+    border-radius: 10px; border: 1px solid rgba(60, 52, 40, .2); background: #fff;
+    font: 500 14px/1.3 "Avenir Next", "PingFang SC", sans-serif;
+  }
 
   #say {
-    position: absolute; left: 50%; bottom: 98px; transform: translateX(-50%);
+    position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%);
     margin: 0; padding: 7px 16px; border-radius: 999px;
-    background: rgba(28, 29, 32, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    color: #fff; font-size: 13.5px; max-width: 78%;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+    background: rgba(28, 29, 32, .84); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: #fff; font-size: 13px; max-width: 68%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 3;
   }
   #prompt {
-    position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%);
-    border: 0; border-radius: 999px; padding: 11px 20px; min-height: 44px;
+    position: absolute; left: 50%; bottom: 78px; transform: translateX(-50%);
+    border: 0; border-radius: 999px; padding: 10px 20px; min-height: 44px;
     background: rgba(28, 29, 32, .9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    color: #fff; font-weight: 600; font-size: 14.5px; white-space: nowrap;
+    color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap;
     box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
   }
   kbd { font: 600 11.5px/1 ui-monospace, Menlo, monospace; padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,.2); margin-left: 8px; }
-  #tips { position: absolute; left: 20px; bottom: 14px; margin: 0; font-size: 12px; color: #5b574e; pointer-events: none; }
-  #note { position: absolute; right: 20px; bottom: 14px; margin: 0; max-width: 38%; font-size: 11.5px; line-height: 1.45; color: #6f695d; text-align: right; pointer-events: none; }
 
-  #pad { position: absolute; left: 18px; bottom: 18px; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.45); border: 1.5px solid rgba(28,29,32,.3); touch-action: none; display: none; }
-  #knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(28,29,32,.78); }
-  @media (pointer: coarse) { #pad { display: block; } #tips, kbd { display: none; } }
+  #pad { position: absolute; left: 18px; bottom: 76px; width: 108px; height: 108px; border-radius: 50%; background: rgba(255,255,255,.45); border: 1.5px solid rgba(28,29,32,.3); touch-action: none; display: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%; background: rgba(28,29,32,.78); }
+  @media (pointer: coarse) { #pad { display: block; } kbd { display: none; } }
 
   @media (max-width: 780px) {
-    h1 small, #note { display: none; }
-    #stages { left: 12px; right: 12px; top: 62px; max-width: none; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; }
-    #brands { left: 12px; right: 12px; top: 108px; max-width: none; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; }
-    #stages button, #brands button { flex: none; }
+    h1 small { display: none; }
     body.reading #pad, body.reading #prompt { display: none; }
-    #card { left: 10px; right: 10px; width: auto; top: auto; bottom: 14px; max-height: 50%; }
+    #card { left: 12px; right: 12px; width: auto; top: auto; bottom: 74px; max-height: 54%; }
   }
 </style>
 </head>
 <body>
 <div id="sheet">
-  <canvas id="gl" aria-label="我的物质世界：Marble 海岸博物馆小岛，陈列人生五十件真实 3D 物品与八座品牌展馆。"></canvas>
-  <div id="boot" role="status">正在布置展岛…</div>
+  <canvas id="gl" aria-label="海岛物质世界博览会：20 座建筑主场馆、24 座多层博古分类展架与 500 件真实 .glb 3D 藏品。"></canvas>
+  <div id="boot" role="status">正在布置海岛博览会展区…</div>
+
   <div id="topLeft">
-    <h1>我的物质世界<small>人生 500 件真实 3D 藏品 · 20 座标志性建筑展馆（含 Clun 庄园、Dream Car、游艇船坞）</small></h1>
-    <button type="button" id="viewBtn" aria-pressed="false" title="快捷键 V">🏝 Marble 全景</button>
-    <button type="button" id="catBtn" title="搜索全部 500 件 3D 藏品">🔍 500件图鉴</button>
+    <span id="badge">WORLD MATERIAL EXPO</span>
+    <h1>我的物质世界博览会<small>20 座主题主场馆 · 24 座分类展架 · 500 件真实 3D 实物</small></h1>
   </div>
   <div id="loading" role="status" hidden></div>
-  <nav id="stages" aria-label="按人生阶段看"></nav>
-  <nav id="brands" aria-label="品牌展馆"></nav>
+
+  <!-- Minimalist Floating Bottom Dock -->
+  <nav id="dock" aria-label="世博导览栏">
+    <button type="button" id="viewBtn" aria-pressed="true" title="切换全景 / 登岛漫步 (V)">🚶 漫步逛展</button>
+    <i class="sep"></i>
+    <button type="button" id="pavBtn" aria-pressed="false">🏛 20座主场馆</button>
+    <button type="button" id="rackBtn" aria-pressed="false">🗄 24座分类展架</button>
+    <button type="button" id="catBtn" aria-pressed="false">🔍 搜索500件</button>
+    <i class="sep"></i>
+    <a class="portal" href="../magic-platform/" title="前往国王十字 9¾ 站台与魔法世界">🚂 9¾ 魔法世界</a>
+  </nav>
+
   <aside id="card" aria-live="polite" hidden></aside>
   <p id="say" role="status" aria-live="polite" hidden></p>
   <button type="button" id="prompt" hidden></button>
   <div id="pad" aria-hidden="true"><i id="knob"></i></div>
-  <p id="tips">W A S D 行走 · 拖动转头 · 点击任意 3D 展品近距离 360° 观赏 · V 切换俯瞰</p>
-  <p id="note">五百件藏品（含 Dream Car、游艇帆船与 Clun 庄园）与二十座建筑展馆；全部 500 件均为真实 .glb 3D 模型。</p>
 </div>
-<noscript>这座岛需要 JavaScript。</noscript>
+<noscript>这座海岛世博会需要 JavaScript。</noscript>
 <script src="../philosophers-island/vendor/three.min.js"></script>
 <script src="../vendor/GLTFLoader.js"></script>
-<script src="mw/data.js?v=24"></script>
-<script src="mw/houses.js?v=24"></script>
-<script src="mw/app.js?v=24"></script>
+<script src="mw/data.js?v=25"></script>
+<script src="mw/houses.js?v=25"></script>
+<script src="mw/app.js?v=25"></script>
 </body>
 </html>

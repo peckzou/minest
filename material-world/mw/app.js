@@ -326,6 +326,35 @@
       mesh(new THREE.SphereGeometry(0.25, 14, 12), mat(0xfff0c2, { emissive: 0xffcf70, emissiveIntensity: 0.75 }), lp[0], 3.7, lp[1], pier);
     });
 
+    // World Expo Welcome Arch & Festive Expo Pennant Flags at the Landfall of the Harbour Pier (x = 8.0, z = 148.0)!
+    var archG = new THREE.Group();
+    archG.position.set(8.0, terrainHeight(8.0, 148.0), 148.0);
+    world.add(archG);
+    [-3.6, 3.6].forEach(function (ax) {
+      mesh(new THREE.CylinderGeometry(0.26, 0.32, 6.2, 14), mat(0xf6f2e8, { roughness: 0.35 }), ax, 3.1, 0, archG);
+      mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.35, 14), mat(0xd8b454, { roughness: 0.3, metalness: 0.7 }), ax, 0.18, 0, archG);
+    });
+    mesh(new THREE.BoxGeometry(8.8, 0.85, 0.65), mat(0x1c2536, { roughness: 0.4 }), 0, 6.1, 0, archG);
+    mesh(new THREE.BoxGeometry(9.2, 0.16, 0.85), mat(0xd8b454, { roughness: 0.3, metalness: 0.75 }), 0, 6.58, 0, archG);
+    var expoSign = mesh(new THREE.PlaneGeometry(7.2, 0.68), new THREE.MeshBasicMaterial({
+      map: fasciaTexture('WORLD MATERIAL EXPO', '#f7e5b4', '海岛物质世界博览会 · 20 馆 24 展廊'), transparent: true
+    }), 0, 6.1, 0.34, archG);
+    expoSign.castShadow = false;
+    var expoSignBack = mesh(new THREE.PlaneGeometry(7.2, 0.68), new THREE.MeshBasicMaterial({
+      map: fasciaTexture('WORLD MATERIAL EXPO', '#f7e5b4', '海岛物质世界博览会 · 20 馆 24 展廊'), transparent: true
+    }), 0, 6.1, -0.34, archG);
+    expoSignBack.rotation.y = Math.PI;
+    // Festive World Expo Flagpoles flanking the central lagoon plaza!
+    var flagCols = [0xd93832, 0x2b6cb0, 0xf2b824, 0x2fa56b, 0x7b3fa0, 0xe86828];
+    for (var fp = 0; fp < 12; fp++) {
+      var fang = (fp / 12) * Math.PI * 2;
+      var fx = 7.0 + Math.cos(fang) * 28.5, fz = 6.0 + Math.sin(fang) * 28.5, fy = terrainHeight(fx, fz);
+      if (fy > 1.1 && fy < 3.5) {
+        mesh(new THREE.CylinderGeometry(0.05, 0.07, 5.2, 8), mat(0xe8e6e0, { metalness: 0.5, roughness: 0.3 }), fx, fy + 2.5, fz);
+        mesh(new THREE.BoxGeometry(1.15, 0.62, 0.03), mat(flagCols[fp % flagCols.length], { roughness: 0.6 }), fx + 0.58, fy + 4.65, fz);
+      }
+    }
+
     // Sailboats moored by the pier & Marina Bay & drifting across the grand turquoise archipelago
     [[16.5, 182.0, 0.35, 0xd9483b], [-1.5, 185.0, -0.45, 0x2b6cb0], [178.0, -18.0, 1.85, 0xe89b2d], [-176.0, 26.0, 2.75, 0x2f8f78], [132.0, 122.0, -1.1, 0x7c4dff], [-130.0, -112.0, 0.9, 0xe65100]].forEach(function (b) {
       var bg = new THREE.Group();
@@ -455,6 +484,10 @@
       Object.keys(L.things).forEach(function (k) {
         var tt = L.things[k];
         if (Math.hypot(tt.x - x, tt.z - z) < padThing) ok = false;
+      });
+      Object.keys(L.racks || {}).forEach(function (k) {
+        var rk = L.racks[k];
+        if (Math.hypot(rk.x - x, rk.z - z) < rk.w * 0.65 + 4.5) ok = false;
       });
       return ok;
     }
@@ -623,60 +656,119 @@
   }
   M.BRANDS.forEach(buildPavilion);
 
-  /* ---- 5. Landscaped Exhibit Plinths & 500 Real .glb 3D Models (Cached & Tinted from 74 Unique .glb Prototypes!) ---- */
+  /* ---- 5. World Expo Category Display Racks (24 座多层博古分类展架) & 500 Real .glb 3D Models (ZERO Loose Floor Items!) ---- */
   var FLOOR_MODELS = {
-    stroller: 2.05, carseat: 1.5, tricycle: 1.8, bicycle: 2.35, bed: 2.55, fridge: 2.3, washer: 1.72, suitcase: 1.5,
+    stroller: 1.35, carseat: 1.15, tricycle: 1.25, bicycle: 1.45, bed: 1.48, fridge: 1.42, washer: 1.28, suitcase: 1.18,
     supercar: 3.95, gtcar: 3.85, suv: 3.95, model3: 3.85, yacht: 4.35, sailboat: 3.65, speedboat: 3.45,
-    clunhouse: 4.25, piano: 2.45, crib: 2.1, billy: 2.42, chair: 1.62, charger: 2.35, sofa: 2.15, tent: 2.35
+    clunhouse: 4.25, piano: 2.45, crib: 2.1, billy: 2.42, chair: 1.32, charger: 2.35, sofa: 1.52, tent: 1.48
   };
+  var HOUSE_HEAVY = { supercar: 1, gtcar: 1, suv: 1, model3: 1, yacht: 1, sailboat: 1, speedboat: 1, clunhouse: 1, piano: 1, crib: 1, billy: 1, charger: 1 };
   var MODEL_SIZE = {
-    diaper: 1.32, bottle: 1.02, blanket: 1.22, pacifier: 0.9, rattle: 1.0,
-    duplo: 1.25, picturebook: 1.22, crayon: 1.1, spoon: 1.02, cup: 0.92, toothbrush: 1.02, shoes: 1.08, ball: 0.95, teddy: 1.28,
-    lego: 1.2, pencil: 1.1, notebook: 1.15, schoolbag: 1.32, ruler: 1.22, watch: 0.96, switch: 1.3, basketball: 1.0, coke: 1.15, can: 0.9,
-    glasses: 1.05, iphone: 1.2, airpods: 1.02, sneakers: 1.25, jeans: 1.22, guitar: 1.9, idcard: 1.0, macbook: 1.45,
-    lightbulb: 1.0, mug: 0.9, pan: 1.25, applewatch: 1.02, card: 0.95,
-    camera: 1.05, drone: 1.25, espresso: 1.18, telescope: 1.55, globe: 1.18, microscope: 1.15,
-    plantpot: 1.25, lamp: 1.22, handbag: 1.12, perfume: 0.98, skateboard: 1.35, dumbbell: 1.02, toolbox: 1.18, trophy: 1.12
+    diaper: 0.78, bottle: 0.72, blanket: 0.82, pacifier: 0.62, rattle: 0.68,
+    duplo: 0.78, picturebook: 0.78, crayon: 0.72, spoon: 0.68, cup: 0.66, toothbrush: 0.70, shoes: 0.74, ball: 0.68, teddy: 0.84,
+    lego: 0.76, pencil: 0.72, notebook: 0.76, schoolbag: 0.86, ruler: 0.78, watch: 0.66, switch: 0.84, basketball: 0.72, coke: 0.78, can: 0.64,
+    glasses: 0.70, iphone: 0.76, airpods: 0.66, sneakers: 0.80, jeans: 0.80, guitar: 0.92, idcard: 0.66, macbook: 0.88,
+    lightbulb: 0.68, mug: 0.64, pan: 0.80, applewatch: 0.68, card: 0.64,
+    camera: 0.72, drone: 0.82, espresso: 0.78, telescope: 0.88, globe: 0.78, microscope: 0.78,
+    plantpot: 0.82, lamp: 0.80, handbag: 0.76, perfume: 0.68, skateboard: 0.86, dumbbell: 0.70, toolbox: 0.78, trophy: 0.76
   };
   var TILT_MODELS = { spoon: 0.45, idcard: 0.45, card: 0.35, picturebook: 0.22, notebook: 0.2 };
 
   function itemModel(t) { return t.model || t.id; }
-  function itemWantSize(t) { var m = itemModel(t); return FLOOR_MODELS[m] || MODEL_SIZE[m] || 1.12; }
-  function isFloorItem(t) { return !!FLOOR_MODELS[itemModel(t)]; }
+  function itemWantSize(t) {
+    var m = itemModel(t);
+    if (t.rack) return Math.min(0.86, FLOOR_MODELS[m] || MODEL_SIZE[m] || 0.76); // Fits cleanly inside the 0.98m vertical rack tier!
+    return FLOOR_MODELS[m] || MODEL_SIZE[m] || 1.10;
+  }
+  function isFloorItem(t) { return !t.rack && !!HOUSE_HEAVY[itemModel(t)]; }
+
+  // Build the 24 Architectural Expo Category Display Racks (胡桃木立柱 + 三层背光博古层板 + 遮阳挑檐 + 分类铭牌)!
+  var rackGroups = {};
+  (function buildExpoDisplayRacks() {
+    var walnut = mat(0x5b3c24, { roughness: 0.56 });
+    var oakShelf = mat(0xd8b482, { roughness: 0.48 });
+    var backPanel = mat(0xf7f3ea, { roughness: 0.72 });
+    var plinthM = mat(0xe6dfd0, { roughness: 0.62 });
+    var ledStrip = mat(0xfff4d4, { emissive: 0xffe29e, emissiveIntensity: 0.72, roughness: 0.2 });
+    var brassM = mat(0xd4ad52, { roughness: 0.28, metalness: 0.82 });
+
+    (M.RACKS || []).forEach(function (rk) {
+      var info = L.racks[rk.id];
+      if (!info) return;
+      var gy = terrainHeight(info.x, info.z);
+      var rg = new THREE.Group();
+      rg.position.set(info.x, gy, info.z);
+      rg.rotation.y = -info.a + Math.PI / 2; // Front (+z in local) faces inward along info.a!
+      world.add(rg);
+      rackGroups[rk.id] = rg;
+
+      var W = info.w, D = 1.28, H = 3.75;
+      // Stepped travertine stone terrace base
+      mesh(new THREE.BoxGeometry(W + 1.1, 0.16, D + 1.5), plinthM, 0, 0.08, 0.15, rg);
+      // Warm museum cream acoustic backing board (semi-open curio style)
+      mesh(new THREE.BoxGeometry(W - 0.12, H - 0.55, 0.08), backPanel, 0, 1.85, -D * 0.42, rg);
+      // Vertical Walnut Uprights between every column bay!
+      for (var c = 0; c <= info.cols; c++) {
+        var ux = -W / 2 + 0.45 + c * ((W - 0.9) / info.cols);
+        mesh(new THREE.BoxGeometry(0.08, H - 0.35, D * 0.88), walnut, ux, (H - 0.35) / 2 + 0.16, 0, rg);
+      }
+      // Three Illuminated Oak Display Shelves (y = 0.54, 1.52, 2.50) + LED gallery light strips!
+      for (var tr = 0; tr < 3; tr++) {
+        var sy = 0.54 + tr * 0.98;
+        mesh(new THREE.BoxGeometry(W, 0.07, D * 0.92), oakShelf, 0, sy, 0.02, rg);
+        mesh(new THREE.BoxGeometry(W + 0.04, 0.035, 0.03), brassM, 0, sy, D * 0.48, rg); // Brass front lip rail
+        mesh(new THREE.BoxGeometry(W - 0.2, 0.025, 0.08), ledStrip, 0, sy + 0.88, 0.18, rg);
+      }
+      // Overhanging Expo Pavilion Canopy Roof + Accent Color Fascia + Bilingual Category Signboard!
+      var accent = new THREE.Color(rk.color);
+      mesh(new THREE.BoxGeometry(W + 0.95, 0.16, D + 1.35), walnut, 0, H, 0.18, rg);
+      mesh(new THREE.BoxGeometry(W + 1.0, 0.12, 0.14), mat(accent, { roughness: 0.38 }), 0, H + 0.14, D * 0.85, rg);
+      var signW = Math.min(W * 0.85, 5.2);
+      mesh(new THREE.BoxGeometry(signW + 0.22, 0.62, 0.10), mat(0x1e2229, { roughness: 0.4 }), 0, H + 0.46, 0.52, rg);
+      var sp = mesh(new THREE.PlaneGeometry(signW, 0.54), new THREE.MeshBasicMaterial({
+        map: fasciaTexture(rk.name, '#fdf8ec', M.STAGES[rk.stage].name + '展区 · ' + rk.en + ' (' + info.n + '件)'),
+        transparent: true
+      }), 0, H + 0.46, 0.58, rg);
+      sp.castShadow = false;
+
+      var rHit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, H + 0.8, D + 0.8), new THREE.MeshBasicMaterial({ visible: false }));
+      rHit.position.set(info.x, gy + H / 2, info.z);
+      rHit.rotation.y = rg.rotation.y;
+      rHit.userData = { rack: rk.id };
+      world.add(rHit);
+      picks.push(rHit);
+    });
+  })();
+
+  // Also build upper interior display shelves inside Brand Pavilions that hold > 5 items!
+  M.BRANDS.forEach(function (b) {
+    var h = L.houses[b.id];
+    if (h.n > 5 && houseGroups[b.id]) {
+      var cols = 5, shelfW = cols * 1.72;
+      mesh(new THREE.BoxGeometry(shelfW, 0.06, 0.72), mat(0xd8b482, { roughness: 0.45 }), 0, 1.62, -0.48, houseGroups[b.id]);
+    }
+  });
 
   var mounts = {}, anchors = {}, glbLoaded = 0;
-  // Shared geometries & InstancedMesh plinths keep 500 pedestals to 3 draw calls!
-  var plinthDeck = mat(0xd8c8ac, { roughness: 0.72 });
-  var plinthStone = mat(0xf2ede2, { roughness: 0.58 });
-  var oakTrim = mat(0xc49563, { roughness: 0.58 });
-  var floorDeckGeo = new THREE.CylinderGeometry(1.62, 1.72, 0.14, 24);
-  var pedBaseGeo = new THREE.CylinderGeometry(1.08, 1.15, 0.08, 20);
-  var pedColGeo = new THREE.CylinderGeometry(0.50, 0.56, 0.92, 20);
-  var pedTopGeo = new THREE.CylinderGeometry(0.64, 0.60, 0.09, 20);
   var hitSphereGeo = new THREE.SphereGeometry(1, 8, 6);
   var hitInvisMat = new THREE.MeshBasicMaterial({ visible: false });
 
-  var freeFloorList = [], freePedList = [];
   M.THINGS.forEach(function (t) {
     var p = L.things[t.id];
     var g = new THREE.Group();
-    var groundY = terrainHeight(p.x, p.z);
+    var groundY = p.rack ? terrainHeight(L.racks[p.rack].x, L.racks[p.rack].z) : terrainHeight(p.x, p.z);
     g.position.set(p.x, groundY, p.z);
     g.rotation.y = -p.a + Math.PI / 2;
     world.add(g);
 
     var mountY = 0;
-    var inForecourt = p.house && (Math.hypot(p.x - L.houses[p.house].x, p.z - L.houses[p.house].z) > 3.2);
-    if (p.house && !inForecourt) {
-      if (isFloorItem(t)) mountY = itemModel(t) === 'model3' || itemModel(t) === 'supercar' || itemModel(t) === 'gtcar' ? 0.65 : 0.56;
+    if (p.rack) {
+      mountY = p.shelfY || 0.58; // Placed cleanly onto its assigned tier of the category display rack!
+    } else if (p.house) {
+      if (p.tier > 0) mountY = 2.42; // Upper interior shelf inside the building!
+      else if (isFloorItem(t)) mountY = itemModel(t) === 'model3' || itemModel(t) === 'supercar' || itemModel(t) === 'gtcar' ? 0.65 : 0.56;
       else if (p.house === 'nike') mountY = t.id === 'basketball' ? 1.52 : 1.34;
       else mountY = 1.53;
-    } else if (isFloorItem(t)) {
-      freeFloorList.push([p.x, groundY, p.z]);
-      mountY = 0.16;
-    } else {
-      freePedList.push([p.x, groundY, p.z]);
-      mountY = 1.07;
     }
 
     var holder = new THREE.Group();
@@ -684,10 +776,10 @@
     g.add(holder);
     mounts[t.id] = holder;
 
-    var target = new THREE.Vector3(p.x, groundY + mountY + 0.55, p.z);
+    var target = new THREE.Vector3(p.x, groundY + mountY + (p.rack ? 0.36 : 0.55), p.z);
     anchors[t.id] = target;
 
-    var hitR = Math.max(1.08, itemWantSize(t) * 0.68);
+    var hitR = p.rack ? 0.56 : Math.max(0.95, itemWantSize(t) * 0.62);
     var hit = new THREE.Mesh(hitSphereGeo, hitInvisMat);
     hit.scale.setScalar(hitR);
     hit.position.copy(target);
@@ -695,27 +787,6 @@
     world.add(hit);
     picks.push(hit);
   });
-
-  (function buildInstancedPlinths() {
-    var dm = new THREE.Object3D();
-    if (freeFloorList.length) {
-      var imF = new THREE.InstancedMesh(floorDeckGeo, plinthStone, freeFloorList.length);
-      imF.receiveShadow = true; imF.castShadow = true;
-      freeFloorList.forEach(function (pt, idx) { dm.position.set(pt[0], pt[1] + 0.07, pt[2]); dm.updateMatrix(); imF.setMatrixAt(idx, dm.matrix); });
-      world.add(imF);
-    }
-    if (freePedList.length) {
-      var imB = new THREE.InstancedMesh(pedBaseGeo, plinthDeck, freePedList.length);
-      var imC = new THREE.InstancedMesh(pedColGeo, plinthStone, freePedList.length);
-      var imT = new THREE.InstancedMesh(pedTopGeo, oakTrim, freePedList.length);
-      [imB, imC, imT].forEach(function (im) { im.receiveShadow = true; im.castShadow = true; world.add(im); });
-      freePedList.forEach(function (pt, idx) {
-        dm.position.set(pt[0], pt[1] + 0.04, pt[2]); dm.updateMatrix(); imB.setMatrixAt(idx, dm.matrix);
-        dm.position.set(pt[0], pt[1] + 0.52, pt[2]); dm.updateMatrix(); imC.setMatrixAt(idx, dm.matrix);
-        dm.position.set(pt[0], pt[1] + 1.02, pt[2]); dm.updateMatrix(); imT.setMatrixAt(idx, dm.matrix);
-      });
-    }
-  })();
 
   var focusHalo = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.88, 48), new THREE.MeshBasicMaterial({
     color: 0xd49b38, side: THREE.DoubleSide, transparent: true, opacity: 0.88
@@ -794,7 +865,7 @@
       var holder = mounts[t.id];
       if (holder) {
         holder.add(wrap);
-        var p = L.things[t.id], gy = terrainHeight(p.x, p.z);
+        var p = L.things[t.id], gy = p.rack ? terrainHeight(L.racks[p.rack].x, L.racks[p.rack].z) : terrainHeight(p.x, p.z);
         anchors[t.id].set(p.x, gy + holder.position.y + (protoSz.y * scale) * 0.52, p.z);
       }
     }
@@ -839,9 +910,16 @@
   var keys = {}, joy = { x: 0, y: 0 };
 
   var solids = [{ x: -28.5, z: -30.5, r: 17.5 }, { x: -15.0, z: -36.0, r: 11.0 }, { x: -32.0, z: 14.0, r: 2.8 }];
-  M.THINGS.forEach(function (t) {
-    var q = L.things[t.id];
-    solids.push({ x: q.x, z: q.z, r: isFloorItem(t) ? 1.85 : 0.95 });
+  (M.RACKS || []).forEach(function (rk) {
+    var rInfo = L.racks[rk.id];
+    if (!rInfo) return;
+    for (var k = -1; k <= 1; k++) {
+      solids.push({
+        x: rInfo.x - Math.sin(rInfo.a) * k * rInfo.w * 0.3,
+        z: rInfo.z + Math.cos(rInfo.a) * k * rInfo.w * 0.3,
+        r: 1.05
+      });
+    }
   });
   M.BRANDS.forEach(function (b) {
     var h = L.houses[b.id], cols = Math.min(5, h.n), w = Math.max(7.2, cols * 2.68 + 2.6) * 1.48;
@@ -911,30 +989,32 @@
     P.pitch = -0.04;
   }
 
+  function goRack(id) {
+    var r = L.racks && L.racks[id], rk = M.rack && M.rack(id);
+    if (!r || !rk) return;
+    standAt(r.x, r.z, r.a, 6.2, 0);
+    P.pitch = 0.02;
+    inspect.target.set(r.x, terrainHeight(r.x, r.z) + 1.95, r.z);
+    inspect.yaw = Math.atan2(Math.cos(r.a), Math.sin(r.a)) + 0.28;
+    inspect.pitch = 0.16;
+    inspect.dist = Math.max(7.2, r.w * 0.92);
+    inspect.max = 26;
+    mode = 'inspect';
+    updateViewBtn();
+    findNear();
+    say(rk.name + ' · 点击架上任意 3D 模型可拉近 360° 观赏');
+  }
+
   function goThing(id) {
     var q = L.things[id], t = M.thing(id);
     if (!q || !t) return;
     mode = 'walk';
     updateViewBtn();
-    var stepDist = isFloorItem(t) ? 2.55 : 1.75;
-    var baseAng = q.a, bestX = q.x + Math.cos(baseAng) * stepDist, bestZ = q.z + Math.sin(baseAng) * stepDist, bestScore = -1e9;
-    for (var k = 0; k < 12; k++) {
-      var ca = baseAng + (k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.45);
-      var cx = q.x + Math.cos(ca) * stepDist, cz = q.z + Math.sin(ca) * stepDist;
-      if (Math.hypot(cx, cz) > 176.0 || !walkable(cx, cz)) continue;
-      var minOther = 1e9;
-      M.THINGS.forEach(function (ot) {
-        if (ot.id === id) return;
-        var oq = L.things[ot.id];
-        var d = Math.hypot(cx - oq.x, cz - oq.z);
-        if (d < minOther) minOther = d;
-      });
-      var score = minOther - k * 0.08;
-      if (score > bestScore) { bestScore = score; bestX = cx; bestZ = cz; }
-    }
-    P.x = bestX; P.z = bestZ;
+    var stepDist = q.rack ? 3.2 : (isFloorItem(t) ? 2.8 : 2.1);
+    P.x = q.x + Math.cos(q.a) * stepDist;
+    P.z = q.z + Math.sin(q.a) * stepDist;
     P.yaw = Math.atan2(P.x - q.x, P.z - q.z);
-    P.pitch = -0.05;
+    P.pitch = -0.03;
     findNear();
     say(t.name + ' · ' + t.en);
   }
@@ -977,11 +1057,31 @@
   function updateViewBtn() {
     var vb = $('viewBtn');
     if (!vb) return;
-    vb.textContent = mode === 'overview' ? '🚶 漫步上岛' : '🏝 Marble 全景';
-    vb.setAttribute('aria-pressed', mode === 'overview' ? 'true' : 'false');
+    vb.textContent = mode === 'overview' ? '🚶 漫步逛展' : '🏝 全景鸟瞰';
+    vb.setAttribute('aria-pressed', mode === 'overview' ? 'false' : 'true');
+  }
+  function syncDockPressed(which) {
+    ['pavBtn', 'rackBtn', 'catBtn'].forEach(function (id) {
+      if ($(id)) $(id).setAttribute('aria-pressed', id === which ? 'true' : 'false');
+    });
+  }
+  if ($('pavBtn')) {
+    $('pavBtn').addEventListener('click', function () {
+      if (cur && cur.pavilions) return close();
+      open({ pavilions: true });
+    });
+  }
+  if ($('rackBtn')) {
+    $('rackBtn').addEventListener('click', function () {
+      if (cur && cur.racksList) return close();
+      open({ racksList: true, stageFilter: null });
+    });
   }
   if ($('catBtn')) {
-    $('catBtn').addEventListener('click', function () { open({ catalog: true, q: '' }); });
+    $('catBtn').addEventListener('click', function () {
+      if (cur && cur.catalog) return close();
+      open({ catalog: true, q: '' });
+    });
   }
   if ($('viewBtn')) {
     $('viewBtn').addEventListener('click', function () {
@@ -1036,25 +1136,56 @@
     return '<li><i style="background:' + sj.color + '"></i><small>' + esc(sj.name) + '</small><b>' + esc(n.name) + '</b><span>' + esc(n.about) + '</span></li>';
   }
   function thingRow(t) {
-    return '<button type="button" class="thing" data-thing="' + t.id + '"><b>' + esc(t.name) + '</b><small>' + esc(t.en) + (t.brand ? ' · ' + esc(M.brand(t.brand).name) : '') + '</small></button>';
+    var loc = t.brand ? M.brand(t.brand).name + '馆' : (t.rack && M.rack(t.rack) ? M.rack(t.rack).name : '');
+    return '<button type="button" class="thing" data-thing="' + t.id + '"><b>' + esc(t.name) + '</b><small>' + esc(loc) + '</small></button>';
   }
 
   function open(u) {
     cur = u;
+    syncDockPressed(u.pavilions ? 'pavBtn' : u.racksList ? 'rackBtn' : u.catalog ? 'catBtn' : '');
     var el = $('card'), h = '';
     if (u.thing) {
-      var t = M.thing(u.thing), b = t.brand && M.brand(t.brand);
+      var t = M.thing(u.thing), b = t.brand && M.brand(t.brand), rk = t.rack && M.rack && M.rack(t.rack);
       focusInspect(t.id);
       $('prompt').hidden = true;
-      h = '<p class="k">NO. ' + String(t.num).padStart(2, '0') + ' · ' + esc(M.STAGES[t.stage].name) + ' (' + esc(M.STAGES[t.stage].age) + ')</p>' +
+      h = '<p class="k">NO. ' + String(t.num).padStart(3, '0') + ' · ' + esc(M.STAGES[t.stage].name) + ' (' + esc(M.STAGES[t.stage].age) + ')</p>' +
           '<h2>' + esc(t.name) + '</h2>' +
-          '<p class="en">' + esc(t.en) + (b ? ' · <button type="button" class="link" data-brand="' + b.id + '">' + esc(b.name) + ' 展馆</button>' : '') + '</p>' +
+          '<p class="en">' + esc(t.en) +
+          (b ? ' · <button type="button" class="link" data-brand="' + b.id + '">' + esc(b.name) + ' 主场馆</button>' : '') +
+          (rk ? ' · <button type="button" class="link" data-rack="' + rk.id + '">' + esc(rk.name) + '</button>' : '') +
+          '</p>' +
           '<p class="about">' + esc(t.about) + '</p>' +
           '<p class="hint">拖动画面可 360° 环视这件 3D 模型 · 滚轮缩放</p>' +
           '<p class="k">背后的知识原理</p><ul class="paths">' + t.ideas.map(ideaRow).join('') + '</ul>';
     } else if (u.brand) {
       var br = M.brand(u.brand), ts = M.THINGS.filter(function (x) { return x.brand === br.id; });
-      h = '<p class="k">BRAND PAVILION · 品牌展馆</p><h2>' + esc(br.name) + ' <small>' + esc(br.zh) + '</small></h2><p class="about">' + esc(br.about) + '</p><p class="k">馆藏 ' + ts.length + ' 件 3D 实物</p><div class="things">' + ts.map(thingRow).join('') + '</div>';
+      h = '<p class="k">EXPO PAVILION · 世博主题主场馆</p><h2>' + esc(br.name) + ' <small>' + esc(br.zh) + '</small></h2><p class="about">' + esc(br.about) + '</p><p class="k">馆内展架陈列 ' + ts.length + ' 件 3D 实物</p><div class="things">' + ts.map(thingRow).join('') + '</div>';
+    } else if (u.rack) {
+      var rkObj = M.rack(u.rack), rts = M.THINGS.filter(function (x) { return x.rack === rkObj.id; });
+      h = '<p class="k">CURATED DISPLAY RACK · 世博分类博古展架</p>' +
+          '<h2>' + esc(rkObj.name) + '</h2>' +
+          '<p class="en">' + esc(rkObj.en) + ' · ' + esc(M.STAGES[rkObj.stage].name) + '展区</p>' +
+          '<p class="k">本架三层分类陈列 ' + rts.length + ' 件 3D 实物 · 点击逐件拉近观赏</p>' +
+          '<div class="things">' + rts.map(thingRow).join('') + '</div>';
+    } else if (u.pavilions) {
+      h = '<p class="k">20 EXPO PAVILIONS · 二十座世博主题主场馆</p>' +
+          '<h2>主题建筑馆导览</h2>' +
+          '<div class="grid2">' + M.BRANDS.map(function (b2) {
+            var cnt = L.houses[b2.id].n;
+            return '<button type="button" class="pavCard" data-brand="' + b2.id + '"><span class="top"><i style="background:' + b2.color + '"></i>' + esc(b2.name) + '</span><small>' + esc(b2.zh) + ' · ' + cnt + '件</small></button>';
+          }).join('') + '</div>';
+    } else if (u.racksList) {
+      var sf = u.stageFilter;
+      var shownRacks = (M.RACKS || []).filter(function (r0) { return sf == null || r0.stage === sf; });
+      h = '<p class="k">24 CATEGORY RACKS · 二十四座分类博古展架</p>' +
+          '<h2>分门别类展架区</h2>' +
+          '<div class="stagePills"><button type="button" data-sf="all" class="' + (sf == null ? 'on' : '') + '">全部阶段</button>' +
+          M.STAGES.map(function (st0) {
+            return '<button type="button" data-sf="' + st0.id + '" class="' + (sf === st0.id ? 'on' : '') + '">' + esc(st0.name) + '</button>';
+          }).join('') + '</div>' +
+          '<div class="things">' + shownRacks.map(function (r0) {
+            return '<button type="button" class="thing" data-rack="' + r0.id + '"><b>' + esc(r0.name) + '</b><small>' + esc(M.STAGES[r0.stage].name) + ' · ' + L.racks[r0.id].n + '件</small></button>';
+          }).join('') + '</div>';
     } else if (u.stage != null) {
       var st = M.STAGES[u.stage], ss = M.THINGS.filter(function (x) { return x.stage === st.id; });
       h = '<p class="k">LIFE STAGE · 人生阶段</p><h2>' + esc(st.name) + ' <small>' + esc(st.age) + '</small></h2><p class="k">本阶段 ' + ss.length + ' 件 · 点击走近 3D 模型</p><div class="things">' + ss.map(thingRow).join('') + '</div>';
@@ -1063,9 +1194,9 @@
       var matches = kw ? M.THINGS.filter(function (x) {
         return x.name.toLowerCase().indexOf(kw) >= 0 || x.en.toLowerCase().indexOf(kw) >= 0 || (x.brand && M.brand(x.brand).name.toLowerCase().indexOf(kw) >= 0);
       }) : M.THINGS;
-      h = '<p class="k">500 MATERIAL COLLECTION · 五百件藏品总览</p>' +
-          '<h2>全岛图鉴 <small>' + matches.length + ' / 500</small></h2>' +
-          '<input type="search" id="searchBox" placeholder="搜索 500 件物品 / Dream Car / Boat / Clun…" value="' + esc(u.q || '') + '">' +
+      h = '<p class="k">500 EXPO EXHIBITS · 五百件世博藏品检索</p>' +
+          '<h2>全岛藏品搜索 <small>' + matches.length + ' / 500</small></h2>' +
+          '<input type="search" id="searchBox" placeholder="搜索 500 件物品 / Supercar / Yacht / Clun…" value="' + esc(u.q || '') + '">' +
           '<div class="things">' + matches.slice(0, 120).map(thingRow).join('') + '</div>';
     }
     el.innerHTML = '<button type="button" class="x" data-x aria-label="关上">✕</button>' + h;
@@ -1090,7 +1221,7 @@
     cur = null;
     $('card').hidden = true;
     document.body.classList.remove('reading');
-    [].forEach.call(document.querySelectorAll('#stages button, #brands button'), function (b) { b.setAttribute('aria-pressed', 'false'); });
+    syncDockPressed('');
     paintHalo();
   }
   function close() {
@@ -1105,38 +1236,16 @@
     if (b.hasAttribute('data-x')) return close();
     if (b.hasAttribute('data-thing')) { var id = b.getAttribute('data-thing'); goThing(id); return open({ thing: id }); }
     if (b.hasAttribute('data-brand')) { var bid = b.getAttribute('data-brand'); goHouse(bid); return open({ brand: bid }); }
+    if (b.hasAttribute('data-rack')) { var rid = b.getAttribute('data-rack'); goRack(rid); return open({ rack: rid }); }
+    if (b.hasAttribute('data-sf')) {
+      var v = b.getAttribute('data-sf');
+      return open({ racksList: true, stageFilter: v === 'all' ? null : +v });
+    }
   });
   $('prompt').addEventListener('click', function () { if (near) open({ thing: near.id }); });
 
   var sayT = 0;
   function say(t) { var el = $('say'); el.textContent = t; el.hidden = false; clearTimeout(sayT); sayT = setTimeout(function () { el.hidden = true; }, 3000); }
-
-  $('stages').innerHTML = M.STAGES.map(function (st) {
-    return '<button type="button" data-stage="' + st.id + '" aria-pressed="false"><b>' + esc(st.name) + '</b><small>' + esc(st.age) + '</small></button>';
-  }).join('');
-  $('brands').innerHTML = M.BRANDS.map(function (b) {
-    return '<button type="button" data-brand="' + b.id + '" aria-pressed="false"><i style="background:' + b.color + '"></i>' + esc(b.name) + '</button>';
-  }).join('');
-
-  $('stages').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    var sId = +b.getAttribute('data-stage');
-    var first = M.THINGS.filter(function (t) { return t.stage === sId && !t.brand; })[0];
-    close();
-    if (first) goThing(first.id);
-    b.setAttribute('aria-pressed', 'true');
-    open({ stage: sId });
-    mode = 'walk'; updateViewBtn();
-  });
-  $('brands').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    var id = b.getAttribute('data-brand');
-    close();
-    b.setAttribute('aria-pressed', 'true');
-    goHouse(id);
-    open({ brand: id });
-    canvas.focus();
-  });
 
   function listAll() {
     $('boot').innerHTML = '<p>这台设备打不开 3D 画面。五十件物品：</p>' + M.THINGS.map(function (t) { return '<p><b>' + esc(t.name) + '</b> — ' + esc(t.about) + '</p>'; }).join('');
@@ -1150,7 +1259,7 @@
       return;
     }
     if (k === 'e' || k === 'enter') {
-      if (near && !(e.target && e.target.closest && e.target.closest('#card, #stages, #brands, #viewBtn'))) {
+      if (near && !(e.target && e.target.closest && e.target.closest('#card, #dock'))) {
         open({ thing: near.id });
         e.preventDefault();
       }
@@ -1207,6 +1316,7 @@
     var u = pickAt(e.clientX, e.clientY);
     if (!u) { if (cur) close(); return; }
     if (u.thing) { goThing(u.thing); open({ thing: u.thing }); }
+    else if (u.rack) { goRack(u.rack); open({ rack: u.rack }); }
     else if (u.brand) { goHouse(u.brand); open({ brand: u.brand }); }
   }
   canvas.addEventListener('pointerup', up);
@@ -1327,7 +1437,7 @@
   }
 
   window.MinestMaterial = {
-    open: open, close: close, goThing: goThing, goHouse: goHouse, setMode: setMode, _inspect: inspect,
+    open: open, close: close, goThing: goThing, goHouse: goHouse, goRack: goRack, setMode: setMode, _inspect: inspect,
     player: P, near: function () { return near && near.id; }, current: function () { return cur; },
     loaded: function () { return glbLoaded; },
     counts: function () {
@@ -1335,6 +1445,7 @@
         models: Object.keys(mounts).length,
         glbLoaded: glbLoaded,
         houses: Object.keys(houseGroups).length,
+        racks: Object.keys(rackGroups).length,
         lines: world.children.filter(function (o) { return o.isLine; }).length
       };
     },

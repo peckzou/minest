@@ -22,9 +22,9 @@
 - The Duo's folded My World console: `python3 tools/duo-fold/patch_fold_console.py`; audit it in a page with
   `tools/duo-fold/audit.js` (`MinestFoldAudit()`), viewport 669 × 951 and `window.__minestHinge = {status:'partial'}`
   set before load. Never write `title` / `aria-label` onto console keys: other modules find their keys by them.
-- 我的物质世界 (`material-world/`), 魔法阶梯塔 (`magic-stairs/`), 魔法大礼堂 (`magic-hall/`), and 地下魔药课教室 (`magic-potions/`):
-  `node --test tests/material-world/*.cjs tests/magic-stairs/*.cjs tests/magic-hall/*.cjs tests/magic-potions/*.cjs`;
-  preview with `node tools/material-world/serve.cjs` (port 3988; `/material-world/`, `/magic-stairs/`, `/magic-hall/`, `/magic-potions/`).
+- 我的物质世界 (`material-world/`), 魔法火车站台 (`magic-platform/`), 魔法阶梯塔 (`magic-stairs/`), 魔法大礼堂 (`magic-hall/`), and 地下魔药课教室 (`magic-potions/`):
+  `node --test tests/material-world/*.cjs tests/magic-platform/*.cjs tests/magic-stairs/*.cjs tests/magic-hall/*.cjs tests/magic-potions/*.cjs`;
+  preview with `node tools/material-world/serve.cjs` (port 3988; `/material-world/`, `/magic-platform/`, `/magic-stairs/`, `/magic-hall/`, `/magic-potions/`).
   `.glb` models at once, which `python3 -m http.server` drops. Brand houses are in `material-world/mw/houses.js`
   (merged meshes, local frame: front faces -z). Regenerate the built models with `node tools/material-world/build_models.cjs`.
 - Commit messages with an apostrophe: write the message to a file and `git commit -F` (the `$(cat <<'EOF')` form breaks in this shell).
