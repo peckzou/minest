@@ -38,15 +38,15 @@
           <p class="tag"><span class="dot sync" aria-hidden="true"></span> 本机 · 登录后同步</p>
           <h3 id="profile">个人资料 <span>Profile</span></h3>
           <p>My World 读取显示名称和角色外观来展示你的世界与角色。这些资料随 My World 同步，与用于登录同步的 Google 账号资料不同。</p>
-          <a class="action" href="../iphone.html" data-host-action="profile">编辑个人资料 <span aria-hidden="true">›</span></a>
+          <button type="button" class="action" data-host-action="profile" hidden>编辑个人资料 <span aria-hidden="true">›</span></button>
           <p class="route" data-fallback>在 Minest 打开 My World → 设置 → Profile。</p>
         </article>
         <article aria-labelledby="journal">
           <p class="tag"><span class="dot sync" aria-hidden="true"></span> 本机 · 登录后同步</p>
           <h3 id="journal">日记 <span>Journal</span></h3>
           <p>灵感日记保存你写下的回答，随 My World 同步。只有你选择存入 Inbox 时，才会另外建立一份副本。活知识的 Journal 权限不授予 Agent 读取日记的能力。</p>
-          <a class="action" href="../iphone.html" data-host-action="journal">管理灵感日记 <span aria-hidden="true">›</span></a>
-          <p class="route" data-fallback>在 Minest 打开 My World → 设置 → Inspiration Library。</p>
+          <button type="button" class="action" data-host-action="journal" hidden>管理灵感日记 <span aria-hidden="true">›</span></button>
+          <p class="route" data-fallback>在 Minest 打开 My World → 设置 → Inspiration Library → My answers。</p>
         </article>
         <article aria-labelledby="knowledge">
           <p class="tag"><span class="dot sync" aria-hidden="true"></span> 本机 · 登录后同步</p>
@@ -71,9 +71,9 @@
       <div>
         <h2 id="account">管理同步账号</h2>
         <p>个人资料、灵感日记与 My World 没有单独的同步开关。可在「数据同步」的账号设置中退出登录以停止此处的账号同步；这不会删除已经同步的云端副本。活知识的登录状态可在活知识页面管理。</p>
-        <p class="route" data-fallback>在 Minest 打开「数据同步」→ 账号。</p>
+        <p class="route" data-fallback>在 Minest 工作区打开「数据同步」→「账号与连接设置」；未登录时选择「登录 Minest 账号」。</p>
       </div>
-      <a class="action" href="../iphone.html" data-host-action="sync">打开数据同步 <span aria-hidden="true">›</span></a>
+      <button type="button" class="action" data-host-action="sync" hidden>打开数据同步 <span aria-hidden="true">›</span></button>
     </aside>
     <footer>权限变更不会撤回已经发送的内容。</footer>
   </main>

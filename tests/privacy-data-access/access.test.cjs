@@ -92,7 +92,7 @@ test('file-based app opens the privacy page via the existing native bridge', () 
 });
 
 test('native view shows app routes rather than opening controls without the native sign-in bridge', () => {
-  const controls = [{}], permissions = [{}], routes = [{ hidden: true }];
+  const permissions = [{}], routes = [{ hidden: true }];
   const back = { parentElement: { removeChild: link => { assert.equal(link, back); } } };
   const window = {};
   vm.runInNewContext(read('privacy-data-access/privacy.js'), {
@@ -100,12 +100,39 @@ test('native view shows app routes rather than opening controls without the nati
     document: {
       getElementById: () => back,
       querySelectorAll: selector => ({
-        '[data-host-action]': controls, '[data-native-route]': routes,
+        '[data-native-route]': routes,
         'a[href*="tab=perms"]': permissions,
       })[selector],
     },
   });
-  assert.equal(controls[0].hidden, true);
   assert.equal(permissions[0].hidden, true);
   assert.equal(routes[0].hidden, false);
+});
+
+test('standalone page shows directions; only an app dialog reveals host control buttons', () => {
+  const html = read('privacy-data-access/index.html');
+  for (const action of ['profile', 'journal', 'sync']) {
+    assert.match(html, new RegExp(`<button [^>]*data-host-action="${action}" hidden>`));
+  }
+  assert.equal([...html.matchAll(/data-fallback>/g)].length, 3);
+  assert.match(html, /Inspiration Library → My answers/);
+
+  function setup(embedded) {
+    const button = { hidden: true }, note = { hidden: false }, back = { dataset: {} };
+    const window = {}, origin = 'https://example.test';
+    vm.runInNewContext(read('privacy-data-access/privacy.js'), {
+      window, parent: embedded ? { location: { origin } } : window,
+      location: { origin, search: '?embedded=1' }, URLSearchParams,
+      document: {
+        getElementById: () => back,
+        querySelectorAll: selector => ({
+          '[data-host-action]': [button], '[data-fallback]': [note], 'a[href*="tab=perms"]': [],
+        })[selector],
+        addEventListener() {},
+      },
+    });
+    return [button.hidden, note.hidden];
+  }
+  assert.deepEqual(setup(false), [true, false]);
+  assert.deepEqual(setup(true), [false, true]);
 });

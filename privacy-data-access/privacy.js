@@ -8,6 +8,7 @@
   var back = document.getElementById('back');
   var permissions = document.querySelectorAll('a[href*="tab=perms"]');
   if (embedded) {
+    document.querySelectorAll('[data-host-action]').forEach(function (button) { button.hidden = false; });
     back.href = '#';
     back.dataset.hostAction = 'close';
     document.querySelectorAll('[data-fallback]').forEach(function (note) { note.hidden = true; });
@@ -26,7 +27,6 @@
     });
   } else if (new URLSearchParams(location.search).get('native') === '1') {
     back.parentElement.removeChild(back);
-    document.querySelectorAll('[data-host-action]').forEach(function (link) { link.hidden = true; });
     permissions.forEach(function (link) { link.hidden = true; });
     document.querySelectorAll('[data-native-route]').forEach(function (note) { note.hidden = false; });
   }

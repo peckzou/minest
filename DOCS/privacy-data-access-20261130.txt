@@ -3,7 +3,8 @@ page in a full-screen dialog; native uses the existing openPage bridge.
 Build the small settings hook with python3 tools/privacy-data-access/patch.py.
 
 The privacy view reads no account, profile, journal, or knowledge content. Its
-web actions go back to existing Settings, Inspiration Library, and Data Sync.
+web actions go back to existing Settings, Inspiration Library's My answers,
+and Data Sync. Without the host dialog the page shows directions instead.
 Web actions also open the existing Living Knowledge Permissions tab. Native
 shows routes to the controls in the app, where Living Knowledge opens with its
 native sign-in bridge. Sync and permission enforcement are unchanged. No
