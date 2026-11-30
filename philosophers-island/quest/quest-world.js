@@ -281,10 +281,6 @@
       if (first) { var got = {}; me.likes.forEach(function (id) { WD.INTERESTS.filter(function (i) { return i.id === id; })[0].bps.forEach(function (b) { if (!got[b] && Object.keys(got).length < 3) { got[b] = 1; accept(offered(WD.bp(b))); } }); }); gain('q', 1, '上岛时带着的'); gain('ob', 1, '上岛时带着的'); Q.log('explorer.set', { name: me.name, likes: me.likes }); }
       save(); P.go('journal'); if (first) toast(me.name + '，岛上有 ' + W.quests.length + ' 个人想找你。'); }, 'gold'));
   };
-  var oldPack = P.views.pack; P.views.pack = function (bd) {
-    add(bd, el('h4', '', '素材')); var st = el('p', ''); WD.MATS.forEach(function (m) { var s = el('span', '', '● ' + m.name + ' ' + have(m.id) + '　'); s.style.color = hex(m.color); s.title = m.what; st.appendChild(s); }); bd.appendChild(st);
-    if (W.made.length) { add(bd, el('h4', '', '我造的东西 · ' + W.made.length)); made.forEach(function (o) { var b = WD.bp(o.rec.bp), c = el('div', 'piq-card go'); add(c, el('b', '', b.glyph + ' ' + b.name), el('span', 'dim', '　' + o.rec.ctitle + '　用过 ' + (o.rec.used || 0) + ' 次'), o.rec.text ? el('p', '', '「' + o.rec.text + '」') : null); c.onclick = function () { cur = o; P.open('thing'); }; bd.appendChild(c); }); }
-    add(bd, el('p', 'dim', '澄清的迷雾：' + Object.keys(W.solved).length + ' / ' + WD.WISPS.length)); oldPack(bd); };
   P.nav.unshift(['me', '我是谁'], ['journal', '任务'], ['make', '造东西'], null);
 
   // ------------------------------------------------------------------ what is on screen
@@ -324,5 +320,5 @@
   function attach(v) { if (V) return; V = v; T = root.THREE; v3 = new T.Vector3(); load(); build(); buildSpawns(); buildWisps(); W.made.forEach(spawnMade); applyLook(); hud(); requestAnimationFrame(tick); }
   var prev = P.onIsland; P.onIsland = function (v) { if (prev) prev(v); attach(v); };
   if (P.island()) attach(P.island());
-  root.PIWorldGame = { state: function () { return W; }, spawns: function () { return spawns; }, wisps: function () { return wisps; }, made: function () { return made; }, build: function () { return B; }, arena: function () { return A; }, startBuild: startBuild, openWisp: openWisp, clickSlot: clickSlot, clickMat: clickMat, testBuild: testBuild, pickTool: pickTool, pickTile: pickTile, give: function (k, n) { gain(k, n); save(); }, reset: function () { root.localStorage.removeItem(KEY); } };
+  root.PIWorldGame = { state: function () { return W; }, spawns: function () { return spawns; }, wisps: function () { return wisps; }, made: function () { return made; }, build: function () { return B; }, arena: function () { return A; }, startBuild: startBuild, openWisp: openWisp, clickSlot: clickSlot, clickMat: clickMat, testBuild: testBuild, pickTool: pickTool, pickTile: pickTile, give: function (k, n) { gain(k, n); save(); }, goTo: go, findMat: function (k) { goStep({}, { t: 'collect', k: k }); }, reset: function () { root.localStorage.removeItem(KEY); } };
 })(window);

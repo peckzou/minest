@@ -29,7 +29,7 @@
   var NAV = [['modes', '四种模式'], ['story', '· 故事'], ['challenge', '· 挑战'], ['explore', '· 自由探索'], ['builder', '· 知识构建'], null, ['pack', '知识背包'], ['tools', '思想工具箱'], ['cards', '五张卡片'], ['pkb', '个人知识库 5.0'], ['replay', '成长回放'], ['ability', '思考能力']];
   function render() {
     ui.nav.innerHTML = ''; NAV.forEach(function (n) { if (!n) { ui.nav.appendChild(el('hr')); return; } var b = el('button', view === n[0] ? 'on' : '', n[1]); b.onclick = function () { go(n[0]); }; ui.nav.appendChild(b); });
-    ui.body.innerHTML = ''; ui.body.scrollTop = 0; stopReplay();
+    ui.body.innerHTML = ''; ui.body.scrollTop = 0; stopReplay(); ui.root.classList.toggle('bag', view === 'pack');
     var T = { modes: ['思想之旅', '从一无所知开始：发现问题，学会概念，用工具解决问题'], story: ['故事模式', '沿着岛上已有的地方，一关一关地学（共七关）'], challenge: ['哲学挑战', '用已经解锁的工具，解决独立的问题'], explore: ['自由探索', '岛上的每个地方都藏着一个问题'], builder: ['知识构建', '整理、连接、扩展你自己的知识体系'], pack: ['知识背包', '你的个人知识库：不看收了多少，看懂了多少'], tools: ['思想工具箱', '十件哲学与行动工具，解锁之后可以反复用、自由组合'], cards: ['五张卡片', 'Minest 的五张卡片，在岛上当工具用'], pkb: ['个人知识库 5.0', '三步大脑 · 概念工具箱 · 知识页与决策直通'], replay: ['知识成长回放', '你的知识网络是怎样从空白长出来的'], ability: ['思考能力', '只看你在任务里实际做了什么'] }[view] || api.titles[view] || ['', ''];
     ui.title.textContent = T[0]; ui.sub.textContent = T[1];
     (VIEWS[view] || VIEWS.modes)(ui.body);
