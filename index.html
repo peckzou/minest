@@ -120582,7 +120582,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
   function a3Url(id, rot) {   // the cached picture (seen from the piece's side), or '' while it is being drawn (then the island draws again)
     rot = rot || 0; if (/^m3d:/.test(id)) return mUrl(id, rot);   // a library model (56-models.js)
     var key = id + '|' + rot; if (A3.url[key]) return A3.url[key]; if (A3.want[key]) return A3.url[id + '|0'] || ''; A3.want[key] = 1;
-    a3().then(function (AS) { if (!AS) return; AS.thumb(id, 'classic', rot).then(function (u) { if (!u) return; A3.url[key] = u; if (el) render(); }); }); return A3.url[id + '|0'] || '';
+    a3().then(function (AS) { if (!AS) { delete A3.want[key]; return; } AS.thumb(id, 'classic', rot).then(function (u) { if (!u) return; A3.url[key] = u; if (el) render(); }); }); return A3.url[id + '|0'] || '';
   }
   function drawImg(q) {
     var c = [P(q.x0, q.y0, q.z0), P(q.x1, q.y0, q.z0), P(q.x1, q.y1, q.z0), P(q.x0, q.y1, q.z0)], mn = 1e9, mx = -1e9, bot = -1e9;
@@ -120796,7 +120796,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
     head.innerHTML = '<b>Buildings</b><small>Start with a building, then give it rooms · drag one onto the island, or tap it, then tap the ground</small>';
     var AS = window.MinestAssets3D, held = function (kk) { return V.hold && V.hold.kind === kk ? ' held' : ''; };
     var studio = AS ? AS.catalog.building.map(function (a) { var kk = 'bld:' + a.id; A3.names[a.id] = a.name; ensureBld(kk); return '<button type="button" class="mn-dsp-fu dec bld' + held(kk) + '" data-kind="' + kk + '">' + bldIcon(kk, 52) + '<b>' + esc(a.name) + '</b></button>'; }).join('') : '<p class="mn-dsp-empty">Bringing Studio’s buildings…</p>';
-    if (!AS) a3().then(function () { if (el && V && V.tab === 'bld') drawer(); });
+    if (!AS) a3().then(function (lib) { if (lib && el && V && V.tab === 'bld') drawer(); });
     grid.innerHTML = '<p class="mn-dsp-verb">Place — drag onto the island, or tap it, then tap the ground</p><p class="mn-dsp-subh">Studio buildings</p>' + studio + '<p class="mn-dsp-subh">Block buildings</p>' + LANDMARKS.map(function (kk) { return '<button type="button" class="mn-dsp-fu dec' + held(kk) + '" data-kind="' + kk + '">' + icon(kk, 46) + '<b>' + K[kk].n + '</b></button>'; }).join('');
   }
   /* ── My World · Display System · 100 world landmarks in blocks (decorations), by region
@@ -124107,10 +124107,10 @@ function svgSet(g, list) {   // redraw only what changed: a part with the same m
     if (!V || V.visit) return; editOn(); V.sel = null; V.menu = null; V.hold = null; V.ghost = null; HUD.moving = null; el.classList.remove('mn-hud-sheet');
     var s = el.querySelector('.mn-pick'); if (!s) { s = document.createElement('div'); s.className = 'mn-pick'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'Build'); el.appendChild(s); s.addEventListener('click', pkClick); s.addEventListener('input', function (e) { if (e.target.matches('[data-pkq]')) { PK.q = e.target.value; pkDraw(true); } }); }
     if (tab) PK.tab = tab; if (!PK.tab) PK.tab = V.at && V.at.room ? 'furn' : 'bld'; pkDraw(); render();
-    if (!window.MinestAssets3D) a3().then(function () { if (el && el.querySelector('.mn-pick')) pkDraw(); });
+    if (!window.MinestAssets3D) a3().then(function (lib) { if (lib && el && el.querySelector('.mn-pick')) pkDraw(); });
   }
   function pkFill() {   // Studio pictures arrive one by one (drawn in the background): put each in its card when ready
-    clearTimeout(PK.t); var s = el && el.querySelector('.mn-pick'); if (!s) return; var left = 0;
+    clearTimeout(PK.t); if (!window.MinestAssets3D) return; var s = el && el.querySelector('.mn-pick'); if (!s) return; var left = 0;
     s.querySelectorAll('.mn-pk-card').forEach(function (c) { var pic = c.querySelector('.pic'); if (!pic.querySelector('.mn-a3wait')) return; var k = c.getAttribute('data-pkkind'), h = bldIcon(k, 132); if (h.indexOf('mn-a3wait') < 0) pic.innerHTML = h; else left++; });
     if (left) PK.t = setTimeout(pkFill, 600);
   }
@@ -128688,7 +128688,7 @@ function svgSet(g, list) {   // redraw only what changed: a part with the same m
         (items.length > 24 ? '<div class="wf-car big" data-lib="' + key + '"><button type="button" data-wfpg="-1"' + (pg ? '' : ' disabled') + '>‹ Previous</button><span>' + (pg + 1) + '/' + Math.ceil(items.length / 24) + '</span><button type="button" data-wfpg="1"' + ((pg + 1) * 24 < items.length ? '' : ' disabled') + '>Next ›</button></div>' : '');
     }
     function studioList(kind) {
-      var A0 = AS(); if (!A0) { try { a3().then(function () { W.key = ''; soon(); }); } catch (e) {} return []; }
+      var A0 = AS(); if (!A0) { try { a3().then(function (lib) { if (lib) { W.key = ''; soon(); } }); } catch (e) {} return []; }
       var C = A0.catalog || {}, L = A0.lib4 || { objects: {} }, inf = function (ids) { return (ids || []).map(function (id) { var x = A0.info(id); return x ? Object.assign({ id: id }, x) : null; }).filter(Boolean); };
       if (kind === 'world') return C.world || [];
       if (kind === 'sub') return C.subisland || [];

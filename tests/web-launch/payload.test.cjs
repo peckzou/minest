@@ -54,6 +54,30 @@ test('My World keeps the synchronous Studio state its home and asset pickers rea
   assert.equal(vm.runInContext('AS.info().name', ctx), 'Centre island');
 });
 
+test('a failed Studio request does not redraw and trigger another download', async () => {
+  const html = read('iphone.html');
+  const callbacks = [
+    [/^    if \(!AS\) (a3\(\)\.then\([^\n]+drawer\(\); \}\));/m, 'drawer'],
+    [/(a3\(\)\.then\([^\n]+soon\(\);[^\n]+?\}\));/, 'soon'],
+    [/(a3\(\)\.then\([^\n]+pkDraw\(\); \}\));/, 'pkDraw'],
+  ];
+  for (const [pattern, fn] of callbacks) {
+    const code = html.match(pattern)?.[1];
+    assert.ok(code, fn);
+    let result = null, redraws = 0;
+    const ctx = vm.createContext({
+      a3: () => Promise.resolve(result),
+      el: { querySelector: () => ({}) }, V: { tab: 'bld' }, W: {},
+      [fn]: () => { redraws++; },
+    });
+    await vm.runInContext(code, ctx);
+    assert.equal(redraws, 0, fn);
+    result = {};
+    await vm.runInContext(code, ctx);
+    assert.equal(redraws, 1, fn);
+  }
+});
+
 test('fetches nothing on init and shares one same-origin request and evaluation between feature opens', async () => {
   let requests = 0;
   const { ctx, payload } = browser(async (url, options) => {

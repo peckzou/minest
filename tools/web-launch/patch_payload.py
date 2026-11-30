@@ -132,6 +132,14 @@ def studio_consumers(html):
             raise ValueError(f'Unexpected Studio loader: {start}')
         html = html[:i] + after + html[j:]
     html = replace_line(html, '    var load = window.MinestAssets3D ?', '    var load = MinestWebPayload.studio();')
+    for before, after in (
+        ('a3().then(function () { if (el && V && V.tab', 'a3().then(function (lib) { if (lib && el && V && V.tab'),
+        ("a3().then(function () { W.key = ''; soon(); });", "a3().then(function (lib) { if (lib) { W.key = ''; soon(); } });"),
+        ("a3().then(function () { if (el && el.querySelector('.mn-pick'))", "a3().then(function (lib) { if (lib && el && el.querySelector('.mn-pick'))"),
+        ("a3().then(function (AS) { if (!AS) return; AS.thumb(id, 'classic', rot)", "a3().then(function (AS) { if (!AS) { delete A3.want[key]; return; } AS.thumb(id, 'classic', rot)"),
+        ("clearTimeout(PK.t); var s = el && el.querySelector('.mn-pick');", "clearTimeout(PK.t); if (!window.MinestAssets3D) return; var s = el && el.querySelector('.mn-pick');"),
+    ):
+        html = replace(html, before, after)
     src = (ROOT / 'spatial-home/js/backpack.js').read_text()
     at = '        if (!src) { libWait = null; return res(null); }'
     following = '        setTimeout(function () { try { var sc = w.document.createElement'
