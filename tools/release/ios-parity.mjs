@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const ios = 'ios/Minest';
 const app = `${ios}/Minest`;
 const widget = `${ios}/MinestWidget`;
-const phoneWebExtras = /^<script src="spatial-home\/js\/start-controls\.js(?:\?v=\d+)?"><\/script>\r?\n\r?\n<!-- Shared 13-level Live runtime: all teacher and student entry points\. -->\r?\n<link rel="stylesheet" href="live-games\/extra-games\.css\?v=[\w.-]+">\r?\n<script src="live-games\/extra-drag\.js\?v=[\w.-]+"><\/script>\r?\n<script src="live-games\/extra-runtime\.js\?v=[\w.-]+"><\/script>\r?\n/m;
+const phoneWebExtras = /^<script src="spatial-home\/js\/start-controls\.js(?:\?v=\d+)?"><\/script>\r?\n\r?\n<!-- Shared 13-level Live runtime: all teacher and student entry points\. -->\r?\n<link rel="stylesheet" href="live-games\/extra-games\.css\?v=[\w.-]+">\r?\n<script src="live-games\/extra-drag\.js\?v=[\w.-]+"><\/script>\r?\n<script src="live-games\/extra-runtime\.js\?v=[\w.-]+"><\/script>\r?\n(?:<!-- Minest Games 20:[^\r\n]*-->\r?\n<link rel="stylesheet" href="live-games\/games20\/games20\.css\?v=[\w.-]+">\r?\n(?:<script src="live-games\/games20\/[\w.-]+\.js\?v=[\w.-]+"><\/script>\r?\n)+)?/m;
 
 function readPlist(file) {
   return JSON.parse(execFileSync('python3', ['-c',

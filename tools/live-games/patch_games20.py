@@ -14,7 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 # the live pages only: version snapshots (desktop-v2.x, mobile-v2.x …) and the old web31 pages stay as they were
-PAGES = ['iphone.html', 'index.html', 'ipad.html', 'iPhoneDuo.html', 'ios/Minest/Minest/ipad.html']
+PAGES = ['iphone.html', 'index.html', 'ipad.html', 'iPhoneDuo.html', 'ios/Minest/Minest/ipad.html',
+         'ios/Minest/Minest/iphone.html', 'ios/Minest/Minest/iphone18.0.html']
 V = '1'
 RUNTIME_OLD = '<script src="live-games/extra-runtime.js?v=13-1"></script>'
 RUNTIME = '<script src="live-games/extra-runtime.js?v=13-2"></script>'
@@ -45,13 +46,13 @@ STEPS = [
 
 def patch(path):
     s = path.read_text(encoding='utf-8')
-    if RUNTIME_OLD not in s and RUNTIME not in s:
-        return None
+    has_runtime = (RUNTIME_OLD in s or RUNTIME in s)
     log = []
-    if 'live-games/games20/core.js' not in s:
-        s = s.replace(RUNTIME_OLD, RUNTIME, 1).replace(RUNTIME, RUNTIME + TAGS, 1); log.append('tags')
-    s = s.replace(RUNTIME_OLD, RUNTIME)
-    s = s.replace('live-games/extra-games.css?v=13-1', 'live-games/extra-games.css?v=13-2')
+    if has_runtime:
+        if 'live-games/games20/core.js' not in s:
+            s = s.replace(RUNTIME_OLD, RUNTIME, 1).replace(RUNTIME, RUNTIME + TAGS, 1); log.append('tags')
+        s = s.replace(RUNTIME_OLD, RUNTIME)
+        s = s.replace('live-games/extra-games.css?v=13-1', 'live-games/extra-games.css?v=13-2')
     for name, old, new in STEPS:
         if new in s:
             continue
