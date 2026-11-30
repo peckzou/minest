@@ -247,6 +247,35 @@ body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
   #hint{display:none}#tgt{padding:5px 14px 6px;bottom:max(40px,calc(env(safe-area-inset-bottom) + 26px))}.pips{margin-top:4px}#line{bottom:max(12px,env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){#flow button.ready::after,.pips i.n{animation:none}#back,#viewBtn,#tabs .b,.panel .b{transition:none}}
+/* 2026-12-01 · barer still. No Back key; no frames or plates round the keys — lettering on the picture, with a shadow to
+   read by; the three tabs are the top row, without the arrows between them; the readout (what is next, a pip per word)
+   comes up for a few seconds when it changes and goes again — it stays only while the hints (?) are on. */
+#back{display:none!important}
+#tabs{top:max(14px,env(safe-area-inset-top))}
+#top{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 4px)}
+#badge{border:0;padding:0;opacity:.8}
+#viewBtn,#tabs .b,#hudKeys .b,#flow button,#flow button.on,#flow button.ready{border:0;background:none;box-shadow:none}
+#viewBtn,#tabs .b,#hudKeys .b,#flow button,#flow .walk,#tgt,#badge{text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.85)}
+#viewBtn,#tabs .b{padding:0 6px;color:var(--dim)}#viewBtn:hover,#tabs .b:hover,#hudKeys .b:hover{color:var(--ink)}
+#tabs .b + .b{margin-left:14px}#tabs .b + .b::before{content:none}
+#tabs .b.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--g)}
+#tabs .b span{background:none;padding:0;min-width:0;color:var(--brass)}
+#hudKeys .b{color:var(--dim)}#hudKeys .b.on{color:var(--g)}
+#flow button i.sw{filter:drop-shadow(0 2px 5px rgba(0,0,0,.8))}
+#flow button small{border:0}
+#flow button:not(.on):not(.ready)::after{background:none;box-shadow:none}
+#flow .walk,#tgt{border:0;background:none}
+.panel{border:0}
+#tgt{opacity:0;transition:opacity .7s;pointer-events:none}
+#tgt.fresh,body.hints #tgt{opacity:1;transition-duration:.15s}
+.panel{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 26px);max-height:calc(100vh - var(--ctlh) - 200px)}
+@media (max-width:560px){
+  #tabs{top:max(14px,env(safe-area-inset-top));right:calc(var(--ctlh)*2 + 24px)}#tabs .b{padding:0 4px}#tabs .b + .b{margin-left:8px}
+  #top{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 2px)}
+  #ctl,#msw{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 22px)}
+  .panel{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 30px)}
+}
+@media (prefers-reduced-motion:reduce){#tgt{transition:none}}
 </style>
 </head>
 <body>
@@ -2441,8 +2470,10 @@ function renderLine() {
   txt.replaceChildren(...[...t].map((c, i) => h('span', c !== want[i] ? { class: 'bad' } : null, c)));
 }
 /** the readout: what is next, and a pip for every word of the list — made, on a display, next, still to make */
+let tgtWas = '', tgtT = 0;
 function renderTarget() {
   renderTargetText();
+  { const el = $('tgt'), now = el.textContent; if (now !== tgtWas) { tgtWas = now; el.classList.add('fresh'); clearTimeout(tgtT); tgtT = setTimeout(() => el.classList.remove('fresh'), 4500); } }     // shown when it changes, then it goes
   const l = currentList(); if (!l || !l.entries.length || l.entries.length > 60) return;
   const made = deriveProgress(DB.items)[l.id] || {}, next = flow.phase === 'type' && (flow.order.length || flow.draft) ? null : nextEntry(l, deriveProgress(DB.items), ui.entryId);
   $('tgt').append(h('div', { class: 'pips', role: 'img', 'aria-label': `${l.entries.filter(e => made[e.id]).length} of ${l.entries.length} made` },

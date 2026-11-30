@@ -177,3 +177,9 @@ Not checked / known
 - All twelve places in the hall have a stand (holo wall, shelf, orbit in turn), empty until a display is rolled out to
   that place; the rolled-out display then takes the place of the empty one. gallery.hall.stands counts both.
 - The walking map reads them like any furniture, so he walks round them.
+
+== 2026-12-01 · barer interface ==
+- No Back key (#back is hidden; Bridge.close() is still wired to it for a host that wants it).
+- No frames or plates round the top keys, the station keys, the readout or the panels' edge: lettering with a shadow.
+- The three tabs are the top row, without the arrows between them.
+- The readout (#tgt: what is next, a pip per word) shows for 4.5 s when its text changes, then fades; it stays while hints (?) are on.
