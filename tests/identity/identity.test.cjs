@@ -29,7 +29,11 @@ assert.equal(manifest.short_name, manifest.name);
 assert.equal(manifest.theme_color, glass);
 assert.equal(manifest.background_color, token('focus-edge'));
 assert.equal(manifest.display, 'standalone');
-assert.equal(manifest.start_url, undefined, 'install from the current shell rather than redirecting to another device layout');
+const homeRewrite = json('vercel.json').rewrites.find(route => route.source === '/');
+assert.equal(manifest.start_url, homeRewrite.destination, 'launch the same shell as the deployed home route');
+assert.equal(manifest.scope, '/');
+assert.ok(manifest.start_url.startsWith(manifest.scope));
+assert.match(text(manifest.start_url.slice(1)), /<!doctype html>/i, 'launch URL also exists on a static server');
 assert.deepEqual(manifest.icons.map(icon => icon.sizes), ['192x192', '512x512']);
 for (const { src, sizes, type } of manifest.icons) {
   const [width, height] = sizes.split('x').map(Number);

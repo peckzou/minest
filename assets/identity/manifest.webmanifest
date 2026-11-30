@@ -1,6 +1,8 @@
 {
   "name": "Minest",
   "short_name": "Minest",
+  "start_url": "/iphone.html",
+  "scope": "/",
   "display": "standalone",
   "theme_color": "#1c2938",
   "background_color": "#11273d",

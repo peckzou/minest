@@ -38,6 +38,8 @@ def main():
     manifest = {
         'name': 'Minest',
         'short_name': 'Minest',
+        'start_url': '/iphone.html',
+        'scope': '/',
         'display': 'standalone',
         **colors,
         'icons': [
