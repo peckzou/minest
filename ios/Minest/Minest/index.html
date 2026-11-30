@@ -91734,8 +91734,9 @@ function mountMiniPet() {
     try { return new URL(path, document.baseURI).href; } catch (e) { return path; }
   }
 
+  if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(root);
   function resize() {
-    if (!renderer || !camera) return;
+    if (!renderer || !camera || !root.clientWidth) return;   // hidden: measured when it is shown
     var w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;

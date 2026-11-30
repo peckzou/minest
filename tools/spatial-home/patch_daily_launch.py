@@ -153,6 +153,18 @@ def update(s, launch):
   }
   function showPet() { Minest3D.showPet().then(function () { apply(visible); }); }""")
     s = s.replace('  if (visible) setVisible(true);', '  if (visible) showPet();')
+    # Shown from Pet Raising the Mini Pet is made while that page covers it (display: none): its canvas came out 1 x 1.
+    # It is measured whenever its box changes, so it is drawn as soon as it is on screen.
+    old = """  function resize() {
+    if (!renderer || !camera) return;
+    var w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
+    renderer.setSize(w, h, false);"""
+    if old in s:
+        s = once(s, old, """  if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(root);
+  function resize() {
+    if (!renderer || !camera || !root.clientWidth) return;   // hidden: measured when it is shown
+    var w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
+    renderer.setSize(w, h, false);""")
     return block(s, 'mn-daily-launch', lambda _: '\n' + launch)
 
 
