@@ -43,10 +43,10 @@ test('host actions use the existing controls and reject unrelated messages', () 
       addEventListener(type, value) { assert.equal(type, 'close'); onClose = value; },
       showModal() {}, close() { onClose(); }, remove() { calls.push('remove'); },
     };
-    const journal = { click: () => calls.push('journal') };
     const name = { focus: () => calls.push('profile') };
     const cloud = { click: () => calls.push('sync') };
     const window = {
+      MinestInspire: { library: tab => calls.push('journal:' + tab) },
       addEventListener(type, receive) { assert.equal(type, 'message'); listener = receive; },
       removeEventListener(type, receive) { assert.equal(receive, listener); listener = null; },
     };
@@ -56,7 +56,7 @@ test('host actions use the existing controls and reject unrelated messages', () 
         body, activeElement: current, createElement: tag => tag === 'dialog' ? dialog : frame,
         querySelector: selector => selector === '[data-mn="cloud"]' ? cloud : null,
       },
-      el: { querySelector: selector => ({ '[data-sname]': name, '[data-stool="inspiration"]': journal })[selector] },
+      el: { querySelector: selector => selector === '[data-sname]' ? name : null },
       close: () => calls.push('close-settings'),
     });
     assert.equal(frame.src, 'privacy-data-access/?embedded=1');
@@ -72,7 +72,7 @@ test('host actions use the existing controls and reject unrelated messages', () 
   ignored.send('other');
   assert.deepEqual(ignored.calls, []);
   for (const [action, result] of [
-    ['profile', ['profile']], ['journal', ['journal']], ['sync', ['close-settings', 'sync']], ['close', []],
+    ['profile', ['profile']], ['journal', ['close-settings', 'journal:answered']], ['sync', ['close-settings', 'sync']], ['close', []],
   ]) {
     const page = launch();
     page.send(action);
