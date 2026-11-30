@@ -209340,6 +209340,7 @@ html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock,html.mn-routine-on:has(.d
 @media(max-width:400px){html[data-mn-bd="right"] #mn-core-nav{left:max(8px,env(safe-area-inset-left));transform:none}}
 .mn-routine[data-core-covered],html:has(.dv:not([hidden])) .mn-routine{visibility:hidden;pointer-events:none}
 .duo-desk[data-core-panel],.ins[data-core-panel]{z-index:2147483562}
+html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
 `;
   document.head.appendChild(style);
   nav.id = 'mn-core-nav';

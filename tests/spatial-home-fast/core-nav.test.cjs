@@ -138,6 +138,12 @@ function setup() {
     assert.ok(arcadeLayers.length && taskLayer > Math.max(...arcadeLayers), 'the task layer must clear Live Arcade');
     closePanel();
   }
+  {
+    const { styles } = setup();
+    const journalLayer = Number(styles.match(/\.ins\[data-core-panel\]\{z-index:(\d+)/)?.[1]);
+    const toastLayer = Number(styles.match(/html:has\(\.ins\[data-core-panel\]\) \.lg-toast-host\{z-index:(\d+)/)?.[1]);
+    assert.ok(toastLayer > journalLayer, 'the Journal delete Undo toast stays above the shortcut panel');
+  }
 
   for (const route of ['pointer', 'click', 'iframe']) {
     const { nav, frame, window, calls, closeFromDock } = setup();
