@@ -85668,8 +85668,13 @@ var Be = function() {
     var previous = previousBoardsRef.current;
     previousBoardsRef.current = boards;
     if (previous === boards) return;
-    if (isRemoteUpdateRef.current === boards && idbSaveTokenRef.current === 0 && boardsRecord.get() && previous === initialBoardSeed.current) {
-      persistedBoardsRef.current = boards; return;
+    if (isRemoteUpdateRef.current === boards && idbSaveTokenRef.current === 0 && previous === initialBoardSeed.current) {
+      var storedBoards = boardsRecord.get();
+      if (storedBoards) {
+        var storedIds = new Set((Array.isArray(storedBoards) ? storedBoards : []).map(function(b) { return b && b.id; }));
+        persistedBoardsRef.current = boards.filter(function(b) { return storedIds.has(b.id); });
+        return;
+      }
     }
     var myToken = ++idbSaveTokenRef.current;
     var write = boardsRecord.ready.then(function() {

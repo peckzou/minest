@@ -16,8 +16,8 @@ function section(start, end) {
   return html.slice(from, to);
 }
 
-function boot(source) {
-  const effects = [], state = [];
+function boot(source, seeded = true) {
+  const effects = [], layoutEffects = [], state = [];
   let stored, reads = 0, storedKey;
   const context = vm.createContext({
     setTimeout: (fn, ms) => setTimeout(fn, ms).unref(),
@@ -31,8 +31,11 @@ function boot(source) {
         const request = { result: {
           transaction(name, mode) {
             assert.equal(name, 'kv');
-            assert.equal(mode, 'readonly');
-            const tx = { objectStore: () => ({ get(key) {
+            const tx = { objectStore: () => ({ put(value, key) {
+              assert.equal(mode, 'readwrite');
+              assert.equal(key, 'boards');
+              stored = value;
+            }, get(key) {
               assert.equal(key, 'boards');
               reads++;
               const read = { result: source === 'IndexedDB' ? stored : undefined };
@@ -51,7 +54,9 @@ function boot(source) {
         const i = state.push(fn()) - 1;
         return [state[i], update => { state[i] = update(state[i]); }];
       },
-      useEffect(fn) { effects.push(fn); }
+      useEffect(fn) { effects.push(fn); },
+      useRef(current) { return { current }; },
+      useLayoutEffect(fn) { layoutEffects.push(fn); }
     }
   });
   context.window = context;
@@ -64,16 +69,34 @@ function boot(source) {
   const outline = structuredClone(context.MINEST_EC6_OUTLINE);
   assert.equal(outline.columns[0].title, '开始与学习路线');
   outline.columns[0].title = title;
-  stored = JSON.stringify([outline]);
+  stored = JSON.stringify(seeded ? [outline] : [{ id: 'custom', title: 'Custom', columns: [] }]);
   storedKey = context.STORAGE_BOARDS_KEY;
   vm.runInContext(section('  var boardsState = (0, _.useState)', '  var viewModeState ='), context);
+  if (!seeded) {
+    vm.runInContext(section('  var idbSaveTokenRef =', '  (0, _.useEffect)(function() {\n    var warn'), context);
+    layoutEffects.forEach(fn => fn());
+  }
+  const layout = () => { context.boards = state[0]; layoutEffects.forEach(fn => fn()); };
   return {
-    start: () => { effects.forEach(fn => fn()); return context.minestBoardsBoot; },
+    start: async () => { effects.forEach(fn => fn()); await context.minestBoardsBoot; layout(); },
     boards: () => state[0],
-    stored: () => JSON.parse(stored),
+    stored: () => typeof stored === 'string' ? JSON.parse(stored) : stored,
+    edit(update) { state[0] = update(state[0]); layout(); return context.localBoardSaveRef.current; },
     reads: () => reads
   };
 }
+
+test('editing a default board added during hydration creates its missing IndexedDB record entry', async () => {
+  const page = boot('IndexedDB', false);
+  await page.start();
+  const id = 'board-ec6-outline';
+  assert.ok(page.boards().some(b => b.id === id), 'the missing stock board is displayed');
+  assert.ok(!page.stored().some(b => b.id === id), 'the stock board does not yet exist in the boards record');
+  await page.edit(boards => boards.map(b => b.id === id ? {
+    ...b, columns: b.columns.map((col, i) => i === 0 ? { ...col, title } : col)
+  } : b));
+  assert.equal(page.stored().find(b => b.id === id)?.columns[0].title, title);
+});
 
 for (const source of ['IndexedDB', 'localStorage']) {
   test(`EC6 Outline keeps a stored list rename when loading from ${source}`, async () => {
