@@ -1,0 +1,111 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { execFileSync } = require('node:child_process');
+const { test } = require('node:test');
+
+const root = path.resolve(__dirname, '../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const host = read('tools/privacy-data-access/settings.js');
+
+test('supported Settings bundles contain the generated privacy entry, not Duo', () => {
+  execFileSync('python3', ['tools/privacy-data-access/patch.py', '--check'], { cwd: root });
+  assert.doesNotMatch(read('iPhoneDuo.html'), /minest-privacy-settings/);
+});
+
+test('privacy offers the existing knowledge permission controls, without reading user content', () => {
+  const html = read('privacy-data-access/index.html');
+  for (const id of ['profile', 'journal', 'knowledge', 'agent', 'account']) {
+    assert.match(html, new RegExp(`aria-labelledby="${id}"`));
+  }
+  const links = [...html.matchAll(/href="([^"]+\?tab=perms)"/g)];
+  assert.equal(links.length, 2);
+  for (const [, href] of links) {
+    const target = new URL(href, 'https://example.test/privacy-data-access/');
+    assert.match(read(target.pathname.slice(1)), /data-tab="perms"/);
+  }
+  assert.doesNotMatch(html + read('privacy-data-access/privacy.js'), /indexedDB[.(]|localStorage[.(]|firebase[.(]|fetch\(/);
+});
+
+test('host actions use the existing controls and reject unrelated messages', () => {
+  function launch() {
+    const calls = [];
+    const origin = 'https://example.test';
+    const current = {};
+    const frameWindow = {};
+    const frame = { style: {}, contentWindow: frameWindow, focus() {} };
+    const trigger = { isConnected: true, focus: () => calls.push('trigger') };
+    const body = { appendChild() {} };
+    let listener, onClose;
+    const dialog = {
+      style: {}, setAttribute() {}, appendChild(value) { assert.equal(value, frame); },
+      addEventListener(type, value) { assert.equal(type, 'close'); onClose = value; },
+      showModal() {}, close() { onClose(); }, remove() { calls.push('remove'); },
+    };
+    const journal = { click: () => calls.push('journal') };
+    const name = { focus: () => calls.push('profile') };
+    const cloud = { click: () => calls.push('sync') };
+    const window = {
+      addEventListener(type, receive) { assert.equal(type, 'message'); listener = receive; },
+      removeEventListener(type, receive) { assert.equal(receive, listener); listener = null; },
+    };
+    vm.runInNewContext(host + '\nopenPrivacy(trigger);', {
+      window, trigger, location: { origin, protocol: 'https:' },
+      document: {
+        body, activeElement: current, createElement: tag => tag === 'dialog' ? dialog : frame,
+        querySelector: selector => selector === '[data-mn="cloud"]' ? cloud : null,
+      },
+      el: { querySelector: selector => ({ '[data-sname]': name, '[data-stool="inspiration"]': journal })[selector] },
+      close: () => calls.push('close-settings'),
+    });
+    assert.equal(frame.src, 'privacy-data-access/?embedded=1');
+    const send = (action, overrides) => listener?.({
+      origin, source: frameWindow, data: { type: 'minest-privacy-action', action }, ...overrides,
+    });
+    return { calls, send };
+  }
+  const ignored = launch();
+  ignored.send('sync', { origin: 'https://other.test' });
+  ignored.send('journal', { source: {} });
+  ignored.send('profile', { data: { type: 'other', action: 'profile' } });
+  ignored.send('other');
+  assert.deepEqual(ignored.calls, []);
+  for (const [action, result] of [
+    ['profile', ['profile']], ['journal', ['journal']], ['sync', ['close-settings', 'sync']], ['close', []],
+  ]) {
+    const page = launch();
+    page.send(action);
+    page.send('sync');
+    assert.deepEqual(page.calls, ['remove', ...result]);
+  }
+});
+
+test('file-based app opens the privacy page via the existing native bridge', () => {
+  let call;
+  vm.runInNewContext(host + '\nopenPrivacy(null);', {
+    location: { protocol: 'file:' },
+    window: { webkit: { messageHandlers: { minestBridge: { postMessage: event => { call = event; } } } } },
+  });
+  assert.equal(call.action, 'openPage');
+  assert.equal(call.url, 'https://minest-app.vercel.app/privacy-data-access/?native=1');
+});
+
+test('native view shows app routes rather than opening controls without the native sign-in bridge', () => {
+  const controls = [{}], permissions = [{}], routes = [{ hidden: true }];
+  const back = { parentElement: { removeChild: link => { assert.equal(link, back); } } };
+  const window = {};
+  vm.runInNewContext(read('privacy-data-access/privacy.js'), {
+    parent: window, window, location: { search: '?native=1' }, URLSearchParams,
+    document: {
+      getElementById: () => back,
+      querySelectorAll: selector => ({
+        '[data-host-action]': controls, '[data-native-route]': routes,
+        'a[href*="tab=perms"]': permissions,
+      })[selector],
+    },
+  });
+  assert.equal(controls[0].hidden, true);
+  assert.equal(permissions[0].hidden, true);
+  assert.equal(routes[0].hidden, false);
+});

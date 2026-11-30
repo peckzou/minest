@@ -1,0 +1,17 @@
+My World → Settings → 隐私与数据访问 is a new view. Web opens the standalone
+page in a full-screen dialog; native uses the existing openPage bridge.
+Build the small settings hook with python3 tools/privacy-data-access/patch.py.
+
+The privacy view reads no account, profile, journal, or knowledge content. Its
+web actions go back to existing Settings, Inspiration Library, and Data Sync.
+Web actions also open the existing Living Knowledge Permissions tab. Native
+shows routes to the controls in the app, where Living Knowledge opens with its
+native sign-in bridge. Sync and permission enforcement are unchanged. No
+individual sync switches are implied.
+
+Sources: MinestKnowledge's durable record and minestCloudPayload (main shells),
+tools/discovery/discovery.js for Inspiration Journal and optional Inbox copies,
+tools/cloud-transport/transport.js for Firestore, and living-knowledge/js/
+lk-{app,model,store,agent,link,synth}.js for account namespaces, module access,
+and local/authorized cloud operations. No automatic NAS path is used by these
+features. Board exports are separate from Living Knowledge exports.

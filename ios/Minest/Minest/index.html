@@ -120945,6 +120945,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
       '<div class="mn-set-h">Profile</div><div class="mn-set-card"><label class="mn-nw-lab" style="margin-top:0">Whose world is this?</label><label class="mn-nw-in"><input data-sname value="' + esc(p.name || '') + '" placeholder="Your name" autocomplete="off"></label><small class="mn-set-note">The top of My World is called “<b data-sowner>' + esc(owner()) + '</b>”.</small></div>' +
       (window.MinestAvatar ? '<div class="mn-set-card"><label class="mn-nw-lab" style="margin-top:0">My character</label>' + MinestAvatar.editor() + '</div>' : '') +
       (window.MinestVisualLibrary ? row('data-svl', 'image', 'My favourites (Visual Library)', 'Movies, books, music, people, places — the profile of what you love') : '') +
+      row('data-sprivacy', 'eyeoff', '隐私与数据访问 · Privacy & data access', '了解同步、知识权限与云端 AI 许可') +
       '<div class="mn-set-h">Defaults</div><div class="mn-set-card">' +
         '<div class="mn-set-line"><div><b>Lists open as</b><small>Until you switch a list yourself</small></div>' + seg('defview', ls('minest.uv.defview') || 'auto', [['auto', 'Auto'], ['list', 'List'], ['gallery', 'Gallery']]) + '</div>' +
         '<div class="mn-set-line"><div><b>Auto pictures</b><small>Things without a picture get one from Wikipedia (only names are sent)</small></div>' + seg('autopics', ls('minest.autopics') === 'off' ? 'off' : 'on', [['on', 'On'], ['off', 'Off']]) + '</div>' +
@@ -120974,6 +120975,51 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
     el.addEventListener('click', onClick); el.addEventListener('input', onInput); el.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     document.body.appendChild(el); draw();
   }
+  // BEGIN minest-privacy-settings
+  function openPrivacy(trigger) {
+    var url = 'privacy-data-access/';
+    if (location.protocol === 'file:') {
+      var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.minestBridge;
+      if (bridge) bridge.postMessage({ action: 'openPage', url: 'https://minest-app.vercel.app/' + url + '?native=1', title: '隐私与数据访问' });
+      return;
+    }
+    var dialog = document.createElement('dialog');
+    dialog.setAttribute('aria-label', '隐私与数据访问');
+    dialog.style.cssText = 'border:0;padding:0;margin:auto;width:100%;height:100%;max-width:none;max-height:none;';
+    var frame = document.createElement('iframe');
+    frame.title = '隐私与数据访问';
+    frame.style.cssText = 'display:block;border:0;width:100%;height:100%;';
+    frame.src = url + '?embedded=1';
+    function receive(e) {
+      if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data || e.data.type !== 'minest-privacy-action') return;
+      var action = e.data.action;
+      if (action === 'close') dialog.close();
+      if (action === 'profile') {
+        dialog.close();
+        var name = el && el.querySelector('[data-sname]');
+        if (name) name.focus();
+      }
+      if (action === 'journal') {
+        var journal = el && el.querySelector('[data-stool="inspiration"]');
+        if (journal) { dialog.close(); journal.click(); }
+      }
+      if (action === 'sync') {
+        var sync = document.querySelector('[data-mn="cloud"]');
+        if (sync) { dialog.close(); close(); sync.click(); }
+      }
+    }
+    dialog.addEventListener('close', function () {
+      window.removeEventListener('message', receive);
+      dialog.remove();
+      if (document.activeElement === document.body && trigger.isConnected) trigger.focus();
+    }, { once: true });
+    window.addEventListener('message', receive);
+    dialog.appendChild(frame);
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    frame.focus();
+  }
+  // END minest-privacy-settings
   function onInput(e) {
     if (!e.target.matches('[data-sname]')) return;
     var p = Object.assign({}, profile(), { name: e.target.value.trim() }); KN().set('uv:profile', p, true);
@@ -120986,6 +121032,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
   }
   function onClick(e) {
     e.stopPropagation(); var t = e.target, g;
+    if ((g = t.closest('[data-sprivacy]'))) return openPrivacy(g);
     if (t.closest('[data-sx]')) return close();
     if ((g = t.closest('.mn-set-seg button'))) {
       var key = g.parentNode.getAttribute('data-seg'), v = g.getAttribute('data-v');
