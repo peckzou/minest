@@ -12,16 +12,42 @@
   // ------------------------------------------------------------------ the oar, beside the pier that is already there
   function buildOar() {
     var g = new T.Group(), wood = new T.MeshLambertMaterial({ color: 0xb98a55 }), dark = new T.MeshLambertMaterial({ color: 0x8a6238 });
-    var WY = 36.6, top = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 4.6, 8), wood); top.position.y = 2.3; g.add(top);          // above the water
-    var wet = new T.MeshBasicMaterial({ color: 0x9fb7a8, transparent: true, opacity: 0.85, depthTest: true }), wetD = new T.MeshBasicMaterial({ color: 0x7a927f, transparent: true, opacity: 0.85, depthTest: true });   /* the part under the water (the island's water is opaque, so the panel's picture shows the bend) */
-    var low = new T.Group(), shaft = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 1.5, 8), wet); shaft.renderOrder = 5; shaft.position.y = -0.75; low.add(shaft);
-    var blade = new T.Mesh(new T.BoxGeometry(0.34, 0.9, 0.06), wetD); blade.renderOrder = 5; blade.position.y = -1.8; low.add(blade); g.add(low);
-    g.position.set(L.at.x, WY, L.at.z); g.rotation.z = 0.2; g.userData = { low: low, bent: 1, lift: 0, tb: 1, tl: 0 }; low.rotation.z = -0.5;
+    var WY = 37.02;   // just above the top face of the voxel water (y = 37) so the refracted half is visible without bleeding through pilings
+    var pool = new T.Mesh(new T.CircleGeometry(1.45, 28), new T.MeshBasicMaterial({ color: 0x1e5c78, transparent: true, opacity: 0.72 }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(0.35, 0, 0); g.add(pool);
+    var ring = new T.Mesh(new T.RingGeometry(0.11, 0.24, 24), new T.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.75, side: T.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; g.add(ring);
+
+    var rig = new T.Group();
+    var top = new T.Mesh(new T.CylinderGeometry(0.075, 0.075, 3.8, 10), wood);
+    top.position.set(-0.55, 1.78, 0); top.rotation.z = 0.31; rig.add(top);
+
+    // true straight lower half, revealed as the oar is lifted above the water surface
+    var realMat = new T.MeshLambertMaterial({ color: 0xa67946, transparent: true, opacity: 0 }), realBladeMat = new T.MeshLambertMaterial({ color: 0x7c542c, transparent: true, opacity: 0 });
+    var realLow = new T.Group();
+    var rShaft = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 1.5, 10), realMat); rShaft.position.set(0.23, -0.7, 0); rShaft.rotation.z = 0.31; realLow.add(rShaft);
+    var rBlade = new T.Mesh(new T.BoxGeometry(0.34, 0.85, 0.06), realBladeMat); rBlade.position.set(0.52, -1.6, 0); rBlade.rotation.z = 0.31; realLow.add(rBlade);
+    rig.add(realLow);
+
+    // refracted image seen across the water window: sharply kinked sideways at the waterline
+    var refMat = new T.MeshBasicMaterial({ color: 0x8fd2c8, transparent: true, opacity: 0.88 }), refBladeMat = new T.MeshBasicMaterial({ color: 0x6ab4aa, transparent: true, opacity: 0.9 });
+    var refLow = new T.Group(); refLow.position.y = 0.025;
+    var fShaft = new T.Mesh(new T.BoxGeometry(1.25, 0.03, 0.14), refMat); fShaft.position.set(0.58, 0, 0.12); fShaft.rotation.y = -0.22; refLow.add(fShaft);
+    var fBlade = new T.Mesh(new T.BoxGeometry(0.78, 0.03, 0.36), refBladeMat); fBlade.position.set(1.38, 0, 0.3); fBlade.rotation.y = -0.22; refLow.add(fBlade);
+    g.add(refLow); g.add(rig);
+
+    g.position.set(L.at.x, WY, L.at.z);
+    g.userData = { rig: rig, refLow: refLow, ring: ring, realMat: realMat, realBladeMat: realBladeMat, refMat: refMat, refBladeMat: refBladeMat, bent: 1, lift: 0, tb: 1, tl: 0 };
     V.scene.add(g); return g;
   }
   function setOar(bent, lift) { if (!oar) return; oar.userData.tb = bent; oar.userData.tl = lift; }
-  function tick() { requestAnimationFrame(tick); if (!oar) return; var u = oar.userData; u.bent += (u.tb - u.bent) * 0.12; u.lift += (u.tl - u.lift) * 0.1; u.low.rotation.z = -0.5 * u.bent; u.low.children[0].material.color.setHex(u.lift > 0.5 ? 0xb98a55 : 0x9fb7a8); u.low.children[1].material.color.setHex(u.lift > 0.5 ? 0x8a6238 : 0x7a927f); u.low.scale.y = 1 - 0.25 * u.bent; oar.position.y = 36.6 + u.lift * 2.6;
-    if (!mark) return; var S = V.S, show = !S.ui && !S.cine && !S.inLib && S.mode !== 'tour', v = new T.Vector3(L.at.x, 40.4, L.at.z), d = Math.hypot(V.player.pos.x - L.at.x, V.player.pos.z - L.at.z); v.project(V.camera);
+  function tick() { requestAnimationFrame(tick); if (!oar) return; var u = oar.userData; u.bent += (u.tb - u.bent) * 0.12; u.lift += (u.tl - u.lift) * 0.1;
+    u.rig.position.y = u.lift * 2.35;
+    u.realMat.opacity = u.realBladeMat.opacity = Math.max(0, Math.min(1, (u.lift - 0.15) * 1.4));
+    var refOp = Math.max(0, 1 - u.lift * 1.5);
+    u.refMat.opacity = 0.88 * refOp; u.refBladeMat.opacity = 0.9 * refOp; u.ring.material.opacity = 0.75 * refOp;
+    u.refLow.rotation.y = (1 - u.bent) * 0.55;
+    if (!mark) return; var S = V.S, show = !S.ui && !S.cine && !S.inLib && S.mode !== 'tour', v = new T.Vector3(L.at.x, 40.2, L.at.z), d = Math.hypot(V.player.pos.x - L.at.x, V.player.pos.z - L.at.z); v.project(V.camera);
     if (!show || v.z > 1 || d > 70 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { mark.style.display = 'none'; return; }
     mark.style.display = 'block'; mark.style.transform = 'translate(' + ((v.x * 0.5 + 0.5) * innerWidth - 28) + 'px,' + ((-v.y * 0.5 + 0.5) * innerHeight - 28) + 'px) scale(' + Math.max(0.55, Math.min(1, 14 / Math.max(d, 1))) + ')';
     mark.lastChild.style.opacity = d < 12 ? 1 : 0; near = d < 7; }
@@ -69,11 +95,13 @@
         go.disabled = Object.keys(run.obs).length < 2; body().scrollTop = body().scrollHeight; }); if (run.obs[o.id]) x.classList.add('picked'); b.appendChild(x); });
     go = next('我有一个问题 →', s2, Object.keys(run.obs).length >= 2); add(b, outs, go); }
 
-  function s2() { if (run.lifted) { setOar(1, 0); run.lifted = false; } var b = head(2, '你想问什么', '把你心里的疑问说出来。选一句最接近的，或者自己写。'), own = el('input', 'piq-in'); own.placeholder = '用我自己的话问……'; own.addEventListener('keydown', function (e) { e.stopPropagation(); });
-    var ask = function (text, kind, isOwn) { run.q = text; Q.log('question.ask', { text: text, short: text.slice(0, 12), own: !!isOwn, before: !run.hyp }); Q.addItem('question', { id: 'q1:' + run.id + ':q', title: text, own: !!isOwn });
-      var c = head(2, '你的问题', '「' + text + '」'); add(c, say(kind || '这是你自己的问题。它会留在背包里，跟着你走完这一关。'), el('p', 'dim', '注意你刚才做了一件事：没有直接下结论，而是先问了一个问题。'), next('想一想这个问题属于哪里 →', s3)); };
-    L.questions.forEach(function (q) { var o = el('button', 'piq-opt', q.text); o.type = 'button'; o.onclick = function () { ask(q.text, q.kind, false); }; b.appendChild(o); });
-    add(b, own, btn('就问这个', function () { var t = own.value.trim(); if (t.length < 5) { P.toast('问题再写完整一点'); return; } ask(t, null, true); }, 'gold')); }
+  function s2() { if (run.lifted) { setOar(1, 0); run.lifted = false; } var b = head(2, '你想问什么', '把你心里的疑问说出来。选一句最接近的，或者自己写。'), own = el('input', 'piq-in'), fb = el('div'); own.placeholder = '用我自己的话问（带问号或疑问词）……'; own.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    var prior = Q.items('question').filter(function (q) { return q.own && q.spot === 'pier'; }).slice(-1)[0];
+    if (prior) { own.value = prior.title; add(b, say('你在自由探索时已经在这里记下过一个问题，可以直接用它，也可以改一改：')); }
+    var ask = function (text, kind, isOwn, phil) { run.q = text; Q.log('question.ask', { text: text, short: text.slice(0, 12), own: !!isOwn, philosophical: !!phil, before: !run.hyp }); Q.addItem('question', { id: 'q1:' + run.id + ':q', title: text, own: !!isOwn });
+      var c = head(2, '你的问题', '「' + text + '」'); add(c, say(kind || '这是你自己的问题。它会留在背包里，跟着你走完这一关。', phil ? 'good' : ''), el('p', 'dim', '注意你刚才做了一件事：没有直接下结论，而是先问了一个问题。'), next('想一想这个问题属于哪里 →', s3)); };
+    L.questions.forEach(function (q) { var o = el('button', 'piq-opt', q.text); o.type = 'button'; o.onclick = function () { ask(q.text, q.kind, false, q.id !== 'thing'); }; b.appendChild(o); });
+    add(b, own, fb, btn('就问这个', function () { var t = own.value.trim(), ev = Q.evalQuestion(t); fb.innerHTML = ''; if (!ev.ok) { fb.appendChild(say(ev.feedback, 'bad')); return; } ask(t, ev.feedback, true, ev.philosophical); }, 'gold')); }
 
   function s3() { var b = head(3, '用一张卡片：思想罗盘', '你手里有 Minest 的五张卡片。思想罗盘能告诉你：这个问题属于哪个领域，可以从哪些角度去想。把你的问题放进去，转一转外圈，确认它的位置。'), out = el('div');
     var after = function (r) { out.innerHTML = '';
@@ -130,8 +158,8 @@
     if (i >= C.length) return s9(0);
     var c = C[i], b = head(8, '概念：' + c.title, c.ask), out = el('div'), tries = 0;
     c.options.forEach(function (o) { var x = el('button', 'piq-opt', o[1]); x.type = 'button'; x.onclick = function () { tries++;
-        if (o[0] === 'right') { x.classList.add('ok'); out.innerHTML = ''; var mine = el('input', 'piq-in'); mine.placeholder = '不照抄，用你自己的话再说一遍（可以不填）'; mine.addEventListener('keydown', function (e) { e.stopPropagation(); });
-          add(out, say(c.def, 'good'), mine, next(i + 1 < C.length ? '下一个概念 →' : '把它们连起来 →', function () { var t = mine.value.trim(); if (t) Q.addItem('concept', { id: c.id, mine: t }); if (tries === 1 || t.length >= 8) Q.setLevel(c.id, 3, tries === 1 ? '一次选对了它的意思' : '用自己的话说了出来'); s8(i + 1); })); }
+        if (o[0] === 'right') { x.classList.add('ok'); out.innerHTML = ''; var mine = el('input', 'piq-in'), fb = el('div'); mine.placeholder = '不照抄，用你自己的话再说一遍（可以不填）'; mine.addEventListener('keydown', function (e) { e.stopPropagation(); });
+          add(out, say(c.def, 'good'), mine, fb, next(i + 1 < C.length ? '下一个概念 →' : '把它们连起来 →', function () { var t = mine.value.trim(), ev = Q.evalDefinition(t, c); fb.innerHTML = ''; if (!ev.ok) { fb.appendChild(say(ev.feedback, 'bad')); return; } if (t) Q.addItem('concept', { id: c.id, mine: t }); if (tries === 1 || ev.level3) Q.setLevel(c.id, 3, ev.level3 ? '用自己的话抓住了边界' : '一次选对了它的意思'); s8(i + 1); })); }
         else { x.classList.add('no'); Q.correct(c.id, o[1], c.def, o[2]); out.innerHTML = ''; out.appendChild(say('这是一个常见的想法，但不对。' + o[2], 'bad')); } }; b.appendChild(x); });
     b.appendChild(out); }
 
@@ -156,10 +184,10 @@
         add(out, say((success ? '你把它用到了一件新的事上。' : good ? '下一步选对了，不过前面的分辨错得多了一点。再玩一次会换一道题。' : '这一步等于把推测当成了事实。') + c.next.why, success ? 'good' : 'bad'), next('回头看看 →', s12)); }; b.appendChild(x); });
     b.appendChild(out); }
 
-  function s12() { var R = L.reflect, b = head(12, '回头看', R.ask), pick = null, row = el('div'), ta = el('textarea', 'piq-in'); ta.placeholder = '写一两句：我原来怎么想的，后来为什么变了……'; ta.addEventListener('keydown', function (e) { e.stopPropagation(); });
+  function s12() { var R = L.reflect, b = head(12, '回头看', R.ask), pick = null, row = el('div'), ta = el('textarea', 'piq-in'), fb = el('div'); ta.placeholder = '写一两句：我原来怎么想的，后来为什么变了……'; ta.addEventListener('keydown', function (e) { e.stopPropagation(); });
     R.steps.forEach(function (s) { var x = btn(s[1], function () { pick = s[0]; [].forEach.call(row.children, function (y) { y.classList.toggle('picked', y === x); }); }); row.appendChild(x); });
-    add(b, row, ta, next('完成这一关 →', function () { var t = ta.value.trim(), actual = run.hyp0 === 'bent' || run.wrong > 0 || !run.predictOk, named = !!pick && (pick !== 'none' ? actual : !actual);
-      Q.log('reflect', { text: t, step: pick, namedError: named && pick !== 'none' }); if (t) Q.addItem('reflection', { id: 'q1:' + run.id + ':rf', title: '第一关的反思', text: t });
+    add(b, row, ta, fb, next('完成这一关 →', function () { var t = ta.value.trim(), ev = Q.evalReflection(t); fb.innerHTML = ''; if (!ev.ok) { fb.appendChild(say(ev.feedback, 'bad')); return; } var actual = run.hyp0 === 'bent' || run.wrong > 0 || !run.predictOk, named = !!pick && (pick !== 'none' ? actual : !actual);
+      Q.log('reflect', { text: t, step: pick, namedError: named && pick !== 'none', substantive: !!ev.substantive }); if (t) Q.addItem('reflection', { id: 'q1:' + run.id + ':rf', title: '第一关的反思', text: t });
       Q.finishRun({ hyp0: run.hyp0, hyp: run.hyp, firstRight: run.firstRight, wrong: run.wrong, predictOk: run.predictOk, transfer: run.transfer.id }); P.mirror(); fin(); })); }
 
   function fin() { var b = body(); b.innerHTML = ''; P.ui.title.textContent = L.title + ' · 完成'; P.ui.sub.textContent = '观察不等于知道'; run.stage = 99; P.onClose = null; setOar(1, 0);

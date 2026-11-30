@@ -103,31 +103,31 @@
   ];
 
   var QUESTS = [
-    { id: 'q1', no: 1, title: '事实与推测', question: '观察是否等于知道？', status: 'playable', place: '南岸栈桥（登岛的地方）', who: '没有老师：只有一支插在水里的桨',
+    { id: 'q1', no: 1, title: '事实与推测', question: '观察是否等于知道？', status: 'playable', spot: 'pier', place: '南岸栈桥（登岛的地方）', who: '没有老师：只有一支插在水里的桨',
       anomaly: '靠在栈桥边的桨，在水面的地方看起来折断了。', does: '从不同位置看、伸手摸、把桨提出水面；把说法分成"看到的"和"推出来的"；带着预测去做一次检验。',
       cards: ['compass'], tools: ['distinguish', 'counterexample'], unlocks: ['distinguish', 'counterexample'], concepts: ['观察', '推测', '表象与实在', '证据'], records: '每次观察、提问、假设与把握度、分类的对错、预测、修正、概念的理解程度、迁移题的结果、反思。' },
-    { id: 'q2', no: 2, title: '概念与定义', question: '什么使一个事物属于某个类别？', status: 'designed', place: '苏格拉底的柱廊与中央广场', who: '苏格拉底（已有的对谈与圆桌）',
-      anomaly: '广场上三样东西都被人叫作"椅子"：馆里的圆桌椅、路边的石墩、康德小径上的长椅。苏格拉底问：凭什么？', does: '给"椅子"下定义；苏格拉底用岛上的实物逐个当反例；改定义，直到分得清必要条件和充分条件。',
+    { id: 'q2', no: 2, title: '概念与定义', question: '什么使一个事物属于某个类别？', status: 'playable', spot: 'socrates', place: '苏格拉底的柱廊与中央广场', who: '苏格拉底（已有的对谈与圆桌）',
+      anomaly: '广场上三样东西都被人叫作"椅子"：馆里的圆桌椅、路边的石墩、康德小径上的长椅；可修屋顶的四脚木马架却没人叫它椅子。苏格拉底问：凭什么？', does: '给"椅子"下定义；苏格拉底用岛上的实物逐个当反例；改定义，直到分得清必要条件和充分条件。',
       cards: ['models', 'framework'], tools: ['socratic', 'distinguish', 'counterexample'], unlocks: ['socratic'], concepts: ['定义', '必要条件', '充分条件', '家族相似'], records: '每一版定义、被哪个反例推翻、最后保留了什么。' },
-    { id: 'q3', no: 3, title: '逻辑与推理', question: '一个结论为什么成立？', status: 'designed', place: '亚里士多德的吕克昂学园', who: '亚里士多德',
-      anomaly: '学园门口的石板上刻着一个论证，结论看起来没问题，可是照着它推，会得出荒唐的东西。', does: '把论证拆成前提和结论；找出是哪一步的形式坏了；再用岛上的例子做一次归纳，看它能撑起多强的话。',
-      cards: ['models'], tools: ['deduction', 'induction', 'four-causes', 'counterexample'], unlocks: ['deduction', 'induction', 'four-causes'], concepts: ['前提', '结论', '有效', '可靠', '归纳'], records: '选了哪种推理形式、在哪一步出错、改正的次数。' },
-    { id: 'q4', no: 4, title: '知识与怀疑', question: '我们凭什么相信某个观点？', status: 'designed', place: '柏拉图的洞穴与笛卡尔的书房', who: '柏拉图、笛卡尔',
-      anomaly: '洞穴的墙上有一匹"马"。洞里的人都说亲眼看见了。', does: '走下洞穴看影子，转身看火和雕像；在笛卡尔的书房把自己相信的事一件件拿来怀疑，看最后剩下什么。',
+    { id: 'q3', no: 3, title: '逻辑与推理', question: '一个结论为什么成立？', status: 'playable', spot: 'aristotle', place: '亚里士多德的吕克昂学园', who: '亚里士多德',
+      anomaly: '学园门口的石板上刻着一个论证："凡哲人皆好问，苏格拉底好问，所以苏格拉底是哲人。"结论明明是对的，亚里士多德却说这推理坏了。', does: '把论证拆成前提和结论；找出是哪一步的形式坏了；再用岛上的例子做归纳与四因拆解。',
+      cards: ['models', 'framework'], tools: ['deduction', 'induction', 'four-causes', 'counterexample'], unlocks: ['deduction', 'induction', 'four-causes'], concepts: ['前提', '结论', '有效', '可靠', '归纳'], records: '选了哪种推理形式、在哪一步出错、改正的次数。' },
+    { id: 'q4', no: 4, title: '知识与怀疑', question: '我们凭什么相信某个观点？', status: 'playable', spot: 'plato', place: '柏拉图的洞穴与笛卡尔的书房', who: '柏拉图、笛卡尔',
+      anomaly: '洞穴墙上有一匹晃动的"马"，洞里人发誓亲眼看见了；笛卡尔炉边的蜂蜡融化后全变了样，你却说它还是同一块蜡。', does: '走下洞穴看影子与火光，再去笛卡尔书房筛查信念，亲手做一次思想实验。',
       cards: ['lab', 'compass'], tools: ['thought-experiment', 'counterexample', 'socratic'], unlocks: ['thought-experiment'], concepts: ['信念', '理由', '怀疑', '确定性'], records: '每个信念的理由、被怀疑动摇了没有、把握度的变化。' },
-    { id: 'q5', no: 5, title: '矛盾与变化', question: '事物如何发生发展？', status: 'designed', place: '感性之溪、综合之桥与黑格尔馆', who: '黑格尔（桥两头是经验论者和唯理论者的馆）',
-      anomaly: '桥两头的人各说各的："知识来自经验""知识来自理性"。两边都拿得出例子。', does: '在两岸各收集对方说对的地方；找出真正的冲突点；到桥中间试着写一个保得住两边的说法（康德在桥那头等着）。',
+    { id: 'q5', no: 5, title: '矛盾与变化', question: '事物如何发生发展？', status: 'playable', spot: 'hegel', place: '感性之溪、综合之桥与黑格尔馆', who: '黑格尔（桥两头是经验论者和唯理论者的馆）',
+      anomaly: '桥两头的人各说各的："知识都来自经验""必然知识只能来自理性"。两边都拿得出铁证。', does: '在两岸各收集对方说对的地方；找出真正的冲突点；到桥中间试着写一个保得住两边的扬弃说法。',
       cards: ['framework', 'graph'], tools: ['dialectic', 'distinguish'], unlocks: ['dialectic'], concepts: ['矛盾', '否定', '扬弃', '发展'], records: '两边各自成立的部分、冲突点、综合是否只是选了边。' },
-    { id: 'q6', no: 6, title: '自由与责任', question: '选择意味着什么？', status: 'designed', place: '康德的散步小径与萨特的咖啡馆', who: '康德、萨特',
-      anomaly: '一个人在栈桥捡到别人落下的钱袋。没人看见。', does: '用后果、规则、品格三个视角分别判断；陪康德散步时试着把自己的做法说成"人人都可以这样做"；在萨特那里面对"没有人替你选"。',
+    { id: 'q6', no: 6, title: '自由与责任', question: '选择意味着什么？', status: 'playable', spot: 'kant', place: '康德的散步小径与萨特的咖啡馆', who: '康德、萨特',
+      anomaly: '椴树小径的长椅边落下一只钱袋，里面夹着买药的急信，四周空无一人。', does: '用后果、规则、品格三个视角分别判断；检验"人人如此"能否成立；辨认把责任推给借口的"自欺"。',
       cards: ['models', 'lab'], tools: ['ethics', 'thought-experiment', 'socratic'], unlocks: ['ethics'], concepts: ['自由', '责任', '义务', '后果', '自欺'], records: '三个视角各自的结论、是否一致、最后凭哪种理由做的决定。' },
-    { id: 'q7', no: 7, title: '综合实践', question: '怎样运用多种思想工具解决复杂问题？', status: 'designed', place: '广场东南的圆桌会议', who: '你自己召集的几位思想者',
-      anomaly: '岛上要决定一件真事：新来的人越来越多，图书馆该不该夜里也开门？', does: '自己选工具、自己排顺序：先分事实和推测，再定义"该"，再看各方理由，最后定一个明天就能做的最小行动。',
-      cards: ['compass', 'framework', 'models', 'lab', 'graph'], tools: ['mva'], unlocks: ['mva'], concepts: ['问题的结构', '权衡', '行动'], records: '用了哪些工具、顺序、每一步改变了什么、行动之后的回看。' }
+    { id: 'q7', no: 7, title: '综合实践', question: '怎样运用多种思想工具解决复杂问题？', status: 'playable', spot: 'council', place: '广场东南的圆桌会议', who: '你自己召集的几位思想者',
+      anomaly: '岛上要决定一件真事：新来的人越来越多，时光图书馆该不该通宵开放并取消珍本限制？支持与反对吵成一团。', does: '自己选工具、自己排顺序拆解提案，最后定出一个明天就能试行的最小可行行动，以及带回现实生活的一步行动。',
+      cards: ['compass', 'framework', 'models', 'lab', 'graph'], tools: ['mva', 'distinguish', 'socratic', 'dialectic', 'ethics'], unlocks: ['mva'], concepts: ['问题的结构', '权衡', '行动'], records: '用了哪些工具、顺序、每一步改变了什么、行动之后的回看。' }
   ];
 
   var LEVEL1 = {
-    id: 'q1', title: '水中的桨', sub: '第一个哲学问题 · 事实与推测', at: { x: 196.4, z: 357.5 },
+    id: 'q1', title: '水中的桨', sub: '第一个哲学问题 · 事实与推测', at: { x: 196.4, z: 358.2 },
     intro: '船靠了岸。你转身去拿桨，却看到它靠在栈桥边，在水面的地方折成了两截。',
     observations: [
       { id: 'look', method: 'sight', label: '站在栈桥上看', short: '看：折了', result: '桨在水面的地方像是折断了，水下那一截歪向一边。' },
@@ -152,13 +152,13 @@
     ],
     test: { claim: '桨是弯的', ask: '如果「桨是弯的」是对的，把它提出水面，你应该看到什么？', options: [['bent', '提出来还是弯的'], ['straight', '提出来是直的'], ['unsure', '说不准']], implied: 'bent', outcome: '你把桨提了出来：它是直的。', verdict: '「桨是弯的」推出"提出来还是弯的"，可是看到的是直的。这个说法遇到了反例。' },
     concepts: [
-      { id: 'observation', title: '观察', en: 'observation', def: '直接看到、摸到、量到的东西。它只说"我看到了什么"，不说"所以是什么"。',
+      { id: 'observation', title: '观察', en: 'observation', def: '直接看到、摸到、量到的东西。它只说"我看到了什么"，不说"所以是什么"。', keywords: ['直接', '看', '摸', '感官', '还没', '经验', '现象'],
         ask: '下面哪一句最接近"观察"？', options: [['right', '我直接看到、摸到的东西，还没有加上"所以"'], ['wrong', '我看到的就是事情本来的样子', '这是把"看到的"和"本来的样子"当成了一回事。桨的事正好说明它们可以不一样。'], ['wrong', '我认为对的事情', '认为对，已经是判断了。观察在判断之前。']] },
-      { id: 'inference', title: '推测', en: 'inference', def: '从观察出发，往前多走的一步：一个观察没有直接给你的结论。',
+      { id: 'inference', title: '推测', en: 'inference', def: '从观察出发，往前多走的一步：一个观察没有直接给你的结论。', keywords: ['推出', '结论', '多走', '解释', '判断', '根据', '出发'],
         ask: '下面哪一句最接近"推测"？', options: [['wrong', '没有根据的瞎猜', '推测可以有很好的根据。它和观察的区别不在于好坏，而在于它多走了一步。'], ['right', '从看到的东西出发，得出一个没有直接看到的结论'], ['wrong', '和观察是一回事，只是说法不同', '如果是一回事，你就不会把"看起来折了"说成"断了"之后又发现错了。']] },
-      { id: 'appearance', title: '表象与实在', en: 'appearance and reality', def: '东西看起来的样子，和它本来的样子，可以不一样。',
+      { id: 'appearance', title: '表象与实在', en: 'appearance and reality', def: '东西看起来的样子，和它本来的样子，可以不一样。', keywords: ['看起来', '本来', '显现', '真实', '实际', '表面', '检验'],
         ask: '桨的事说明了什么？', options: [['wrong', '感官永远不可信', '一次出错不等于永远出错。而且你正是靠另一种感官（手）和另一次观察发现了错。'], ['right', '东西看起来怎样，和它本来怎样，可以不一样，所以需要检验'], ['wrong', '只要看得够仔细，看到的就一定是真的', '你看得再仔细，水里的桨还是折的。问题不在仔细，在于只有一种观察。']] },
-      { id: 'evidence', title: '证据', en: 'evidence', def: '能让一个说法更可信或更不可信的观察。' }
+      { id: 'evidence', title: '证据', en: 'evidence', def: '能让一个说法更可信或更不可信的观察。', keywords: ['支持', '推翻', '检验', '观察', '可信', '理由'] }
     ],
     links: [
       { from: 'observation', to: 'inference', type: 'leads-to', ask: '"观察"和"推测"是什么关系？', options: [['right', '推测从观察出发，但比观察多说了一步', '观察 → 推测'], ['wrong', '它们是一回事', ''], ['wrong', '推测不需要观察', '']] },
@@ -188,7 +188,14 @@
   var CHALLENGES = [
     { id: 'c-swan', title: '所有的天鹅', tool: 'counterexample', text: '有人说："我见过的天鹅都是白的，所以所有天鹅都是白的。"用反例检验这句话。', seed: { claim: '所有天鹅都是白的' }, hint: '澳大利亚有黑天鹅。', pass: function (r) { return r.sound && r.inputs.found === 'yes'; }, why: '只要一只黑天鹅就够了。改过的说法应该比"所有"弱，比如"我见过的"或"多数"。' },
     { id: 'c-know', title: '"知道"和"相信"', tool: 'distinguish', text: '"我知道明天会下雨"和"我相信明天会下雨"有什么不同？把这两个概念分开。', seed: { a: '知道', b: '相信' }, hint: '相信可以是错的；说"知道"的时候，你在承诺更多的东西。', pass: function (r) { return r.sound; }, why: '常见的分法：相信可以为假；知道要求它是真的，而且你有站得住的理由。' },
-    { id: 'c-rumor', title: '岛上的传言', tool: 'counterexample', combo: 'distinguish', text: '有人说："图书馆夜里有灯，一定是有人偷偷住在里面。"先分清这里什么是看到的、什么是推出来的，再用反例检验"有灯就有人住"。', seed: { claim: '夜里有灯就是有人住在里面' }, hint: '灯可以是定时的，也可以是忘了关。', pass: function (r) { return r.sound; }, why: '"夜里有灯"是观察，"有人住"是推测。找一个有灯却没人住的情况，就是反例。' }
+    { id: 'c-rumor', title: '岛上的传言', tool: 'counterexample', combo: 'distinguish', text: '有人说："图书馆夜里有灯，一定是有人偷偷住在里面。"先分清这里什么是看到的、什么是推出来的，再用反例检验"有灯就有人住"。', seed: { claim: '夜里有灯就是有人住在里面' }, hint: '灯可以是定时的，也可以是忘了关。', pass: function (r) { return r.sound; }, why: '"夜里有灯"是观察，"有人住"是推测。找一个有灯却没人住的情况，就是反例。' },
+    { id: 'c-courage', title: '什么算"勇敢"', tool: 'socratic', text: '雅典少年拉凯斯说："勇敢就是在战场上绝不后退。"用苏格拉底诘问法追问这句话。', seed: { claim: '勇敢就是在战场上绝不后退', word: '勇敢' }, hint: '诱敌深入而假装后退算不算勇敢？面对病痛或权势直言算不算勇敢？', pass: function (r) { return r.sound && r.inputs.revised.trim() !== '勇敢就是在战场上绝不后退'; }, why: '只盯住"战场上不退"既太窄（漏掉战场外的勇敢），又太宽（鲁莽蛮干也不退）。' },
+    { id: 'c-wet', title: '石板湿了', tool: 'deduction', text: '有人推理："如果昨夜下雨，广场石板就会湿；今早石板湿了；所以昨夜一定下了雨。"请用演绎推理检查并改成一个真正有效的推理。', seed: { p: '昨夜下了雨', q: '广场石板湿了' }, hint: '石板湿了可能是早晨有人洒水；只有"条件成立了"或"结果没出现"才能必然推出结论。', pass: function (r) { return r.sound; }, why: '从"结果出现"倒推"条件成立"是肯定后件谬误；只有肯定前件或否定后件才必然有效。' },
+    { id: 'c-herbs', title: '草药的规律', tool: 'induction', text: '你在岛上东岸摘了四株同一种蓝花草，泡水喝了都提神。你想总结一条稳妥的规律。', seed: { cases: ['东岸第一株蓝花泡水提神', '东岸第二株蓝花泡水提神', '北坡一株蓝花泡水提神'] }, hint: '别用"所有/一定"，而且留意样本来自不同地点才更稳。', pass: function (r) { return r.sound; }, why: '归纳来自有限样本，结论应当保持或然（如"通常能提神"），并留意例外。' },
+    { id: 'c-bridge', title: '拆解综合之桥', tool: 'four-causes', text: '用亚里士多德四因说完整分析岛上的「综合之桥」为什么存在。', seed: { thing: '综合之桥' }, hint: '分清石料（质料）、拱桥结构（形式）、建造者（动力）和连接两岸交通与思想汇合（目的）。', pass: function (r) { return r.sound && has(r.inputs['final']); }, why: '人造物最适合四因齐备：石块本身不会自己变成桥，目的和形式决定了它怎样被建造。' },
+    { id: 'c-gyges', title: '隐身戒指', tool: 'thought-experiment', text: '柏拉图在《理想国》里讲过牧羊人古各斯的戒指：转一下戒面就会隐身。用思想实验检验"人守规矩只是怕被惩罚"。', seed: { idea: '人守规矩只是怕被惩罚', change: '戴上隐身戒指，做任何事都绝不会被发现' }, hint: '保持此人的日常处境与心智不变，只去掉"被发现的可能"，看直觉里是否仍有人不作恶。', pass: function (r) { return r.sound; }, why: '思想实验通过剥离现实中的奖惩干扰，暴露出我们究竟把道德看成外在约束还是内在选择。' },
+    { id: 'c-rules', title: '严格与灵活', tool: 'dialectic', text: '读书会里两派争执不下：一派说"必须严格按计划每天读二十页"，另一派说"读书全凭兴致，定计划只会败坏胃口"。用辩证关系分析处理它。', seed: { thesis: '读书必须严格按每日定量计划执行', anti: '读书应当全凭兴致，不设定量计划' }, hint: '定量保住了持续积累，兴致保住了理解深度；冲突在于把计划当成死命令还是脚手架。', pass: function (r) { return r.sound; }, why: '扬弃不是各退五十步，而是找到把"稳定节奏"和"问题驱动的兴致"同时保住的做法。' },
+    { id: 'c-pledge', title: '代签点名册', tool: 'mva', combo: 'ethics', text: '好朋友熬夜赶工睡过了头，发消息求你在晨会点名册上替他签个名。先用伦理视角分析三面衡量，再用最小可行行动定出你此刻怎么做。', comboSeed: { act: '替缺席的好朋友在点名册上代签' }, seed: { insight: '不替人虚假代签，如实帮他请假并记下晨会要点' }, hint: '先看完后果、普遍规则和诚实品格三个视角，再给出今天就能做的具体回应动作（含时间场合与检验标志）。', pass: function (r) { return r.sound; }, why: '当情面与诚信冲突时，先看清三种理由的分量，再用一个具体诚实的小动作（如如实请假并帮他记笔记）把判断落地。' }
   ];
 
   var SPOTS = [
@@ -201,7 +208,8 @@
     { id: 'kant', name: '康德的散步小径', hall: 'kant', see: '一个人每天同一时刻出门，邻居拿他对表。', seed: '如果人人都照我这样做，可以吗？', quest: 'q6' },
     { id: 'hegel', name: '黑格尔馆与综合之桥', hall: 'hegel', see: '桥的两头，两群人各说各的，都很有道理。', seed: '两个相反的说法，能不能各对一部分？', quest: 'q5' },
     { id: 'sartre', name: '海德格尔与萨特的馆', hall: 'heidegger_sartre', see: '咖啡馆的黑板上写着：今天没有菜单，你自己决定。', seed: '没有人替我选的时候，我还能把责任推给谁？', quest: 'q6' },
-    { id: 'cone', name: '时光岛的光锥', hall: null, at: [471.5, 70], see: '三百万年的事一圈圈卷向一个点。', seed: '事情是一点点变的，还是到了某一刻突然变的？', quest: 'q5' }
+    { id: 'cone', name: '时光岛的光锥', hall: null, at: [471.5, 70], see: '三百万年的事一圈圈卷向一个点。', seed: '事情是一点点变的，还是到了某一刻突然变的？', quest: 'q5' },
+    { id: 'council', name: '广场旁的圆桌议事台', hall: null, at: [206.5, 223], see: '一张围着石凳的大圆桌，桌上摊着一份争执不下的图书馆提案。', seed: '几个好理由互相冲突时，怎么做出经得起检验的决定？', quest: 'q7' }
   ];
 
   var CARDS = [   /* the five cards as they are in tools/toolkit — named here only to be opened, never redefined */

@@ -1,6 +1,7 @@
 /* node quest/tests/quest.test.cjs — the learner's record and the toolbox, without a browser */
 const assert = require('assert');
-const Core = require('../quest-core.js'), Data = require('../quest-data.js');
+const Core = require('../quest-core.js'), Data = require('../quest-data.js'), Levels = require('../quest-levels.js'), Sync = require('../quest-sync.js');
+const LKM = require('../../../living-knowledge/js/lk-model.js'), LKS = require('../../../living-knowledge/js/lk-store.js');
 let clock = 1000; const mem = {}; const storage = { getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; } };
 const Q = Core.create(storage, { now: () => (clock += 10) });
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + n + ' ' + name); };
@@ -43,5 +44,64 @@ t('the checks tell good reasoning from bad', () => {
   assert.strictEqual(T('dialectic').check({ thesis: 'A', anti: 'B', rightA: 'x', rightB: 'y', tension: 'z', higher: 'A' }).sound, false);   // picking a side is not a synthesis
   assert.strictEqual(T('mva').check({ insight: 'x', act: '回消息之前先问自己这是看到的还是猜的', when: '今晚', sign: '少误会一次' }).sound, true);
 });
-t('the first quest has what it needs', () => { const L = Data.LEVEL1; assert.ok(L.observations.length >= 4 && L.statements.length >= 5 && L.concepts.length === 4); assert.ok(L.statements.some((s) => s.a === 'fact') && L.statements.some((s) => s.a === 'infer')); L.concepts.filter((c) => c.options).forEach((c) => assert.strictEqual(c.options.filter((o) => o[0] === 'right').length, 1)); Data.TRANSFER.forEach((c) => assert.strictEqual(c.next.options.filter((o) => o[0] === 'good').length, 1)); assert.strictEqual(Data.QUESTS.length, 7); Data.QUESTS.forEach((q) => q.unlocks.forEach((id) => assert.ok(Data.tool(id), id))); const all = {}; Data.QUESTS.forEach((q) => q.unlocks.forEach((id) => { all[id] = 1; })); assert.strictEqual(Object.keys(all).length, 10, 'every tool is unlocked by some quest'); });
-console.log('\n' + n + ' passed');
+t('the first quest has what it needs', () => { const L = Data.LEVEL1; assert.ok(L.observations.length >= 4 && L.statements.length >= 5 && L.concepts.length === 4); assert.ok(L.statements.some((s) => s.a === 'fact') && L.statements.some((s) => s.a === 'infer')); L.concepts.filter((c) => c.options).forEach((c) => assert.strictEqual(c.options.filter((o) => o[0] === 'right').length, 1)); Data.TRANSFER.forEach((c) => assert.strictEqual(c.next.options.filter((o) => o[0] === 'good').length, 1)); assert.strictEqual(Data.QUESTS.length, 7); Data.QUESTS.forEach((q) => { assert.strictEqual(q.status, 'playable', q.id + ' is playable'); q.unlocks.forEach((id) => assert.ok(Data.tool(id), id)); }); const all = {}; Data.QUESTS.forEach((q) => q.unlocks.forEach((id) => { all[id] = 1; })); assert.strictEqual(Object.keys(all).length, 10, 'every tool is unlocked by some quest'); });
+
+t('quests 2 to 7 have complete playable specs and challenges cover all 10 tools', () => {
+  ['q2', 'q3', 'q4', 'q5', 'q6', 'q7'].forEach((id) => {
+    const S = Levels.SPECS[id];
+    assert.ok(S && S.observations.length >= 4 && S.questions.length >= 2 && S.hypotheses.length >= 3 && S.drills.length >= 3 && S.concepts.length >= 3 && S.links.length >= 2 && S.transfers.length >= 2, id + ' spec complete');
+    S.drills.forEach((d) => assert.ok(d.opts.some((o) => o[0] === d.right), id + ' drill has right option'));
+    S.concepts.filter((c) => c.options).forEach((c) => assert.strictEqual(c.options.filter((o) => o[0] === 'right').length, 1, id + ' ' + c.id));
+    S.links.forEach((l) => assert.strictEqual(l.options.filter((o) => o[0] === 'right').length, 1, id + ' link'));
+    S.transfers.forEach((tr) => assert.strictEqual(tr.next.options.filter((o) => o[0] === 'good').length, 1, tr.id));
+  });
+  assert.strictEqual(Data.CHALLENGES.length, 10);
+  const covered = {};
+  Data.CHALLENGES.forEach((c) => { covered[c.tool] = 1; if (c.combo) covered[c.combo] = 1; });
+  assert.strictEqual(Object.keys(covered).length, 10, 'all 10 tools appear in challenges');
+});
+
+t('open-text evaluation distinguishes genuine questions, paraphrases and reflections from filler', () => {
+  assert.strictEqual(Q.evalQuestion('啊啊啊啊啊啊').ok, false);
+  assert.strictEqual(Q.evalQuestion('这支桨明明是直的').ok, false, 'bare statement is rejected');
+  const qEmp = Q.evalQuestion('这支木桨在水面下断了吗？');
+  assert.strictEqual(qEmp.ok, true); assert.strictEqual(qEmp.philosophical, false);
+  const qPhil = Q.evalQuestion('我亲眼看到的样子，凭什么能算作真正的知道？');
+  assert.strictEqual(qPhil.ok, true); assert.strictEqual(qPhil.philosophical, true);
+
+  const obsC = Data.LEVEL1.concepts[0];
+  assert.strictEqual(Q.evalDefinition(obsC.def, obsC).ok, false, 'verbatim copy rejected');
+  assert.strictEqual(Q.evalDefinition('观察就是去观察一下', obsC).ok, false, 'circular definition rejected');
+  const para = Q.evalDefinition('只记下感官直接接触到的现象，还不急着往下推原因', obsC);
+  assert.strictEqual(para.ok, true); assert.strictEqual(para.level3, true);
+
+  assert.strictEqual(Q.evalReflection('很好玩不错').ok, false, 'generic praise rejected');
+  const ref = Q.evalReflection('我原本以为眼睛看到折了就是断了，后来摸过才发现把推测当成了事实。');
+  assert.strictEqual(ref.ok, true); assert.strictEqual(ref.substantive, true);
+});
+
+t('mergeState combines multi-device records without losing events, concepts or links', () => {
+  const mA = {}, mB = {};
+  const QA = Core.create({ getItem: (k) => mA[k] || null, setItem: (k, v) => { mA[k] = v; } }, { now: () => 5000 });
+  const QB = Core.create({ getItem: (k) => mB[k] || null, setItem: (k, v) => { mB[k] = v; } }, { now: () => 6000 });
+  QA.gainConcept('observation', { title: '观察', level: 2 });
+  QB.gainConcept('definition', { title: '定义', level: 3, mine: '划清概念包含什么与排除什么的边界条件' });
+  QB.unlockTool('socratic', 'q2');
+  assert.strictEqual(QA.mergeState(QB.state()), true);
+  assert.strictEqual(QA.item('definition').level, 3);
+  assert.strictEqual(QA.toolOpen('socratic'), true);
+});
+
+(async () => {
+  const store = LKS.createStore({ local: LKS.memoryLocal(), userId: 'tester' });
+  Q.addItem('reasoning', { id: 'r-tool-1', title: '概念辨析 · 观察与推测', text: '把看到的与推出来的分开', tool: 'distinguish' });
+  const rep = await Sync.writeQuestToLK(Q, LKM, store);
+  assert.strictEqual(rep.ok, true);
+  assert.ok(rep.pages >= 2 && rep.relations >= 1 && rep.decisions >= 1, 'synced pages, relations and decisions into Personal KB 5.0');
+  const pages = await store.list('page'), rels = await store.list('relation'), decs = await store.list('decision');
+  assert.ok(pages.some((p) => p.title === '观察' && p.tags.includes('哲学岛')));
+  assert.ok(rels.some((r) => r.status === 'confirmed' && r.type === 'evolved_from'));
+  assert.ok(decs.some((d) => d.state === 'Proposed'));
+  n++; console.log('ok ' + n + ' direct sync into Personal Knowledge Base 5.0 (MinestLKStore) passes planWrite');
+  console.log('\n' + n + ' passed');
+})().catch((e) => { console.error(e); process.exit(1); });

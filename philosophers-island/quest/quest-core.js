@@ -38,6 +38,67 @@
   function rid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function blank(now) { return { v: 1, createdAt: now, events: [], items: {}, tools: {}, runs: {}, firsts: {}, mode: 'story', seq: 0 }; }
 
+  // ------------------------------------------------------------ local evaluation of open text (no AI, explicit rules)
+  function cleanChars(s) { return String(s || '').replace(/[\s\p{P}\p{S}]/gu, ''); }
+  function isGibberish(s) {
+    var c = cleanChars(s);
+    if (c.length < 4) return true;
+    if (/(.)\1{3,}/.test(c)) return true;
+    var uniq = {}; for (var i = 0; i < c.length; i++) uniq[c.charAt(i)] = 1;
+    return Object.keys(uniq).length < Math.min(4, Math.ceil(c.length * 0.35));
+  }
+  function bigrams(s) {
+    var c = cleanChars(s).toLowerCase(), out = {};
+    for (var i = 0; i < c.length - 1; i++) out[c.slice(i, i + 2)] = 1;
+    return out;
+  }
+  function overlap(a, b) {
+    var A = bigrams(a), B = bigrams(b), ak = Object.keys(A);
+    if (!ak.length) return 0;
+    var hit = 0; ak.forEach(function (k) { if (B[k]) hit++; });
+    return hit / ak.length;
+  }
+  function evalQuestion(text) {
+    var t = String(text || '').trim();
+    if (t.length < 6 || isGibberish(t)) return { ok: false, reason: 'short', feedback: '问题太短或不成句。试着把你真正疑惑的地方写成一句完整的话。' };
+    var asks = /[?？]|吗|呢|为什么|为何|怎么|如何|凭什么|什么|是不是|是否|难道|哪|who|what|why|how|whether/i.test(t);
+    if (!asks) return { ok: false, reason: 'statement', feedback: '这听起来像一句判断，还不是问题。试着追问它的根据或界限，比如加上「为什么」「凭什么」或「……就等于……吗？」。' };
+    var phil = /知道|认识|看见|看到|感官|相信|真|假|标准|定义|意思|概念|凭什么|理由|证据|必然|可能|本质|应该|自由|责任|公平|矛盾|变化|存在|怀疑/.test(t);
+    return {
+      ok: true, philosophical: phil,
+      feedback: phil ? '这是一个真正的哲学追问：你问的不只是眼前的东西，而是我们凭什么判断、概念是什么意思。'
+        : '这是一个清楚的事实问题。如果再往前追问一步「我凭什么这样判断」，它就变成了哲学问题。'
+    };
+  }
+  function evalDefinition(text, concept) {
+    var t = String(text || '').trim(), title = (concept && concept.title) || '', def = (concept && concept.def) || '';
+    if (!t) return { ok: true, empty: true, level3: false, feedback: '' };
+    if (t.length < 8 || isGibberish(t)) return { ok: false, reason: 'short', level3: false, feedback: '这句话太短了，还看不出你是怎么理解「' + title + '」的。试着用「是……而不是……」或举个例子说清楚。' };
+    if (def && overlap(t, def) > 0.75) return { ok: false, reason: 'copied', level3: false, feedback: '这几乎照搬了参考说法。试着合上它，换成你日常会说的话，或者用「它和相近概念的区别」来说。' };
+    var stripped = title ? cleanChars(t.split(title).join('')).replace(/^[就是指等于说的是叫作意思是]+/, '') : cleanChars(t);
+    if (title && t.indexOf(title) >= 0 && stripped.length < 5) return { ok: false, reason: 'circular', level3: false, feedback: '解释里几乎只重复了「' + title + '」这个词本身（循环解释）。试着不用这个词，改说它做了什么、靠什么区分。' };
+    var kws = (concept && concept.keywords) || [];
+    var hitKw = !kws.length || kws.some(function (k) { return t.indexOf(k) >= 0; });
+    var contrast = /不是|而不|区别|不同|还没|多走|先|再|比如|例如|就像/.test(t);
+    return {
+      ok: true, level3: hitKw || contrast,
+      feedback: (hitKw || contrast) ? '你用自己的话抓住了「' + title + '」的关键边界。'
+        : '记下了你的话；不过里面还没点出「' + title + '」最核心的界限，以后用过几次还可以回来改。'
+    };
+  }
+  function evalReflection(text) {
+    var t = String(text || '').trim();
+    if (!t) return { ok: true, empty: true, substantive: false, feedback: '' };
+    if (t.length < 10 || isGibberish(t)) return { ok: false, reason: 'short', substantive: false, feedback: '反思太笼统了。试着写清楚：我一开始怎么想，后来哪件事让我改了主意（或更确定了）。' };
+    var generic = /^(很好|不错|学到了很多|很有意思|好玩|知道了|明白了|挺好的)[。！!.\s]*$/.test(t);
+    if (generic) return { ok: false, reason: 'generic', substantive: false, feedback: '先别只写感受。写下思考的变化：比如「我原本以为……，看到……之后发现……」。' };
+    var shift = /原来|原本|一开始|起初|以为|后来|结果|发现|其实|错|改|分清|区别|没想到|下次|之前|之后|但|却|因为/.test(t);
+    return {
+      ok: true, substantive: shift,
+      feedback: shift ? '这段反思真实记下了你前后想法的变化。' : '已记下反思。如果能点出「之前怎么想 → 后来怎么变」，回看时会更有力量。'
+    };
+  }
+
   function create(storage, opts) {
     opts = opts || {};
     var clock = opts.now || function () { return Date.now(); }, subs = [], st;
@@ -104,7 +165,7 @@
       function add(id, pts, e, text) { out[id].score += pts; out[id].evidence.push({ event: e.id, t: e.t, text: text, pts: pts }); }
       ev.forEach(function (e) { var r = byRun[e.run || '-'] || (byRun[e.run || '-'] = { methods: {}, hyp: false, asked: false, wrong: 0 }), d = e.data || {};
         if (e.type === 'observe') { if (!r.methods[d.method]) { r.methods[d.method] = 1; var n = Object.keys(r.methods).length; if (n <= 4) add('observation', n === 1 ? 0.5 : 1, e, '用了一种新的方式去看：' + (d.label || d.method)); } if (d.discrepancy && !r.disc) { r.disc = 1; add('observation', 1.5, e, '注意到两次观察对不上：' + d.discrepancy); } if (!r.hyp && !r.before) { r.before = 1; add('observation', 0.5, e, '下结论之前先去观察'); } }
-        if (e.type === 'question.ask') { if (!r.asked) { r.asked = 1; add('critical', r.hyp ? 0.5 : 1.5, e, (r.hyp ? '提出了问题' : '在下结论之前先提出了问题') + '：' + (d.text || '')); } if (d.own) add('critical', 1, e, '用自己的话提出了问题'); }
+        if (e.type === 'question.ask') { if (!r.asked) { r.asked = 1; add('critical', r.hyp ? 0.5 : 1.5, e, (r.hyp ? '提出了问题' : '在下结论之前先提出了问题') + '：' + (d.text || '')); } if (d.own) add('critical', d.philosophical ? 1.5 : 1, e, d.philosophical ? '用自己的话提出了哲学层面的问题' : '用自己的话提出了问题'); }
         if (e.type === 'hypothesis.set') r.hyp = true;
         if (e.type === 'classify.answer') { if (d.first && d.correct) add('conceptualization', 0.25, e, '一次分对：「' + (d.text || '') + '」是' + (d.answer === 'fact' ? '观察到的事实' : '推测')); if (!d.correct) r.wrong++; }
         if (e.type === 'reasoning.error') add('reflection', 0.25, e, '出了一个错，并被记下来：' + (d.what || ''));
@@ -115,7 +176,7 @@
         if (e.type === 'concept.level' && d.to >= 3 && d.from < 3) add('conceptualization', 1, e, '能用自己的话解释「' + ((st.items[d.concept] || {}).title || d.concept) + '」');
         if (e.type === 'concept.correct') add('reflection', 1, e, '修正了一个误解：' + (d.wrong || ''));
         if (e.type === 'link.make') add('conceptualization', 0.5, e, '把两个概念连了起来');
-        if (e.type === 'reflect') { if ((d.text || '').length >= 12) add('reflection', 1.5, e, '写下了反思'); if (d.namedError) add('reflection', 1, e, '说出了自己错在哪一步'); }
+        if (e.type === 'reflect') { if ((d.text || '').length >= 10) add('reflection', d.substantive ? 2 : 1, e, d.substantive ? '写下了有前后变化的反思' : '写下了反思'); if (d.namedError) add('reflection', 1, e, '说出了自己错在哪一步'); }
         if (e.type === 'transfer.attempt') { add('application', d.success ? (d.hints ? 1.5 : 3) : 0.5, e, d.success ? ('把工具用到了新问题上' + (d.hints ? '（看了提示）' : '（没有提示）') + '：' + (d.title || '')) : '尝试迁移，还没有成功：' + (d.title || '')); if (d.success) add('reasoning', 0.5, e, '在新情境里推理正确'); }
       });
       ABILITIES.forEach(function (a) { var o = out[a.id], s = o.score; o.level = s >= 16 ? 4 : s >= 9 ? 3 : s >= 4 ? 2 : s >= 1 ? 1 : 0; o.levelName = ABILITY_LEVELS[o.level]; o.next = [1, 4, 9, 16][o.level] || null;   /* one quest cannot fill a bar: 'stable' needs evidence from several */ });
@@ -176,12 +237,51 @@
       L.push('## 思考能力（来自实际表现）', ''); ABILITIES.forEach(function (a) { L.push('- ' + a.zh + '：' + ab[a.id].levelName + '（' + ab[a.id].evidence.length + ' 条证据）'); });
       return L.join('\n') + '\n';
     }
+    /** merge a remote snapshot into this record without losing events, concepts, links or corrections from either side */
+    function mergeState(rem) {
+      if (!rem || rem.v !== 1) return false;
+      var changed = false, seenEv = {};
+      st.events.forEach(function (e) { seenEv[e.t + '|' + e.type + '|' + (e.run || '')] = 1; });
+      (rem.events || []).forEach(function (e) {
+        var sig = e.t + '|' + e.type + '|' + (e.run || '');
+        if (!seenEv[sig]) { seenEv[sig] = 1; st.events.push(Object.assign({}, e, { id: 'e' + (++st.seq) })); changed = true; }
+      });
+      if (changed) st.events.sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
+      Object.keys(rem.runs || {}).forEach(function (id) {
+        var rr = rem.runs[id], lr = st.runs[id];
+        if (!lr || (!lr.finishedAt && rr.finishedAt)) { st.runs[id] = rr; changed = true; }
+      });
+      Object.keys(rem.tools || {}).forEach(function (id) {
+        var rt = rem.tools[id], lt = st.tools[id];
+        if (!lt) { st.tools[id] = rt; changed = true; }
+        else if ((rt.uses || 0) > (lt.uses || 0)) { lt.uses = rt.uses; lt.lastUsedAt = Math.max(lt.lastUsedAt || 0, rt.lastUsedAt || 0); changed = true; }
+      });
+      Object.keys(rem.items || {}).forEach(function (id) {
+        var ri = rem.items[id], li = st.items[id];
+        if (!li) { st.items[id] = ri; changed = true; return; }
+        if (ri.kind === 'concept') {
+          if ((ri.level || 0) > (li.level || 0)) { li.level = ri.level; changed = true; }
+          if ((ri.uses || 0) > (li.uses || 0)) { li.uses = ri.uses; changed = true; }
+          if (ri.mine && (!li.mine || (ri.updatedAt || 0) > (li.updatedAt || 0))) { li.mine = ri.mine; changed = true; }
+          (ri.corrections || []).forEach(function (c) {
+            if (!(li.corrections || []).some(function (x) { return x.wrong === c.wrong; })) { (li.corrections = li.corrections || []).push(c); changed = true; }
+          });
+          (ri.links || []).forEach(function (l) {
+            if (!(li.links || []).some(function (x) { return x.to === l.to && x.type === l.type; })) { (li.links = li.links || []).push(l); changed = true; }
+          });
+        } else if ((ri.updatedAt || 0) > (li.updatedAt || 0)) { st.items[id] = ri; changed = true; }
+      });
+      st.events.forEach(function (e) { FIRSTS.forEach(function (f) { if (!st.firsts[f[0]] && f[2](e)) { st.firsts[f[0]] = e.id; changed = true; } }); });
+      if (changed) save();
+      return changed;
+    }
     function reset() { st = blank(clock()); cur = { run: null, quest: null }; save(); }
-    return { KEY: KEY, LEVELS: LEVELS, ABILITIES: ABILITIES, state: function () { return st; }, on: function (f) { subs.push(f); }, setMode: function (m) { st.mode = m; save(); }, mode: function () { return st.mode; },
+    return { KEY: KEY, LEVELS: LEVELS, ABILITIES: ABILITIES, state: function () { return st; }, on: function (f) { subs.push(f); return function () { subs = subs.filter(function (x) { return x !== f; }); }; }, setMode: function (m) { st.mode = m; save(); }, mode: function () { return st.mode; },
       log: log, startRun: startRun, finishRun: finishRun, resume: resume, current: function () { return cur; },
       item: item, items: items, addItem: addItem, gainConcept: gainConcept, setLevel: setLevel, useConcept: useConcept, correct: correct, link: link, unlink: unlink,
       unlockTool: unlockTool, toolOpen: toolOpen, useTool: useTool, tools: function () { return st.tools; },
+      evalQuestion: evalQuestion, evalDefinition: evalDefinition, evalReflection: evalReflection, mergeState: mergeState,
       abilities: abilities, replay: replay, firsts: firsts, markdown: markdown, exportJSON: function () { return JSON.stringify(st, null, 1); }, reset: reset };
   }
-  return { create: create, KEY: KEY, LEVELS: LEVELS, ABILITIES: ABILITIES, ABILITY_LEVELS: ABILITY_LEVELS };
+  return { create: create, KEY: KEY, LEVELS: LEVELS, ABILITIES: ABILITIES, ABILITY_LEVELS: ABILITY_LEVELS, evalQuestion: evalQuestion, evalDefinition: evalDefinition, evalReflection: evalReflection };
 });
