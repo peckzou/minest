@@ -1,6 +1,6 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const D=require('../../tools/storage/durable.js'),mergeBoard=require('../../tools/cloud-transport/board-merge.js');
-const boardOptions={merge:(disk,next,base)=>mergeBoard(base,next,disk,true),combine:mergeBoard.combine};
+const boardOptions={merge:(disk,next,base)=>mergeBoard.local(base,next,disk),combine:mergeBoard.combine};
 const gate=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 function stores(initial){
  const values=new Map();let data=initial,quota=false,offline=false,block=null,queue=Promise.resolve();
@@ -56,6 +56,25 @@ test('board transactions merge changes from two stale tabs, including deletion',
  await Promise.all([A.ready,B.ready]);
  await Promise.all([A.set([{...base[0],title:'Edited'},base[1]],base),B.set([base[0]],base)]);
  a.deepEqual(f.data(),[{...base[0],title:'Edited'}]);
+});
+test('the app board record does not resurrect a permanently deleted board after a stale list rename',async()=>{
+ const page=fs.readFileSync('iphone.html','utf8');
+ const start=page.indexOf('var boardsRecord ='),end=page.indexOf('var minestBoardsBootDone',start);
+ const keep={id:'keep',title:'Another board',columns:[]};
+ const sandbox={id:'sandbox',title:'QA50 Sandbox',columns:[{id:'list',title:'Original',cards:[]}]};
+ const base=[keep,sandbox],f=stores(base);
+ const make=()=>{
+  const context={window:{MinestDurable:D,MinestBoardMerge:mergeBoard},localStorage:f.storage,boardsDatabase:f.db,
+   IDB_BOARDS_RECORD_KEY:'boards',STORAGE_BOARDS_KEY:'legacy',minestMerge3:mergeBoard};
+  vm.runInNewContext(page.slice(start,end),context);
+  return context.boardsRecord;
+ };
+ const stale=make(),deleting=make();await Promise.all([stale.ready,deleting.ready]);
+ const hydratedBase=[keep,{...sandbox,workspace:'General'}];
+ await deleting.set([keep],hydratedBase);a.deepEqual(f.data(),[keep]);
+ await stale.set([keep,{...sandbox,columns:[{...sandbox.columns[0],title:'Stale rename'}]}],base);
+ const reload=make();await reload.ready;
+ a.deepEqual(reload.get(),[keep]);
 });
 test('replaying a stale board journal merges the edit against its original base and current disk',async()=>{
  const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);

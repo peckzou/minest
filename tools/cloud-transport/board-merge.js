@@ -10,7 +10,7 @@
    - A card's stacked cards and checklist items are merged item by item too.
    - Without a base nothing is inferred deleted. */
 function minestSame(a,b){return JSON.stringify(a)===JSON.stringify(b);}
-function minestMerge3(base, local, remote, mineNewer) {
+function minestMerge3(base, local, remote, mineNewer, boardDeletionWins) {
   function has(x) { return !!x && typeof x === 'object' && x.id != null; }
   function ids(a) { var out = [], seen = {}; (a || []).forEach(function(x) { if (has(x) && !seen[x.id]) { seen[x.id] = 1; out.push(x.id); } }); return out; }
   function idx(a) { var m = {}; (a || []).forEach(function(x) { if (has(x) && !(x.id in m)) m[x.id] = x; }); return m; }
@@ -121,10 +121,13 @@ function minestMerge3(base, local, remote, mineNewer) {
     if (merged[id]) return;
     var b = B[id], l = L[id], r = R[id];
     if (l && r) merged[id] = minestSame(l, r) ? clone(l) : mergeBoard(b, l, r);
-    else if (l ? keepOne(b, l) : keepOne(b, r)) merged[id] = clone(l || r);
+    else if (!b || (!boardDeletionWins && keepOne(b, l || r))) merged[id] = clone(l || r);
     if (merged[id]) keep[id] = 1;
   });
   return order(ids(base), ids(local), ids(remote), keep).map(function(id) { return merged[id]; });
+}
+function mergeLocalBoards(base, local, remote) {
+  return minestMerge3(base, local, remote, true, true);
 }
 function combineBoardEdits(previous, next) {
   if (!previous.base || !next.base) {
@@ -132,8 +135,8 @@ function combineBoardEdits(previous, next) {
   }
   var followsPending = minestSame(previous.value, next.base);
   var base = followsPending ? previous.base : minestMerge3(previous.value, previous.base, next.base, true);
-  var value = followsPending ? next.value : minestMerge3(next.base, next.value,
-    minestMerge3(previous.base, previous.value, next.base, true), true);
+  var value = followsPending ? next.value : mergeLocalBoards(next.base, next.value,
+    mergeLocalBoards(previous.base, previous.value, next.base));
   var baseIds = new Set(base.map(function(board) { return board.id; }));
   var keptIds = new Set(value.map(function(board) { return board.id; }));
   var nextIds = new Set(next.value.map(function(board) { return board.id; }));
@@ -143,6 +146,7 @@ function combineBoardEdits(previous, next) {
   return {base: base.concat(deleted), value: value};
 }
 minestMerge3.combine = combineBoardEdits;
+minestMerge3.local = mergeLocalBoards;
 root.MinestBoardMerge=minestMerge3;
 if(typeof module==='object'&&module.exports)module.exports=minestMerge3;
 })(typeof window!=='undefined'?window:this);
