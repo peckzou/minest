@@ -123,5 +123,6 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     closeOpening();
   }, true);
 
-  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover };
+  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover,
+    showToday: function () { return open('today', today); } };
 })();

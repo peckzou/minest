@@ -1449,7 +1449,15 @@
   if ($('optPreload')) $('optPreload').addEventListener('change', function () { S.preload = this.checked; save(); if (S.preload) B.load().then(renderSettings); renderSettings(); });
   if ($('optBoot')) $('optBoot').addEventListener('change', function () { S.boot = this.checked; save(); });
   function exitHome(force) { if (busy && force !== true) return; snapSave(); if (window.SpatialMedia) window.SpatialMedia.audio.suspend(); save(); setEl.hidden = true; closeCard(); B.release(); inFeature = null; body.hidden = true; paused = true; }
-  if ($('exitBtn')) $('exitBtn').addEventListener('click', exitHome);
+  function exitRoom() {
+    var core = window.MinestCoreNav;
+    exitHome(!!core);
+    if (core) core.showToday();
+  }
+  if ($('exitBtn')) {
+    if (window.MinestCoreNav) $('exitBtn').setAttribute('aria-label', 'Today · Return to daily tasks');
+    $('exitBtn').addEventListener('click', exitRoom);
+  }
   if ($('setExit')) $('setExit').addEventListener('click', exitHome);
 
   /* ------------------------------------------------------------ loop */

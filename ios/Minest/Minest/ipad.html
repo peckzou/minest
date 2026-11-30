@@ -200056,7 +200056,15 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   if ($('optPreload')) $('optPreload').addEventListener('change', function () { S.preload = this.checked; save(); if (S.preload) B.load().then(renderSettings); renderSettings(); });
   if ($('optBoot')) $('optBoot').addEventListener('change', function () { S.boot = this.checked; save(); });
   function exitHome(force) { if (busy && force !== true) return; snapSave(); if (window.SpatialMedia) window.SpatialMedia.audio.suspend(); save(); setEl.hidden = true; closeCard(); B.release(); inFeature = null; body.hidden = true; paused = true; }
-  if ($('exitBtn')) $('exitBtn').addEventListener('click', exitHome);
+  function exitRoom() {
+    var core = window.MinestCoreNav;
+    exitHome(!!core);
+    if (core) core.showToday();
+  }
+  if ($('exitBtn')) {
+    if (window.MinestCoreNav) $('exitBtn').setAttribute('aria-label', 'Today · Return to daily tasks');
+    $('exitBtn').addEventListener('click', exitRoom);
+  }
   if ($('setExit')) $('setExit').addEventListener('click', exitHome);
 
   /* ------------------------------------------------------------ loop */
@@ -200688,6 +200696,7 @@ html.student-mode .mn-sk-world { display: none !important; }
   function esc() { return document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true })); }
   function close(b) {
     if (window.MinestCoreNav && window.MinestCoreNav.closeOpening()) return;
+    if (window.MinestCoreNav && inRoom() && !(window.MinestDuoPages && window.MinestDuoPages.current()) && press('sh-exitBtn')) return;
     var s0 = snap(); if (ctx === 'room' && press('sh-exitBtn')) return; if (!dockKey('.mn-sys-exit')) esc(); orNothing(b, s0, '没有可关闭的');
   }
   /* 2026-11-24 (the user: "系统返回键要真正返回之前的页面或操作，最重要的是层级的返回"): one level per press, innermost first —
@@ -208441,7 +208450,8 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     closeOpening();
   }, true);
 
-  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover };
+  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover,
+    showToday: function () { return open('today', today); } };
 })();
 </script>
 </body>

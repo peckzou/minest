@@ -203,7 +203,7 @@
     if (!toBoard) {
       toBoard = document.createElement('button'); toBoard.type = 'button'; toBoard.className = 'mn-bapp mn-ctx-key mn-ctx-board'; toBoard.dataset.ctx = 'room';
       toBoard.setAttribute('aria-label', '看板 · 进入 Minest'); toBoard.title = '看板 · 进入 Minest'; toBoard.setAttribute('data-spatial-home-dock', ''); toBoard.innerHTML = IC.board;
-      toBoard.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); var x = document.getElementById('sh-exitBtn'); if (x) x.click(); else try { MinestSpatialHome.close(); } catch (er) {} }, true);
+      toBoard.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); try { MinestSpatialHome.close(); } catch (er) {} }, true);
     }
     var first = d.querySelector('.mn-ctx-key[data-ctx="room"]');
     if (first && toBoard.parentNode !== d) d.insertBefore(toBoard, first);

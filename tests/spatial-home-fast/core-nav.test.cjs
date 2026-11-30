@@ -12,6 +12,9 @@ const launch = app.slice(start, app.indexOf('  /* 开屏放着的时候', start)
 const systemBar = read('tools/system-bar/system-bar.js');
 const systemClose = systemBar.match(/  function close\(b\) \{[\s\S]*?\n  \}/)[0];
 const systemKey = systemBar.match(/  function key\(cls, label, inner, fn\) \{[\s\S]*?\n  \}\n/)[0];
+const systemBack = systemBar.match(/  function back\(b\) \{[\s\S]*?\n  \}/)[0];
+const inRoom = systemBar.match(/  function inRoom\(\) \{[\s\S]*?\n  \}/)[0];
+const roomExit = app.match(/  function exitRoom\(\) \{[\s\S]*?\n  if \(\$\('setExit'\)\)[^\n]+/)[0];
 const leaveForDiscover = read('tools/discovery/discovery.js').match(/  function leaveForDiscover\(run\) \{[\s\S]*?\n  \}/)?.[0];
 const click = target => Object.defineProperty(new Event('click', { cancelable: true }), 'target', { value: target });
 
@@ -52,6 +55,8 @@ function setup() {
   body.prepend = el => { body.firstChild = el; };
   body.appendChild = () => {};
   const routine = new Element();
+  const roomExitButton = new Element();
+  roomExitButton.click = () => roomExitButton.dispatchEvent(new Event('click'));
   const panel = new Element();
   const discover = new Element();
   discover.isConnected = false;
@@ -59,12 +64,13 @@ function setup() {
   const exit = new Element();
   panel.querySelector = () => exit;
   const calls = [];
-  let watcher, now = 1000, todayOpen = false;
+  let watcher, now = 1000, todayOpen = false, roomOpen = false;
   window.MinestRoutine = {
     isOpen: () => todayOpen,
     open: async () => { todayOpen = true; calls.push('today'); }
   };
   window.MinestDuo = { desk: () => calls.push('study') };
+  window.MinestSpatialHome = { isOpen: () => roomOpen, api: () => ({ state: () => ({ inFeature: false }) }) };
   window.MinestInspire = { library: tab => calls.push('journal:' + tab) };
   window.MinestDiscover = { isOpen: () => activeDiscover.isConnected };
   const document = Object.assign(new EventTarget(), {
@@ -76,8 +82,12 @@ function setup() {
   const context = vm.createContext({
     window, document, Event, navigator: {}, location: { protocol: 'https:', search: '' },
     Date: { now: () => now },
+    $(id) { return id === 'exitBtn' ? roomExitButton : null; },
+    exitHome(force) { assert.equal(force, true); roomOpen = false; calls.push('leave room'); },
+    press(id) { if (id !== 'sh-exitBtn') return false; roomExitButton.click(); return true; },
+    snap() {}, esc() { return true; },
     haptic() {}, pressFx() {},
-    hook() { todayOpen = false; calls.push('close'); return true; },
+    hook(action) { if (action !== 'close') return false; todayOpen = false; calls.push('close'); return true; },
     setTimeout() { return 1; }, clearTimeout() {}, setInterval() { return 1; }, clearInterval() {},
     prefetchRoom() {}, MutationObserver: class {
       constructor(cb) { watcher = cb; }
@@ -85,12 +95,20 @@ function setup() {
       disconnect() {}
     }
   });
-  vm.runInContext(source + '\n' + launch + systemClose + '\n' + systemKey + "\nclunFirst(function () { window.roomOpened = true; });", context);
+  vm.runInContext([source, launch, systemClose, systemBack, inRoom, systemKey, roomExit,
+    'clunFirst(function () { window.roomOpened = true; });'].join('\n'), context);
   context.L = { el: panel };
   context.closeLib = () => panel.remove();
   context.openDiscover = () => { discover.isConnected = true; };
   return { nav, frame, buttons, window, calls, panel, routine, exit, discover, styles: document.head.style,
     dockClose: vm.runInContext("key('mn-sk-close', 'Close', '', close)", context),
+    dockBack: vm.runInContext("key('mn-sk-back', 'Back', '', back)", context),
+    roomExitButton,
+    enterRoom() {
+      window.dispatchEvent(Object.assign(new Event('message'), { source: frame.contentWindow, data: { clun: 'enter' } }));
+      roomOpen = window.roomOpened === true;
+      context.ctx = 'room';
+    },
     advanceTime(ms) { now += ms; },
     closePanel() { panel.remove(); watcher(); },
     exploreDiscover() { vm.runInContext(leaveForDiscover + '\nleaveForDiscover(openDiscover);', context); watcher(); },
@@ -115,6 +133,9 @@ function setup() {
     const html = read(page);
     assert.ok(html.includes('<script id="mn-core-nav-js">\n' + source + '</script>'), page + ': core nav bundle');
     assert.ok(html.includes(systemKey), page + ': system dock key handlers');
+    const expectedClose = page.endsWith('ipad.html') ? systemClose.replace("    if (hook('close', b)) return;\n", '') : systemClose;
+    assert.ok(html.includes(expectedClose), page + ': system dock close');
+    assert.ok(html.includes(roomExit), page + ': room close');
     assert.ok(html.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
     assert.ok(html.includes(leaveForDiscover), page + ': Journal–Discover handoff helper');
     assert.ok(html.includes("p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });"), page + ': Discover prompt handoff');
@@ -211,6 +232,25 @@ function setup() {
     dispatch('pointercancel', pointer);
     dispatch('click', { detail: 1, pointerId: pointer.pointerId });
     assert.deepEqual(calls, ['today', 'close', 'close'], 'click still works when pointerup did not activate the key');
+  }
+
+  for (const route of ['dockClose', 'roomExitButton', 'dockBack']) {
+    const { [route]: control, enterRoom, calls, window } = setup();
+    enterRoom();
+    assert.equal(window.MinestSpatialHome.isOpen(), true);
+    window.MinestDuoPages = { current: () => null };
+    control.dispatchEvent(new Event('click'));
+    assert.equal(window.MinestSpatialHome.isOpen(), false, route + ' exits the room');
+    assert.equal(window.MinestRoutine.isOpen(), true, route + ' opens Today');
+    assert.deepEqual(calls, ['leave room', 'today']);
+  }
+  {
+    const { dockClose, enterRoom, calls, window } = setup();
+    enterRoom();
+    window.MinestDuoPages = { current: () => ({ id: 'settings' }) };
+    dockClose.dispatchEvent(new Event('click'));
+    assert.equal(window.MinestSpatialHome.isOpen(), true, 'a dock close still gives priority to the page above the room');
+    assert.deepEqual(calls, ['close']);
   }
 
   for (const key of ['study', 'journal']) {

@@ -194,6 +194,7 @@
   function hook(n, b) { try { var h = window.MinestSystemBar && MinestSystemBar.hooks && MinestSystemBar.hooks[n]; return !!(h && h(b, ctx)); } catch (e) { return false; } }
   function close(b) {
     if (window.MinestCoreNav && window.MinestCoreNav.closeOpening()) return;
+    if (window.MinestCoreNav && inRoom() && !(window.MinestDuoPages && window.MinestDuoPages.current()) && press('sh-exitBtn')) return;
     if (hook('close', b)) return;
     var s0 = snap(); if (ctx === 'room' && press('sh-exitBtn')) return; if (!dockKey('.mn-sys-exit')) esc(); orNothing(b, s0, '没有可关闭的');
   }

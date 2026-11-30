@@ -201051,7 +201051,15 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   if ($('optPreload')) $('optPreload').addEventListener('change', function () { S.preload = this.checked; save(); if (S.preload) B.load().then(renderSettings); renderSettings(); });
   if ($('optBoot')) $('optBoot').addEventListener('change', function () { S.boot = this.checked; save(); });
   function exitHome(force) { if (busy && force !== true) return; snapSave(); if (window.SpatialMedia) window.SpatialMedia.audio.suspend(); save(); setEl.hidden = true; closeCard(); B.release(); inFeature = null; body.hidden = true; paused = true; }
-  if ($('exitBtn')) $('exitBtn').addEventListener('click', exitHome);
+  function exitRoom() {
+    var core = window.MinestCoreNav;
+    exitHome(!!core);
+    if (core) core.showToday();
+  }
+  if ($('exitBtn')) {
+    if (window.MinestCoreNav) $('exitBtn').setAttribute('aria-label', 'Today · Return to daily tasks');
+    $('exitBtn').addEventListener('click', exitRoom);
+  }
   if ($('setExit')) $('setExit').addEventListener('click', exitHome);
 
   /* ------------------------------------------------------------ loop */
@@ -201690,6 +201698,7 @@ html.student-mode .mn-sk-world { display: none !important; }
   function hook(n, b) { try { var h = window.MinestSystemBar && MinestSystemBar.hooks && MinestSystemBar.hooks[n]; return !!(h && h(b, ctx)); } catch (e) { return false; } }
   function close(b) {
     if (window.MinestCoreNav && window.MinestCoreNav.closeOpening()) return;
+    if (window.MinestCoreNav && inRoom() && !(window.MinestDuoPages && window.MinestDuoPages.current()) && press('sh-exitBtn')) return;
     if (hook('close', b)) return;
     var s0 = snap(); if (ctx === 'room' && press('sh-exitBtn')) return; if (!dockKey('.mn-sys-exit')) esc(); orNothing(b, s0, '没有可关闭的');
   }
@@ -202248,7 +202257,7 @@ html.duo [role=button], html.duo [role=tab], html.duo [role=menuitem], html.duo 
     if (!toBoard) {
       toBoard = document.createElement('button'); toBoard.type = 'button'; toBoard.className = 'mn-bapp mn-ctx-key mn-ctx-board'; toBoard.dataset.ctx = 'room';
       toBoard.setAttribute('aria-label', '看板 · 进入 Minest'); toBoard.title = '看板 · 进入 Minest'; toBoard.setAttribute('data-spatial-home-dock', ''); toBoard.innerHTML = IC.board;
-      toBoard.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); var x = document.getElementById('sh-exitBtn'); if (x) x.click(); else try { MinestSpatialHome.close(); } catch (er) {} }, true);
+      toBoard.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); try { MinestSpatialHome.close(); } catch (er) {} }, true);
     }
     var first = d.querySelector('.mn-ctx-key[data-ctx="room"]');
     if (first && toBoard.parentNode !== d) d.insertBefore(toBoard, first);
@@ -210450,7 +210459,8 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     closeOpening();
   }, true);
 
-  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover };
+  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover,
+    showToday: function () { return open('today', today); } };
 })();
 </script>
 </body>
