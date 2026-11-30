@@ -11,3 +11,8 @@ The things are small models made of a few solids each; the short facts on the ca
 and were not checked against sources one by one.
 Checked in headless Chrome: builds, a pin / idea / brand opens its card and highlights its threads, phone size.
 node --test tests/material-world/*.cjs (4). Not checked: a real phone, and it is not linked from anywhere or deployed.
+
+Second pass: a brand's key (or 走近 on its card) brings the camera down to the open front of its house; ← 回到全岛 goes
+back. The houses now face the sea. Apple, Tesla and Coca-Cola are fitted out (an oak table and a light wall; a dark
+floor, light strips and the car on it; a red counter and shelves of bottles) and their seven things are modelled
+more finely (screens, a contour bottle, a car body). The other five houses and 43 things are as before.
