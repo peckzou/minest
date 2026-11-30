@@ -65,52 +65,81 @@
     return { id: doc.id, kind: 'page', title: doc.title, type: doc.type || 'note', summary: clip(doc.markdown, 400), claims: claims };
   }
 
-  /* the device's own synthesis (no AI, nothing sent). It can only compare words, so it only reports what it can show:
-     claims of different nodes that share words, and one node naming another. It says plainly that it concluded nothing. */
+  /* the device's own synthesis (no AI, nothing sent). It compares claims, direct mentions and chain bridges across the
+     selected nodes, extracts recurring terms as themes, and flags isolated or thin nodes as gaps. Every point cites
+     real claims, and it says plainly that it did not understand meaning. */
   function localSynth(body) {
     var nodes = body.nodes || [], mode = body.mode || 'synthesize';
-    var items = [];
-    nodes.forEach(function (n, ni) { n.claims.forEach(function (c) { items.push({ ni: ni, node: n, c: c, t: A.terms(c.text) }); }); });
+    var items = [], termDoc = {};
+    nodes.forEach(function (n, ni) {
+      var seenN = {};
+      n.claims.forEach(function (c) {
+        var ts = A.terms(c.text);
+        items.push({ ni: ni, node: n, c: c, t: ts });
+        ts.forEach(function (w) { if (w.length >= 2 && !seenN[w]) { seenN[w] = 1; termDoc[w] = (termDoc[w] || 0) + 1; } });
+      });
+    });
+    var themes = Object.keys(termDoc).filter(function (w) { return termDoc[w] >= 2 && w.length >= 2; })
+      .sort(function (a, b) { return termDoc[b] - termDoc[a] || b.length - a.length; }).slice(0, 6);
     var pairs = [];
     for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) {
       if (items[i].ni === items[j].ni) continue;
-      var a = items[i].t, b = items[j].t; if (a.length < 3 || b.length < 3) continue;
+      var a = items[i].t, b = items[j].t; if (a.length < 2 || b.length < 2) continue;
       var set = {}, shared = []; a.forEach(function (x) { set[x] = 1; }); b.forEach(function (x) { if (set[x]) shared.push(x); });
       var score = shared.length / Math.sqrt(a.length * b.length);
-      if (shared.length >= 3 && score >= 0.22) pairs.push({ x: items[i], y: items[j], shared: shared, score: score });
+      if (shared.length >= 2 && score >= 0.2) pairs.push({ x: items[i], y: items[j], shared: shared, score: score });
     }
     pairs.sort(function (p, q) { return q.score - p.score; });
-    var points = [], used = {}, touched = {};
+    var points = [], used = {}, touched = {}, edges = [];
+    nodes.forEach(function (n) {
+      nodes.forEach(function (o) {
+        if (o === n) return;
+        var name = flat(o.title).toLowerCase(); if (name.length < 2) return;
+        var hit = n.claims.filter(function (c) { return flat(c.text).toLowerCase().indexOf(name) >= 0; })[0];
+        if (hit) edges.push({ from: n, to: o, c: hit });
+      });
+    });
+    // chain bridges: A names B and B names C (e.g. 阅读流利度 → 阅读理解, 字母原则 → 音素意识)
+    edges.forEach(function (e1) {
+      edges.forEach(function (e2) {
+        if (points.length >= 3 || e1 === e2 || e1.to !== e2.from || e1.from === e2.to || used[e1.c.id] || used[e2.c.id]) return;
+        used[e1.c.id] = used[e2.c.id] = 1;
+        touched[e1.from.id] = touched[e1.to.id] = touched[e2.to.id] = 1;
+        points.push({ text: '串联脉络：“' + e1.from.title + '”衔接“' + e1.to.title + '”，而“' + e2.from.title + '”又指向“' + e2.to.title + '”。', claimIds: [e1.c.id, e2.c.id], nodeIds: [e1.from.id, e1.to.id, e2.to.id] });
+      });
+    });
     pairs.forEach(function (p) {
       if (points.length >= 5 || used[p.x.c.id] || used[p.y.c.id]) return;
       used[p.x.c.id] = used[p.y.c.id] = 1; touched[p.x.node.id] = touched[p.y.node.id] = 1;
       var words = p.shared.slice().sort(function (m, n) { return n.length - m.length; }).slice(0, 4);
-      points.push({ text: '“' + p.x.node.title + '”和“' + p.y.node.title + '”各有一条说法用到了相同的词（' + words.join('、') + '）。', claimIds: [p.x.c.id, p.y.c.id], nodeIds: [p.x.node.id, p.y.node.id] });
+      points.push({ text: '共同线索：“' + p.x.node.title + '”与“' + p.y.node.title + '”围绕（' + words.join('、') + '）形成了呼应。', claimIds: [p.x.c.id, p.y.c.id], nodeIds: [p.x.node.id, p.y.node.id] });
     });
-    nodes.forEach(function (n) {
-      nodes.forEach(function (o) {
-        if (o === n || points.length >= MAX_POINTS) return;
-        var name = flat(o.title).toLowerCase(); if (name.length < 2) return;
-        var hit = n.claims.filter(function (c) { return !used[c.id] && flat(c.text).toLowerCase().indexOf(name) >= 0; })[0];
-        if (!hit) return;
-        used[hit.id] = 1; touched[n.id] = touched[o.id] = 1;
-        points.push({ text: '“' + n.title + '”里提到了“' + o.title + '”。', claimIds: [hit.id], nodeIds: [n.id, o.id] });
-      });
+    edges.forEach(function (e) {
+      if (points.length >= MAX_POINTS || used[e.c.id]) return;
+      used[e.c.id] = 1; touched[e.from.id] = touched[e.to.id] = 1;
+      points.push({ text: '直接关联：“' + e.from.title + '”的说法中直接引用或衔接了“' + e.to.title + '”。', claimIds: [e.c.id], nodeIds: [e.from.id, e.to.id] });
     });
     if (mode === 'compare') nodes.forEach(function (n) {
       if (points.length >= MAX_POINTS) return;
       var own = n.claims.filter(function (c) { return !used[c.id]; })[0];
-      if (own) { used[own.id] = 1; points.push({ text: '只在“' + n.title + '”里出现、其他几项没有对应说法的一条。', claimIds: [own.id], nodeIds: [n.id] }); }
+      if (own) { used[own.id] = 1; points.push({ text: '独有侧重：只在“' + n.title + '”里出现、其他几项没有对应说法的一条。', claimIds: [own.id], nodeIds: [n.id] }); }
     });
-    var alone = nodes.filter(function (n) { return !touched[n.id]; }).map(function (n) { return '“' + n.title + '”和其他几项没有字面上重合的说法'; });
-    var empty = nodes.filter(function (n) { return !n.claims.length; }).map(function (n) { return '“' + n.title + '”还没有可以比较的说法'; });
+    var alone = nodes.filter(function (n) { return !touched[n.id]; });
+    var empty = nodes.filter(function (n) { return !n.claims.length; });
+    var thin = nodes.filter(function (n) { return n.claims.length === 1; });
+    var gaps = alone.map(function (n) { return '“' + n.title + '”与其他几项还没有字面或引文上的衔接'; })
+      .concat(empty.map(function (n) { return '“' + n.title + '”还没有可以比较的说法'; }))
+      .concat(thin.map(function (n) { return '“' + n.title + '”目前只有 1 条说法，证据较薄'; })).slice(0, 4);
+    var questions = [];
+    if (alone.length && nodes.length > alone.length) questions.push('“' + alone[0].title + '”与“' + nodes.filter(function (n) { return touched[n.id]; } )[0].title + '”在实际应用中有什么联系？');
+    if (themes.length >= 2) questions.push('围绕“' + themes.slice(0, 2).join('”与“') + '”，还缺少哪些反例或边界条件？');
     var titles = nodes.map(function (n) { return n.title; });
     return {
       title: clip(titles.slice(0, 3).join(' × ') + (titles.length > 3 ? ' 等 ' + titles.length + ' 项' : ''), 120),
-      insight: points.length ? '在所选的 ' + nodes.length + ' 项里，找到 ' + points.length + ' 处可以逐字指出的呼应（见下面的要点）。这是按字面比较出来的：本机没有理解含义，也没有得出新的结论。'
+      insight: points.length ? '在所选的 ' + nodes.length + ' 项里，梳理出 ' + points.length + ' 处有原文支撑的脉络与呼应' + (themes.length ? '（核心共现词：' + themes.slice(0, 4).join('、') + '）' : '') + '。这是本机按引文结构与字面比较得出的，没有理解含义，也没有凭空推断。'
         : '所选的 ' + nodes.length + ' 项之间，没有找到字面上重合的说法。本机只能比较用词；含义上的联系需要你自己判断，或者改用 Minest AI。',
-      reasoning: '方法：把每条说法拆成词（中文按相邻两个字），在不同的页面之间找用词重合最多的说法，再找一页里直接写到另一页名字的地方。没有改写、归纳或推断。',
-      points: points, themes: [], gaps: alone.concat(empty).slice(0, 4), questions: [], model: 'local', usage: null
+      reasoning: '方法：先检索跨节点的串联引用链（A→B→C），再比对各节点说法之间的高权重共现词与独有说法，识别尚未衔接的缺口。全程基于原文比对，没有改写或主观推断。',
+      points: points, themes: themes, gaps: gaps, questions: questions.slice(0, 4), model: 'local', usage: null
     };
   }
 

@@ -239,7 +239,25 @@
   }
 
   /* the device's own judge (no AI, nothing sent): it only suggests what it can show —
-     one page naming the other (with the sentence), or a strong overlap of rare words (said as such). Always "related". */
+     one page naming the other (with the sentence), or a strong overlap of rare words (said as such).
+     When the quoted sentence itself states the kind of relation in plain words, that type is used; otherwise "related". */
+  function inferLocalType(quote, from, to) {
+    var q = String(quote || '');
+    var ia = q.toLowerCase().indexOf(from.title.toLowerCase()), ib = q.toLowerCase().indexOf(to.title.toLowerCase());
+    var fromFirst = ia >= 0 && (ib < 0 || ia <= ib);
+    var A = fromFirst ? from : to, B = fromFirst ? to : from;
+    if (/\b(part of|belongs? to)\b|属于|是.{0,12}的一部分|是.{0,16}的第[一二三四五六七八九十1-9]个/i.test(q)) return { from: A, to: B, type: 'part_of', conf: 0.8, why: '“' + A.title + '”在原文里归入“' + B.title + '”。' };
+    if (/\b(deriv\w+|based on)\b|来自|源于|建立在.{0,14}之上|依据是|依据就是|基于/i.test(q)) return { from: A, to: B, type: 'derived_from', conf: 0.78, why: '原文写明“' + A.title + '”建立在“' + B.title + '”之上或来源于它。' };
+    if (/\b(applied to|used (?:in|for))\b|应用于|用于|都用.{0,12}来/i.test(q)) {
+      var um = /用([^，。]{2,14})(?:来|帮|去)/.exec(q);
+      if (um && um[1].indexOf(B.title) >= 0) return { from: B, to: A, type: 'applied_to', conf: 0.76, why: '原文写明把“' + B.title + '”应用在“' + A.title + '”上。' };
+      return { from: A, to: B, type: 'applied_to', conf: 0.76, why: '原文写明“' + A.title + '”应用于“' + B.title + '”。' };
+    }
+    if (/\b(supports?|foundation of)\b|是.{0,14}的基础|是连接.{0,14}的桥|有助于/i.test(q)) return { from: A, to: B, type: 'supports', conf: 0.76, why: '原文写明“' + A.title + '”支撑或衔接“' + B.title + '”。' };
+    if (/\b(contradicts?|contrary to)\b|矛盾|相反|不一致/i.test(q)) return { from: from, to: to, type: 'contradicts', conf: 0.74, why: '原文指出“' + from.title + '”与“' + to.title + '”之间存在不一致或相反说法。' };
+    if (/\b(evolved from|replaced)\b|演变自|取代了/i.test(q)) return { from: A, to: B, type: 'evolved_from', conf: 0.75, why: '原文写明“' + A.title + '”演变自或取代了“' + B.title + '”。' };
+    return null;
+  }
   function localJudge(body) {
     var links = [], none = [];
     (body.pairs || []).forEach(function (p) {
@@ -247,8 +265,11 @@
       var words = hint.reasons.filter(function (r) { return r.kind === 'terms'; })[0];
       if (said.length) {
         var from = said[0].from === p.a.id ? p.a : p.b, to = from === p.a ? p.b : p.a;
-        links.push({ key: p.key, from: from.id, to: to.id, type: 'related', grounded: true, downgraded: false, confidence: said.length > 1 ? 0.7 : 0.6,
-          explanation: '“' + from.title + '”里提到了“' + to.title + '”' + (said.length > 1 ? '，“' + to.title + '”里也提到了“' + from.title + '”' : '') + '。',
+        var typed = inferLocalType(said[0].quote, from, to);
+        var f = typed ? typed.from : from, t = typed ? typed.to : to;
+        links.push({ key: p.key, from: f.id, to: t.id, type: typed ? typed.type : 'related', grounded: true, downgraded: false,
+          confidence: typed ? typed.conf : (said.length > 1 ? 0.7 : 0.6),
+          explanation: typed ? typed.why : ('“' + from.title + '”里提到了“' + to.title + '”' + (said.length > 1 ? '，“' + to.title + '”里也提到了“' + from.title + '”' : '') + '。'),
           evidence: said.map(function (r) { return { pageId: r.from, claimId: r.claimId || '', quote: r.quote }; }) });
       } else if (words && hint.score >= 2.5) {
         links.push({ key: p.key, from: p.a.id, to: p.b.id, type: 'related', grounded: false, downgraded: false, confidence: 0.35, evidence: [],

@@ -90,9 +90,10 @@
   // ---------------------------------------------------------------- 查重
   function dups(el, d) {
     var x = E.duplicates(d); if (!x.length) return none('没有发现说了两遍的内容。');
-    return '<p class="sc-sum">找到 <b>' + x.length + '</b> 处很像的内容。两块靠得越近，说的越是同一件事。要不要合并由你决定。</p><ul class="dp">' + x.slice(0, 12).map(function (p, i) {
+    el.__dups = x;
+    return '<p class="sc-sum">找到 <b>' + x.length + '</b> 处很像的内容。点中间的“合并”会把两边的原文出处汇到一起，不丢来源。</p><ul class="dp">' + x.slice(0, 12).map(function (p, i) {
       var side = function (s, k) { return '<button type="button" class="' + k + '" data-open="' + esc(s.pageId) + '"><small>' + esc(s.title) + '</small><span>' + esc(short(s.text, 70)) + '</span></button>'; };
-      return '<li style="--i:' + i + ';--s:' + p.score + '">' + side(p.a, 'a') + '<i><b>' + Math.round(p.score * 100) + '</b>%</i>' + side(p.b, 'b') + '</li>'; }).join('') + '</ul>';
+      return '<li style="--i:' + i + ';--s:' + p.score + '">' + side(p.a, 'a') + '<i><b>' + Math.round(p.score * 100) + '</b>%' + (p.kind === 'claim' ? '<u data-merge="' + i + '" role="button" tabindex="0" style="display:block;margin-top:4px;font-size:11px;color:var(--accent);cursor:pointer;text-decoration:none">⇄ 合并</u>' : '') + '</i>' + side(p.b, 'b') + '</li>'; }).join('') + '</ul>';
   }
 
   // ---------------------------------------------------------------- 归类: groups as bubbles, the best-tied page in the middle
@@ -109,10 +110,10 @@
   // ---------------------------------------------------------------- 矛盾: two blocks pushed apart
   function conflicts(el, d) {
     var x = E.conflicts(d); if (!x.length) return none('没有发现互相打架的说法。');
-    var tag = { marked: '已标为矛盾', link: '你确认的矛盾', maybe: '可能矛盾' };
-    return '<p class="sc-sum">找到 <b>' + x.length + '</b> 处可能互相打架的说法：用词大半相同，一句肯定、一句否定。按用词比较，是不是真的矛盾由你判断。</p><ul class="dp cf">' + x.slice(0, 12).map(function (p, i) {
+    var tag = { marked: '已标为矛盾', link: '确认的矛盾', number: '数字不一致', maybe: '可能矛盾' };
+    return '<p class="sc-sum">找到 <b>' + x.length + '</b> 处互相冲突或数字不一致的说法，需要你核对。</p><ul class="dp cf">' + x.slice(0, 12).map(function (p, i) {
       var side = function (s, k) { return '<button type="button" class="' + k + '" data-open="' + esc(s.pageId) + '"><small>' + esc(s.title) + '</small><span>' + esc(short(s.text, 70)) + '</span></button>'; };
-      return '<li style="--i:' + i + ';--s:.2">' + side(p.a, 'a') + '<i><b>≠</b>' + tag[p.kind] + '</i>' + side(p.b, 'b') + '</li>'; }).join('') + '</ul>';
+      return '<li style="--i:' + i + ';--s:.2">' + side(p.a, 'a') + '<i><b>⚡</b>' + esc(p.why || tag[p.kind] || '可能矛盾') + '</i>' + side(p.b, 'b') + '</li>'; }).join('') + '</ul>';
   }
 
   var VIEW = { clusters: clusters, conflicts: conflicts, outline: outline, coverage: coverage, glossary: glossary, review: review, dups: dups };
@@ -136,6 +137,7 @@
       if ((b = t.closest('[data-new]'))) return c.newPage(b.getAttribute('data-new'));
       if ((b = t.closest('[data-seg]'))) { var i = +b.getAttribute('data-seg'); s.sel = s.sel === i ? null : i; return again(); }
       if ((b = t.closest('[data-term]'))) { var k = b.getAttribute('data-term'); s.open[k] = !s.open[k]; return b.classList.toggle('flip', s.open[k]); }
+      if ((b = t.closest('[data-merge]'))) { e.stopPropagation(); var pair = el.__dups && el.__dups[+b.getAttribute('data-merge')]; if (pair && c.merge) c.merge(pair); return; }
       if ((b = t.closest('[data-grade]'))) return grade(el, b.getAttribute('data-grade') === '1');
     });
     el.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var b = e.target.closest('[data-fold], [data-seg], .rv-card'); if (!b) return; e.preventDefault(); if (b.classList.contains('rv-card')) flip(el); else b.dispatchEvent(new MouseEvent('click', { bubbles: true })); });

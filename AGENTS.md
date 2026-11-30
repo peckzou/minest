@@ -10,18 +10,8 @@
 - Server ops live in `api/_minest/living-knowledge.mjs`, routed in `api/_minest/core.mjs` (`lk-extract`, `lk-ask`, `lk-compose`, `lk-link`, `lk-terms`, `lk-synthesize`).
   `MINEST_LK_CALLS_PER_10MIN` (optional, default 60) caps `lk-*` calls per caller in `api/minest/[op].mjs`.
 
-- The home tab (总览) is `js/lk-stage.js` + `lk-stage.css`: an SVG picture of the knowledge with three modes (关联 / 时间 / 综合). It has no unit tests; check it in a browser.
-- Cases shown above the stage are in `js/lk-cases.js`. Each case lives in its own IndexedDB store (`case-<id>-<n>`), never in the cloud or the user's library.
-
-- The home tab (总览) is `js/lk-stage.js` + `lk-stage.css`: an SVG picture of the knowledge with three modes (关联 / 时间 / 综合). It has no unit tests; check it in a browser.
-- Cases shown above the stage are in `js/lk-cases.js`. Each case lives in its own IndexedDB store (`case-<id>-<n>`), never in the cloud or the user's library.
-
-- The first tab (大脑) is `js/lk-brain.js` + `lk-brain.css`: ingest / query / lint on one screen, after Karpathy's LLM wiki. It has a second look, `js/lk-paper.js` + `lk-paper.css` (the figure of an article; `?look=paper`), with the same host. Both only draw; the operations are `brainIngest` etc. in `lk-app.js`. The health check is `js/lk-lint.js` (pure, tested in `tests/living-knowledge/lint.test.mjs`).
-
-- 引擎 tab: five on-device engines in `js/lk-engines.js` (outline, coverage, glossary, review cards, duplicates; pure, tested in `tests/living-knowledge/engines.test.mjs`), drawn as scenes by `js/lk-scenes.js` + `lk-scenes.css` (`lk-tools.js` now only makes the tab strip). The same scenes are modes of the stage and sit under the console and the paper figure. The EC-6 walk-through (`js/lk-ec6.js`, `ecRun` in `lk-app.js`) runs all steps in its own case store `case-ec6-run-<n>`.
-- 大脑 tab has three looks: the three engines (关联 / 时间 / 综合, `lk-stage.js`, the default), the console and the paper figure. 本地模式 in the navigation is the same choice as the engine in 设置 (`minest.lk.engine`).
-
-- The console and the paper figure have ten steps: 摄入, the eight engines (the stage shown in place of the picture), 体检. `tour(EC)` in both runs all ten on the EC-6 outline in the `ec6-run` case.
+- 大脑 tab opens by default on **智能整理台 4.0** (`js/lk-brain.js` + `lk-brain.css`): a single zero-overlap 60fps HiDPI `<canvas>` console with 3 workflow steps (`01 摄入` → `02 一键整理` → `03 巡检体检`) and 9 live morphing spatial formations (`overview` + the 8 local engines: `links`, `clusters`, `outline`, `time`, `synth`, `coverage`, `conflicts`, `dups`) paired with a non-overlapping right Smart Inspector. Alternate looks (`?look=paper` in `js/lk-paper.js`, `?look=engines` in `js/lk-stage.js`) remain in the switcher.
+- On-device intelligence (`js/lk-local.js`, `js/lk-link.js`, `js/lk-synth.js`, `js/lk-engines.js`, `js/lk-lint.js`) extracts section headings, bullet concepts and Chinese definitions without weak-word noise, infers typed grounded relations, separates umbrella roots into subject clusters, builds multi-level outlines, synthesizes chain/theme insights, maps syllabus coverage, detects numeric & polarity conflicts, and merges duplicate claim provenance (`mergeDuplicate`). Tested in `tests/living-knowledge/*.test.*`.
 
 ## 2D knowledge graph
 - Source: `tools/living-knowledge-graph/` (React + d3-force, not deployed). Built output is committed in `living-knowledge/graph/`.

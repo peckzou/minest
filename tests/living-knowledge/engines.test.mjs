@@ -104,4 +104,37 @@ await test('EC-6, the whole way on the device: outline and notes in → pages �
   const ans = await A.ask(st, EC.questions[0], { transport: tr, local: true }); assert.equal(ans.status, 'answered');
   const h = X.lint(await data()); assert.ok(h.score > 50 && h.score <= 100);
 });
+
+await test('4.0 engines: 归类 separates umbrella roots into 5 EC-6 subject clusters, 提纲 builds 3+ levels, 矛盾 catches numeric clashes without cross-subject false alarms, and 查重 merges provenance', async () => {
+  let t = 1796000000000; const st = S.createStore({ now: () => (t += 60000) });
+  const tr = L.transport({});
+  for (const src of [EC.outline, EC.notes]) {
+    const rep = await IM.importAll(st, [{ text: src.text, title: src.title }]);
+    const run = await A.ingest(st, { transport: tr, local: true, sourceIds: [rep.added[0].id] });
+    const ch = {}; run.proposals.forEach((g) => g.items.forEach((it) => { if (it.type !== 'claim' || it.claim.origin === 'verified') ch[it.key] = true; }));
+    await A.apply(st, run.id, ch);
+  }
+  await K.suggest(st, { local: true });
+  for (const r of (await st.list('relation')).filter((x) => x.status === 'suggested' && x.confidence >= 0.6 && x.evidence.length)) {
+    await K.decide(st, r.id, 'confirmed');
+  }
+  const d = { pages: await st.list('page'), decisions: await st.list('decision'), sources: await st.list('source'), relations: await st.list('relation'), insights: await st.list('insight') };
+  assert.ok(!d.pages.some((p) => ['怎样', '学生', '科目', '考试'].includes(p.title)), 'no generic weak words become pages');
+  const clu = E.clusters(d);
+  assert.equal(clu.groups.length, 5, '5 distinct EC-6 subject clusters');
+  assert.ok(clu.umbrellas.some((u) => u.title === 'EC-6 核心科目考试'));
+  const ol = E.outline(d);
+  assert.ok(ol.placed >= 28 && ol.maxDepth >= 2, 'deep curriculum outline');
+  const cfs = E.conflicts(d);
+  assert.equal(cfs.length, 1, 'only the real 45 vs 52 discrepancy on ELA is flagged');
+  assert.equal(cfs[0].a.title, '英语语言艺术与阅读');
+  const tm = E.temporal(d, await st.history());
+  assert.ok(tm.totalEvents >= 30 && tm.multiSource.length >= 1, 'tracks cross-source page enrichment');
+  const dups = E.duplicates(d);
+  assert.ok(dups.length >= 1);
+  const w = await E.mergeDuplicate(st, dups[0]);
+  assert.ok(w.ok, '1-click duplicate merge succeeds and preserves sources');
+  assert.equal(E.duplicates({ ...d, pages: await st.list('page') }).length, dups.length - 1);
+});
+
 console.log('living-knowledge engines: ' + results.length + ' tests passed\n - ' + results.join('\n - '));

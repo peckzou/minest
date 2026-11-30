@@ -318,45 +318,85 @@
       paintReviewCount(); return rep;
     });
   }
-  /* 整理: the eight engines in a row on the whole library — one press instead of eight pages.
-     关联 confirms what both pages show word for word (when the library may write by itself; the rest waits in 审核);
-     综合 draws the best-tied page and its neighbours into one draft insight; the other six read and count. */
+  /* 整理 (4.0): all eight local engines run in a coordinated pipeline on the library:
+     1. 关联  discovers typed links, bridges syllabus orphans to their subject hub, and confirms quote-backed links (when autoOn)
+     2. 归类  partitions pages into domain clusters around subject hubs
+     3. 提纲  builds the multi-level curriculum / concept tree
+     4. 时间  traces cross-source page enrichment and version waves
+     5. 综合  synthesizes the strongest domain clusters (up to 2) into structured Draft Insight Cards
+     6. 覆盖  maps syllabus exam points against study notes
+     7. 矛盾  flags explicit, numeric and negation discrepancies
+     8. 查重  finds duplicate claims ready for 1-click source merge */
   function brainOrganize(onStep) {
     var st = store, out = {}, wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
-    var SAY = { links: '找关联，把有原话为证的连上…', time: '数一数留下的记录…', synth: '把连得最多的几页合成洞察…', clusters: '把连在一起的分成组…', outline: '排成一棵树…', coverage: '对照大纲…', conflicts: '找互相打架的说法…', dups: '找说了两遍的…' };
+    var SAY = { links: '扫描概念共现与句法线索，建立类型化关联…', clusters: '按关联密度与学科归属聚类星云…', outline: '构建多层知识提纲树…', time: '追踪跨来源知识演进轨迹…', synth: '提炼核心学科簇，生成结构化洞察卡…', coverage: '比对考试大纲考点与笔记覆盖度…', conflicts: '扫描数值偏差与正反冲突说法…', dups: '检测跨页面重复说法…' };
     var step = function (k, fn) { return function () { onStep(k, 'run', null, SAY[k]); var t0 = Date.now();
-      return Promise.resolve().then(fn).then(function (r) { out[k] = r; }, function (e) { out[k] = { n: 0, text: String(e && e.message || e) }; }).then(function () { return wait(Math.max(0, 650 - (Date.now() - t0))); }).then(function () { onStep(k, 'done', out[k].n, out[k].text); }); }; };
+      return Promise.resolve().then(fn).then(function (r) { out[k] = r; }, function (e) { out[k] = { n: 0, text: String(e && e.message || e) }; }).then(function () { return wait(Math.max(0, 520 - (Date.now() - t0))); }).then(function () { onStep(k, 'done', out[k].n, out[k].text); }); }; };
     var lib = function (k, fn) { return step(k, function () { return libData().then(fn); }); };
     return [
       step('links', function () {
-        return KL.suggest(st, { transport: transport, local: isLocal(), auto: true }).then(null, function () {}).then(function () { return st.list('relation'); }).then(function (rels) {
-          var sug = rels.filter(function (r) { return M.relationStatus(r) === 'suggested'; }), take = autoOn() ? sug.filter(function (r) { return (r.confidence || 0) >= 0.6 && (r.evidence || []).length; }) : [];
-          return take.reduce(function (p, r) { return p.then(function () { return KL.decide(st, r.id, 'confirmed'); }); }, Promise.resolve()).then(function () { return { n: take.length, text: '连上 ' + take.length + ' 条，' + (sug.length - take.length) + ' 条等你确认' }; }); });
+        return KL.suggest(st, { transport: transport, local: isLocal(), auto: true }).then(null, function () {})
+          .then(function () { return libData(); }).then(function (d) {
+            var bridges = EG.clusters(d).bridges || [];
+            return bridges.slice(0, 12).reduce(function (p, br) {
+              return p.then(function () {
+                var id = M.relationId(br.from, 'part_of', br.to);
+                return st.get('relation', id).then(function (cur) {
+                  if (cur) return;
+                  var fp = d.pages.filter(function (x) { return x.id === br.from; })[0], tp = d.pages.filter(function (x) { return x.id === br.to; })[0];
+                  if (!fp || !tp) return;
+                  return st.put('relation', { id: id, from: br.from, to: br.to, type: 'part_of', origin: 'ai_inferred', status: 'suggested', engine: 'local', confidence: 0.78,
+                    explanation: '大纲“' + tp.title + '”章节下列出了“' + fp.title + '”。', evidence: br.quote ? [{ pageId: tp.id, claimId: '', quote: br.quote }] : [], seen: { from: fp.rev, to: tp.rev } },
+                    { actor: { type: 'agent', id: 'link' }, baseRev: 0, reason: '大纲章节归属', source: 'organize:local' });
+                });
+              });
+            }, Promise.resolve());
+          }).then(function () { return st.list('relation'); }).then(function (rels) {
+            var sug = rels.filter(function (r) { return M.relationStatus(r) === 'suggested'; }), take = autoOn() ? sug.filter(function (r) { return (r.confidence || 0) >= 0.6 && (r.evidence || []).length; }) : [];
+            return take.reduce(function (p, r) { return p.then(function () { return KL.decide(st, r.id, 'confirmed'); }); }, Promise.resolve())
+              .then(function () { var totalConf = rels.filter(liveRel).length + take.length; return { n: totalConf, added: take.length, pending: sug.length - take.length, text: '已连通 ' + totalConf + ' 条（新确认 ' + take.length + ' 条' + (sug.length - take.length ? '，' + (sug.length - take.length) + ' 条待审' : '') + '）' }; });
+          });
       }),
-      step('time', function () { return st.history().then(function (h) { var n = 0; Object.keys(h).forEach(function (k) { Object.keys(h[k]).forEach(function (id) { n += h[k][id].length; }); }); return { n: n, text: n + ' 次写入有记录' }; }); }),
+      lib('clusters', function (d) { var c = EG.clusters(d); return { n: c.groups.length, text: '聚成 ' + c.groups.length + ' 个主题簇' + (c.alone.length ? '，' + c.alone.length + ' 页待连入' : '') }; }),
+      lib('outline', function (d) { var o = EG.outline(d); return { n: o.placed + '/' + o.count, text: o.placed + ' / ' + o.count + ' 页归入 ' + (o.maxDepth + 1) + ' 层提纲树' }; }),
+      step('time', function () { return Promise.all([libData(), st.history()]).then(function (r) { var tm = EG.temporal(r[0], r[1]); return { n: tm.totalEvents, text: tm.totalEvents + ' 次演变记录' + (tm.multiSource.length ? '，' + tm.multiSource.length + ' 页跨资料丰富' : '') }; }); }),
       step('synth', function () {
-        return Promise.all([st.list('page'), st.list('relation')]).then(function (r) {
-          var has = {}, deg = {}, nb = {}; r[0].forEach(function (p) { has[p.id] = (p.claims || []).length; });
-          r[1].filter(liveRel).forEach(function (x) { if (!has[x.from] || !has[x.to]) return; deg[x.from] = (deg[x.from] || 0) + 1; deg[x.to] = (deg[x.to] || 0) + 1; (nb[x.from] = nb[x.from] || []).push(x.to); (nb[x.to] = nb[x.to] || []).push(x.from); });
-          var hub = Object.keys(deg).sort(function (a, b) { return deg[b] - deg[a] || (a < b ? -1 : 1); })[0];
-          if (!hub) return { n: 0, text: '还没有连在一起的页' };
-          var ids = [hub].concat(nb[hub].filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 3));
-          return KY.synthesize(st, ids, 'synthesize', { transport: transport, local: isLocal() }).then(function () { return { n: 1, text: '写出 1 条洞察草稿' }; }, function () { return { n: 0, text: '这一组已经综合过' }; });
+        return libData().then(function (d) {
+          var has = {}; d.pages.forEach(function (p) { if ((p.claims || []).length) has[p.id] = p; });
+          var cl = EG.clusters(d).groups.map(function (g) { return g.ids.filter(function (id) { return has[id]; }); }).filter(function (ids) { return ids.length >= 2; }).slice(0, 2);
+          if (!cl.length) {
+            var topP = d.pages.filter(function (p) { return has[p.id]; }).slice(0, 3).map(function (p) { return p.id; });
+            if (topP.length >= 2) cl = [topP];
+          }
+          if (!cl.length) return { n: d.insights.length, text: '还没有足够的说法来综合' };
+          var made = 0;
+          return cl.reduce(function (p, ids) {
+            return p.then(function () { return KY.synthesize(st, ids.slice(0, 5), 'synthesize', { transport: transport, local: isLocal() }).then(function () { made++; }, function () {}); });
+          }, Promise.resolve()).then(function () { return st.list('insight'); }).then(function (ins) {
+            var total = ins.filter(function (x) { return x.status !== 'Rejected'; }).length;
+            return { n: total, made: made, text: made ? '新生成 ' + made + ' 张洞察卡（共 ' + total + ' 张）' : '已有 ' + total + ' 张洞察卡' };
+          });
         });
       }),
-      lib('clusters', function (d) { var c = EG.clusters(d); return { n: c.groups.length, text: '分成 ' + c.groups.length + ' 组' }; }),
-      lib('outline', function (d) { var o = EG.outline(d); return { n: o.placed, text: o.placed + ' 页有了归属' }; }),
-      lib('coverage', function (d) { var c = EG.coverage(d); return { n: c.source ? c.full + '/' + c.items.length : 0, text: c.source ? '大纲讲到 ' + c.full + ' / ' + c.items.length : '没有大纲' }; }),
-      lib('conflicts', function (d) { var n = EG.conflicts(d).length; return { n: n, text: n + ' 处可能矛盾' }; }),
-      lib('dups', function (d) { var n = EG.duplicates(d).length; return { n: n, text: n + ' 处重复' }; })
-    ].reduce(function (p, f) { return p.then(f); }, Promise.resolve()).then(function () { brainLog('organize', '连上 ' + out.links.n + ' 条 · ' + out.clusters.n + ' 组 · ' + out.conflicts.n + ' 处矛盾'); paintReviewCount(); return out; });
+      lib('coverage', function (d) { var c = EG.coverage(d); return { n: c.source ? c.full + '/' + c.items.length : '–', text: c.source ? '大纲已讲到 ' + c.full + '，部分 ' + c.part + '，缺口 ' + c.none : '导入大纲后可比对考点覆盖' }; }),
+      lib('conflicts', function (d) { var n = EG.conflicts(d).length; return { n: n, text: n ? '捕获 ' + n + ' 处数值或正反冲突' : '未发现矛盾说法' }; }),
+      lib('dups', function (d) { var n = EG.duplicates(d).length; return { n: n, text: n ? '发现 ' + n + ' 处近似重复，可一键合并' : '无重复冗余' }; })
+    ].reduce(function (p, f) { return p.then(f); }, Promise.resolve()).then(function () { brainLog('organize', '8 引擎整理 · 关联 ' + out.links.n + ' · ' + out.clusters.n + ' 组 · 洞察 ' + out.synth.n); paintReviewCount(); return out; });
+  }
+  function mergeDupAction(dup) {
+    return EG.mergeDuplicate(store, dup).then(function (w) {
+      if (!w || !w.ok) { toast('没有合并：' + ((w && w.error) || '未知原因')); return w; }
+      toast('已合并重复说法，保留全部原文出处');
+      brainLog('merge', '合并重复说法：' + dup.a.title + ' ← ' + dup.b.title);
+      render();
+      return w;
+    });
   }
   function renderBrain() {
-    // two looks of the same thing: the console, and the figure of an article (?look=paper opens the second)
-    var lk0 = lsGet(LOOK_KEY), look = lk0 === 'paper' && window.MinestLKPaper ? 'paper' : lk0 === 'console' ? 'console' : 'engines';
-    var sw = '<div class="bk-switch" role="group" aria-label="大脑里看什么">' + [['engines', '八个引擎'], ['console', '控制台'], ['paper', '纸面图解']].map(function (x) {
+    // 4.0: Console (智能整理台) is the primary look; 纸面图解 and 自由画布 remain available in the switcher
+    var lk0 = lsGet(LOOK_KEY), look = lk0 === 'paper' && window.MinestLKPaper ? 'paper' : lk0 === 'engines' ? 'engines' : 'console';
+    var sw = '<div class="bk-switch" role="group" aria-label="大脑视图">' + [['console', '智能整理台 4.0'], ['paper', '纸面图解'], ['engines', '自由画布']].map(function (x) {
       return '<button type="button" data-act="look" data-v="' + x[0] + '" aria-pressed="' + (look === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    // the three engines worked by hand (lk-stage.js), with the cases above them
     if (look === 'engines') { document.body.classList.remove('lk-on-brain'); document.body.classList.add('lk-on-home'); return Promise.resolve(renderHome()).then(function () { if (ui.tab === 'brain' && !main.querySelector('.bk-switch')) main.insertAdjacentHTML('afterbegin', sw); }); }
     main.innerHTML = sw + '<div id="lk-brain"></div>';
     if (!BR) return;
@@ -372,6 +412,11 @@
           brainLog('lint', '健康 ' + rep.score + (rep.items.length ? ' · ' + rep.items.length + ' 处要看' : ' · 没有问题')); return rep;
         });
       },
+      decideLink: function (id, to) { return KL.decide(store, id, to).then(function (w) { paintReviewCount(); return w; }); },
+      setInsight: function (id, st) { return KY.setStatus(store, id, st); },
+      synthNodes: function (ids, mode) { return KY.synthesize(store, ids, mode || 'synthesize', { transport: transport, local: isLocal() }); },
+      mergeDup: function (dup) { return EG.mergeDuplicate(store, dup).then(function (w) { if (w && w.ok) brainLog('merge', '合并重复说法：' + dup.a.title); return w; }); },
+      newPage: function (title, mdText) { if (!guard()) return; ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; startPage(null, title, mdText ? { type: 'concept', markdown: mdText } : undefined); },
       save: function (a) { if (!a || !guard()) return; ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; ui.imp = null; startPage(null, String(a.question || '').replace(/[?？。.!！]+$/, '').slice(0, 80), { type: 'note', markdown: AG.answerMarkdown(a) }); },
       samples: function () { return [{ label: '间隔复习（中文）', inputs: [SAMPLE_ZH] }].concat(DEMO ? [{ label: '独立宣言（英文）', inputs: [{ text: DEMO.text, title: DEMO.title, url: DEMO.url }] }] : []); },
       open: function (id) { if (/^src_/.test(id)) { if (!guard()) return; ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.sel.sources = id; ui.imp = null; ui.edit = false; return render(); } openNode(id); },
@@ -380,7 +425,7 @@
       runEC: EC ? function () { if (!guard()) return; ui.ecBrain = true; openCase('ec6-run', true); } : null,
       stage: function (el) { return ST ? ST.create(el, stageHost(ui.caseId && CS && CS.get(ui.caseId))) : null; }
     });
-    if (ui.ecBrain && brain && brain.tour) { ui.ecBrain = false; var bt = brain; setTimeout(function () { if (brain === bt) bt.tour(EC); }, 500); }
+    if (ui.ecBrain && brain && brain.tour) { ui.ecBrain = false; var bt = brain; setTimeout(function () { if (brain === bt) bt.tour(EC); }, 380); }
   }
   /* 首页: the first page. One box takes anything — a source to read, a thought to keep, a question — and under it is
      what waits for the user, what changed lately, and what the health check found. Nothing here is a second copy of
@@ -556,7 +601,7 @@
   var TL = window.MinestLKTools, EG = window.MinestLKEngines, EC = window.MinestLKEC6, CARD_KEY = 'minest.lk.cards.';
   function cardGrade(id, ok) { var cs = cardStates(); cs[id] = EG.grade(cs[id], ok, Date.now()); lsSet(CARD_KEY + ns, JSON.stringify(cs)); }
   var SCN = window.MinestLKScenes;
-  function sceneCtx() { return { open: openNode, newPage: function (t) { ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; startPage(null, t); }, states: cardStates, grade: cardGrade }; }
+  function sceneCtx() { return { open: openNode, merge: mergeDupAction, newPage: function (t) { ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; startPage(null, t); }, states: cardStates, grade: cardGrade }; }
   function cardStates() { try { return JSON.parse(lsGet(CARD_KEY + ns) || '{}'); } catch (e) { return {}; } }
   function libData() { return Promise.all([store.list('page'), store.list('decision'), store.list('source'), store.list('relation'), store.list('insight')]).then(function (r) { return { pages: r[0], decisions: r[1], sources: r[2], relations: r[3], insights: r[4] }; }); }
   function renderTools() {
