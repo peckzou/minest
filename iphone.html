@@ -871,7 +871,137 @@ try{if(new URLSearchParams(location.search).get('sync')==='1'){var showSync=func
   doc.addEventListener('DOMContentLoaded', start, { once: true });
 })(window);
 </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<style id="mn-design-tokens">
+:root {
+  --mn-target: max(44px, 2.75rem);
+  --mn-text-small: .875rem;
+  --mn-text-body: 1rem;
+  --mn-leading: 1.35;
+  --mn-space-1: .25rem;
+  --mn-space-2: .5rem;
+  --mn-radius-control: .8125rem;
+  --mn-radius-panel: 1.125rem;
+  --mn-focus-width: 2px;
+  --mn-design-focus-color: #aee5ff;
+  --mn-focus-edge: #11273d;
+  --mn-ink: #fff;
+  --mn-muted: #c3d0df;
+  --mn-on-active: #fff;
+  --mn-active: #385066;
+}
+
+#mn-core-nav,
+.duo-desk[data-core-panel] {
+  --mn-material-surface: #1c2938;
+  --mn-material-edge: #ffffff48;
+  --mn-material-shadow: 0 6px 24px #0005;
+}
+
+html[data-mn-ctx="room"] #mn-core-nav,
+html[data-mn-ctx="world"] #mn-core-nav {
+  --mn-material-surface: #28352f;
+  --mn-material-edge: #8a9d89;
+  --mn-material-shadow: inset 0 2px #ffffff30, 0 3px 0 #131e19;
+}
+
+.mn-routine,
+html.kn-light .ins[data-core-panel] {
+  --mn-material-surface: #f7f9fc;
+  --mn-material-edge: #cbc8c0;
+  --mn-material-shadow: 0 1px 4px #151a2b18;
+}
+
+html body .duo-desk[data-core-panel] :is(.dd-card, .dd-side) {
+  background: var(--mn-material-surface);
+  border-color: var(--mn-material-edge);
+  box-shadow: var(--mn-material-shadow);
+}
+
+.mn-routine {
+  background: var(--mn-material-surface) !important;
+}
+
+html.kn-light .ins[data-core-panel] {
+  background: var(--mn-material-surface);
+}
+
+html body .duo-desk[data-core-panel] :is(.dim, .dd-stat, .dd-pos, .dd-side h3) {
+  color: var(--mn-muted);
+  font-size: var(--mn-text-small);
+}
+
+html body .ins[data-core-panel] :is(.ins-row small, .ins-ans small, .ins-g p) {
+  font-size: var(--mn-text-small);
+  opacity: 1;
+}
+
+html body .duo-desk[data-core-panel] .dd-top :is(button, select),
+html body .ins[data-core-panel] :is(button, input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):not(.ds-panel *) {
+  min-block-size: var(--mn-target);
+  min-inline-size: var(--mn-target);
+}
+
+html body .ins[data-core-panel] :is(.ins-tabs button, .ins-chips button) {
+  font-size: var(--mn-text-small);
+}
+
+html body .ins[data-core-panel] .ins-search {
+  min-block-size: var(--mn-target);
+}
+
+html body :is(.mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel])
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):not(.ds-panel *) {
+  font-size: var(--mn-text-body);
+}
+
+html body .mn-bdock.mn-bdock .mn-bapp.mn-sys-key,
+html body #mn-sys-exit {
+  min-inline-size: var(--mn-target) !important;
+  min-block-size: var(--mn-target) !important;
+}
+
+html body :is(#mn-core-nav, .mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel], .mn-bdock)
+  :is(a[href], button, input, select, textarea, [role="button"], [tabindex]):focus-visible:not(.ds-panel *),
+html body #mn-sys-exit:focus-visible {
+  outline: var(--mn-focus-width) solid var(--mn-design-focus-color) !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 4px var(--mn-focus-edge) !important;
+}
+
+@media (forced-colors: active) {
+  html body :is(#mn-core-nav, .mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel], .mn-bdock)
+    :is(a[href], button, input, select, textarea, [role="button"], [tabindex]):focus-visible:not(.ds-panel *),
+  html body #mn-sys-exit:focus-visible {
+    outline-color: Highlight !important;
+  }
+}
+
+@media (max-width: 24rem) {
+  html body .duo-desk[data-core-panel] .dd-top {
+    flex-wrap: wrap;
+  }
+  html body .duo-desk[data-core-panel] .dd-top b {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+  html body .duo-desk[data-core-panel] .dd-acts {
+    grid-template-columns: repeat(2, minmax(var(--mn-target), 1fr));
+    gap: var(--mn-space-2);
+  }
+}
+</style>
+<script id="mn-design-terms">
+(function (root) {
+  'use strict';
+  root.MinestDesignTerms = Object.freeze({
+    dailyTasks: Object.freeze({ zh: '日常任务', en: 'Daily tasks' }),
+    today: Object.freeze({ zh: '今天', en: 'Today' }),
+    study: Object.freeze({ zh: '学习', en: 'Study' }),
+    journal: Object.freeze({ zh: '记录', en: 'Journal' })
+  });
+})(window);
+</script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focusboard" />
@@ -181286,6 +181416,7 @@ if(typeof module==='object'&&module.exports)module.exports=merge;else root.Mines
     }
     ov.hidden = false; document.documentElement.classList.add('mn-routine-on'); last = get(KEY);
     MinestRoutineApp.mount(ov.querySelector('.mn-routine-host'), { store: store, onExit: close });
+    ov.querySelector('.mn-routine-host').shadowRoot.appendChild(document.getElementById('mn-design-routine').content.cloneNode(true));
   }
   function close() { if (!ov || ov.hidden) return; try { MinestRoutineApp.unmount(); } catch (e) {} ov.hidden = true; document.documentElement.classList.remove('mn-routine-on'); }
   // ---- the cloud copy
@@ -209512,30 +209643,40 @@ html.mnh-tw .mn-fxs-ring{border-color:#111}
   'use strict';
 
   var nav = document.createElement('nav'), opening = null, busy = false, panel = null;
+  var terms = window.MinestDesignTerms;
   var discoverSession = false;
   var style = document.createElement('style');
   style.textContent = `
-#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:4px;box-sizing:border-box;padding:4px;border:1px solid #ffffff48;border-radius:18px;background:#1c2938;color:#fff;box-shadow:0 6px 24px #0005;font:650 14px/1 system-ui,sans-serif}
+#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:var(--mn-space-1);box-sizing:border-box;padding:var(--mn-space-1);border:1px solid var(--mn-material-edge);border-radius:var(--mn-radius-panel);background:var(--mn-material-surface);color:var(--mn-ink);box-shadow:var(--mn-material-shadow);font:650 var(--mn-text-small)/var(--mn-leading) system-ui,sans-serif}
 #mn-core-nav[hidden],html.mn-sys-reading #mn-core-nav,html.mn-start-reading #mn-core-nav,html.sh-reading #mn-core-nav,html.student-mode #mn-core-nav,html:has(#mn-sh:not([hidden])) #mn-core-nav:not([popover]){display:none}
 html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock{display:none!important}
-#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:86px;border:0;border-radius:13px;padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
-#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:#385066}
-#mn-core-nav button:focus-visible{outline:2px solid #aee5ff;outline-offset:-3px}
-#mn-core-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-block-size:var(--mn-target);min-inline-size:5.375rem;border:0;border-radius:var(--mn-radius-control);padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
+#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:var(--mn-active);color:var(--mn-on-active)}
+#mn-core-nav button span span{display:block}
+#mn-core-nav svg{inline-size:1.0625rem;block-size:1.0625rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:400px){html[data-mn-bd="right"] #mn-core-nav{left:max(8px,env(safe-area-inset-left));transform:none}}
+@media(max-width:22rem){
+  #mn-core-nav{display:grid;grid-template-columns:repeat(3,minmax(var(--mn-target),1fr));inline-size:max-content;max-inline-size:calc(100% - 16px)}
+  #mn-core-nav button{min-inline-size:var(--mn-target);padding-inline:var(--mn-space-1)}
+  #mn-core-nav svg{display:none}
+  html:is([data-mn-bd="right"],[data-mn-bd="left"]) #mn-core-nav{grid-template-columns:repeat(2,minmax(var(--mn-target),1fr));max-inline-size:calc(100% - 68px)}
+  html[data-mn-bd="left"] #mn-core-nav{left:auto;right:max(8px,env(safe-area-inset-right));transform:none}
+}
 .mn-routine[data-core-covered]{visibility:hidden;pointer-events:none}
 .duo-desk[data-core-panel],.ins[data-core-panel]{z-index:2147483562}
 html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
 `;
   document.head.appendChild(style);
   nav.id = 'mn-core-nav';
-  nav.setAttribute('aria-label', 'Daily tasks');
+  nav.setAttribute('aria-label', terms.dailyTasks.zh + ' · ' + terms.dailyTasks.en);
   nav.innerHTML = [
-    ['today', 'Today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
-    ['study', 'Study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
-    ['journal', 'Journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
+    ['today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
+    ['study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
+    ['journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
   ].map(function (item) {
-    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[2] + '</svg>' + item[1] + '</button>';
+    var term = terms[item[0]];
+    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[1] +
+      '</svg><span><span lang="zh-CN">' + term.zh + '</span> <span lang="en">' + term.en + '</span></span></button>';
   }).join('');
   document.body.prepend(nav);
   var today = nav.querySelector('[data-core="today"]');
@@ -209637,5 +209778,31 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     showToday: function () { return open('today', today); } };
 })();
 </script>
+<template id="mn-design-routine"><style>
+.lr-root :is(.rt-close, .rail-button, .icon-button, .primary-button, .date-button, .lr-dock > button) {
+  min-inline-size: var(--mn-target);
+  min-block-size: var(--mn-target);
+}
+
+.lr-root :is(.add-button, .date-button, .details-button) {
+  font-size: var(--mn-text-small);
+}
+
+.lr-root :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  font-size: var(--mn-text-body);
+}
+
+.lr-root :is(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+  outline: var(--mn-focus-width) solid var(--mn-design-focus-color) !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 4px var(--mn-focus-edge) !important;
+}
+
+@media (forced-colors: active) {
+  .lr-root :is(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+    outline-color: Highlight !important;
+  }
+}
+</style></template>
 </body>
 </html>

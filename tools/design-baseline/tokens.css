@@ -1,0 +1,117 @@
+:root {
+  --mn-target: max(44px, 2.75rem);
+  --mn-text-small: .875rem;
+  --mn-text-body: 1rem;
+  --mn-leading: 1.35;
+  --mn-space-1: .25rem;
+  --mn-space-2: .5rem;
+  --mn-radius-control: .8125rem;
+  --mn-radius-panel: 1.125rem;
+  --mn-focus-width: 2px;
+  --mn-design-focus-color: #aee5ff;
+  --mn-focus-edge: #11273d;
+  --mn-ink: #fff;
+  --mn-muted: #c3d0df;
+  --mn-on-active: #fff;
+  --mn-active: #385066;
+}
+
+#mn-core-nav,
+.duo-desk[data-core-panel] {
+  --mn-material-surface: #1c2938;
+  --mn-material-edge: #ffffff48;
+  --mn-material-shadow: 0 6px 24px #0005;
+}
+
+html[data-mn-ctx="room"] #mn-core-nav,
+html[data-mn-ctx="world"] #mn-core-nav {
+  --mn-material-surface: #28352f;
+  --mn-material-edge: #8a9d89;
+  --mn-material-shadow: inset 0 2px #ffffff30, 0 3px 0 #131e19;
+}
+
+.mn-routine,
+html.kn-light .ins[data-core-panel] {
+  --mn-material-surface: #f7f9fc;
+  --mn-material-edge: #cbc8c0;
+  --mn-material-shadow: 0 1px 4px #151a2b18;
+}
+
+html body .duo-desk[data-core-panel] :is(.dd-card, .dd-side) {
+  background: var(--mn-material-surface);
+  border-color: var(--mn-material-edge);
+  box-shadow: var(--mn-material-shadow);
+}
+
+.mn-routine {
+  background: var(--mn-material-surface) !important;
+}
+
+html.kn-light .ins[data-core-panel] {
+  background: var(--mn-material-surface);
+}
+
+html body .duo-desk[data-core-panel] :is(.dim, .dd-stat, .dd-pos, .dd-side h3) {
+  color: var(--mn-muted);
+  font-size: var(--mn-text-small);
+}
+
+html body .ins[data-core-panel] :is(.ins-row small, .ins-ans small, .ins-g p) {
+  font-size: var(--mn-text-small);
+  opacity: 1;
+}
+
+html body .duo-desk[data-core-panel] .dd-top :is(button, select),
+html body .ins[data-core-panel] :is(button, input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):not(.ds-panel *) {
+  min-block-size: var(--mn-target);
+  min-inline-size: var(--mn-target);
+}
+
+html body .ins[data-core-panel] :is(.ins-tabs button, .ins-chips button) {
+  font-size: var(--mn-text-small);
+}
+
+html body .ins[data-core-panel] .ins-search {
+  min-block-size: var(--mn-target);
+}
+
+html body :is(.mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel])
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):not(.ds-panel *) {
+  font-size: var(--mn-text-body);
+}
+
+html body .mn-bdock.mn-bdock .mn-bapp.mn-sys-key,
+html body #mn-sys-exit {
+  min-inline-size: var(--mn-target) !important;
+  min-block-size: var(--mn-target) !important;
+}
+
+html body :is(#mn-core-nav, .mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel], .mn-bdock)
+  :is(a[href], button, input, select, textarea, [role="button"], [tabindex]):focus-visible:not(.ds-panel *),
+html body #mn-sys-exit:focus-visible {
+  outline: var(--mn-focus-width) solid var(--mn-design-focus-color) !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 4px var(--mn-focus-edge) !important;
+}
+
+@media (forced-colors: active) {
+  html body :is(#mn-core-nav, .mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel], .mn-bdock)
+    :is(a[href], button, input, select, textarea, [role="button"], [tabindex]):focus-visible:not(.ds-panel *),
+  html body #mn-sys-exit:focus-visible {
+    outline-color: Highlight !important;
+  }
+}
+
+@media (max-width: 24rem) {
+  html body .duo-desk[data-core-panel] .dd-top {
+    flex-wrap: wrap;
+  }
+  html body .duo-desk[data-core-panel] .dd-top b {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+  html body .duo-desk[data-core-panel] .dd-acts {
+    grid-template-columns: repeat(2, minmax(var(--mn-target), 1fr));
+    gap: var(--mn-space-2);
+  }
+}
