@@ -97,6 +97,9 @@ def wire(s):
 def update(s, launch):
     if LAUNCH not in s:
         s = wire(s)
+    cover = '  function ensureThree() {\n    if (window.THREE) return Promise.resolve(window.THREE);'
+    if cover in s:
+        s = once(s, cover, cover.replace('    if (window.THREE)', '    if (window.Minest3D) return window.Minest3D.three();\n    if (window.THREE)'))
     s = s.replace("  addEventListener('spatialhome:ready', function () { albumWire(window.SpatialBridge); });\n", '')
     app = (ROOT / 'spatial-home/js/app.js').read_text()
     # The bundle has page-specific patches in app.js; only sync the launch gates.

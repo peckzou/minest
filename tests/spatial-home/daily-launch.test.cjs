@@ -8,6 +8,7 @@ const root = path.join(__dirname, '../..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const launch = read('spatial-home/js/launch.js');
 const three = read('vendor/three.min.js');
+const clunThree = read('spatial-home/clun/js/three-entry.js');
 const bundle = (html, id) => html.match(new RegExp('<script[^>]* id="' + id + '">([\\s\\S]*?)</script>'))[1];
 const petBridge = html => html.match(/<script>\n(\/\* 41\.377 Mini Pet bridge:[\s\S]*?)<\/script>/)[1];
 const base = ['iphone.html', 'ipad.html', 'index.html'];
@@ -16,6 +17,12 @@ const iphone = read('iphone.html');
 const modelSource = bundle(iphone, 'mn-backpack-models');
 const backpackSource = read('spatial-home/js/backpack.js');
 const petSource = petBridge(iphone);
+
+for (const page of ['spatial-home/clun/index.html', 'spatial-home/clun-2/index.html']) {
+  const html = read(page);
+  assert.match(html, /<script src="js\/three-entry\.js"><\/script>\s*<script src="js\/params\.js/);
+  assert.doesNotMatch(html, /<script src="[^"]*three\.min\.js/);
+}
 
 for (const page of pages) {
   const html = read(page);
@@ -93,6 +100,7 @@ function run({query = '', boot, student = false, framed = false, storage = {}} =
   entries.set('mn-backpack-models', { textContent: modelSource });
   const context = vm.createContext({ window: win, self: win, document: doc, URLSearchParams, Event, localStorage: win.localStorage, setTimeout, setInterval() {} });
   vm.runInContext(launch, context);
+  context.Minest3D = win.Minest3D;
   const boots = win.MinestSpatialHome.bootsFirst();
   events.get('DOMContentLoaded')();
   return {win, boots, requests, actions, entries, context, modelRuns: () => modelRuns};
@@ -126,8 +134,19 @@ function run({query = '', boot, student = false, framed = false, storage = {}} =
   const world = run();
   vm.runInContext(backpackSource, world.context);
   const first = world.win.Minest3D.backpack();
+  const oia = iphone.match(/  function open\(opts\) \{\n    if \(!window\.SpatialVoxel[\s\S]*?\n    sound\(true\);\n  }/)[0];
+  const oiaStart = vm.runInContext(`(function () {
+    var H = {}, pendingAt, started = false;
+    var document = {documentElement: {classList: {add: function () {}}}};
+    function start() { window.islandStarted = true; }
+    function sound() {}
+    ${oia}
+    return open();
+  })()`, world.context);
   assert.equal(first, world.win.Minest3D.backpack(), 'Backpack entries share one initialization');
   const T = await first;
+  await oiaStart;
+  assert.equal(world.win.islandStarted, true);
   assert.deepEqual(world.requests, ['vendor/three.min.js']);
   assert.deepEqual(world.actions, [], 'Backpack does not initialize the room');
   assert.ok(world.win.SpatialFurnitureCatalog.some(item => item.id === 'vic-desk'));
@@ -158,10 +177,24 @@ function run({query = '', boot, student = false, framed = false, storage = {}} =
   assert.deepEqual(world.actions, ['open']);
   assert.deepEqual(albumCalls, [bridge]);
 
+  const writes = [];
+  const doc = {write: html => writes.push(html)};
+  const child = { parent: world.win, document: doc };
+  vm.runInNewContext(clunThree, {window: child});
+  assert.deepEqual(writes, [], 'Embedded Clun does not request another copy of Three.js');
+  assert.deepEqual(world.requests, ['vendor/three.min.js', 'vendor/GLTFLoader.js']);
+  assert.equal(child.THREE.WebGLRenderer, T.WebGLRenderer);
+  const parentRenderer = T.WebGLRenderer;
+  child.THREE.WebGLRenderer = function () {};
+  assert.equal(T.WebGLRenderer, parentRenderer, 'The Clun renderer wrapper stays in the iframe');
+  const standalone = {document: doc};
+  standalone.parent = standalone;
+  vm.runInNewContext(clunThree, {window: standalone});
+  assert.deepEqual(writes, ['<script src="../../vendor/three.min.js"></script>']);
+
   const storage = {'minest.octoHidden': '0', 'minest.miniPetP0.visible': 'true'};
   const openPet = page => {
     const petLoads = [];
-    page.context.Minest3D = page.win.Minest3D;
     page.win.Minest3D.showPet = () => {
       petLoads.push('pet');
       return page.win.Minest3D.gltf();
