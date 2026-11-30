@@ -17,12 +17,13 @@ import { DISPLAY_KINDS, kindOf, slotPose, ORBIT, galleryDisplays, bayDisplay, mo
 export function installGallery(ctx) {
   const { THREE, scene, M, glassMat, std, canvasTex, mesh, B, C, V, sm, lerp, reduce, DB, byId, listById, inFlight, shelfBoxes, startTraveller, glide, tween, wait,
     persist, notice, allocSlot, crateHome, Crate, packDims, listTitleOf, modeOf, wordUnits, PLANK_H, hero, h, btn, $ } = ctx;
-  const DOOR = { x: 5.9, w: 1.34, h: 2.12, z: -1.35 }, BAY = V(DOOR.x, 0, -0.42), OUT = V(DOOR.x, 0, -2.6), STAND = { x: 4.55, z: 0.25 };
+  /* K: the displays are built a third larger than gallery.js's unit sizes — the words on them read from across the room */
+  const K = 1.35, DOOR = { x: 7.45, w: 1.92, h: 2.32, z: -1.35 }, BAY = V(DOOR.x, 0, -0.2), OUT = V(DOOR.x, 0, -2.9), STAND = { x: 5.85, z: 0.45 };
   const cyan = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.1, 1.5) }), glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
   const state = { open: 0, openTo: 0, turn: 0, group: null, type: null, displayId: null, moving: false, mounted: new Map(), panel: { listId: undefined } };
 
   /* ---- the door ---- */
-  const door = new THREE.Group(); door.position.set(DOOR.x, 0, DOOR.z); scene.add(door);
+  const door = new THREE.Group(); door.position.set(DOOR.x, 0, DOOR.z); scene.add(door); door.userData.galleryCam = true;
   for (const sx of [-1, 1]) mesh(B(0.1, DOOR.h + 0.1, 0.08), M.walnut, door, sx * (DOOR.w / 2 + 0.05), (DOOR.h + 0.1) / 2, 0.04);
   mesh(B(DOOR.w + 0.2, 0.12, 0.09), M.walnut, door, 0, DOOR.h + 0.11, 0.045);
   const light = mesh(new THREE.PlaneGeometry(DOOR.w, DOOR.h), glow, door, 0, DOOR.h / 2, 0.006);                   // the gallery's light, seen when the shutter is up
@@ -32,10 +33,10 @@ export function installGallery(ctx) {
   const handle = mesh(B(0.3, 0.03, 0.03), M.brass, shutter, 0, -DOOR.h + 0.16, 0.03);
   for (const m of [light, shutter, handle]) m.userData.gallery = true;
   const doorLamp = new THREE.PointLight(0xffe2b8, 0, 5, 2); doorLamp.position.set(DOOR.x, 1.5, DOOR.z + 0.5); scene.add(doorLamp);
-  for (const sx of [-1, 1]) mesh(B(0.03, 0.006, 1.15), M.steel, scene, DOOR.x + sx * 0.4, 0.003, (DOOR.z + BAY.z) / 2 - 0.1);   // the floor rails the displays roll on
+  for (const sx of [-1, 1]) mesh(B(0.03, 0.006, 1.6), M.steel, scene, DOOR.x + sx * 0.54, 0.003, (DOOR.z + BAY.z) / 2 - 0.1);   // the floor rails the displays roll on
   const signC = document.createElement('canvas'); signC.width = 512; signC.height = 96;
   const signTex = new THREE.CanvasTexture(signC); signTex.colorSpace = THREE.SRGBColorSpace;
-  const sign = mesh(new THREE.PlaneGeometry(1.1, 0.206), std({ map: signTex, roughness: 0.4, metalness: 0.6 }), door, 0, DOOR.h + 0.34, 0.03); sign.userData.gallery = true;
+  const sign = mesh(new THREE.PlaneGeometry(1.5, 0.281), std({ map: signTex, roughness: 0.4, metalness: 0.6 }), door, 0, DOOR.h + 0.38, 0.03); sign.userData.gallery = true;
   let signKey = '';
   function drawSign() {
     const out = galleryDisplays(DB.items).filter(d => d.shipped), n = out.reduce((s, d) => s + d.items.length, 0), key = out.length + ':' + n;
@@ -75,13 +76,14 @@ export function installGallery(ctx) {
       }
     }
     g.traverse(o => { o.userData.gallery = true; });
+    g.scale.setScalar(K); g.userData.galleryCam = true;
     return g;
   }
   function dropDisplay() { if (!state.group) return; state.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); state.group.removeFromParent(); state.group = null; state.type = null; state.displayId = null; }
   function setDisplay(type, id, at) { if (state.group && state.type === type) { state.displayId = id; if (at) state.group.position.copy(at); return state.group; } dropDisplay(); state.group = buildDisplay(type); state.type = type; state.displayId = id; state.group.position.copy(at || BAY); scene.add(state.group); return state.group; }
 
   /* ---- the words standing on the display ---- */
-  const scaleOf = (it, type, slot) => Math.min(0.07, slotPose(type, slot).w / Math.max(0.4, wordUnits(it.word)));
+  const scaleOf = (it, type, slot) => Math.min(0.07 * K, slotPose(type, slot).w * K / Math.max(0.4, wordUnits(it.word)));
   function stand(it) {
     const S = modeOf(it).build(it.word, it.look), s = scaleOf(it, it.loc.type, it.loc.slot);
     const m = { S, s, k: 1, slot: it.loc.slot }; state.mounted.set(it.id, m); return m;
@@ -90,7 +92,7 @@ export function installGallery(ctx) {
   function place() {
     const g = state.group; if (!g) return;
     for (const [, m] of state.mounted) { const p = slotPose(state.type, m.slot, state.turn), s = m.s * m.k; m.S.s = Math.max(0.0005, s);
-      m.S.root.position.set(g.position.x + p.x, g.position.y + p.y + PLANK_H * s, g.position.z + p.z + 0.52 * s); m.S.root.rotation.y = 0; }    // on the orbit the ring turns, the word keeps facing the room
+      m.S.root.position.set(g.position.x + p.x * K, g.position.y + p.y * K + PLANK_H * s, g.position.z + p.z * K + 0.52 * s); m.S.root.rotation.y = 0; }    // on the orbit the ring turns, the word keeps facing the room
   }
 
   /** the bay as the data says it is (no animation): the display that has not been rolled out, and its words */
@@ -120,10 +122,10 @@ export function installGallery(ctx) {
   function* mountOne(it, delay) {
     yield* wait(delay);
     const crate = shelfBoxes.get(it.id) || null, p = slotPose(it.loc.type, it.loc.slot, state.turn), g = state.group;
-    const front = V(g.position.x + p.x, g.position.y + p.y, g.position.z + p.z + 0.16);
+    const front = V(g.position.x + p.x * K, g.position.y + p.y * K, g.position.z + p.z * K + 0.2);
     let c = crate;
     if (c) { shelfBoxes.delete(it.id); c.highlight(false); if (c.homeKey && c.homeKey.startsWith('main:')) yield* glide(c.group, V(c.group.position.x, c.group.position.y, -0.56), 0.35); }
-    else { c = new Crate(it, packDims(it.word), listTitleOf(it)); c.compact(); c.group.position.set(4.6, 0.9, -0.5); }
+    else { c = new Crate(it, packDims(it.word), listTitleOf(it)); c.compact(); c.group.position.set(5.2, 0.9, -0.5); }
     yield* glide(c.group, front, reduce ? 0.4 : 1.0, 0.3, 0.8);
     c.expand(); c.showLabel(1);
     yield* tween(0.2, e => c.showLabel(1 - e));
@@ -220,7 +222,7 @@ export function installGallery(ctx) {
   /* the typist goes over to the bay while things happen there, and back to the typewriter after (only from the typewriter) */
   let walked = false;
   function walk(to) {
-    if (to) { if (!walked && ctx.flowAway('At the display bay…')) { walked = true; hero.goTo(STAND.x, STAND.z, -0.9, false); } }
+    if (to) { if (!walked && (ctx.flowAway('At the display bay…') || ctx.roaming())) { walked = !ctx.roaming(); hero.goTo(STAND.x, STAND.z, -0.9, false); } }     // already up and walking about: he goes over, and stays up after
     else if (walked) { walked = false; ctx.flowBack(); }
   }
 
@@ -235,7 +237,7 @@ export function installGallery(ctx) {
   function enter() {
     if (ov) return true;
     if (!scenes().length) { notice('Nothing is on show yet — mount a list on a display and roll it out'); return false; }
-    walk(true); if (walked) hero.goTo(DOOR.x - 0.75, DOOR.z + 0.95, 0.5, false);
+    walk(true); if (walked) hero.goTo(DOOR.x - 1.05, DOOR.z + 1.05, 0.5, false);
     state.openTo = 1; ctx.focus(door);
     ov = h('div', { id: 'galOv', role: 'dialog', 'aria-label': 'Gallery' });
     frame = h('iframe', { title: 'Gallery — Visual Studio', allow: 'fullscreen; gyroscope; accelerometer', src: new URL('../display-v2-plus/index.html?from=workshop', import.meta.url).href });
@@ -247,6 +249,9 @@ export function installGallery(ctx) {
   function leave() {
     if (!ov) return; const o = ov; ov = null; frame = null;
     o.classList.remove('on'); setTimeout(() => o.remove(), reduce ? 0 : 500);
+    /* the studio's frame had the keyboard: take it back now. Otherwise the window gets it back on your next click, the
+       workshop re-reads its store on that (its own 'focus' handler) and redraws its panels under the click, which is lost. */
+    try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); window.focus(); } catch (e) { /* not ours to focus */ }
     state.openTo = 0; ctx.focus(null); walk(false);
   }
   addEventListener('message', e => {
@@ -303,8 +308,11 @@ export function installGallery(ctx) {
   let resting = null;
 
   drawSign();
+  /** where the camera stands for the bay (k grows on a narrow screen: further back) */
+  const _look = V(DOOR.x - 0.25, 1.2, -0.55), _eye = V();
+  const view = k => ({ look: _look, eye: _eye.set(_look.x - 1.55 * k, _look.y + 0.75 * k, _look.z + 3.9 * k) });
   /** what a tap can land on: the door and the display — the Gallery panel opens */
   const pickables = () => { const out = [light, shutter, handle, sign]; if (state.group) state.group.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
-  return { sync, update, render, mount, ship, bringBack, dismount, enter, leave, pickables,
+  return { sync, update, render, mount, ship, bringBack, dismount, enter, leave, pickables, view,
     get state() { const d = bayDisplay(DB.items); return { open: +state.open.toFixed(2), moving: state.moving, bay: d ? { id: d.id, type: d.type, n: d.items.length } : null, standing: state.mounted.size, shipped: galleryDisplays(DB.items).filter(x => x.shipped).length, overlay: !!ov, scenes: scenes() }; } };
 }

@@ -94,11 +94,44 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   await p.waitForFunction(() => !__workshop.gallery.state.overlay && !document.getElementById('galOv'), null, { polling: 100, timeout: 10000 });
   await p.waitForFunction(() => __workshop.gallery.state.open === 0, null, { polling: 200, timeout: 10000 });
 
+  /* controls and readouts: every control on screen is a plate at least 38 px high; the tabs carry the line's counts;
+     the readout has a pip for each word of the list; the list you were on is still chosen after a reload */
+  await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 30000 });     // the typist is back at the typewriter first
+  await p.click('#tabLists');
+  await p.click('#pLists .lst:has-text("Sample · ten words")'); await p.click('#tabLists');
+  assert.equal(await W(() => __workshop.state.listId), 'mtwl_test');
+  const ui = await W(() => ({ low: [...document.querySelectorAll('#top button, #tabs button, #ctl button, #msw button, #flow button')].filter(b => b.offsetParent !== null && b.getBoundingClientRect().height < 38).map(b => b.id || b.textContent.trim()),
+    tabs: [...document.querySelectorAll('#tabs button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()), pips: [...document.querySelectorAll('#tgt .pips i')].map(i => i.className || '-').join('') }));
+  assert.deepEqual(ui.low, []); assert.deepEqual(ui.tabs, ['Lists 10/10', 'Inventory 10', 'Gallery 10']); assert.equal(ui.pips, 'gggggggggg', 'ten words, all on show');
+  await p.click('#tabInv');
+  assert.deepEqual(await W(() => [...document.querySelectorAll('#pInv .b')].filter(b => b.getBoundingClientRect().height < 36).length), 0);
+  await p.click('#tabInv');
+  await p.reload(); await p.waitForFunction(() => window.__workshop && __workshop.state.items === 10, null, { timeout: 30000 }); await idle('second reload');
+  assert.equal(await W(() => __workshop.state.listId), 'mtwl_test', 'the list chosen before is chosen again');
+
   /* the rest of the workshop is as it was: the typewriter still writes */
   await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 30000 });
   await W(() => __workshop.type('NEW')); assert.equal(await W(() => document.getElementById('txt').textContent), 'NEW');
 
+  /* a window the size of a side pane (840 × 533): no control lies under another; the typist walks on the open floor (the
+     arrows, or a tap on it), a drag turns the view, SIT DOWN brings him back to the typewriter and it types again */
+  await W(() => { for (const c of 'NEW') __workshop.backspace(); });
+  await p.setViewportSize({ width: 840, height: 533 }); await p.waitForTimeout(400);
+  assert.deepEqual(await W(() => ['back', 'tabLists', 'tabInv', 'tabGal', 'viewBtn'].filter(id => { const q = document.getElementById(id).getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !(e && (e.id === id || e.closest('#' + id))); })), []);
+  await p.click('#tabGal'); assert.equal(await W(() => document.getElementById('pGal').hidden), false); await p.click('#tabGal');
+  const seat = await W(() => __workshop.heroAt);
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+  await p.waitForFunction(s => { const a = __workshop.heroAt; return a[0] > s[0] + 0.5 && a[1] >= 1.29; }, seat, { polling: 200, timeout: 20000 });
+  assert.equal(await W(() => __workshop.flow.phase), 'gallery');
+  await p.mouse.move(420, 200); await p.mouse.down(); await p.mouse.move(300, 230, { steps: 6 }); await p.mouse.up();
+  assert(await W(() => __workshop.look.yaw > 0.3), 'a drag turns the view');
+  await p.dblclick('#gl', { position: { x: 420, y: 180 } }); assert.equal(await W(() => __workshop.look.yaw), 0, 'a double tap puts the view back');
+  await p.click('#flow button[data-f="home"]');
+  await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 30000 });
+  assert.deepEqual(await W(() => __workshop.heroAt), seat);
+  await W(() => __workshop.type('OK')); assert.equal(await W(() => document.getElementById('txt').textContent), 'OK');
+
   assert.deepEqual(errors, []);
   await browser.close(); if (server) server.close();
-  console.log('PASS: type workshop in the page — mount on a display, recall one word, roll out, reload, bring back, back to the shelf, orbit, enter the Visual Studio on what is on show, come back');
+  console.log('PASS: type workshop in the page — mount on a display, recall one word, roll out, reload, bring back, back to the shelf, orbit, enter the Visual Studio on what is on show, come back, controls and readouts, walking and looking round');
 })().catch(e => { console.error(e); process.exit(1); });

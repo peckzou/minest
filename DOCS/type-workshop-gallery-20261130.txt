@@ -73,3 +73,44 @@ Known
   - The studio shows what was rolled out, not what still stands in the bay.
 
 Run it:  node tools/visual-engine/serve.cjs 3981 /type3d/workshop.html
+
+------------------------------------------------------------------------------------------------------------------
+Second pass, same day — a larger room; controls and readouts; walking and looking round
+
+Asked: make the workshop larger, and upgrade its buttons, levers and displays. Then reported from the preview:
+the typist cannot walk, the view cannot be turned, Gallery cannot be clicked.
+
+The room
+  2.9 m wider to the right (x −4.3 … 9.6). The gallery door is wider and taller (1.92 × 2.32 m) with a larger sign and
+  its own pendant lamp; the three displays are built a third larger, so the words on them read from across the room;
+  the bay has a camera view of its own (the display, the door behind it, the end of the shelf).
+Controls
+  Every control is a plate: 38 px high, 44 on a touch screen (they were 19 px text links). The three tabs read as the
+  line the work moves along — Lists › Inventory › Gallery — and carry its counts (made / total, boxed, on show).
+  The station's keys are larger, each with a lamp and the key that works it (hold space · 1 · 2 · return); the 3D
+  lever, wheel, switch and PACK lever on the station are a third larger. Fields are 16 px on a phone (a smaller one
+  makes the page zoom).
+Readouts
+  What is next sits on a plate with a pip for every word of the list: made, on a display, next, still to make.
+  From the bottom up: the typed line, the readout, the controls — none over another, also in a short window.
+Walking and looking round (new; the workshop had neither)
+  A tap on the open floor, or the arrow keys, and the typist gets up and walks there (only with nothing half typed);
+  SIT DOWN, or a tap on the typewriter, brings him back. A drag turns the view, the wheel comes closer, a double tap
+  puts it back. In first person the drag turns the gaze.
+
+Found and fixed
+  - Gallery could not be clicked in a window narrower than about 1000 px: the craft switcher at the top, which this
+    pass had made larger, lay over the tab. It now sits under the view key at that width. (My regression.)
+  - In a short window the larger controls sat in the middle of the picture. They now stay at the bottom edge.
+  - The list you were on never came back after a reload: start-up saved the still-empty choice over the stored one
+    before reading it. It is read once, first. (Was so on main.)
+  - Back from the gallery, the first click on a row of a panel was lost: the workshop re-reads its store when the
+    window gets the keyboard back, and redrew the panel under the click. The gallery now hands the keyboard back as
+    it closes. (The redraw-on-focus itself is the workshop's and is unchanged.)
+
+Checked: node tools/release/check.mjs; tools/visual-engine/browser-workshop.cjs with the above added — every HUD
+  control at least 38 px, the tabs' counts, the pips, the list restored after a reload, and at 840 × 533 (the size of
+  the preview pane): no control under another, Gallery opens, the arrows walk, a drag turns the view, a double tap
+  resets it, SIT DOWN returns to the seat and the typewriter types. Looked at 1440 × 860, 840 × 533 and 390 × 844.
+Not checked: touch dragging and pinch on a real phone (the wheel has no touch counterpart yet); walking is in straight
+  lines on the open floor in front of the benches only — the typist does not walk between the furniture.
