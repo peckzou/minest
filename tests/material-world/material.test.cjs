@@ -17,10 +17,15 @@ test('what the things teach: every idea is reached, every subject is used, ideas
   for (const s of M.SUBJECTS) assert.ok(M.NODES.some((n) => n.subject === s.id));
   assert.equal(M.threads(), 150);
 });
-test('where things stand: on the island, apart from each other, ideas under it', () => {
+test('where things stand: on the 3x expanded island, houses widely separated, ideas under it', () => {
   const L = M.layout(), ids = Object.keys(L.things); assert.equal(ids.length, 50);
-  for (const id of ids) assert.ok(Math.hypot(L.things[id].x, L.things[id].z) < 50, id + ' is on the land');
+  for (const id of ids) assert.ok(Math.hypot(L.things[id].x, L.things[id].z) < 88, id + ' is on the land');
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(Math.hypot(L.things[ids[i]].x - L.things[ids[j]].x, L.things[ids[i]].z - L.things[ids[j]].z) > 2, ids[i] + ' / ' + ids[j]);
+  const hids = Object.keys(L.houses); assert.equal(hids.length, 8);
+  for (let i = 0; i < hids.length; i++) for (let j = i + 1; j < hids.length; j++) {
+    const d = Math.hypot(L.houses[hids[i]].x - L.houses[hids[j]].x, L.houses[hids[i]].z - L.houses[hids[j]].z);
+    assert.ok(d >= 34, hids[i] + ' & ' + hids[j] + ' are widely separated (' + d.toFixed(1) + 'm)');
+  }
 });
 test('all 50 items have real binary glTF 2.0 (.glb) 3D models and CC0 attribution', () => {
   const attr = JSON.parse(fs.readFileSync(path.join(ROOT, 'material-world/models/ATTRIBUTION.json'), 'utf8'));

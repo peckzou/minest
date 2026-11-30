@@ -88,31 +88,29 @@
   function by(a) { var m = {}; a.forEach(function (x) { m[x.id] = x; }); return m; }
   var T = by(THINGS), N = by(NODES), B = by(BRANDS), S = by(SUBJECTS);
 
-  /* Organic asymmetric Marble archipelago layout:
-     - NW (-17, -18): Twin-peaked limestone crag & waterfall feeding a central turquoise lagoon (4, 4).
-     - Eight brand houses nestled around the hillside meadows, harbour bay & coastalpromontories, facing local plazas.
-     - 33 life-stage exhibits winding organically from Nursery Cove (SW) -> Meadow Village (SE) -> Harbour & East Bay ->
-       North Orchard Terrace -> West Cliff Overlook. */
+  /* Organic asymmetric 3x-expanded Marble archipelago layout (R_DISC = 114, 3.07x area of R_DISC = 65):
+     - NW (-29, -31): Twin-peaked limestone crag & waterfall feeding a central turquoise lagoon (7, 6).
+     - Eight brand houses widely spaced across distinct coastal & hillside estates (>= 32m apart, never crowding).
+     - 33 life-stage exhibits winding organically along the grand outer shoreline promenade (r ~ 69..78). */
   var HOUSE_SITES = {
-    pampers:  { x: -24.0, z:  21.0, face:  2.42 },
-    lego:     { x:  -4.0, z:  29.5, face:  1.70 },
-    cocacola: { x:  17.0, z:  25.0, face:  0.97 },
-    nintendo: { x:  27.0, z:   9.5, face:  0.34 },
-    apple:    { x:  27.0, z: -13.5, face: -0.46 },
-    tesla:    { x:   6.0, z: -29.0, face: -1.37 },
-    nike:     { x: -13.5, z: -31.5, face: -1.98 },
-    ikea:     { x: -31.0, z:   0.5, face:  3.12 }
+    pampers:  { x: -45.0, z:  34.0, face:  2.42 },
+    lego:     { x:  -9.0, z:  51.5, face:  1.72 },
+    cocacola: { x:  29.5, z:  43.5, face:  0.96 },
+    nintendo: { x:  51.5, z:  15.5, face:  0.30 },
+    apple:    { x:  47.5, z: -24.5, face: -0.48 },
+    tesla:    { x:  13.5, z: -50.5, face: -1.32 },
+    nike:     { x: -24.5, z: -53.5, face: -1.96 },
+    ikea:     { x: -53.5, z:  -3.5, face:  3.08 }
   };
 
-  // 33 coastal exhibits placed along the outer shoreline promenade (r ~ 38..45), well outside all pavilion forecourts
+  // 33 coastal exhibits placed along the outer shoreline promenade (r ~ 69..78), well outside all pavilion forecourts
   var COAST_PATH = (function () {
     var pts = [], N = 33;
     for (var i = 0; i < N; i++) {
       // Sweep around the island from SW Nursery Cove -> South Bay (skipping pier gap around a=1.48) -> East -> North -> West
       var t = i / N;
-      var a = 2.05 + t * (Math.PI * 2 - 0.28);
-      // Leave harbour channel open around a = 1.48 (x ~ 3.5, z ~ 42)
-      var r = 40.8 + Math.sin(a * 2 + 0.4) * 2.2 + Math.cos(a * 3 - 0.9) * 1.4 + (i % 2) * 1.1;
+      var a = 1.98 + t * (Math.PI * 2 - 0.34);
+      var r = 71.5 + Math.sin(a * 2 + 0.4) * 3.8 + Math.cos(a * 3 - 0.9) * 2.4 + (i % 2) * 2.0;
       pts.push([+(Math.cos(a) * r).toFixed(2), +(Math.sin(a) * r).toFixed(2)]);
     }
     return pts;

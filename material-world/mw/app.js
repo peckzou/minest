@@ -27,23 +27,23 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(46, 1, 0.15, 1000);
+  var camera = new THREE.PerspectiveCamera(46, 1, 0.15, 1600);
 
   // Crisp sunlit Marble lighting: bright warm sun + sky bounce + warm sand bounce (no milky fog!)
   scene.add(new THREE.HemisphereLight(0xf4f9ff, 0xd8c39e, 0.72));
   var sun = new THREE.DirectionalLight(0xfff5e0, 1.28);
-  sun.position.set(64, 108, 56);
+  sun.position.set(105, 168, 92);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
   var sc = sun.shadow.camera;
-  sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 15; sc.far = 260;
+  sc.left = -124; sc.right = 124; sc.top = 124; sc.bottom = -124; sc.near = 25; sc.far = 420;
   sc.updateProjectionMatrix();
   sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.02;
+  sun.shadow.normalBias = 0.025;
   scene.add(sun);
 
   var fill = new THREE.DirectionalLight(0xcce6ff, 0.32);
-  fill.position.set(-60, 48, -50);
+  fill.position.set(-96, 76, -84);
   scene.add(fill);
 
   var world = new THREE.Group();
@@ -76,82 +76,81 @@
 
   var L = M.layout();
 
-  /* ---- 1. Asymmetric Marble Archipelago Heightfield & Multi-Tone Turquoise Sea ---- */
-  var R_DISC = 65.0;
+  /* ---- 1. 3x-Expanded Asymmetric Marble Archipelago Heightfield & Multi-Tone Turquoise Sea ---- */
+  var R_DISC = 114.0;
 
-  // Precompute flat terraced pad list so houses & exhibits sit solidly on level ground
+  // Precompute flat terraced pad list so houses & exhibits sit solidly on level ground with generous estate lawns
   var PADS = [];
   M.BRANDS.forEach(function (b) {
     var h = L.houses[b.id];
-    var padH = (b.id === 'apple' || b.id === 'nike') ? 2.35 : (b.id === 'ikea') ? 2.55 : 1.85;
+    var padH = (b.id === 'apple' || b.id === 'nike') ? 2.45 : (b.id === 'ikea') ? 2.65 : 1.92;
     var half = Math.max(7.2, h.n * 2.68 + 2.6) * 0.74;
-    PADS.push({ x: h.x, z: h.z, rIn: Math.max(7.6, half + 2.6), rOut: Math.max(12.0, half + 7.0), h: padH });
-    // Forecourt plaza in front of pavilion
-    PADS.push({ x: h.x + Math.cos(h.a) * 6.5, z: h.z + Math.sin(h.a) * 6.5, rIn: 3.8, rOut: 7.2, h: padH - 0.12 });
+    PADS.push({ x: h.x, z: h.z, rIn: Math.max(9.2, half + 3.8), rOut: Math.max(15.5, half + 10.2), h: padH });
+    // Generous forecourt plaza in front of pavilion
+    PADS.push({ x: h.x + Math.cos(h.a) * 8.2, z: h.z + Math.sin(h.a) * 8.2, rIn: 5.2, rOut: 10.5, h: padH - 0.12 });
   });
   M.THINGS.forEach(function (t) {
     var q = L.things[t.id];
-    if (!q.house) PADS.push({ x: q.x, z: q.z, rIn: 2.3, rOut: 4.8, h: 1.55 });
+    if (!q.house) PADS.push({ x: q.x, z: q.z, rIn: 3.0, rOut: 6.8, h: 1.60 });
   });
 
   function rawArchipelagoHeight(x, z) {
     var r = Math.hypot(x, z), ang = Math.atan2(z, x);
-    if (r > R_DISC - 1.2) return -1.8;
+    if (r > R_DISC - 1.5) return -2.1;
 
-    // Organic coastline with coves, bays & promontories
-    var coast = 45.2
-      + 3.6 * Math.sin(ang * 2 + 0.4)
-      + 2.4 * Math.cos(ang * 3 - 0.9)
-      + 1.6 * Math.sin(ang * 5 + 1.7)
-      + 0.9 * Math.cos(ang * 7 - 0.3);
+    // Organic coastline (~79.5m base radius -> 3.1x land area of old 45.2m island!)
+    var coast = 79.5
+      + 6.2 * Math.sin(ang * 2 + 0.4)
+      + 4.1 * Math.cos(ang * 3 - 0.9)
+      + 2.6 * Math.sin(ang * 5 + 1.7)
+      + 1.4 * Math.cos(ang * 7 - 0.3);
 
     // Base island elevation
-    var h = -1.55 + smoothstep(coast + 4.5, coast - 4.2, r) * 3.15;
+    var h = -1.75 + smoothstep(coast + 7.2, coast - 6.8, r) * 3.4;
 
-    // Rolling green interior hills
-    h += Math.max(0, 1 - r / 42) * (0.65 + 0.45 * Math.sin(x * 0.08 + 0.5) * Math.cos(z * 0.08 - 0.3));
+    // Rolling green interior hills & valleys between estates
+    h += Math.max(0, 1 - r / 74) * (0.85 + 0.68 * Math.sin(x * 0.052 + 0.5) * Math.cos(z * 0.052 - 0.3));
 
     // Outlying Marble islets & sandbars in the turquoise sea!
-    // 1) SE Palm Sandbar Islet (46, 31)
-    var dSE = Math.hypot(x - 45.5, z - 30.5);
-    h = Math.max(h, -1.3 + smoothstep(9.5, 2.5, dSE) * 2.45);
-    // 2) SW Shell Islet (-46, 28)
-    var dSW = Math.hypot(x + 46.5, z - 27.5);
-    h = Math.max(h, -1.3 + smoothstep(8.2, 2.2, dSW) * 2.3);
-    // 3) NE Lighthouse Rocky Promontory (44, -27)
-    var dNE = Math.hypot(x - 44.0, z + 27.0);
-    h = Math.max(h, -1.2 + smoothstep(9.8, 3.0, dNE) * 4.4);
+    // 1) SE Palm Sandbar Islet (80, 53)
+    var dSE = Math.hypot(x - 80.0, z - 53.0);
+    h = Math.max(h, -1.5 + smoothstep(15.5, 4.2, dSE) * 2.8);
+    // 2) SW Shell Islet (-81, 48)
+    var dSW = Math.hypot(x + 81.0, z - 48.0);
+    h = Math.max(h, -1.5 + smoothstep(13.8, 3.8, dSW) * 2.65);
+    // 3) NE Lighthouse Rocky Promontory (77, -47)
+    var dNE = Math.hypot(x - 77.0, z + 47.0);
+    h = Math.max(h, -1.4 + smoothstep(16.2, 5.0, dNE) * 5.2);
 
-    // Carve Central Turquoise Lagoon & Southern Harbour Channel — keeping land dry for exhibits!
-    var dLagoon = Math.hypot((x - 4.0) * 0.92, (z - 3.5) * 1.08);
-    var lagoonCut = smoothstep(10.8, 4.2, dLagoon) * 2.95;
-    // Stream channel from NW waterfall plunge pool (-10.5, -10.5) into central lagoon (4, 3.5)
-    var tStr = Math.max(0, Math.min(1, ((x + 10.5) * 14.5 + (z + 10.5) * 14.0) / (14.5 * 14.5 + 14.0 * 14.0)));
-    var sx = -10.5 + tStr * 14.5 + Math.sin(tStr * Math.PI) * 1.8;
-    var sz = -10.5 + tStr * 14.0 - Math.sin(tStr * Math.PI) * 1.4;
+    // Carve Central Turquoise Lagoon & Southern Harbour Channel — keeping estates high & dry
+    var dLagoon = Math.hypot((x - 7.0) * 0.92, (z - 6.0) * 1.08);
+    var lagoonCut = smoothstep(18.5, 7.2, dLagoon) * 3.25;
+    // Stream channel from NW waterfall plunge pool (-18.5, -18.5) into central lagoon (7, 6)
+    var tStr = Math.max(0, Math.min(1, ((x + 18.5) * 25.5 + (z + 18.5) * 24.5) / (25.5 * 25.5 + 24.5 * 24.5)));
+    var sx = -18.5 + tStr * 25.5 + Math.sin(tStr * Math.PI) * 3.2;
+    var sz = -18.5 + tStr * 24.5 - Math.sin(tStr * Math.PI) * 2.4;
     var dStream = Math.hypot(x - sx, z - sz);
-    var streamCut = smoothstep(3.4, 1.1, dStream) * 2.35;
-    // Southern Harbour Bay indentation around (3.5, 48)
-    var dBay = Math.hypot((x - 3.5) * 1.15, (z - 48.5) * 0.72);
-    var bayCut = smoothstep(11.5, 4.5, dBay) * 2.7;
+    var streamCut = smoothstep(5.4, 1.8, dStream) * 2.6;
+    // Southern Harbour Bay indentation around (6.0, 84.5)
+    var dBay = Math.hypot((x - 6.0) * 1.12, (z - 84.5) * 0.72);
+    var bayCut = smoothstep(19.5, 7.5, dBay) * 3.0;
     h -= Math.max(lagoonCut, streamCut, bayCut);
 
-    // Soaring NW Marble Twin-Crag Mountain (-16.5, -17.5) & Secondary Peak (-9.0, -20.5)
-    var mx = x + 16.5, mz = z + 17.5, mr = Math.hypot(mx, mz), mang = Math.atan2(mz, mx);
-    if (mr < 14.5) {
+    // Soaring NW Marble Twin-Crag Mountain (-28.5, -30.5) & Secondary Peaks
+    var mx = x + 28.5, mz = z + 30.5, mr = Math.hypot(mx, mz), mang = Math.atan2(mz, mx);
+    if (mr < 24.0) {
       var ridge = 1 + 0.16 * Math.sin(mang * 4 + 0.6) + 0.1 * Math.cos(mang * 7 - 1.2);
-      var peak1 = Math.pow(Math.max(0, 1 - mr / (12.8 * ridge)), 1.55) * 20.5;
-      // Stepped limestone strata ledges
-      peak1 += Math.sin(peak1 * 1.3) * 0.22;
+      var peak1 = Math.pow(Math.max(0, 1 - mr / (21.5 * ridge)), 1.55) * 26.5;
+      peak1 += Math.sin(peak1 * 1.2) * 0.28;
       h += peak1;
     }
-    var mr2 = Math.hypot(x + 8.8, z + 20.8);
-    if (mr2 < 9.5) {
-      h += Math.pow(Math.max(0, 1 - mr2 / 9.2), 1.6) * 12.2;
+    var mr2 = Math.hypot(x + 15.0, z + 36.0);
+    if (mr2 < 15.5) {
+      h += Math.pow(Math.max(0, 1 - mr2 / 15.0), 1.6) * 16.0;
     }
-    var mr3 = Math.hypot(x + 21.5, z + 11.5);
-    if (mr3 < 8.2) {
-      h += Math.pow(Math.max(0, 1 - mr3 / 8.0), 1.7) * 9.4;
+    var mr3 = Math.hypot(x + 37.0, z + 20.0);
+    if (mr3 < 13.5) {
+      h += Math.pow(Math.max(0, 1 - mr3 / 13.0), 1.7) * 12.4;
     }
 
     return h;
@@ -188,8 +187,8 @@
     var rim = mesh(rimGeo, mat(0xe6d2ae, { roughness: 0.58 }), 0, 0, 0);
     rim.castShadow = false;
 
-    // Fine Cartesian archipelago mesh trimmed cleanly to R_DISC - 0.9
-    var N = 168, span = (R_DISC - 0.95) * 2;
+    // Fine Cartesian archipelago mesh trimmed cleanly to R_DISC - 0.9 (N = 224 keeps vertex indices < 65535!)
+    var N = 224, span = (R_DISC - 0.95) * 2;
     var pos = [], col = [], idx = [];
     var cDeep = new THREE.Color(0x16688a);
     var cTurq = new THREE.Color(0x46c4bc);
@@ -264,89 +263,89 @@
     water.castShadow = false;
   })();
 
-  /* ---- 2. Waterfall, Bridges, Harbour Pier, Lighthouse & Winding Stone Stepping Paths ---- */
-  var waterfallMats = [], boats = [], gulls = [];
+  /* ---- 2. Waterfall, Bridges, Harbour Pier, Lighthouse, Windmill, Gazebo & Winding Paths ---- */
+  var waterfallMats = [], boats = [], gulls = [], millBlades = null;
   (function buildLandmarksAndPaths() {
     var stone = mat(0xe6dfd1, { roughness: 0.78 });
     var cobble = mat(0xd8cfbe, { roughness: 0.82 });
     var timber = mat(0xb88b5e, { roughness: 0.72 });
     var darkWood = mat(0x7c5838, { roughness: 0.78 });
 
-    // 1) Cascading Waterfall down the SE face of the NW Crag (-14.8, -14.8 -> -10.5, -10.5)
+    // 1) Cascading Waterfall down the SE face of the NW Crag (-26.5, -26.5 -> -18.5, -18.5)
     var wfGroup = new THREE.Group();
     world.add(wfGroup);
-    for (var wi = 0; wi < 6; wi++) {
-      var t0 = wi / 6, t1 = (wi + 1) / 6;
-      var wx = -15.2 + (t0 + t1) * 0.5 * 4.6, wz = -15.2 + (t0 + t1) * 0.5 * 4.6;
-      var wy0 = terrainHeight(-15.2 + t0 * 4.6, -15.2 + t0 * 4.6) + 0.25;
-      var wy1 = terrainHeight(-15.2 + t1 * 4.6, -15.2 + t1 * 4.6) + 0.15;
-      var wh = Math.hypot(wy0 - wy1, 1.1);
+    for (var wi = 0; wi < 7; wi++) {
+      var t0 = wi / 7, t1 = (wi + 1) / 7;
+      var wx = -26.5 + (t0 + t1) * 0.5 * 8.0, wz = -26.5 + (t0 + t1) * 0.5 * 8.0;
+      var wy0 = terrainHeight(-26.5 + t0 * 8.0, -26.5 + t0 * 8.0) + 0.3;
+      var wy1 = terrainHeight(-26.5 + t1 * 8.0, -26.5 + t1 * 8.0) + 0.18;
+      var wh = Math.hypot(wy0 - wy1, 1.65);
       var wm = new THREE.MeshStandardMaterial({
         color: 0xcff6fa, emissive: 0x6cd8e8, emissiveIntensity: 0.35, roughness: 0.15, transparent: true, opacity: 0.82
       });
       waterfallMats.push(wm);
-      var seg = mesh(new THREE.BoxGeometry(1.45 - wi * 0.05, wh, 0.28), wm, wx, (wy0 + wy1) * 0.5, wz, wfGroup);
+      var seg = mesh(new THREE.BoxGeometry(2.1 - wi * 0.06, wh, 0.36), wm, wx, (wy0 + wy1) * 0.5, wz, wfGroup);
       seg.rotation.y = Math.PI / 4;
-      seg.rotation.x = Math.atan2(0.95, Math.max(0.2, wy0 - wy1));
+      seg.rotation.x = Math.atan2(1.4, Math.max(0.2, wy0 - wy1));
       seg.castShadow = false;
     }
-    // Foam splash ring at waterfall plunge pool
-    var splash = mesh(new THREE.CylinderGeometry(2.1, 2.3, 0.08, 28), mat(0xeafcfc, { emissive: 0x9ceaf2, emissiveIntensity: 0.3, roughness: 0.3 }), -10.2, 0.07, -10.2);
+    var splash = mesh(new THREE.CylinderGeometry(3.2, 3.6, 0.09, 32), mat(0xeafcfc, { emissive: 0x9ceaf2, emissiveIntensity: 0.3, roughness: 0.3 }), -18.0, 0.07, -18.0);
     splash.castShadow = false;
 
-    // 2) Two Arched Stone & Timber Footbridges across the stream & lagoon neck
+    // 2) Three Arched Stone & Timber Footbridges across the stream & central lagoon
     function buildBridge(cx, cz, yaw, len) {
       var bg = new THREE.Group();
       bg.position.set(cx, 0.15, cz);
       bg.rotation.y = yaw;
       world.add(bg);
-      var steps = 12;
+      var steps = 16;
       for (var i = 0; i <= steps; i++) {
         var u = (i / steps) - 0.5;
-        var bx = u * len, by = Math.cos(u * Math.PI) * 1.15 + 1.25;
-        var plank = mesh(new THREE.BoxGeometry(len / steps + 0.08, 0.14, 2.6), i % 2 ? timber : stone, bx, by, 0, bg);
-        plank.rotation.z = -Math.sin(u * Math.PI) * 0.28;
-        if (i % 3 === 0) {
-          [-1.18, 1.18].forEach(function (rz) {
-            mesh(new THREE.BoxGeometry(0.12, 0.82, 0.12), darkWood, bx, by + 0.45, rz, bg);
+        var bx = u * len, by = Math.cos(u * Math.PI) * 1.45 + 1.38;
+        var plank = mesh(new THREE.BoxGeometry(len / steps + 0.1, 0.16, 3.2), i % 2 ? timber : stone, bx, by, 0, bg);
+        plank.rotation.z = -Math.sin(u * Math.PI) * 0.26;
+        if (i % 4 === 0) {
+          [-1.46, 1.46].forEach(function (rz) {
+            mesh(new THREE.BoxGeometry(0.14, 0.9, 0.14), darkWood, bx, by + 0.48, rz, bg);
           });
         }
       }
-      [-1.18, 1.18].forEach(function (rz) {
+      [-1.46, 1.46].forEach(function (rz) {
         for (var j = 0; j < steps; j++) {
           var u0 = (j / steps) - 0.5, u1 = ((j + 1) / steps) - 0.5;
           var x0 = u0 * len, x1 = u1 * len;
-          var y0 = Math.cos(u0 * Math.PI) * 1.15 + 2.0, y1 = Math.cos(u1 * Math.PI) * 1.15 + 2.0;
-          var rl = mesh(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + 0.05, 0.09, 0.09), darkWood, (x0 + x1) / 2, (y0 + y1) / 2, rz, bg);
+          var y0 = Math.cos(u0 * Math.PI) * 1.45 + 2.2, y1 = Math.cos(u1 * Math.PI) * 1.45 + 2.2;
+          var rl = mesh(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + 0.06, 0.1, 0.1), darkWood, (x0 + x1) / 2, (y0 + y1) / 2, rz, bg);
           rl.rotation.z = Math.atan2(y1 - y0, x1 - x0);
         }
       });
     }
-    buildBridge(-4.2, -4.0, -Math.PI / 4, 8.2);
-    buildBridge(4.0, 13.2, 0, 9.6);
+    buildBridge(-7.5, -7.0, -Math.PI / 4, 12.5);
+    buildBridge(7.0, 22.5, 0, 14.5);
+    buildBridge(22.5, -2.5, Math.PI / 2, 11.5);
 
-    // 3) Southern Wooden Harbour Pier & Sailboats (x = 3.5, z = 40..54)
+    // 3) Grand Southern Wooden Harbour Pier & Sailboats (x = 6.0, z = 69..93)
     var pier = new THREE.Group();
     world.add(pier);
-    for (var pz = 39.5; pz <= 53.5; pz += 0.68) {
-      mesh(new THREE.BoxGeometry(3.4, 0.14, 0.56), timber, 3.5, 1.15, pz, pier);
-      if (Math.round(pz * 2) % 4 === 0) {
-        [-1.45, 1.45].forEach(function (px) {
-          mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.6, 10), darkWood, 3.5 + px, 0.15, pz, pier);
+    for (var pz = 69.0; pz <= 93.0; pz += 0.78) {
+      mesh(new THREE.BoxGeometry(4.2, 0.16, 0.64), timber, 6.0, 1.25, pz, pier);
+      if (Math.round(pz * 2) % 5 === 0) {
+        [-1.8, 1.8].forEach(function (px) {
+          mesh(new THREE.CylinderGeometry(0.16, 0.18, 2.8, 10), darkWood, 6.0 + px, 0.18, pz, pier);
         });
       }
     }
-    // Harbour wooden bollards & warm lanterns
-    [[2.05, 46.5], [4.95, 53.0]].forEach(function (lp) {
-      mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.1, 10), darkWood, lp[0], 2.2, lp[1], pier);
-      mesh(new THREE.SphereGeometry(0.22, 14, 12), mat(0xfff0c2, { emissive: 0xffcf70, emissiveIntensity: 0.75 }), lp[0], 3.3, lp[1], pier);
+    [[4.2, 78.0], [7.8, 86.0], [4.2, 92.5]].forEach(function (lp) {
+      mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.3, 10), darkWood, lp[0], 2.35, lp[1], pier);
+      mesh(new THREE.SphereGeometry(0.24, 14, 12), mat(0xfff0c2, { emissive: 0xffcf70, emissiveIntensity: 0.75 }), lp[0], 3.55, lp[1], pier);
     });
 
-    // Sailboats moored by the pier & drifting in the turquoise coves
-    [[8.8, 50.5, 0.35, 0xd9483b], [-3.2, 52.0, -0.45, 0x2b6cb0], [52.0, -6.0, 1.85, 0xe89b2d], [-51.5, 8.0, 2.75, 0x2f8f78]].forEach(function (b) {
+    // Sailboats moored by the pier & drifting across the expanded turquoise archipelago
+    [[13.5, 88.0, 0.35, 0xd9483b], [-2.5, 90.5, -0.45, 0x2b6cb0], [91.5, -10.5, 1.85, 0xe89b2d], [-90.5, 14.0, 2.75, 0x2f8f78], [66.0, 64.0, -1.1, 0x7c4dff], [-64.0, -58.0, 0.9, 0xe65100]].forEach(function (b) {
       var bg = new THREE.Group();
       bg.position.set(b[0], 0.08, b[1]);
       bg.rotation.y = b[2];
+      bg.scale.setScalar(1.22);
       world.add(bg);
       var hull = mesh(new THREE.SphereGeometry(1.45, 20, 14), mat(0xf8f5ee, { roughness: 0.35 }), 0, 0.12, 0, bg);
       hull.scale.set(1.65, 0.32, 0.55);
@@ -360,9 +359,10 @@
       boats.push({ g: bg, phase: b[0] * 0.3 + b[1] * 0.2, baseRot: b[2] });
     });
 
-    // 4) Iconic Red-and-White Striped Marble Lighthouse on NE Rocky Headland (44, -27)
+    // 4) Iconic Red-and-White Striped Marble Lighthouse on NE Rocky Headland (77, -47)
     var lh = new THREE.Group();
-    lh.position.set(44.0, terrainHeight(44.0, -27.0) - 0.1, -27.0);
+    lh.position.set(77.0, terrainHeight(77.0, -47.0) - 0.12, -47.0);
+    lh.scale.setScalar(1.25);
     world.add(lh);
     mesh(new THREE.CylinderGeometry(1.85, 2.15, 0.85, 28), cobble, 0, 0.42, 0, lh);
     for (var li = 0; li < 5; li++) {
@@ -373,60 +373,98 @@
     mesh(new THREE.TorusGeometry(1.12, 0.035, 8, 28), mat(0x2b3038), 0, 8.08, 0, lh).rotation.x = Math.PI / 2;
     mesh(new THREE.CylinderGeometry(0.78, 0.78, 1.15, 20), mat(0xfff2c2, { emissive: 0xffd268, emissiveIntensity: 0.8, roughness: 0.15 }), 0, 8.4, 0, lh);
     mesh(new THREE.ConeGeometry(1.02, 1.05, 28), mat(0xd6362e, { roughness: 0.4 }), 0, 9.45, 0, lh);
-    // Keeper's cottage beside lighthouse
     mesh(new THREE.BoxGeometry(2.8, 1.9, 2.2), mat(0xf6f2e8, { roughness: 0.75 }), -2.4, 1.1, 1.2, lh);
     var lRoof = mesh(new THREE.ConeGeometry(2.1, 1.2, 4), mat(0xc85a3a, { roughness: 0.65 }), -2.4, 2.65, 1.2, lh);
     lRoof.rotation.y = Math.PI / 4;
 
-    // 5) Organic Winding Flagstone Stepping Paths connecting exhibits & houses (InstancedMesh = 1 draw call!)
+    // 5) Hillside Stone Windmill (-32, 14) & Lagoon Lakeside Belvedere Gazebo (17, 11) filling the 3x parklands!
+    var wmGroup = new THREE.Group();
+    wmGroup.position.set(-32.0, terrainHeight(-32.0, 14.0) - 0.08, 14.0);
+    wmGroup.rotation.y = 0.65;
+    world.add(wmGroup);
+    mesh(new THREE.CylinderGeometry(2.1, 2.5, 0.7, 20), cobble, 0, 0.35, 0, wmGroup);
+    mesh(new THREE.CylinderGeometry(1.42, 1.95, 5.4, 20), mat(0xf6f2e8, { roughness: 0.72 }), 0, 3.35, 0, wmGroup);
+    mesh(new THREE.ConeGeometry(1.65, 1.55, 20), mat(0x5c4636, { roughness: 0.75 }), 0, 6.8, 0, wmGroup);
+    millBlades = new THREE.Group();
+    millBlades.position.set(0, 5.65, 1.62);
+    wmGroup.add(millBlades);
+    mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.5, 12), darkWood, 0, 0, 0, millBlades).rotation.x = Math.PI / 2;
+    for (var mb = 0; mb < 4; mb++) {
+      var arm = new THREE.Group(); arm.rotation.z = mb * Math.PI / 2; millBlades.add(arm);
+      mesh(new THREE.BoxGeometry(0.12, 3.4, 0.1), darkWood, 0, 1.75, 0.12, arm);
+      mesh(new THREE.BoxGeometry(0.68, 2.65, 0.03), mat(0xfdfaf2, { roughness: 0.8 }), 0.36, 1.95, 0.14, arm).rotation.y = 0.16;
+    }
+
+    var gz = new THREE.Group();
+    gz.position.set(17.5, terrainHeight(17.5, 10.5) - 0.05, 10.5);
+    world.add(gz);
+    mesh(new THREE.CylinderGeometry(2.8, 3.0, 0.32, 8), stone, 0, 0.16, 0, gz);
+    for (var gi2 = 0; gi2 < 6; gi2++) {
+      var ga2 = gi2 * Math.PI / 3;
+      mesh(new THREE.CylinderGeometry(0.11, 0.12, 2.75, 10), mat(0xf8f5ee), Math.cos(ga2) * 2.35, 1.68, Math.sin(ga2) * 2.35, gz);
+    }
+    mesh(new THREE.CylinderGeometry(2.65, 2.65, 0.16, 6), mat(0xf8f5ee), 0, 3.12, 0, gz);
+    mesh(new THREE.ConeGeometry(3.1, 1.45, 6), mat(0x4b8f8c, { roughness: 0.55 }), 0, 3.92, 0, gz);
+
+    // 6) Organic Winding Flagstone Promenade + Inner Estate Ring Road (InstancedMesh = 1 draw call!)
     var stones = [];
     var free = M.THINGS.filter(function (t) { return !t.brand; });
     for (var fi = 0; fi < free.length; fi++) {
       var p0 = L.things[free[fi].id], p1 = L.things[free[(fi + 1) % free.length].id];
       var dist = Math.hypot(p1.x - p0.x, p1.z - p0.z);
-      if (dist > 26) continue;
-      var cnt = Math.max(3, Math.floor(dist / 1.35));
+      if (dist > 44) continue;
+      var cnt = Math.max(4, Math.floor(dist / 1.45));
       for (var si = 1; si < cnt; si++) {
         var tt = si / cnt;
         var sx = p0.x + (p1.x - p0.x) * tt, sz = p0.z + (p1.z - p0.z) * tt;
-        // Pull slightly inward from exhibit center so stones form a walking lane
         var sAng = Math.atan2(sz, sx);
-        sx -= Math.cos(sAng) * 2.3; sz -= Math.sin(sAng) * 2.3;
+        sx -= Math.cos(sAng) * 2.6; sz -= Math.sin(sAng) * 2.6;
         var sy = terrainHeight(sx, sz);
-        if (sy > 0.55) stones.push([sx, sy + 0.03, sz, sAng]);
+        if (sy > 0.55) stones.push([sx, sy + 0.03, sz]);
       }
     }
-    // Branches to each brand house forecourt
-    M.BRANDS.forEach(function (b) {
-      var h = L.houses[b.id];
-      for (var bi = 1; bi <= 7; bi++) {
-        var bx = h.x + Math.cos(h.a) * (4.2 + bi * 1.25);
-        var bz = h.z + Math.sin(h.a) * (4.2 + bi * 1.25);
-        var by = terrainHeight(bx, bz);
-        if (by > 0.55) stones.push([bx, by + 0.03, bz, h.a]);
+    // Scenic inner meadow loop connecting all 8 widely-spaced brand estates + branches to coastal trail!
+    var hOrder = ['pampers', 'lego', 'cocacola', 'nintendo', 'apple', 'tesla', 'nike', 'ikea'];
+    for (var hi = 0; hi < hOrder.length; hi++) {
+      var ha = L.houses[hOrder[hi]], hb = L.houses[hOrder[(hi + 1) % hOrder.length]];
+      var ax = ha.x + Math.cos(ha.a) * 9.5, az = ha.z + Math.sin(ha.a) * 9.5;
+      var bx0 = hb.x + Math.cos(hb.a) * 9.5, bz0 = hb.z + Math.sin(hb.a) * 9.5;
+      var hDist = Math.hypot(bx0 - ax, bz0 - az), hSteps = Math.floor(hDist / 1.65);
+      for (var hs = 0; hs <= hSteps; hs++) {
+        var u2 = hs / hSteps;
+        var mx2 = ax + (bx0 - ax) * u2, mz2 = az + (bz0 - az) * u2;
+        var my2 = terrainHeight(mx2, mz2);
+        if (my2 > 0.65 && my2 < 4.5) stones.push([mx2, my2 + 0.03, mz2]);
       }
-    });
+      // Radial avenue from each pavilion forecourt out to the coastal promenade
+      for (var bi = 1; bi <= 11; bi++) {
+        var rx2 = ha.x + Math.cos(ha.a) * (5.2 + bi * 1.45);
+        var rz2 = ha.z + Math.sin(ha.a) * (5.2 + bi * 1.45);
+        var ry2 = terrainHeight(rx2, rz2);
+        if (ry2 > 0.55) stones.push([rx2, ry2 + 0.03, rz2]);
+      }
+    }
     var stDummy = new THREE.Object3D(), stRnd = rnd(103);
-    var stIm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.62, 0.68, 0.08, 10), stone, stones.length);
+    var stIm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.68, 0.74, 0.08, 10), stone, stones.length);
     stIm.receiveShadow = true;
     stones.forEach(function (s, idx2) {
-      stDummy.position.set(s[0] + (stRnd() - 0.5) * 0.25, s[1], s[2] + (stRnd() - 0.5) * 0.25);
-      stDummy.scale.set(0.85 + stRnd() * 0.45, 1, 0.75 + stRnd() * 0.4);
+      stDummy.position.set(s[0] + (stRnd() - 0.5) * 0.28, s[1], s[2] + (stRnd() - 0.5) * 0.28);
+      stDummy.scale.set(0.88 + stRnd() * 0.48, 1, 0.78 + stRnd() * 0.42);
       stDummy.rotation.set(0, stRnd() * 3.14, 0);
       stDummy.updateMatrix();
       stIm.setMatrixAt(idx2, stDummy.matrix);
     });
     world.add(stIm);
 
-    // 6) Circling White Seagulls above the harbour & crags
-    for (var gi = 0; gi < 7; gi++) {
+    // 7) Circling White Seagulls above the harbour & crags
+    for (var gi = 0; gi < 9; gi++) {
       var gull = new THREE.Group();
       var wingMat = mat(0xffffff, { roughness: 0.5, side: THREE.DoubleSide });
-      var wL = mesh(new THREE.BoxGeometry(0.55, 0.03, 0.18), wingMat, -0.26, 0, 0, gull);
-      var wR = mesh(new THREE.BoxGeometry(0.55, 0.03, 0.18), wingMat, 0.26, 0, 0, gull);
+      var wL = mesh(new THREE.BoxGeometry(0.62, 0.03, 0.2), wingMat, -0.3, 0, 0, gull);
+      var wR = mesh(new THREE.BoxGeometry(0.62, 0.03, 0.2), wingMat, 0.3, 0, 0, gull);
       wL.castShadow = false; wR.castShadow = false;
       world.add(gull);
-      gulls.push({ g: gull, wL: wL, wR: wR, r: 16 + gi * 4.5, y: 15 + (gi % 3) * 3.5, sp: 0.22 + (gi % 3) * 0.05, ph: gi * 1.1 });
+      gulls.push({ g: gull, wL: wL, wR: wR, r: 24 + gi * 7.2, y: 18 + (gi % 3) * 4.2, sp: 0.18 + (gi % 3) * 0.04, ph: gi * 1.1 });
     }
   })();
 
@@ -512,33 +550,33 @@
       }
     }
 
-    // Palms on the sandy islets & beaches!
-    [[44.5, 29.5], [47.2, 32.0], [43.0, 32.8], [-45.5, 26.8], [-47.8, 29.0], [-9.5, 42.5], [14.5, 41.0], [-38.5, 21.0], [39.5, 24.5]].forEach(function (p, i) {
-      if (clearOfExhibits(p[0], p[1], 7.0, 3.2)) addPalm(p[0], p[1], 0.88 + (i % 3) * 0.14, i * 1.3);
+    // Palms on the sandy islets & beaches across the 3x archipelago!
+    [[78.5, 51.5], [82.5, 55.0], [76.0, 56.5], [-79.5, 46.8], [-83.0, 50.0], [-16.5, 74.5], [25.5, 72.0], [-67.5, 36.5], [69.0, 42.5], [58.0, 62.0], [-56.0, 58.0]].forEach(function (p, i) {
+      if (clearOfExhibits(p[0], p[1], 8.5, 3.8)) addPalm(p[0], p[1], 0.94 + (i % 3) * 0.16, i * 1.3);
     });
 
-    // Rich forest groves across hills, lagoon banks & cliff ledges
-    for (var ti = 0; ti < 210; ti++) {
-      var a = q() * Math.PI * 2, r = 6.5 + Math.pow(q(), 0.75) * 40.0;
+    // Rich forest groves across hills, estate borders, lagoon banks & cliff ledges
+    for (var ti = 0; ti < 460; ti++) {
+      var a = q() * Math.PI * 2, r = 10.5 + Math.pow(q(), 0.72) * 70.0;
       var tx = Math.cos(a) * r, tz = Math.sin(a) * r;
-      if (!clearOfExhibits(tx, tz, 8.2, 3.4)) continue;
+      if (!clearOfExhibits(tx, tz, 10.5, 4.0)) continue;
       var ty = terrainHeight(tx, tz);
       if (ty < 1.2) continue;
-      var kind = ty > 5.0 ? 1 : (ti % 11 === 0 ? 3 : ti % 6 === 0 ? 2 : ti % 4 === 0 ? 1 : 0);
-      addMarbleTree(tx, tz, 0.72 + q() * 0.52, kind);
+      var kind = ty > 5.5 ? 1 : (ti % 9 === 0 ? 3 : ti % 6 === 0 ? 2 : ti % 4 === 0 ? 1 : 0);
+      addMarbleTree(tx, tz, 0.78 + q() * 0.58, kind);
     }
 
-    // Lush bushes & wildflower clusters (InstancedMesh = fast & smooth, NOT toy cubes!)
+    // Lush bushes & wildflower clusters (InstancedMesh = fast & smooth)
     var bushDummy = new THREE.Object3D();
-    var bushIm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 12, 10), mat(0x6ab34c, { roughness: 0.88 }), 95);
+    var bushIm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.66, 12, 10), mat(0x6ab34c, { roughness: 0.88 }), 210);
     bushIm.castShadow = true; bushIm.receiveShadow = true;
     var bi = 0;
-    for (var att = 0; att < 260 && bi < 95; att++) {
-      var ba = q() * Math.PI * 2, br = 9 + q() * 38;
+    for (var att = 0; att < 560 && bi < 210; att++) {
+      var ba = q() * Math.PI * 2, br = 12 + q() * 68;
       var bx = Math.cos(ba) * br, bz = Math.sin(ba) * br, by = terrainHeight(bx, bz);
-      if (by < 1.22 || by > 8.5 || !clearOfExhibits(bx, bz, 6.8, 2.5)) continue;
+      if (by < 1.22 || by > 9.5 || !clearOfExhibits(bx, bz, 8.2, 3.0)) continue;
       bushDummy.position.set(bx, by + 0.18, bz);
-      bushDummy.scale.set(0.7 + q() * 0.85, 0.52 + q() * 0.35, 0.7 + q() * 0.85);
+      bushDummy.scale.set(0.75 + q() * 0.9, 0.52 + q() * 0.36, 0.75 + q() * 0.9);
       bushDummy.rotation.y = q() * 6.28;
       bushDummy.updateMatrix();
       bushIm.setMatrixAt(bi++, bushDummy.matrix);
@@ -546,17 +584,16 @@
     bushIm.count = bi;
     world.add(bushIm);
 
-    // Park benches & warm brass path lanterns overlooking the lagoon & harbour
+    // Park benches & warm brass path lanterns overlooking the lagoon, estates & harbour
     var bronze = mat(0x3a3632, { metalness: 0.6, roughness: 0.4 });
     var benchWood = mat(0xc49464, { roughness: 0.68 });
-    [[-1.5, 11.5, 0.2], [10.5, 9.5, -0.9], [-12.5, 2.5, 1.4], [12.5, -6.5, -2.1], [-2.0, 32.5, 3.1], [20.5, 11.5, -1.6]].forEach(function (bp) {
+    [[-3.0, 20.5, 0.2], [18.5, 16.5, -0.9], [-21.5, 4.5, 1.4], [22.0, -11.5, -2.1], [-3.5, 56.5, 3.1], [35.5, 20.0, -1.6], [-34.0, -24.0, 0.8], [32.0, -34.0, -2.4]].forEach(function (bp) {
       var by = terrainHeight(bp[0], bp[1]);
-      if (by < 1.1 || !clearOfExhibits(bp[0], bp[1], 6.5, 2.8)) return;
+      if (by < 1.1 || !clearOfExhibits(bp[0], bp[1], 7.5, 3.2)) return;
       var bg = new THREE.Group(); bg.position.set(bp[0], by, bp[1]); bg.rotation.y = bp[2]; world.add(bg);
       mesh(new THREE.BoxGeometry(1.7, 0.08, 0.52), benchWood, 0, 0.46, 0, bg);
       mesh(new THREE.BoxGeometry(1.7, 0.44, 0.07), benchWood, 0, 0.74, -0.22, bg).rotation.x = -0.15;
       [-0.68, 0.68].forEach(function (lx) { mesh(new THREE.BoxGeometry(0.08, 0.46, 0.48), bronze, lx, 0.23, 0, bg); });
-      // Accompanying warm lantern post
       mesh(new THREE.CylinderGeometry(0.055, 0.08, 2.55, 10), bronze, 1.35, 1.28, -0.15, bg);
       mesh(new THREE.SphereGeometry(0.19, 14, 12), mat(0xfff1c4, { emissive: 0xffcf6e, emissiveIntensity: 0.65 }), 1.35, 2.65, -0.15, bg);
     });
@@ -766,16 +803,15 @@
 
   /* ---- 6. Camera Modes: Marble Panorama Overview + Eye-Level Stroll + 360° Model Inspect ---- */
   var EYE_Y = 1.72;
-  var P = { x: 3.5, z: 32.0, yaw: 0.15, pitch: 0.03, dist: 0 };
-  // Start in iconic Marble Panorama Overview so the user immediately sees the rich sculpted island,
-  // and one click on any pavilion / item / WASD / [漫步上岛] walks right onto the island!
+  var P = { x: 6.0, z: 74.0, yaw: 0.08, pitch: 0.03, dist: 0 };
+  // Start in iconic Marble Panorama Overview so the user immediately sees the expansive 3x archipelago
   var mode = 'overview'; // 'overview' | 'walk' | 'inspect'
-  var overview = { yaw: 0.34, pitch: 0.27, dist: 108, auto: !reduced };
+  var overview = { yaw: 0.34, pitch: 0.29, dist: 186, auto: !reduced };
   var inspect = { target: new THREE.Vector3(), yaw: 0, pitch: 0.22, dist: 3.2 };
   var camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camInit = false;
   var keys = {}, joy = { x: 0, y: 0 };
 
-  var solids = [{ x: -16.5, z: -17.5, r: 9.8 }, { x: -8.8, z: -20.8, r: 6.2 }];
+  var solids = [{ x: -28.5, z: -30.5, r: 16.5 }, { x: -15.0, z: -36.0, r: 10.5 }, { x: -32.0, z: 14.0, r: 2.8 }];
   M.THINGS.forEach(function (t) {
     var q = L.things[t.id];
     solids.push({ x: q.x, z: q.z, r: t.id === 'model3' ? 2.4 : q.house ? 1.15 : 1.15 });
@@ -792,17 +828,19 @@
   });
 
   function walkable(x, z) {
-    // Allow bridges & harbour pier even where water is underneath!
-    if (Math.hypot(x + 4.2, z + 4.0) < 4.5) return true;
-    if (Math.hypot(x - 4.0, z - 13.2) < 5.0) return true;
-    if (Math.abs(x - 3.5) < 1.8 && z >= 38.5 && z <= 53.5) return true;
+    // Allow 3 bridges & southern harbour pier even where water is underneath!
+    if (Math.hypot(x + 7.5, z + 7.0) < 6.8) return true;
+    if (Math.hypot(x - 7.0, z - 22.5) < 7.8) return true;
+    if (Math.hypot(x - 22.5, z + 2.5) < 6.2) return true;
+    if (Math.abs(x - 6.0) < 2.2 && z >= 68.5 && z <= 93.0) return true;
     return terrainHeight(x, z) > 0.35;
   }
 
   function surfaceY(x, z) {
-    if (Math.hypot(x + 4.2, z + 4.0) < 4.4) return 2.15;
-    if (Math.hypot(x - 4.0, z - 13.2) < 4.8) return 2.15;
-    if (Math.abs(x - 3.5) < 1.8 && z >= 39.0 && z <= 53.5) return 1.25;
+    if (Math.hypot(x + 7.5, z + 7.0) < 6.5) return 2.35;
+    if (Math.hypot(x - 7.0, z - 22.5) < 7.5) return 2.35;
+    if (Math.hypot(x - 22.5, z + 2.5) < 6.0) return 2.35;
+    if (Math.abs(x - 6.0) < 2.2 && z >= 68.5 && z <= 93.0) return 1.35;
     return Math.max(0.4, terrainHeight(x, z));
   }
 
@@ -816,7 +854,7 @@
     if (n > 0.04) {
       if (mode === 'overview') { setMode('walk'); }
       if (mode === 'inspect') { mode = 'walk'; updateViewBtn(); closeCardOnly(); }
-      var sp = (keys.shift ? 12.5 : 7.5) * dt;
+      var sp = (keys.shift ? 16.0 : 9.8) * dt;
       var dx = (-Math.sin(P.yaw) * f + Math.cos(P.yaw) * sd) * sp;
       var dz = (-Math.cos(P.yaw) * f - Math.sin(P.yaw) * sd) * sp;
       var nx = P.x + dx, nz = P.z + dz;
@@ -825,7 +863,7 @@
         if (d < r && d > 0.001) { nx = o.x + (nx - o.x) / d * r; nz = o.z + (nz - o.z) / d * r; }
       });
       var rr = Math.hypot(nx, nz);
-      if (rr > 53.5) { nx *= 53.5 / rr; nz *= 53.5 / rr; }
+      if (rr > 95.0) { nx *= 95.0 / rr; nz *= 95.0 / rr; }
       if (walkable(nx, nz)) { P.x = nx; P.z = nz; }
       else if (walkable(nx, P.z)) { P.x = nx; }
       else if (walkable(P.x, nz)) { P.z = nz; }
@@ -837,7 +875,7 @@
     var tx = x + Math.cos(a) * back - Math.sin(a) * side;
     var tz = z + Math.sin(a) * back + Math.cos(a) * side;
     var r = Math.hypot(tx, tz);
-    if (r > 48.5) { tx *= 48.5 / r; tz *= 48.5 / r; }
+    if (r > 86.0) { tx *= 86.0 / r; tz *= 86.0 / r; }
     if (!walkable(tx, tz)) {
       tx = x - Math.cos(a) * back;
       tz = z - Math.sin(a) * back;
@@ -852,12 +890,11 @@
     if (!q || !t) return;
     mode = 'walk';
     updateViewBtn();
-    // Pick the cleanest standing spot at 2.35m from q so q is strictly the nearest exhibit
-    var baseAng = q.a, bestX = q.x + Math.cos(baseAng) * 2.35, bestZ = q.z + Math.sin(baseAng) * 2.35, bestScore = -1e9;
+    var baseAng = q.a, bestX = q.x + Math.cos(baseAng) * 2.45, bestZ = q.z + Math.sin(baseAng) * 2.45, bestScore = -1e9;
     for (var k = 0; k < 8; k++) {
       var ca = baseAng + (k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.42);
-      var cx = q.x + Math.cos(ca) * 2.35, cz = q.z + Math.sin(ca) * 2.35;
-      if (Math.hypot(cx, cz) > 49.0 || !walkable(cx, cz)) continue;
+      var cx = q.x + Math.cos(ca) * 2.45, cz = q.z + Math.sin(ca) * 2.45;
+      if (Math.hypot(cx, cz) > 86.5 || !walkable(cx, cz)) continue;
       var minOther = 1e9;
       M.THINGS.forEach(function (ot) {
         if (ot.id === id) return;
@@ -1127,7 +1164,7 @@
     e.preventDefault();
     overview.auto = false;
     var k = e.deltaY > 0 ? 1.08 : 0.92;
-    if (mode === 'overview') overview.dist = Math.max(58, Math.min(220, overview.dist * k));
+    if (mode === 'overview') overview.dist = Math.max(85, Math.min(340, overview.dist * k));
     else if (mode === 'inspect') inspect.dist = Math.max(1.2, Math.min(inspect.max || 9.5, inspect.dist * k));
     else if (e.deltaY > 0) { setMode('overview'); }
   }, { passive: false });
@@ -1186,16 +1223,17 @@
       for (var wi = 0; wi < waterfallMats.length; wi++) {
         waterfallMats[wi].emissiveIntensity = 0.28 + 0.14 * Math.sin(sec * 6 - wi * 0.9);
       }
+      if (millBlades) millBlades.rotation.z = -sec * 0.55;
       if (mode === 'overview' && overview.auto) {
-        overview.yaw += dt * 0.075;
+        overview.yaw += dt * 0.065;
       }
     }
 
     if (mode === 'overview') {
       var fit = camera.aspect < 1 ? 1.38 : 1.0;
       var od = overview.dist * fit, ocp = Math.cos(overview.pitch);
-      goalPos.set(Math.sin(overview.yaw) * ocp * od, 3.5 + Math.sin(overview.pitch) * od, Math.cos(overview.yaw) * ocp * od);
-      goalLook.set(-1.5, 3.2, -1.0);
+      goalPos.set(Math.sin(overview.yaw) * ocp * od, 4.5 + Math.sin(overview.pitch) * od, Math.cos(overview.yaw) * ocp * od);
+      goalLook.set(-2.0, 4.2, -1.5);
     } else if (mode === 'inspect') {
       var icp = Math.cos(inspect.pitch);
       goalPos.set(
@@ -1227,7 +1265,7 @@
 
   $('boot').hidden = true;
   // Default walk spawn on the Southern Harbour Pier looking North across the lagoon, bridges & mountain!
-  P.x = 3.5; P.z = 44.5; P.yaw = 0.08; P.pitch = 0.04;
+  P.x = 6.0; P.z = 76.5; P.yaw = 0.08; P.pitch = 0.04;
   if (/[?&]view=walk/.test(location.search)) setMode('walk');
   updateViewBtn();
   canvas.tabIndex = 0;
