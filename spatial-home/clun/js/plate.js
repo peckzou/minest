@@ -703,7 +703,7 @@
     document.head.appendChild(css);
     var doorEl = ui.querySelector('.ce-door'), skipEl = ui.querySelector('.ce-skip'), goEl = ui.querySelector('.ce-go'), exEl = ui.querySelector('.ce-explore'), outEl = ui.querySelector('.ce-out'), stickEl = ui.querySelector('.ce-stick'), viewEl = ui.querySelector('.ce-view'), actsEl = ui.querySelector('.ce-acts'), sitEl = ui.querySelector('.ce-sit'), readEl = ui.querySelector('.ce-read'), waveEl = ui.querySelector('.ce-wave'), door2El = ui.querySelector('.ce-door2'), menuEl = ui.querySelector('.ce-menu'), featsEl = ui.querySelector('.ce-feats'), barEl = ui.querySelector('.ce-bar'), ctxEl = ui.querySelector('.ce-ctx'), knobEl = ui.querySelector('.ce-knob'), helpEl = ui.querySelector('.ce-help');
     var coreExit = ENTRY && Q.get('core') === '1' && window.parent !== window;
-    if (coreExit) barEl.querySelector('[data-a="exit"]').setAttribute('aria-label', 'Today · Return to daily tasks');
+    if (coreExit) barEl.querySelector('[data-a="exit"]').setAttribute('aria-label', 'Close · 返回 Minest');
     var scopeEl = ui.querySelector('.ce-scope'), scopeTag = ui.querySelector('.ce-scope-tag'), mapEl = ui.querySelector('.ce-map'), mapImg = mapEl.querySelector('img'), mapPic = mapEl.querySelector('.ce-map-pic');
     var PINS = [['树屋 · 你在这里', 190, 640, 'here'], ['家', 868, 905, 'door'], ['前院花园', 1262, 1128, 'garden'], ['山坡', 44, 930, 'hill'], ['大树下', 345, 1175, 'tree'], ['小溪', 1440, 1290, 'creek'], ['石桌', 2235, 1235, 'table'], ['教堂', 1636, 705, ''], ['瀑布', 1965, 300, ''], ['雪山', 1150, 400, ''], ['村庄', 1905, 835, '']];
     PINS.forEach(function (q) {

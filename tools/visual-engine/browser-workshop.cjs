@@ -117,7 +117,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
      arrows, or a tap on it), a drag turns the view, SIT DOWN brings him back to the typewriter and it types again */
   await W(() => { for (const c of 'NEW') __workshop.backspace(); });
   await p.setViewportSize({ width: 840, height: 533 }); await p.waitForTimeout(400);
-  assert.deepEqual(await W(() => ['back', 'tabLists', 'tabInv', 'tabGal', 'viewBtn'].filter(id => { const q = document.getElementById(id).getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !(e && (e.id === id || e.closest('#' + id))); })), []);
+  assert.deepEqual(await W(() => ['tabLists', 'tabInv', 'tabGal', 'viewBtn'].filter(id => { const q = document.getElementById(id).getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !(e && (e.id === id || e.closest('#' + id))); })), []);
   await p.click('#tabGal'); assert.equal(await W(() => document.getElementById('pGal').hidden), false); await p.click('#tabGal');
   const seat = await W(() => __workshop.heroAt);
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
@@ -167,10 +167,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   await p.reload(); await p.waitForFunction(() => window.__workshop && __workshop.state.items === 10, null, { timeout: 30000 });
   assert.deepEqual(await W(() => __workshop.hud), { hints: true, shown: false });
   await p.click('#hudKey'); assert.equal(await W(() => getComputedStyle(document.getElementById('tabs')).display), 'flex');
+  assert.equal(await W(() => getComputedStyle(document.getElementById('back')).display), 'none', 'no Back key');
+  assert.deepEqual(await W(() => ['viewBtn', 'tabLists', 'hudKey'].map(id => { const c = getComputedStyle(document.getElementById(id)); return c.borderTopWidth + ' ' + c.backgroundImage; })), ['0px none', '0px none', '0px none'], 'no frames');
+  await W(() => __workshop.setHints(false)); await p.waitForTimeout(5600); assert.equal(await W(() => getComputedStyle(document.getElementById('tgt')).opacity), '0', 'the readout goes after a few seconds'); await W(() => __workshop.setHints(true));
   for (const vp of [{ width: 1440, height: 860 }, { width: 840, height: 533 }, { width: 390, height: 844 }]) {      // no control over another at three sizes
     await p.setViewportSize(vp); await p.waitForTimeout(300);
     assert.deepEqual(await W(() => { const box = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }, hit = (a, c) => a[0] < c[2] - 1 && c[0] < a[2] - 1 && a[1] < c[3] - 1 && c[1] < a[3] - 1;
-      const els = ['back', 'tabLists', 'tabInv', 'tabGal', 'viewBtn', 'hintKey', 'hudKey', 'msw', 'flow', 'tgt'].map(id => document.getElementById(id)).filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0);
+      const els = ['back', 'badge', 'tabLists', 'tabInv', 'tabGal', 'viewBtn', 'hintKey', 'hudKey', 'msw', 'flow', 'tgt'].map(id => document.getElementById(id)).filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0);
       const over = []; for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) if (hit(box(els[i]), box(els[j]))) over.push(els[i].id + '×' + els[j].id); return over; }), [], vp.width + ' wide');
   }
 

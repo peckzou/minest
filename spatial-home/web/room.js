@@ -10372,7 +10372,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     if (core) core.showToday();
   }
   if ($('exitBtn')) {
-    if (window.MinestCoreNav) $('exitBtn').setAttribute('aria-label', 'Today · Return to daily tasks');
+    if (window.MinestCoreNav && window.MinestCoreNav.fixed) $('exitBtn').setAttribute('aria-label', 'Today · Return to daily tasks');
     $('exitBtn').addEventListener('click', exitRoom);
   }
   if ($('setExit')) $('setExit').addEventListener('click', exitHome);

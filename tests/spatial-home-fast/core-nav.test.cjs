@@ -34,8 +34,9 @@ class Element extends EventTarget {
   remove() { this.isConnected = false; }
 }
 
-function setup() {
+function setup(fixed = true) {
   const window = new EventTarget();
+  window.__MINEST_CORE_NAV__ = fixed;
   window.__MINEST_DUO__ = true;
   window.innerWidth = 390;
   window.innerHeight = 844;
@@ -154,6 +155,18 @@ function setup() {
     assert.ok(html.includes("if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); }"), page + ': contextual suggestions update Discover without closing it');
   }
   assert.ok(!read('iPhoneDuo.html').includes('<script id="mn-core-nav-js">'));
+  {   // as shipped: no fixed bar; × leaves the opening for the board
+    const { window, frame, nav, calls, dockClose } = setup(false);
+    assert.equal(window.MinestCoreNav.fixed, false);
+    assert.notEqual(nav.attrs.get('popover'), 'manual', 'the bar is not put over the opening');
+    assert.equal(window.MinestCoreNav.closeOpening(), true);
+    assert.equal(frame.isConnected, false, '× leaves the opening');
+    await window.MinestCoreNav.showToday();
+    assert.equal(window.MinestRoutine.isOpen(), false, 'and does not open Today over the board');
+    assert.equal(window.roomOpened, undefined, 'nor the room');
+    assert.deepEqual(calls, []);
+    assert.equal(window.MinestCoreNav.closeOpening(), false);
+  }
   {
     const { window, frame, nav, buttons, calls, discover, styles } = setup();
     frame.dispatchEvent(new Event('minest:leave-opening'));

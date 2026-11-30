@@ -5,7 +5,7 @@ Liquid Routine, Keyflow, Hermes, Backpack models or the Spatial Home room in
 the startup HTML. These bundles load when their existing entries need them.
 Native app bundles, Duo pages and version snapshots remain inline and unchanged.
 
-Cold phone web launch (decimal MB, medians of five runs per version):
+Original board-first baseline (decimal MB, medians of five runs per version):
 
                                       Before       After
   Transferred including headers       6.006 MB     4.082 MB
@@ -25,7 +25,10 @@ completed HTTP requests through five seconds after load and the board check.
 Board visible is the first animation frame after parsing with a visible board
 dock and no start overlay. Timings vary on this software-rendered VM and are
 not directly comparable to the audit's deployed measurements. This reduces
-local transfer by 32%; the audit's 2 MB target is not met.
+local transfer by 32%; the audit's 2 MB target is not met. This table predates
+the restoration of Clun as the default opening. The current default still
+shows Clun and fetches the room and Backpack bundles for that path; opting
+out of the opening leaves those requests off the launch path.
 
 Generation: run python3 tools/web-launch/patch_payload.py --check after
 regenerating a public shell. Feature-specific patchers preserve its external
