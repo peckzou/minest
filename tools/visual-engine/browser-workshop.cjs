@@ -143,7 +143,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   assert.deepEqual(await W(() => [__workshop.gallery.state.open, __workshop.gallery.hall]), [1, { live: true, displays: 1, standing: 10 }]);
   await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(1500); assert((await W(() => __workshop.heroAt))[1] < -4.9, 'the arrows walk inside the hall');
   await W(() => __workshop.sitDown());
-  await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 240000 });     // 13 m on foot; headless Chrome draws the lit hall slowly, and a frame moves him 0.2 s at most
+  await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 90000 });     // 13 m on foot; headless Chrome draws the lit hall slowly, and a frame moves him 0.2 s at most
   await p.waitForFunction(() => !__workshop.gallery.hall.live && __workshop.gallery.state.open === 0, null, { polling: 200, timeout: 15000 });
 
   /* the tool wall: a tray for each of the 14 crafts; the tray of the craft in hand is on the cart, and changes with it */

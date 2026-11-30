@@ -995,7 +995,7 @@ const hero = (() => {
       if (!inited) { setRest(); typeRest[0].copy(arms[0].rest); typeRest[1].copy(arms[1].rest); for (const a of arms) { a.cur.copy(a.rest); a.tgt.copy(a.rest); } inited = true; }
       // walking: stand up first, then cross the floor, then sit (if asked); legs swing while moving
       const dx = goal.x - root.position.x, dz = goal.z - root.position.z, d = Math.hypot(dx, dz);
-      const wantSit = d > 0.03 ? 0 : sitT; sit += clamp(wantSit - sit, -dt / 0.45, dt / 0.45);
+      const wantSit = d > 0.005 ? 0 : sitT; sit += clamp(wantSit - sit, -dt / 0.45, dt / 0.45);
       moving = 0;
       if (d > 0.005 && sit < 0.05) { const step = Math.min(d, dt * 1.1); root.position.x += dx / d * step; root.position.z += dz / d * step; moving = 1;
         const yw = Math.atan2(-dx, -dz); root.rotation.y += Math.atan2(Math.sin(yw - root.rotation.y), Math.cos(yw - root.rotation.y)) * (1 - Math.exp(-dt * 10)); }
