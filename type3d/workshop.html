@@ -1008,8 +1008,9 @@ const hero = (() => {
       // head follows the work
       head.getWorldPosition(_hp); _hp.y += 0.2;
       const fx = focus.x - _hp.x, fy = focus.y - _hp.y, fz = focus.z - _hp.z;
-      const yaw = clamp(Math.atan2(-fx, -fz) - root.rotation.y, -1.1, 1.1), pitch = clamp(Math.atan2(fy, Math.hypot(fx, fz)) - lean, -0.8, 0.45);
-      head.rotation.y += (Math.atan2(Math.sin(yaw), Math.cos(yaw)) - head.rotation.y) * (1 - Math.exp(-dt * 5)); head.rotation.x += (pitch - head.rotation.x) * (1 - Math.exp(-dt * 5));
+      const fd = Math.hypot(fx, fz), far = fd > 0.45 && !moving;     // nothing to look at (or walking): the head sits straight on the shoulders, eyes ahead
+      const yaw = far ? clamp(Math.atan2(Math.sin(Math.atan2(-fx, -fz) - root.rotation.y), Math.cos(Math.atan2(-fx, -fz) - root.rotation.y)), -0.75, 0.75) : 0, pitch = far ? clamp(Math.atan2(fy, fd) - lean, -0.5, 0.4) : -lean;
+      head.rotation.y += (yaw - head.rotation.y) * (1 - Math.exp(-dt * 5)); head.rotation.z = 0; head.rotation.x += (pitch - head.rotation.x) * (1 - Math.exp(-dt * 5));
       root.updateMatrixWorld(true);
       // hands rest on the keys while sitting, at the sides (swinging) while standing
       arms.forEach((a, i) => { if (s > 0.5) a.rest.copy(typeRest[i]); else { _r.set((i ? 1 : -1) * 0.33, 0.33 + 0.02 * (1 - s), 0.06 + (moving ? (i ? -sw : sw) * 0.18 : 0)); a.rest.copy(root.localToWorld(_r)); } });
@@ -2648,7 +2649,7 @@ function letterPhase(L) { const s = L.state; return s === 'stand' || s === 'form
 const station = (() => {
   const g = new THREE.Group(); g.position.set(STATION.x, 0, STATION.z); scene.add(g);
   mesh(C(0.05, 0.86, 14), M.iron, g, 0, 0.43, 0); mesh(C(0.16, 0.04, 24), M.iron, g, 0, 0.02, 0);
-  const panel = new THREE.Group(); panel.position.set(0, STATION.y - 0.06, 0); panel.rotation.x = -0.6; g.add(panel);
+  const panel = new THREE.Group(); panel.position.set(0, STATION.y - 0.06, 0); panel.rotation.x = 0.6; g.add(panel);     // slanted towards whoever stands at it (it used to slant away, levers and all)
   panel.scale.setScalar(1.3);      // 2026-11-30: the lever, wheel, switch and PACK lever a third larger — easier to see and to hit
   mesh(B(0.62, 0.05, 0.3), M.walnut, panel, 0, 0, 0); mesh(B(0.64, 0.012, 0.32), M.brass, panel, 0, -0.03, 0);
   const lampMat = () => new THREE.MeshStandardMaterial({ color: 0x220a04, emissive: 0x000000, roughness: 0.3 });
@@ -2890,10 +2891,10 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.key.startsWith('Arrow') && (flow.phase === 'type' || (flow.phase === 'gallery' && flow.roam))) { e.preventDefault(); const p = hero.root.position, st = 0.7;     // the arrows: a step across the floor
-    const dx = e.key === 'ArrowRight' ? st : e.key === 'ArrowLeft' ? -st : 0, dz = e.key === 'ArrowDown' ? st : e.key === 'ArrowUp' ? -st : 0, at = path.length && typeof path[path.length - 1] !== 'function' ? path[path.length - 1] : [p.x, p.z];
-    const hall = inHall(p), bz = hall ? at[1] : Math.max(WALK.z0, at[1]);
-    /* up at the back of the open floor in front of the door goes in; down at the hall's door wall comes out */
-    if (!hall && dz < 0 && bz <= WALK.z0 + 0.01 && Math.abs(at[0] - GDOOR.x) < 1.2) walkTo(GDOOR.x, HALL.z1 - 1.6); else if (hall && dz > 0 && bz >= HWALK.z1 - 0.01) walkTo(GDOOR.x, WALK.z0 + 0.4); else walkTo(at[0] + dx, bz + dz); return; }
+    const kx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, ky = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0, at = path.length && typeof path[path.length - 1] !== 'function' ? path[path.length - 1] : [p.x, p.z];
+    /* as seen on the screen: up is away from the eye, right is to its right — wherever the view has been turned */
+    let fx = cam.look.x - camera.position.x, fz = cam.look.z - camera.position.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    walkTo(at[0] + (-fz * kx + fx * ky) * st, at[1] + (fx * kx + fz * ky) * st); return; }
   if (e.key === 'Backspace') { e.preventDefault(); keyBack(); }
   else if (e.key === 'Enter') { e.preventDefault(); keyReturn(); }
   else if (e.key.length === 1 || e.key === ' ') { e.preventDefault(); keyType(e.key); }
@@ -2908,9 +2909,69 @@ const FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 /* where the typist can walk: the open floor in front of the benches, the doorway, and the gallery hall behind it.
    A walk from one side of the wall to the other goes by the door (two points), never through the wall. */
 const WALK = { x0: ROOM.x0 + 0.5, x1: ROOM.x1 - 0.5, z0: 1.3, z1: 3.5 }, HWALK = { x0: HALL.x0 + 0.7, x1: HALL.x1 - 0.7, z0: HALL.z0 + 0.8, z1: HALL.z1 - 0.5 };
-const DOOR_IN = [GDOOR.x, HALL.z1 - 0.45], DOOR_OUT = [GDOOR.x, 0.8];
 const inHall = p => p.z < -1.42;
 let path = [];
+/* The floor map: where a person can stand. It is read off the scene itself — every mesh between ankle and chest height
+   blocks the floor under it, plus the width of a body — so benches, shelves, crates and whatever display stands in the bay
+   or the hall are walked round, and anything added to the room later is too. Rebuilt when a walk starts. */
+const NAV = { s: 0.15, r: 0.2, x0: ROOM.x0, z0: HALL.z0, z1: 3.7, nx: 0, nz: 0, grid: null, at: -1e9 };
+const _nb = new THREE.Box3();
+function navBuild() {
+  if (NAV.grid && performance.now() - NAV.at < 400) return; NAV.at = performance.now();
+  const s = NAV.s, nx = NAV.nx = Math.ceil((Math.max(ROOM.x1, HALL.x1) - NAV.x0) / s), nz = NAV.nz = Math.ceil((NAV.z1 - NAV.z0) / s), g = NAV.grid = new Uint8Array(nx * nz).fill(1);
+  const fill = (x0, x1, z0, z1, v) => { for (let j = Math.max(0, Math.floor((z0 - NAV.z0) / s)); j <= Math.min(nz - 1, Math.floor((z1 - NAV.z0) / s)); j++) for (let i = Math.max(0, Math.floor((x0 - NAV.x0) / s)); i <= Math.min(nx - 1, Math.floor((x1 - NAV.x0) / s)); i++) g[j * nx + i] = v; };
+  fill(ROOM.x0 + 0.45, ROOM.x1 - 0.45, -1.15, 3.5, 0); fill(HWALK.x0, HWALK.x1, HWALK.z0, HWALK.z1, 0);     // the workshop floor and the hall floor…
+  const mine = new Set(); hero.root.traverse(o => mine.add(o));
+  scene.traverse(o => {
+    if (!o.isMesh || mine.has(o) || o.userData.noNav) return; for (let q = o; q; q = q.parent) if (!q.visible) return;
+    for (const c of navCells(o)) g[c] = 1;
+  });
+  fill(GDOOR.x - 0.45, GDOOR.x + 0.45, HALL.z1 - 0.7, -1.0, 0);     // …and the doorway between them
+}
+/* the cells one mesh stands on — from its triangles, not its box: the room's furniture is merged into a few big meshes.
+   Kept per mesh until it moves or its geometry changes. */
+const _nv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], _nm = new THREE.Matrix4(), navMemo = new WeakMap();
+function navCells(o) {
+  const geo = o.geometry, pos = geo.attributes.position; if (!pos) return [];
+  const key = geo.uuid + '|' + pos.version + '|' + (o.count || 0) + '|' + o.matrixWorld.elements.map(v => v.toFixed(3)).join(), memo = navMemo.get(o); if (memo && memo.key === key) return memo.cells;
+  const s = NAV.s, nx = NAV.nx, nz = NAV.nz, r = NAV.r, idx = geo.index, n = idx ? idx.count : pos.count, hit = new Set(), dr = geo.drawRange, i0 = dr.start || 0, i1 = Math.min(n, isFinite(dr.count) ? i0 + dr.count : n);
+  for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
+    if (o.isInstancedMesh) { o.getMatrixAt(k, _nm); _nm.premultiply(o.matrixWorld); } else _nm.copy(o.matrixWorld);
+    for (let t = i0; t + 2 < i1; t += 3) {
+      for (let c = 0; c < 3; c++) _nv[c].fromBufferAttribute(pos, idx ? idx.getX(t + c) : t + c).applyMatrix4(_nm);
+      const [a, b, c] = _nv, y0 = Math.min(a.y, b.y, c.y), y1 = Math.max(a.y, b.y, c.y); if (y1 < 0.07 || y0 > 1.35 || !(y1 >= y0)) continue;
+      const xa = Math.min(a.x, b.x, c.x), xb = Math.max(a.x, b.x, c.x), za = Math.min(a.z, b.z, c.z), zb = Math.max(a.z, b.z, c.z);
+      if ((xb - xa) * (zb - za) > 6 && y1 - y0 < 0.3) continue;     // a floor or a ceiling, not a thing
+      for (let j = Math.max(0, Math.floor((za - r - NAV.z0) / s)); j <= Math.min(nz - 1, Math.floor((zb + r - NAV.z0) / s)); j++) for (let i = Math.max(0, Math.floor((xa - r - NAV.x0) / s)); i <= Math.min(nx - 1, Math.floor((xb + r - NAV.x0) / s)); i++) hit.add(j * nx + i);
+    }
+  }
+  const cells = Uint32Array.from(hit); navMemo.set(o, { key, cells }); return cells;
+}
+const navFree = (i, j) => i >= 0 && j >= 0 && i < NAV.nx && j < NAV.nz && !NAV.grid[j * NAV.nx + i];
+const navAt = (x, z) => navFree(Math.floor((x - NAV.x0) / NAV.s), Math.floor((z - NAV.z0) / NAV.s));
+const navXZ = (i, j) => [NAV.x0 + (i + 0.5) * NAV.s, NAV.z0 + (j + 0.5) * NAV.s];
+/** the free cell nearest a point */
+function navNear(x, z) {
+  const ci = Math.floor((x - NAV.x0) / NAV.s), cj = Math.floor((z - NAV.z0) / NAV.s); let best = null, bd = 1e9;
+  for (let r = 0; r < 60 && !(best && r * NAV.s > bd + NAV.s); r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i += (j === cj - r || j === cj + r) ? 1 : Math.max(1, 2 * r)) {
+    if (!navFree(i, j)) continue; const c = navXZ(i, j), d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; best = [i, j]; } }
+  return best;
+}
+function navClear(a, b) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (NAV.s * 0.4)); for (let k = 0; k <= n; k++) if (!navAt(lerp(a[0], b[0], k / n || 0), lerp(a[1], b[1], k / n || 0))) return false; return true; }
+/** a way across the floor from a to b, round the furniture: [[x, z], …] ending at b (or at the nearest spot one can stand) */
+function navPath(ax, az, bx, bz) {
+  navBuild(); const A = navNear(ax, az), Bc = navNear(bx, bz); if (!A || !Bc) return null;
+  const nx = NAV.nx, start = A[1] * nx + A[0], end = Bc[1] * nx + Bc[0], prev = new Int32Array(nx * NAV.nz).fill(-1), q = [start]; prev[start] = start;
+  for (let h = 0; h < q.length && prev[end] < 0; h++) { const c = q[h], i = c % nx, j = (c - i) / nx;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const n = (j + dj) * nx + i + di;
+      if (!navFree(i + di, j + dj) || prev[n] >= 0 || (di && dj && !(navFree(i + di, j) && navFree(i, j + dj)))) continue; prev[n] = c; q.push(n); } }
+  if (prev[end] < 0) return null;
+  const cells = []; for (let c = end; c !== start; c = prev[c]) cells.push(navXZ(c % nx, (c - c % nx) / nx)); cells.push(navXZ(A[0], A[1])); cells.reverse();
+  if (navAt(bx, bz)) cells.push([bx, bz]);
+  const out = []; let cur = [ax, az], k = 0; if (!navAt(ax, az)) { out.push(cells[0]); cur = cells[0]; }     // out of the chair (or from behind a bench) first
+  while (k < cells.length - 1) { let j = cells.length - 1; while (j > k + 1 && !navClear(cur, cells[j])) j--; out.push(cells[j]); cur = cells[j]; k = j; }
+  return out.length ? out : [cells[cells.length - 1]];
+}
 function stepPath() {
   if (!path.length) return; const p = hero.root.position, g = path[0];
   if (typeof g === 'function') { path.shift(); g(); return; }
@@ -2918,19 +2979,19 @@ function stepPath() {
   path.shift(); const n = path[0]; if (n && typeof n !== 'function') hero.goTo(n[0], n[1], Math.atan2(-(n[0] - p.x), -(n[1] - p.z)), false);
 }
 function startPath(points) { path = points; const p = hero.root.position, n = path[0]; hero.goTo(n[0], n[1], Math.atan2(-(n[0] - p.x), -(n[1] - p.z)), false); focusObj = hero.root; }
-/** the typist gets up and walks to a spot (only from the typewriter with nothing half typed, or when already up) */
+/** the typist gets up and walks to a spot (only from the typewriter with nothing half typed, or when already up):
+    anywhere on the workshop floor or in the hall, round whatever stands in the way, through the door between them */
 function walkTo(x, z) {
+  if (!(flow.phase === 'type' || (flow.phase === 'gallery' && flow.roam))) return false;
+  const p = hero.root.position, way = navPath(p.x, p.z, x, z); if (!way) return false;
   if (flow.phase === 'type') { if (!flowAway('Walking · tap the typewriter to sit down again')) { notice('Hand the list over, or clear the line, before walking off'); return false; } flow.roam = true; }
-  else if (!(flow.phase === 'gallery' && flow.roam)) return false;
-  const p = hero.root.position, toHall = z < -1.42, fromHall = inHall(p);
-  const t = toHall ? [clamp(x, HWALK.x0, HWALK.x1), clamp(z, HWALK.z0, HWALK.z1)] : Math.abs(x - GDOOR.x) < 0.8 && z < WALK.z0 ? [GDOOR.x, clamp(z, 0.5, WALK.z0)] : [clamp(x, WALK.x0, WALK.x1), clamp(z, WALK.z0, WALK.z1)];
-  startPath(toHall === fromHall ? [t] : toHall ? [DOOR_OUT, DOOR_IN, t] : [DOOR_IN, DOOR_OUT, t]); renderFlow(); return true;
+  startPath(way); renderFlow(); return true;
 }
 function sitDown() {
   if (flow.phase !== 'gallery' || !flow.roam) return false;
   const home = () => { flow.roam = false; path = []; if (focusObj === hero.root) focusObj = null; flowBack(); };
-  if (inHall(hero.root.position)) startPath([DOOR_IN, DOOR_OUT, home]); else home();     // out by the door first
-  return true;
+  const p = hero.root.position, way = navPath(p.x, p.z, 0, 1.45) || [];     // back round the benches (and out by the door) to the chair
+  startPath([...way, home]); return true;
 }
 canvas.addEventListener('pointermove', e => {
   if (!down || !(e.buttons & 1 || e.pointerType === 'touch')) return;
@@ -2954,7 +3015,7 @@ canvas.addEventListener('pointerup', e => {
   const targets = [turntable]; for (const c of shelfBoxes.values()) if (c.solid) targets.push(c.solid); for (const t of tags.values()) targets.push(t.m);
   targets.push(...gallery.pickables());
   const hit = ray.intersectObjects(targets, false)[0];
-  if (!hit) { if (ray.ray.intersectPlane(FLOOR, _fw) && ((_fw.z > 0.4 && _fw.z < 3.9 && _fw.x > ROOM.x0 && _fw.x < ROOM.x1) || (_fw.z < -1.42 && _fw.z > HALL.z0 && _fw.x > HALL.x0 && _fw.x < HALL.x1))) walkTo(_fw.x, _fw.z); return; }     // a tap on open floor, here or in the hall: walk there
+  if (!hit) { if (ray.ray.intersectPlane(FLOOR, _fw) && ((_fw.z > -1.3 && _fw.z < 3.9 && _fw.x > ROOM.x0 && _fw.x < ROOM.x1) || (_fw.z < -1.42 && _fw.z > HALL.z0 && _fw.x > HALL.x0 && _fw.x < HALL.x1))) walkTo(_fw.x, _fw.z); return; }     // a tap on open floor, here or in the hall: walk there
   if (hit.object.userData.gallery) { if (ui.panel !== 'gal') openPanel('gal'); return; }     // the gallery door or the display in the bay
   const id = hit.object === turntable ? bench.id : hit.object.userData.itemId; if (id) selectItem(id, true);
 });
@@ -3045,8 +3106,9 @@ function updateCamera(dt, time) {
   cam.hl = clamp((cam.hl || 0) + (roamNow ? dt : -dt) / 0.7, 0, 1);
   if (cam.hl > 0) { const w = sm(cam.hl), hp = hero.root.position, kk = Math.min(k, 1.5);
     cam.hz = cam.hz === undefined ? (hallNow ? 1 : 0) : clamp(cam.hz + (hallNow ? dt : -dt) / 0.8, 0, 1); const hz = sm(cam.hz);
-    _sf.set(hp.x, 1.2, hp.z - lerp(1.5, 2.6, hz)); cam.tpT.lerp(_sf, w);
-    _sf.set(clamp(hp.x + lerp(0.8, 1.1, hz), (hallNow ? HALL.x0 : ROOM.x0) + 0.5, (hallNow ? HALL.x1 : ROOM.x1) - 0.5), lerp(2.35, 3.1, hz) + 0.4 * (k - 1), Math.min(hp.z + lerp(2.7, 3.6, hz) * kk, hallNow ? HALL.z1 - 0.3 : 3.95)); cam.tp.lerp(_sf, w); }
+    _sf.set(hp.x, 1.05, hp.z - lerp(0.5, 1.6, hz)); cam.tpT.lerp(_sf, w);     // on the typist himself: he stays whole in the frame, and a drag turns the eye about him
+    _sf.set(clamp(hp.x + lerp(0.5, 1.1, hz), (hallNow ? HALL.x0 : ROOM.x0) + 0.5, (hallNow ? HALL.x1 : ROOM.x1) - 0.5), lerp(2.35, 3.1, hz) + 0.4 * (k - 1), Math.min(hp.z + lerp(3.1, 3.6, hz) * kk, hallNow ? HALL.z1 - 0.3 : 4.6)); cam.tp.lerp(_sf, w);
+    const ry = hero.root.rotation.y; _sf.set(cam.fp.x - Math.sin(ry) * 2, cam.fp.y - 0.35, cam.fp.z - Math.cos(ry) * 2); cam.fpT.lerp(_sf, w); }     // first person: the way he faces
   /* looking round (a drag, the wheel): the third-person eye turns about what it looks at and comes closer; in first person the gaze turns */
   if (look.yaw || look.pitch || look.zoom !== 1) {
     _sf.subVectors(cam.tp, cam.tpT); const len = _sf.length() || 1, a = Math.atan2(_sf.x, _sf.z) + look.yaw, el = clamp(Math.asin(clamp(_sf.y / len, -1, 1)) + look.pitch, 0.06, 1.3), d = len * look.zoom;
@@ -3150,6 +3212,7 @@ const savedPrefs = loadPrefs();     // read once, before the setters below save 
   setKeys(params.get('keys') === '1'); flow.auto = params.has('auto') ? params.get('auto') !== '0' : !!prefs.auto; renderFlow(); }
 cam.blend = ui.view === 'third' ? 1 : 0;
 window.__workshop = {
+  navMap() { navBuild(); let o = ''; for (let j = 0; j < NAV.nz; j++) { for (let i = 0; i < NAV.nx; i++) o += NAV.grid[j * NAV.nx + i] ? '#' : '.'; o += '\n'; } return o; }, navPath,
   toolkits, setMode,
   gallery, setHints, setHud, get hud() { return { hints: ui.hints, shown: ui.hud }; }, walkTo, sitDown, look, get heroAt() { return [+hero.root.position.x.toFixed(2), +hero.root.position.z.toFixed(2)]; },
   type: s => { let any = false; for (const c of String(s)) any = keyType(c) || any; return any; }, backspace: keyBack, enter: keyReturn, build: { type, backspace, enter }, flow: { get phase() { return flow.phase; }, get ctl() { return { ...flow.ctl }; }, handOver, setCtl, toggleCtl, pullPack, setAuto, get packReady() { return packReady(); } }, setView, selectList, useSampleList, takeOut, putBack, recall, display: displayItem, verifyCloud, remove: removeItem, setGas, store: Store,

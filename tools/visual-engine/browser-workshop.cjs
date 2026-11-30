@@ -121,13 +121,19 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   await p.click('#tabGal'); assert.equal(await W(() => document.getElementById('pGal').hidden), false); await p.click('#tabGal');
   const seat = await W(() => __workshop.heroAt);
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
-  await p.waitForFunction(s => { const a = __workshop.heroAt; return a[0] > s[0] + 0.5 && a[1] >= 1.29; }, seat, { polling: 200, timeout: 20000 });
+  await p.waitForFunction(s => { const a = __workshop.heroAt; return Math.hypot(a[0] - s[0], a[1] - s[1]) > 0.5; }, seat, { polling: 200, timeout: 20000 });
   assert.equal(await W(() => __workshop.flow.phase), 'gallery');
   await p.mouse.move(420, 200); await p.mouse.down(); await p.mouse.move(300, 230, { steps: 6 }); await p.mouse.up();
   assert(await W(() => __workshop.look.yaw > 0.3), 'a drag turns the view');
   await p.dblclick('#gl', { position: { x: 420, y: 180 } }); assert.equal(await W(() => __workshop.look.yaw), 0, 'a double tap puts the view back');
+  /* the whole floor is his: the far corner behind the benches, by a way round them (no step of it on a bench), head straight */
+  const way = await W(() => { const a = __workshop.heroAt; return __workshop.navPath(a[0], a[1], -3, -0.4); });
+  assert(way.length > 1 && way.at(-1).join() === '-3,-0.4', 'a way round the benches to the back corner: ' + JSON.stringify(way));
+  assert.equal(await W(() => __workshop.walkTo(-3, -0.4)), true);
+  await p.waitForFunction(() => __workshop.heroAt.join() === '-3,-0.4', null, { polling: 200, timeout: 40000 });
+  assert.equal(await W(() => __workshop.navPath(-3, -0.4, 0, 0.2).at(-1).join() === '0,0.2'), false, 'not onto the table');
   await p.click('#flow button[data-f="home"]');
-  await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 30000 });
+  await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 60000 });
   assert.deepEqual(await W(() => __workshop.heroAt), seat);
   await W(() => __workshop.type('OK')); assert.equal(await W(() => document.getElementById('txt').textContent), 'OK');
 
@@ -138,10 +144,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
   assert.deepEqual(await W(() => __workshop.gallery.hall), { live: false, displays: 0, standing: 0 });
   assert.equal(await W(() => __workshop.walkTo(7.45, -5)), true);
   let wentByDoor = false;
-  for (let i = 0; i < 400; i++) { const [x, z] = await W(() => __workshop.heroAt); if (z < 0.6 && z > -1.9) { assert(Math.abs(x - 7.45) < 0.45, `through the wall at x ${x}, z ${z}`); wentByDoor = true; } if (z < -4.9) break; await p.waitForTimeout(100); }
+  for (let i = 0; i < 400; i++) { const [x, z] = await W(() => __workshop.heroAt); if (z < -1.38 && z > -1.9) { assert(Math.abs(x - 7.45) < 0.45, `through the wall at x ${x}, z ${z}`); wentByDoor = true; } if (z < -4.9) break; await p.waitForTimeout(100); }
   assert(wentByDoor, 'he went in by the door'); assert((await W(() => __workshop.heroAt))[1] < -4.9, 'he is inside');
   assert.deepEqual(await W(() => [__workshop.gallery.state.open, __workshop.gallery.hall]), [1, { live: true, displays: 1, standing: 10 }]);
-  await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(1500); assert((await W(() => __workshop.heroAt))[1] < -4.9, 'the arrows walk inside the hall');
+  await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(1500); { const a = await W(() => __workshop.heroAt); assert(a[0] < 7.2 && a[1] < -4, 'the arrows walk inside the hall, left on the screen: ' + a); }
   await W(() => __workshop.sitDown());
   await p.waitForFunction(() => __workshop.flow.phase === 'type', null, { polling: 200, timeout: 90000 });     // 13 m on foot; headless Chrome draws the lit hall slowly, and a frame moves him 0.2 s at most
   await p.waitForFunction(() => !__workshop.gallery.hall.live && __workshop.gallery.state.open === 0, null, { polling: 200, timeout: 15000 });

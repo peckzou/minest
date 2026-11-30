@@ -99,7 +99,7 @@ const read = f => fs.readFileSync(f, 'utf8'), plain = x => JSON.parse(JSON.strin
   for (const [c, k] of Object.entries(TK.KITS)) { assert.equal(k.length, 4, c); assert.equal(new Set(k).size, 4, c); for (const t of k) assert(TK.TOOL_NAMES.includes(t), c + ': ' + t); }
   assert.equal(new Set(Object.values(TK.KITS).map(k => k.slice().sort().join())).size, 14);
   const tkSrc = read('type3d/toolkits.js'); for (const t of TK.TOOL_NAMES) assert(new RegExp('\\n    ' + t + ': g =>').test(tkSrc), 'a drawing for ' + t);
-  for (const k of ["import { installToolkits } from './toolkits.js'", 'toolkits.update(dt)', 'id="hudKey"', 'id="hintKey"', 'const HALL = {', 'wallSeg(DL, DR, GDOOR.h, 3.6)', 'function walkTo(', 'DOOR_OUT, DOOR_IN']) assert(page.includes(k), 'workshop.html: ' + k);
+  for (const k of ["import { installToolkits } from './toolkits.js'", 'toolkits.update(dt)', 'id="hudKey"', 'id="hintKey"', 'const HALL = {', 'wallSeg(DL, DR, GDOOR.h, 3.6)', 'function walkTo(', 'function navPath(', 'panel.rotation.x = 0.6;']) assert(page.includes(k), 'workshop.html: ' + k);
   for (const f of ['type3d/gallery.js', 'type3d/gallery-bay.js', 'type3d/toolkits.js']) assert(!/https?:\/\//.test(read(f)), f + ': nothing from another site');
   assert(!read('.vercelignore').split('\n').some(l => /^\/?type3d/.test(l)), 'type3d/ is deployed');
   console.log('PASS: type workshop gallery — 14 crafts as studio looks, slots, mount / roll out / bring back as data, scenes the studio imports, the tool sets, hooks in place');
