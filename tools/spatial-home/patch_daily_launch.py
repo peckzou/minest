@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from patch_spatial_home import DEFERRED_OPEN, JS_OPEN, SUPPORT_OPEN, deferred
+from patch_spatial_home import BACKPACK_OPEN, BACKPACK_MARKERS, DEFERRED_OPEN, JS_OPEN, SUPPORT_OPEN, deferred, extract
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = ('iphone.html', 'index.html', 'ipad.html')
@@ -60,8 +60,8 @@ def wire(s):
     if (next) Minest3D.showPet().then(function () { apply(visible); });
   }''')
     s = once(s, "  var visible = true;\n  try {\n    var stored = localStorage.getItem(stateKey);\n    if (stored === 'false') visible = false;",
-             "  var visible = !!window.__miniPetHost;\n  try {\n    var stored = localStorage.getItem(stateKey);\n    visible = stored === 'true' || (stored !== 'false' && (visible || localStorage.getItem('minest.octoHidden') === '0'));")
-    s = once(s, '  apply(visible);\n  window.addEventListener', '  if (visible) setVisible(true);\n  window.addEventListener')
+             "  var visible = !!window.__miniPetHost;\n  try {\n    var stored = localStorage.getItem(stateKey);\n    visible = stored === 'true' || (stored !== 'false' && visible);")
+    s = once(s, '  apply(visible);\n  window.addEventListener', '  if (visible) showPet();\n  window.addEventListener')
     if 'function setOcto(hide)' in s:
         s = once(s, "  function octoHidden() { try { return localStorage.getItem(OCTO) === '1'; } catch (e) { return false; } }",
                  "  function octoHidden() { return !window.MinestMiniPet.isVisible(); }")
@@ -116,6 +116,38 @@ def update(s, launch):
         i = s.index(opener)
         j = s.index('</script>\n', i)
         s = s[:i] + deferred(s[i+len(opener):j]) + s[j+len('</script>\n'):]
+    if BACKPACK_OPEN not in s:
+        i = s.index(DEFERRED_OPEN)
+        j = s.index('</script>\n', i)
+        room, models = extract(s[i+len(DEFERRED_OPEN):j], BACKPACK_MARKERS)
+        s = s[:i] + BACKPACK_OPEN + models + '</script>\n' + DEFERRED_OPEN + room + s[j:]
+    old = '  function openInWorld() { if (!registerKind()) return; oiaHost.THREE = root.THREE; open(oiaHost); }'
+    if old in s:
+        backpack = (ROOT / 'spatial-home/js/backpack.js').read_text()
+        s = once(s, old, backpack[backpack.index('  function openInWorld()'):backpack.index('\n  /* the entry in Santorini:')])
+    old = "      packHost.THREE = window.THREE; try { a3(); } catch (e) {}\n      BP.open(packHost, 'index'); draw();"
+    if old in s:
+        s = once(s, old, """      return Minest3D.backpack().then(function (T) {
+        packHost.THREE = T; try { a3(); } catch (e) {}
+        BP.open(packHost, 'index'); draw();
+      }).catch(Minest3D.error);""")
+    oia = '    if (!H && window.__oiaBind) window.__oiaBind();'
+    old = '    if (!window.THREE) return Minest3D.three().then(function () { open(opts); }).catch(Minest3D.error);\n' + oia
+    if old in s:
+        s = once(s, old, """    if (!window.SpatialVoxel || !window.SpatialFurnitureCatalog) {
+      return Minest3D.backpack().then(function () { open(opts); }).catch(Minest3D.error);
+    }
+""" + oia)
+    s = s.replace("var stateKey = 'minest.miniPetP0.visible';", "var stateKey = 'minest.miniPetP0.optIn';")
+    s = s.replace("visible || localStorage.getItem('minest.octoHidden') === '0'", 'visible')
+    s = s.replace("(stored !== 'false' && (visible))", "(stored !== 'false' && visible)")
+    old = """    if (next) Minest3D.showPet().then(function () { apply(visible); });
+  }"""
+    if old in s:
+        s = once(s, old, """    if (next) showPet();
+  }
+  function showPet() { Minest3D.showPet().then(function () { apply(visible); }); }""")
+    s = s.replace('  if (visible) setVisible(true);', '  if (visible) showPet();')
     return block(s, 'mn-daily-launch', lambda _: '\n' + launch)
 
 

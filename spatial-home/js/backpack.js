@@ -647,7 +647,11 @@
     }
   };
   setTimeout(registerKind, 0); if (root.addEventListener) root.addEventListener('load', registerKind);
-  function openInWorld() { if (!registerKind()) return; oiaHost.THREE = root.THREE; open(oiaHost); }
+  function openInWorld() {
+    if (root.Minest3D) return root.Minest3D.backpack().then(showWorldBackpack).catch(root.Minest3D.error);
+    return showWorldBackpack();
+  }
+  function showWorldBackpack() { if (!registerKind()) return; oiaHost.THREE = root.THREE; open(oiaHost); }
   /* the entry in Santorini: a 🎒 in the console header, next to its other buttons */
   setInterval(function () {
     if (!oiaOpen()) return; registerKind();

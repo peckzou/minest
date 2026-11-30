@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  var doc = root.document, pendingThree, pendingLoader, queued = [], room;
+  var doc = root.document, pendingThree, pendingLoader, queued = [], models, room;
   var web = /^https?:$/.test(root.location.protocol);
 
   function script(url) {
@@ -47,13 +47,23 @@
     try { return JSON.parse(root.localStorage.getItem('minest.spatialHome.v1') || '{}').boot === true; }
     catch (e) { return false; }
   }
+  function runBundle(id) {
+    var s = doc.createElement('script');
+    s.textContent = doc.getElementById(id).textContent;
+    doc.body.appendChild(s);
+  }
+  function backpack() {
+    if (!models) models = three().then(function (T) {
+      runBundle('mn-backpack-models');
+      if (!root.SpatialVoxel || !root.SpatialFurnitureCatalog) throw new Error('Backpack models did not initialize');
+      return T;
+    }).catch(function (err) { models = null; throw err; });
+    return models;
+  }
   function loadRoom() {
-    if (!room) room = gltf().then(function () {
-      var source = doc.getElementById('mn-spatial-home');
-      var s = doc.createElement('script');
-      s.textContent = source.textContent;
+    if (!room) room = Promise.all([gltf(), backpack()]).then(function () {
       delete root.MinestSpatialHome;
-      doc.body.appendChild(s);
+      runBundle('mn-spatial-home');
       if (!root.MinestSpatialHome) { root.MinestSpatialHome = root.SpatialHome = facade; throw new Error('Spatial Home did not initialize'); }
       root.dispatchEvent(new Event('spatialhome:ready'));
       return root.MinestSpatialHome;
@@ -77,7 +87,7 @@
   root.MinestSpatialHome = root.SpatialHome = facade;
   root.__SPATIAL_HOME_EMBEDDED__ = true;
   root.__SPATIAL_HOME_BOOT_DEFAULT__ = false;
-  root.Minest3D = { three: three, gltf: gltf, afterThree: afterThree, error: error };
+  root.Minest3D = { three: three, gltf: gltf, backpack: backpack, afterThree: afterThree, error: error };
 
   function preview() {
     if (doc.getElementById('mn-home-preview')) return;

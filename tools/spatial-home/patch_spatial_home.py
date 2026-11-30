@@ -35,9 +35,15 @@ JS = ['voxel.js', 'room.js', 'env-manhattan.js', 'env-alpine.js', 'env-train.js'
 CSS_OPEN, JS_OPEN = '<style id="mn-spatial-home-css">\n', '<script id="mn-spatial-home">\n'
 DEFERRED_OPEN = '<script type="text/plain" id="mn-spatial-home">\n'
 SUPPORT_OPEN = '<script id="mn-spatial-home-support">\n'
+BACKPACK_OPEN = '<script type="text/plain" id="mn-backpack-models">\n'
 SUPPORT_MARKERS = [
     '/* Minest · Magical Backpack V1.0',
     '/* Minest · Spatial Home — where the room keeps what you set',
+]
+BACKPACK_MARKERS = [
+    '/* Minest · Spatial Home — voxel kit.',
+    '/* Minest · Spatial Home — block-style pixel icons',
+    "/* Minest · Spatial Home — period furniture for the King's Hall showroom",
 ]
 
 
@@ -53,15 +59,22 @@ def cut(s, opener, closer):
     return s[:i] + s[j:], True
 
 
-def deferred(js):
-    support = []
-    for marker in SUPPORT_MARKERS:
+def extract(js, markers):
+    parts = []
+    for marker in markers:
         i = js.index(marker)
         end = '})(window);\n'
         j = js.index(end, i) + len(end)
-        support.append(js[i:j])
+        parts.append(js[i:j])
         js = js[:i] + js[j:]
-    return SUPPORT_OPEN + '\n'.join(support) + '</script>\n' + DEFERRED_OPEN + js + '</script>\n'
+    return js, '\n'.join(parts)
+
+
+def deferred(js):
+    js, support = extract(js, SUPPORT_MARKERS)
+    js, models = extract(js, BACKPACK_MARKERS)
+    return (SUPPORT_OPEN + support + '</script>\n' + BACKPACK_OPEN + models + '</script>\n' +
+            DEFERRED_OPEN + js + '</script>\n')
 
 
 def blocks(boot_default=None, lazy=False):
@@ -87,6 +100,7 @@ def patched(s, remove, boot_default):
     s, _ = cut(s, CSS_OPEN, '</style>')
     s, _ = cut(s, JS_OPEN, '</script>')
     s, _ = cut(s, SUPPORT_OPEN, '</script>')
+    s, _ = cut(s, BACKPACK_OPEN, '</script>')
     s, _ = cut(s, DEFERRED_OPEN, '</script>')
     if not remove:
         k = i if i >= 0 else s.rindex('</body>')

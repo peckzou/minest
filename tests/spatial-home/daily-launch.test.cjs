@@ -7,8 +7,14 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '../..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const launch = read('spatial-home/js/launch.js');
+const three = read('vendor/three.min.js');
+const bundle = (html, id) => html.match(new RegExp('<script[^>]* id="' + id + '">([\\s\\S]*?)</script>'))[1];
+const petBridge = html => html.match(/<script>\n(\/\* 41\.377 Mini Pet bridge:[\s\S]*?)<\/script>/)[1];
 const base = ['iphone.html', 'ipad.html', 'index.html'];
 const pages = [...base, ...[...base, 'iphone18.0.html'].map(file => 'ios/Minest/Minest/' + file)];
+const iphone = read('iphone.html');
+const modelSource = bundle(iphone, 'mn-backpack-models');
+const petSource = petBridge(iphone);
 
 for (const page of pages) {
   const html = read(page);
@@ -16,10 +22,15 @@ for (const page of pages) {
   assert.ok(html.includes('<script type="text/plain" id="mn-spatial-home">'), page);
   assert.doesNotMatch(html, /mn-three-preload|document\.write[^\n]+(?:three\.min|GLTFLoader)\.js|schedulePrefetch[^\n]+prefetchPetRaising/, page);
   assert.match(html, /if \(window\.Minest3D \|\| !bootsFirst\(\)\) return;/, page);
+  assert.equal(bundle(html, 'mn-backpack-models'), modelSource, page);
+  assert.match(bundle(html, 'mn-spatial-home-support'), /function openInWorld\(\) \{\s+if \(root\.Minest3D\) return root\.Minest3D\.backpack\(\)\.then\(showWorldBackpack\)/, page);
+  if (html.includes('function packOpen()')) assert.match(html, /function packOpen\(\) \{[^]*?return Minest3D\.backpack\(\)\.then\(function \(T\)/, page);
+  assert.equal(petBridge(html), petSource, page);
 }
 
-function run({query = '', boot, student = false, framed = false} = {}) {
+function run({query = '', boot, student = false, framed = false, storage = {}} = {}) {
   const requests = [], actions = [], entries = new Map(), events = new Map();
+  let modelRuns = 0;
   function el(tag) {
     const node = {
       tag, style: {}, listeners: {},
@@ -27,6 +38,7 @@ function run({query = '', boot, student = false, framed = false} = {}) {
       appendChild(child) { if (child.id) entries.set(child.id, child); },
       addEventListener(type, fn) { this.listeners[type] = fn; },
       querySelector(selector) { return this[selector] ||= el(selector); },
+      getContext() { return { createImageData: () => ({data: new Uint8Array(1024)}), putImageData() {} }; },
       remove() { entries.delete(this.id); },
       showModal() {},
       click() { this.listeners.click(); }
@@ -40,12 +52,20 @@ function run({query = '', boot, student = false, framed = false} = {}) {
     head: { appendChild(node) {
       if (node.tag !== 'script') return;
       requests.push(node.src);
-      if (node.src.endsWith('three.min.js')) win.THREE = {};
+      if (node.src.endsWith('three.min.js')) {
+        vm.runInContext(three, context);
+        win.THREE = context.THREE;
+      }
       else if (node.src.endsWith('GLTFLoader.js')) win.THREE.GLTFLoader = function () {};
       node.onload();
     } },
     body: { appendChild(node) {
       if (node.tag === 'script') {
+        if (node.textContent === modelSource) {
+          modelRuns++;
+          vm.runInContext(modelSource, context);
+          return;
+        }
         assert.equal(node.textContent, 'room bundle');
         win.MinestSpatialHome = {
           enter() { actions.push('open'); },
@@ -56,15 +76,20 @@ function run({query = '', boot, student = false, framed = false} = {}) {
   };
   const win = {
     document: doc, location: {protocol: 'https:', search: query},
-    localStorage: { getItem: () => JSON.stringify({boot}) },
-    isStudentMode: () => student, dispatchEvent() {}
+    localStorage: {
+      getItem: key => key === 'minest.spatialHome.v1' ? JSON.stringify({boot}) : storage[key] ?? null,
+      setItem: (key, value) => { storage[key] = value; }
+    },
+    isStudentMode: () => student, dispatchEvent() {}, addEventListener() {}, setTimeout
   };
   win.top = framed ? {} : win;
   entries.set('mn-spatial-home', { textContent: 'room bundle' });
-  vm.runInNewContext(launch, {window: win, URLSearchParams, Event});
+  entries.set('mn-backpack-models', { textContent: modelSource });
+  const context = vm.createContext({ window: win, self: win, document: doc, URLSearchParams, Event, localStorage: win.localStorage, setTimeout, setInterval() {} });
+  vm.runInContext(launch, context);
   const boots = win.MinestSpatialHome.bootsFirst();
   events.get('DOMContentLoaded')();
-  return {win, boots, requests, actions, entries};
+  return {win, boots, requests, actions, entries, context, modelRuns: () => modelRuns};
 }
 
 (async () => {
@@ -92,6 +117,46 @@ function run({query = '', boot, student = false, framed = false} = {}) {
   assert.deepEqual(daily.requests, ['vendor/three.min.js', 'vendor/GLTFLoader.js'], 'Concurrent entries share the pending asset loads');
   assert.deepEqual(daily.actions, ['open', 'open']);
 
+  const world = run();
+  vm.runInContext(read('spatial-home/js/backpack.js'), world.context);
+  const first = world.win.Minest3D.backpack();
+  assert.equal(first, world.win.Minest3D.backpack(), 'Backpack entries share one initialization');
+  const T = await first;
+  assert.deepEqual(world.requests, ['vendor/three.min.js']);
+  assert.deepEqual(world.actions, [], 'Backpack does not initialize the room');
+  assert.ok(world.win.SpatialFurnitureCatalog.some(item => item.id === 'vic-desk'));
+  const pedestal = world.win.MinestBackpack.model(T, {kind: 'pedestal'});
+  assert.equal(pedestal.group.children.length, 1);
+  await world.win.MinestSpatialHome.open();
+  assert.equal(world.modelRuns(), 1, 'Opening the room reuses Backpack model definitions');
+  assert.deepEqual(world.actions, ['open']);
+
+  const storage = {'minest.octoHidden': '0', 'minest.miniPetP0.visible': 'true'};
+  const openPet = page => {
+    const petLoads = [];
+    page.context.Minest3D = page.win.Minest3D;
+    page.win.Minest3D.showPet = () => {
+      petLoads.push('pet');
+      return page.win.Minest3D.gltf();
+    };
+    vm.runInContext(petSource, page.context);
+    return petLoads;
+  };
+  const legacy = run({storage});
+  const petLoads = openPet(legacy);
+  assert.equal(legacy.win.MinestMiniPet.isVisible(), false);
+  assert.deepEqual(petLoads, [], 'Legacy pet defaults do not start the model');
+  assert.deepEqual(legacy.requests, []);
+  legacy.win.MinestMiniPet.toggle();
+  await legacy.win.Minest3D.gltf();
+  assert.deepEqual(petLoads, ['pet']);
+  assert.deepEqual(legacy.requests, ['vendor/three.min.js', 'vendor/GLTFLoader.js']);
+  const optedIn = run({storage});
+  assert.deepEqual(openPet(optedIn), ['pet'], 'An explicit choice survives a reload');
+  await optedIn.win.Minest3D.gltf();
+  optedIn.win.MinestMiniPet.hide();
+  assert.deepEqual(openPet(run({storage})), [], 'Hiding the pet clears the startup opt-in');
+
   for (const opts of [{boot: false}, {boot: true, query: '?home=0'}, {boot: true, framed: true}, {query: '?home=1', student: true}]) {
     const result = run(opts);
     assert.equal(result.boots, false);
@@ -99,5 +164,5 @@ function run({query = '', boot, student = false, framed = false} = {}) {
   }
   assert.equal(run({boot: true}).boots, true);
   assert.equal(run({query: '?home=1'}).boots, true);
-  console.log('daily launch: no cold-start 3D scripts; preview is dismissible; room loads only on entry or opt-in');
+  console.log('daily launch: preview stays lightweight; Backpack builds without opening the room; only explicit pet opt-in starts the pet');
 })().catch(error => { console.error(error); process.exitCode = 1; });
