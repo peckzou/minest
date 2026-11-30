@@ -30,6 +30,15 @@
     set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.9 10H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
   };
   function haptic() { try { if (window.MinestNative && MinestNative.haptic) MinestNative.haptic('light'); } catch (e) {} }
+  var dockTap = null;
+  window.addEventListener('pointerdown', function (e) {
+    if (dockTap && e.pointerId === dockTap.id) dockTap = null;
+  }, true);
+  window.addEventListener('click', function (e) {
+    if (!dockTap || !(e.detail > 0) || e.pointerId !== dockTap.id || e.pointerType !== dockTap.type ||
+        performance.now() - dockTap.at > 400 || !e.target.closest || !e.target.closest('.mn-bdock')) return;
+    dockTap = null; e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   function key(cls, label, inner, fn) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'mn-bapp mn-sys-key ' + cls;
     b.setAttribute('aria-label', label); b.title = label; b.innerHTML = inner;
@@ -43,6 +52,7 @@
       if (!gesture.owns(dn, e)) return;
       var tap = gesture.tap(dn, e, 28); dn = null; handledPointer = e.pointerId;
       if (!tap) { pressFx(b, 'cancel'); return; }
+      if (e.pointerId != null) dockTap = { id: e.pointerId, type: e.pointerType, at: performance.now() };
       e.stopPropagation(); fire();
     }, true);
     b.addEventListener('pointercancel', function (e) { if (gesture.owns(dn, e)) { dn = null; pressFx(b, 'cancel'); } }, true);
