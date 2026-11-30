@@ -270,7 +270,7 @@
       if (e.code === 'KeyE' && near && !V.S.ui && !V.S.cine) { e.stopImmediatePropagation(); e.preventDefault(); use(); } }, true);
   }
   function use() { if (!near || B || A) return; if (near.w) openWisp(near); else { cur = near; P.open('thing', true); } }
-  var v3 = null, last = 0, sec = 0;
+  var v3 = null, last = 0, sec = 0; var sailed = /[?&](nointro=1|mode=)/.test(root.location.search);
   function tick(ts) { requestAnimationFrame(tick); var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts; var t = ts / 1000, S = V.S, p = V.player.pos, free = !S.ui && !S.cine && !S.inLib && S.mode !== 'tour', n = now();
     spawns.forEach(function (s) { var gone = W.picked[s.id] && n - W.picked[s.id] < 150000; s.m.visible = !gone; if (gone) return; s.m.rotation.y = t * 1.2 + s.ph; s.m.position.y = s.y + 0.62 + Math.sin(t * 2 + s.ph) * 0.1;
       if (free && Math.abs(p.x - s.x) < 1.25 && Math.abs(p.z - s.z) < 1.25 && Math.abs(p.y - s.y) < 3) { W.picked[s.id] = n; s.m.visible = false; gain(s.k, 1); burst(s.x, s.y + 0.6, s.z, WD.mat(s.k).color, 8); Q.log('material.pick', { k: s.k }); save(); checkQuests(); } });
@@ -284,7 +284,8 @@
     near = null; var best = 4.2; if (free) { wisps.forEach(function (o) { if (W.solved[o.w.id]) return; var d = Math.hypot(p.x - o.x, p.z - o.z); if (d < best) { best = d; near = o; } }); made.forEach(function (o) { var d = Math.hypot(p.x - o.rec.x, p.z - o.rec.z); if (d < Math.min(best, 2.8)) { best = d; near = o; } }); }
     if (!near) ui.mark.style.display = 'none'; else { var nx = near.w ? near.x : near.rec.x, ny = (near.w ? near.y : near.rec.y) + 1.4, nz = near.w ? near.z : near.rec.z; v3.set(nx, ny, nz).project(V.camera); if (v3.z > 1 || Math.abs(v3.x) > 1.05 || Math.abs(v3.y) > 1.05) ui.mark.style.display = 'none'; else { ui.mark.style.display = 'block'; ui.mark.style.transform = 'translate(' + ((v3.x * 0.5 + 0.5) * innerWidth - 28) + 'px,' + ((-v3.y * 0.5 + 0.5) * innerHeight - 28) + 'px)'; ui.mark.lastChild.textContent = near.w ? '一团迷雾 · 按 E' : WD.bp(near.rec.bp).name + ' · 按 E'; } }
     var hide = S.cine || S.inLib || S.mode === 'tour'; ui.key.style.display = ui.pops.style.display = hide ? 'none' : ''; if (hide) { ui.mats.style.display = 'none'; ui.track.style.display = 'none'; }
-    if (ts - sec > 1000) { sec = ts; if (!hide) hud(); if (!W.me && !asked && free && !P.isOpen()) { asked = true; P.open('me'); } }
+    if (ts - sec > 1000) { sec = ts; if (!hide) hud(); /* a new explorer always comes by boat: the landing first, then "who are you" on the shore */
+      if (!W.me && !asked && !B && !A) { if (S.cine) sailed = true; else if (free && !P.isOpen()) { if (!sailed && V.startArrival) { sailed = true; V.startArrival(); } else { asked = true; P.open('me'); } } } }
   }
   function attach(v) { if (V) return; V = v; T = root.THREE; v3 = new T.Vector3(); load(); build(); buildSpawns(); buildWisps(); W.made.forEach(spawnMade); applyLook(); hud(); requestAnimationFrame(tick); }
   var prev = P.onIsland; P.onIsland = function (v) { if (prev) prev(v); attach(v); };

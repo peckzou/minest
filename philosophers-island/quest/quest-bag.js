@@ -84,7 +84,7 @@
     if (s.kind === 'note') { var nt = NOTES.filter(function (x) { return x[0] === s.id; })[0], items = Q.items(s.id); add(t, add(el('div', 'bag-th'), el('b', '', nt[2]), el('span', '', '× ' + items.length)));
       if (!items.length) { t.appendChild(el('p', 'bag-dim', '这个口袋还是空的。')); return; } var ul = el('ul', 'bag-list'); items.slice().reverse().forEach(function (it) { var li = el('li', '', it.title || it.text || nt[2]); if (it.text && it.title) li.title = it.text; ul.appendChild(li); }); t.appendChild(ul); return; }
     if (s.kind === 'more') add(t, add(el('div', 'bag-th'), el('b', '', '更多')),
-      btn('思想之旅（Q）', function () { P.open('modes'); }, 'gold'), btn('任务', function () { P.open('journal'); }), btn('我是谁', function () { P.open('me'); }), btn('成长回放', function () { P.open('replay'); }), el('br'),
+      btn('思想之旅（Q）', function () { P.open('modes'); }, 'gold'), btn('任务', function () { P.open('journal'); }), btn('我是谁', function () { P.open('me'); }), btn('成长回放', function () { P.open('replay'); }), btn('再坐一次船', function () { var V = P.island(); P.close(); if (V && V.startArrival) V.startArrival(); }), el('br'),
       P.syncPKB ? btn('同步到个人知识库', function () { P.syncPKB(false); }) : null, P.openPKB ? btn('打开个人知识库', function () { P.openPKB('pages', '查看已同步的知识页'); }) : null,
       btn('导出 Markdown', function () { download('philosophy-island-backpack.md', Q.markdown()); }), btn('导出 JSON', function () { download('philosophy-island-record.json', Q.exportJSON()); }),
       btn('清空背包', function () { if (root.confirm('清空全部学习记录和背包？这一步不能撤销。')) { Q.reset(); sel = null; P.render(); } }));
