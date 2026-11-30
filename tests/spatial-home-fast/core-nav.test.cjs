@@ -14,6 +14,7 @@ const systemClose = systemBar.match(/  function close\(b\) \{[\s\S]*?\n  \}/)[0]
 const systemKey = systemBar.match(/  function key\(cls, label, inner, fn\) \{[\s\S]*?\n  \}\n/)[0];
 const systemBack = systemBar.match(/  function back\(b\) \{[\s\S]*?\n  \}/)[0];
 const inRoom = systemBar.match(/  function inRoom\(\) \{[\s\S]*?\n  \}/)[0];
+const exitHome = app.match(/  function exitHome\(force\)[^\n]+/)[0];
 const roomExit = app.match(/  function exitRoom\(\) \{[\s\S]*?\n  if \(\$\('setExit'\)\)[^\n]+/)[0];
 const leaveForDiscover = read('tools/discovery/discovery.js').match(/  function leaveForDiscover\(run\) \{[\s\S]*?\n  \}/)?.[0];
 const click = target => Object.defineProperty(new Event('click', { cancelable: true }), 'target', { value: target });
@@ -135,6 +136,7 @@ function setup() {
     assert.ok(html.includes(systemKey), page + ': system dock key handlers');
     const expectedClose = page.endsWith('ipad.html') ? systemClose.replace("    if (hook('close', b)) return;\n", '') : systemClose;
     assert.ok(html.includes(expectedClose), page + ': system dock close');
+    assert.ok(html.includes(exitHome), page + ': room exit cleanup');
     assert.ok(html.includes(roomExit), page + ': room close');
     assert.ok(html.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
     assert.ok(html.includes(leaveForDiscover), page + ': Journal–Discover handoff helper');
@@ -243,6 +245,36 @@ function setup() {
     assert.equal(window.MinestSpatialHome.isOpen(), false, route + ' exits the room');
     assert.equal(window.MinestRoutine.isOpen(), true, route + ' opens Today');
     assert.deepEqual(calls, ['leave room', 'today']);
+  }
+  {
+    const classes = new Set(), card = { hidden: true };
+    const body = { hidden: false, classList: { add: c => classes.add(c), remove: c => classes.delete(c) } };
+    let todayOpen = false;
+    const elements = { settings: {}, skip: {} };
+    const context = vm.createContext({
+      window: { MinestCoreNav: { showToday() { todayOpen = true; } } },
+      body, card, setEl: elements.settings, $: id => elements[id],
+      room: { envId: 'victorian' }, busy: false, skipRun: false, walkTo: null,
+      inFeature: null, paused: false, cineScene: null,
+      B: { FEATURES: {}, needsHost: () => false, release() {} },
+      third: () => false, setHot() {}, snapSave() {}, save() {}, showHint() {},
+      async flyLook() {}, async animK() {}, async flyHome() {}
+    });
+    const cards = app.slice(app.indexOf('  function esc(s)'), app.indexOf('  /* ------------------------------------------------------------ the flow:'));
+    const activate = app.match(/  function activate\(o\) \{[\s\S]*?\n  \}/)[0];
+    const comeBack = app.match(/  function comeBack\(o\) \{[\s\S]*?\n  \}/)[0];
+    vm.runInContext([cards, activate, comeBack, exitHome, roomExit,
+      "activate({ id: 'mochi', focus: {}, card: () => ({ title: 'Mochi' }) });"].join('\n'), context);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(card.hidden, false, 'Mochi is waiting for a card choice');
+    assert.equal(context.busy, true);
+    vm.runInContext('exitRoom();', context);
+    assert.equal(todayOpen, true);
+    assert.equal(body.hidden, true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(context.busy, false, 'room exit must cancel the card and finish the return flow');
+    assert.equal(classes.has('busy'), false, 'room controls must be available on return');
+    assert.equal(card.hidden, true);
   }
   {
     const { dockClose, enterRoom, calls, window } = setup();
