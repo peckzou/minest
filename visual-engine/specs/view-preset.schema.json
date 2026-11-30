@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Minest ViewPreset v0.1",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "carrier",
+    "material",
+    "layout",
+    "motion"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "const": "0.1"
+    },
+    "carrier": {
+      "enum": [
+        "text",
+        "card",
+        "plaque",
+        "capsule",
+        "ribbon",
+        "stele"
+      ]
+    },
+    "material": {
+      "type": "string",
+      "minLength": 1,
+      "description": "paper, wood, metal, or the id of a Minest card style"
+    },
+    "layout": {
+      "enum": [
+        "list",
+        "grid",
+        "photos",
+        "pins",
+        "coverflow"
+      ]
+    },
+    "motion": {
+      "enum": [
+        "none",
+        "fade",
+        "flip",
+        "holo",
+        "float",
+        "wave"
+      ]
+    },
+    "interaction": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "tap",
+          "focus",
+          "expand"
+        ]
+      }
+    },
+    "accessibility": {
+      "type": "object",
+      "properties": {
+        "reduceMotionFallback": {
+          "enum": [
+            "none",
+            "fade"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

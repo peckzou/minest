@@ -1,0 +1,62 @@
+2026-11-30 — Visual Engine: three more carriers; Card FX, Cover Flow and the image views joined as motion and layouts
+(the blueprint's phase 3). Branch feat/visual-engine-into-display-v2, on top of display-v2-plus. Not pushed.
+
+Changed outside the engine's own folders: .vercelignore (nine lines, see below). display-v2/ is still untouched.
+
+Carriers
+  0.1 (visual-engine/)   text, card, plaque, capsule + ribbon, stele               (no sphere here)
+  V2 flat (visual-engine-2/)   plaque, sphere, card, capsule + text, ribbon, stele
+  ribbon: a strip with swallow-tail ends. stele: an upright slab with a round head on a plinth (in the flat hall the
+  plinth is its mount, on every display). text in the flat hall: letters only, light on the holo screen and on an
+  orbit in a dark hall; it has no back, so flip leaves it as it is.
+  With these, each of the 3D studio's seven carriers has its own in the flat hall and goes back as itself
+  (bridge/display-v2.js): frameless, ribbon and stele are no longer shown as plaques.
+
+Motion: Minest's board Card FX — 镭射 holo, 悬浮 float, 波浪 wave (0.1 only)
+  tools/fx-71/card-fx.js and fx.css are loaded as they are. The script looks for
+  `.board-swimlane-scroll article.kanban-card[data-card-id]`; while one of the three is chosen the view carries those
+  names (each Item's button sits in such an article), <html data-cfx> is set and `minest:cardfx` fired — which is how
+  the board switches it. Nothing of the script is changed. Not on borderless text (no surface for the foil).
+  Seen: the holo foil lies over the title too, as on Minest's board; the titles stay legible but take its colours.
+
+Layouts (0.1 only)
+  封面流 Cover Flow   tools/cover-modes/cover-modes.js (+ rolodex.js, glass-widgets.js, explode.js) loaded as they are,
+                      in a slot of the view. The engine reads MinestAI.board() and MinestImageViews; here they are
+                      stand-ins that hand it the list as a board, one column per group (as cards-2 does). Its bar of
+                      thirteen modes comes with it. The material is the card style it draws in; a card opened there is
+                      the Item selected here. Its mode / speed / shape are kept under this page's own storage names.
+  照片格 Photos, 瀑布流 Pins   the look is tools/image-views/source/image-views.css, loaded as it is (.miv-photos,
+                      .miv-tile, .miv-masonry, .miv-pin…). Its script is not used: it is a React view of the app
+                      (the host's React, Firebase, albums) and cannot run in a plain page, so the two layouts are laid
+                      out by engine/render.js. An Item with a picture (assets[0]) shows it with its title; one without,
+                      or whose picture cannot be fetched, shows the word on the material instead.
+  These three show cards: choosing one takes the carrier to a card and says so; in them the other carriers are off,
+  with the reason under the row. Cover Flow has its own motion; Photos and Pins have fade only.
+
+How it is fetched
+  engine/extras.js fetches each of the three (fx, coverflow, views) the first time a preset needs it. If it cannot be
+  fetched the engine falls back (grid; fade) and the note says to what. The base page loads none of them.
+  .vercelignore now lets through tools/fx-71/card-fx.js, tools/fx-71/fx.css and
+  tools/image-views/source/image-views.css (the cover-modes scripts already were). A test checks that every file
+  extras.js names exists, is deployed, and still has the hooks used.
+
+The allowed combinations: 6 carriers × 3 base materials × 5 layouts × 6 motions = 540, of which 207 are allowed
+(specs/compatibility.csv, written from engine/core.js; why() gives the reason for each of the other 333).
+
+Checked
+  node tools/release/check.mjs — all suites. tools/visual-engine/browser.cjs (headless Chrome): each of the 207
+  allowed combinations with 100 Items — every Item there, named, at least 44 px, no title outside its carrier; Card FX
+  on exactly when chosen, a foil on every Item, put there by its own script; Photos / Pins tiles; Cover Flow: the
+  engine's cards drawn from the same 100, 5 groups, its 13 mode keys, the right card style, a pick there selects here,
+  leaving it removes the engine; pictures shown, a missing picture falls back. browser2.cjs: the flat hall with each
+  of 7 carriers and the mix in each of 3 displays. browser-plus.cjs unchanged and passing.
+  Looked at: screenshots of ribbon, stele, Photos, Pins, Cover Flow, holo, float at 1280 × 860, and the three new
+  carriers in the flat hall.
+Not checked
+  - A real phone, Safari. The Cover Flow engine's twelve other modes one by one (only that the bar is there).
+  - Card FX on the 29 library materials. Frame rate with float or wave on 100 Items on a slow device.
+  - Pins with pictures of very different shapes (two test pictures only); real remote pictures.
+Not done
+  - Card FX, Cover Flow, Photos and Pins in the flat hall (visual-engine-2) and as something the 3D studio can be
+    sent back: they are views of the 0.1 engine only.
+  - Minest's image views' albums, zoom, years / months: only the two looks.

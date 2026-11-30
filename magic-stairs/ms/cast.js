@@ -1,0 +1,55 @@
+/* Minest · 魔法阶梯塔 — the nine living portraits: who they are, how they are painted, where they hang (floor, wall,
+   which side of the door) and what they say. They are this tower's own people; none is a character from a book or a film. */
+(function (root) {
+  'use strict';
+  function P(o, extra) { var d = { kind: 'human', bg0: '#120c08', bg1: '#3a2a1c', trim: '#d9b45a', beard: '', collar: 'plain', hat: '', hair: 'short', eye: '#4a3220', wide: 1, smile: 0.5, back: '', age: 0.4 }; for (var k in o) d[k] = o[k]; return d; }
+  var CAST = [
+    { id: 'viola', name: '薇奥拉夫人', en: 'Lady Viola', role: '守口令的夫人', k: 0, wall: 1, side: 1, pitch: 1.4, rate: 1.0,
+      spec: P({ skin: '#f0c9a4', hairc: '#7a2e1e', hair: 'bun', collar: 'ruff', robe: '#5a2a6a', eye: '#3a5a7a', smile: 1.0, back: 'curtain', age: 0.3, bg1: '#3a2428', bg0: '#140a0c' }),
+      greet: ['哎呀，来客人了！站近些，让我瞧瞧你。', '欢迎来到阶梯塔，亲爱的。当心脚下——这儿的楼梯喜欢自己换地方。'],
+      idle: ['今天的光线真衬我的裙子。', '嘘……隔壁那位爵士又在打呼。', '咳咳。'],
+      ask: ['想让我给你盖印？先答口令。', '老规矩：答对了，印就是你的。'], right: ['正是！一字不差。', '漂亮，口令无误。'], wrong: ['不对不对，再想想。', '哎，差一点儿。'], done: ['印已经盖过啦。去楼上找别人聊聊吧。'] },
+    { id: 'doze', name: '打盹爵士', en: 'Sir Dozealot', role: '总在睡觉的骑士', k: 0, wall: 1, side: -1, pitch: 0.7, rate: 0.9, sleepy: true,
+      spec: P({ skin: '#d9a074', hairc: '#5a3a22', hair: 'bald', hat: 'helm', collar: 'gorget', robe: '#3a3f48', beard: 'mustache', eye: '#4a3220', smile: 0.1, back: 'column', age: 0.6, bg1: '#2a3230', bg0: '#0c1110' }),
+      greet: ['呼——噜……嗯？谁？谁在那儿！', '啊，是位旅人。我没睡，我在……守卫。'],
+      idle: ['呼……噜……', '……冲啊……呼……', 'Zzz'],
+      ask: ['站住！报上口令，不然休想……哈啊——（打哈欠）', '口令。快，趁我还醒着。'], right: ['嗯！通过。我可以接着……守卫了。', '对了。好样的，年轻人。'], wrong: ['错！再来。别想糊弄一位骑士。', '不是这个。呼……再答。'], done: ['印在你手里了。让我……再守一会儿……呼……'] },
+    { id: 'merca', name: '墨卡先生', en: 'Mr. Merca', role: '画地图的人', k: 1, wall: 2, side: 1, pitch: 1.0, rate: 1.05, guide: true,
+      spec: P({ skin: '#e8b88f', hairc: '#2b1d16', hair: 'short', hat: 'cap', collar: 'high', robe: '#274a34', eye: '#4a6a3a', glasses: true, smile: 0.6, back: 'window', prop: 'scroll', bg1: '#40341e', bg0: '#140f06' }),
+      greet: ['这座塔的图我画了三百年，楼梯一动，又得重画。', '迷路了？问我就对了。'],
+      idle: ['北……东……不对，它又转了。', '第四层那架，今天脾气不好。', '唔，这条线得改。'],
+      ask: ['指路之前，先考考你。', '回答我，我就在你的图上盖个印。'], right: ['准确！像我的地图一样。', '对。记到图上了。'], wrong: ['偏了几度，再来。', '不对，重新量一量。'], done: ['印盖过了。要看楼梯什么时候转，随时来问我。'] },
+    { id: 'brindle', name: '布林德尔', en: 'Brindle the Alchemist', role: '炼金师', k: 2, wall: 3, side: -1, pitch: 0.85, rate: 1.0,
+      spec: P({ skin: '#b97f55', hairc: '#d9d4c8', hair: 'wild', collar: 'chain', robe: '#6a4a1e', beard: 'short', eye: '#6a5a3a', smile: 0.3, back: 'books', prop: 'flask', age: 0.8, bg1: '#3a2a1c', bg0: '#120c08' }),
+      greet: ['别碰那只烧瓶！……哦，你碰不到，我在画里。', '看见瓶口的白气了吗？水受了热，就想往天上跑。'],
+      idle: ['再加热一点……', '咕嘟，咕嘟。', '变成气，又变回水。妙啊。'],
+      ask: ['炼金师只跟懂行的人说话。答题。', '来，验验你的成色。'], right: ['纯金！答得好。', '没错，反应成功。'], wrong: ['炸了。再配一次。', '不对，换个答案试试。'], done: ['你的印是真金的。去吧，我的水要烧干了。'] },
+    { id: 'marmalade', name: '橘子酱公爵', en: 'Duke Marmalade', role: '一只很有身份的猫', k: 3, wall: 1, side: 1, pitch: 1.7, rate: 0.95, cat: true,
+      spec: { kind: 'cat', bg0: '#0c0b14', bg1: '#2c2a3a', fur: '#d98a3a', eye: '#9acb5a', robe: '#7a2a1e', hat: 'crown' },
+      greet: ['喵。你可以鞠躬了。', '本公爵准许你说话。喵。'],
+      idle: ['呼噜呼噜……', '喵？', '（舔爪子）'],
+      ask: ['答对本公爵的问题，赏你一枚印。喵。', '喵——听好了。'], right: ['喵！不错，人类。', '呼噜……正确。'], wrong: ['嘶——不对。', '喵呜，再来。'], done: ['印给过你了。现在，退下吧。喵。'] },
+    { id: 'quill', name: '奎尔女士', en: 'Madam Quill', role: '图书管理员', k: 4, wall: 0, side: -1, pitch: 1.2, rate: 0.92,
+      spec: P({ skin: '#8d5a3b', hairc: '#111114', hair: 'curls', collar: 'lace', robe: '#1f3a5a', eye: '#2a2a2a', glasses: true, smile: 0.4, back: 'books', bg1: '#243038', bg0: '#0a0f12' }),
+      greet: ['嘘——小点声。这里的画都在听。', '想借书？我只借给读得懂的人。'],
+      idle: ['嘘。', '第三排，左数第七本……', '又有人折书角了。'],
+      ask: ['读书人的口令，是把意思说对。', '请回答，轻声一点。'], right: ['很好。字字清楚。', '正确，可以借阅。'], wrong: ['不对。再读一遍题。', '嘘——想好了再答。'], done: ['你的印在借书卡上了。安静地走吧。'] },
+    { id: 'crumb', name: '面包屑大娘', en: 'Madam Crumb', role: '塔里的厨娘', k: 6, wall: 1, side: 1, pitch: 1.25, rate: 1.08,
+      spec: P({ skin: '#f4d6bc', hairc: '#c9a25a', hair: 'bun', hat: 'chef', collar: 'plain', robe: '#8a6a2a', eye: '#3a5a7a', wide: 1.12, smile: 1.3, back: '', prop: 'ladle', age: 0.5, bg1: '#40341e', bg0: '#140f06' }),
+      greet: ['爬了这么多层，饿了吧？可惜我的汤也在画里。', '瞧这锅上的热气——水一开，就变成气飘走啦。'],
+      idle: ['再搅三圈。', '盐呢？谁动了我的盐？', '咕嘟咕嘟，真香。'],
+      ask: ['先答题，再闻汤。', '厨房的规矩：答对了才有印。'], right: ['对啦！给你盖个热乎的印。', '好孩子，答得真香。'], wrong: ['糊了糊了，再来。', '不对，火候不够。'], done: ['印给你啦。再往上走，替我问塔顶的星象师好。'] },
+    { id: 'alder', name: '阿尔德老院长', en: 'Old Master Alder', role: '第一任院长', k: 7, wall: 2, side: -1, pitch: 0.6, rate: 0.85,
+      spec: P({ skin: '#e8b88f', hairc: '#d9d4c8', hair: 'long', hat: 'point', collar: 'plain', robe: '#2a2a40', trim: '#c9a14a', beard: 'long', eye: '#3a5a7a', smile: 0.7, back: 'column', age: 0.95, bg1: '#2c2a3a', bg0: '#0c0b14' }),
+      greet: ['走到这一层的人不多。你很有耐心。', '楼梯会变，路就得自己找——学问也是这样。'],
+      idle: ['唔……', '当年这座塔，只有三层。', '孩子们长得真快。'],
+      ask: ['让我听听你学到了什么。', '最后几枚印，要答得更稳。'], right: ['很好。你记得很牢。', '正确。学问就是这样一点点攒起来的。'], wrong: ['不急，再想一想。', '错了也不要紧，再答。'], done: ['我的印，你已经有了。顶层的星象师在等你。'] },
+    { id: 'nova', name: '诺娃女士', en: 'Madam Nova', role: '星象师', k: 9, wall: 0, side: 1, pitch: 1.3, rate: 0.95, finale: true,
+      spec: P({ skin: '#c98f66', hairc: '#111114', hair: 'long', hat: 'turban', collar: 'chain', robe: '#1f2a5a', trim: '#6a5acd', eye: '#4a3220', smile: 0.8, back: '', prop: 'star', bg1: '#1c2444', bg0: '#070916' }),
+      greet: ['你到塔顶了。抬头——穹顶上的星图，还差几颗没亮。', '每一枚印，都会点亮一片星。'],
+      idle: ['今晚的星，位置很好。', '嗯，那一颗在眨眼。', '嘘，听——星星在转。'],
+      ask: ['最高处的口令，给走到最高处的人。', '答对了，我替你点一颗星。'], right: ['亮了！看见了吗？', '正确。星图又全了一角。'], wrong: ['这颗星不认这个答案。', '再试一次，它在等你。'], done: ['我的印是你的了。集齐九枚，整片星空都会为你亮起来。'] }
+  ];
+  root.MagicCast = CAST;
+  if (typeof module !== 'undefined') module.exports = CAST;
+})(typeof window !== 'undefined' ? window : globalThis);

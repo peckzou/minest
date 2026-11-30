@@ -1,0 +1,37 @@
+2026-11-29 — 卡片博物馆 (Card Museum) 1.0 in Santorini · display machines 4.1 (sound and feel) · exhibition engine 70.1
+
+Card Museum — ui/world-museum.js (new)
+  In Santorini's 🎨 陈列 panel: 🏛 一键卡片博物馆. The whole board becomes a museum: one station per list (ten at most).
+  For each list the curator picks a machine you operate or a fixture you look at, from what its cards are like
+  (pictures → postcard carousel, steps or years → comic panels, 6–12 cards → ferris wheel, very many → paternoster
+  shelf, short titles → split-flap …), never the same machine twice, machines and fixtures taking turns.
+  The plan is shown first with the reason for each station; 🎲 gives another mix; ✦ builds it as one undo step.
+  Stations stand one after another from where you are, each with four blocks of free ground in front to stand on,
+  and a guide post (第 N 站 · list · how it is shown · how many cards). A list that finds no room is left out and named.
+  ▶ 导览 walks the route (it switches to walking and stands you in front of each station); at a machine,
+  🔍 走近操作 opens it. 🧹 撤馆 takes it down. Building again replaces the museum that stands.
+  On the record: every piece of a station carries mu (museum id) and ms (station number); the post is a fixture of
+  kind "guide" with gx { no, n, how }. Cards are referenced, never copied; a list is never changed.
+
+Machines 4.1 — ui/world-machines.js
+  The eleven machines were silent. Now every stop that passes under the hand clicks (faster turning, closer clicks),
+  a machine lands on its stop with a knock, a card slides out and back like paper, a split-flap clacks, each face of
+  the word drum clicks past, and a phone taps back where the browser allows it. Each machine has its own voice.
+  All made in the browser (no sound files). 🔊 in the machine's header turns sound and taps off (kept on the device).
+  Nothing sounds while a machine runs by itself. MinestMachines.record(type, list) makes an unplaced machine.
+
+Exhibition engine 70.1 — ui/world-displays.js
+  normalize keeps mu / ms / gx; the "guide" kind; exhibit, curate, capOf and the grid directions are open to modules.
+
+Pages: python3 tools/santorini-69/patch_museum.py → index.html only (the desktop line, the one page with the eleven
+machines). iphone.html, ipad.html, iPhoneDuo.html and the iOS bundle still hold machines 2.0 (four machines) and are
+NOT changed: `python3 tools/santorini-69/patch_museum.py iphone.html ipad.html iPhoneDuo.html` would bring them to
+4.1 with the museum, but that has not been tried on a phone.
+
+Checked: node tools/santorini-69/tests/test_museum_unit.mjs (6), test_machines_unit.mjs (24), test_displays70_unit.mjs (7).
+In headless Chrome on index.html with the EC-6 Science board (5 lists, 355 cards): the plan, building (4 of 5
+stations found room in the village; the fifth was named as left out), one undo / redo for the whole museum, the tour
+at every station, operating a machine from the tour, taking it down; and each of the eleven machines placed, opened,
+turned, a card pulled, flipped and put back with no page error.
+Not checked: how it sounds (headless Chrome plays nothing: only that the sounds are made), real touch devices,
+sync of a museum between devices, and nothing is deployed.

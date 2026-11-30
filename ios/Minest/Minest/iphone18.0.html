@@ -871,7 +871,148 @@ try{if(new URLSearchParams(location.search).get('sync')==='1'){var showSync=func
   doc.addEventListener('DOMContentLoaded', start, { once: true });
 })(window);
 </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<style id="mn-design-tokens">
+:root {
+  --mn-target: max(44px, 2.75rem);
+  --mn-text-small: .875rem;
+  --mn-text-body: 1rem;
+  --mn-leading: 1.35;
+  --mn-space-1: .25rem;
+  --mn-space-2: .5rem;
+  --mn-radius-control: .8125rem;
+  --mn-radius-panel: 1.125rem;
+  --mn-focus-width: 2px;
+  --mn-design-focus-color: #aee5ff;
+  --mn-focus-edge: #11273d;
+  --mn-ink: #fff;
+  --mn-muted: #c3d0df;
+  --mn-on-active: #fff;
+  --mn-active: #385066;
+}
+
+#mn-core-nav,
+.duo-desk[data-core-panel] {
+  --mn-material-surface: #1c2938;
+  --mn-material-edge: #ffffff48;
+  --mn-material-shadow: 0 6px 24px #0005;
+}
+
+html[data-mn-ctx="room"] #mn-core-nav,
+html[data-mn-ctx="world"] #mn-core-nav {
+  --mn-material-surface: #28352f;
+  --mn-material-edge: #8a9d89;
+  --mn-material-shadow: inset 0 2px #ffffff30, 0 3px 0 #131e19;
+}
+
+.mn-routine,
+html.kn-light .ins[data-core-panel] {
+  --mn-material-surface: #f7f9fc;
+  --mn-material-edge: #cbc8c0;
+  --mn-material-shadow: 0 1px 4px #151a2b18;
+}
+
+html body .duo-desk[data-core-panel] :is(.dd-card, .dd-side) {
+  background: var(--mn-material-surface);
+  border-color: var(--mn-material-edge);
+  box-shadow: var(--mn-material-shadow);
+}
+
+.mn-routine {
+  background: var(--mn-material-surface) !important;
+}
+
+html.kn-light .ins[data-core-panel] {
+  background: var(--mn-material-surface);
+}
+
+html body .duo-desk[data-core-panel] :is(.dim, .dd-stat, .dd-pos, .dd-side h3) {
+  color: var(--mn-muted);
+  font-size: var(--mn-text-small);
+}
+
+html body .ins[data-core-panel] :is(.ins-row small, .ins-ans small, .ins-g p) {
+  font-size: var(--mn-text-small);
+  opacity: 1;
+}
+
+html body .duo-desk[data-core-panel] .dd-top :is(button, select),
+html body .ins[data-core-panel] :is(button, input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):not(.ds-panel *) {
+  min-block-size: var(--mn-target);
+  min-inline-size: var(--mn-target);
+}
+
+html body .ins[data-core-panel] :is(.ins-tabs button, .ins-chips button) {
+  font-size: var(--mn-text-small);
+}
+
+html body .ins[data-core-panel] .ins-search {
+  min-block-size: var(--mn-target);
+}
+
+html body :is(.mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel])
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):not(.ds-panel *) {
+  font-size: var(--mn-text-body);
+}
+
+html body .mn-bdock.mn-bdock .mn-bapp.mn-sys-key,
+html body #mn-sys-exit {
+  min-inline-size: var(--mn-target) !important;
+  min-block-size: var(--mn-target) !important;
+}
+
+html body :is(#mn-core-nav, .mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel], .mn-bdock)
+  :is(a[href], button, input, select, textarea, [role="button"], [tabindex]):focus-visible:not(.ds-panel *),
+html body #mn-sys-exit:focus-visible {
+  outline: var(--mn-focus-width) solid var(--mn-design-focus-color) !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 4px var(--mn-focus-edge) !important;
+}
+
+@media (forced-colors: active) {
+  html body :is(#mn-core-nav, .mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel], .mn-bdock)
+    :is(a[href], button, input, select, textarea, [role="button"], [tabindex]):focus-visible:not(.ds-panel *),
+  html body #mn-sys-exit:focus-visible {
+    outline-color: Highlight !important;
+  }
+}
+
+@media (max-width: 24rem) {
+  html body .duo-desk[data-core-panel] .dd-top {
+    flex-wrap: wrap;
+  }
+  html body .duo-desk[data-core-panel] .dd-top b {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+  html body .duo-desk[data-core-panel] .dd-card {
+    flex-shrink: 0;
+  }
+  html body .duo-desk[data-core-panel] .dd-word {
+    font-size: clamp(1.5rem, 8vw, 3.5rem);
+  }
+  html body .duo-desk[data-core-panel] .dd-acts {
+    grid-template-columns: repeat(2, minmax(var(--mn-target), 1fr));
+    gap: var(--mn-space-2);
+  }
+  html body .ins[data-core-panel] .ins-head h2 {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-size: clamp(1rem, 10vw, 1.5rem);
+  }
+}
+</style>
+<script id="mn-design-terms">
+(function (root) {
+  'use strict';
+  root.MinestDesignTerms = Object.freeze({
+    dailyTasks: Object.freeze({ zh: '日常任务', en: 'Daily tasks' }),
+    today: Object.freeze({ zh: '今天', en: 'Today' }),
+    study: Object.freeze({ zh: '学习', en: 'Study' }),
+    journal: Object.freeze({ zh: '记录', en: 'Journal' })
+  });
+})(window);
+</script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focusboard" />
@@ -98571,6 +98712,7 @@ function mountMiniPet() {
     return { id: b.id, title: b.title || 'Minest board', columns: (b.columns || []).filter(function (c) { return !colIds || colIds.indexOf(c.id) >= 0; }).map(function (c) {
       return { id: c.id, title: c.title || 'List', color: c.color || '#60a5fa', cards: (c.cards || []).filter(function (k) { return k && k.title; }).map(function (k) {
         var o = { id: String(k.id), title: k.title, desc: k.desc || k.description || '' };
+        ['pinyin', 'en', 'sent', 'sentEn'].forEach(function (f) { if (k[f]) o[f] = String(k[f]).slice(0, 240); });   /* games20: the games read these */
         if (Array.isArray(k.checklistItems) && k.checklistItems.length) o.checklistItems = k.checklistItems.map(function (it) { return { text: it.text || it.title || '' }; });
         if (Array.isArray(k.stack) && k.stack.length) o.stack = k.stack.filter(function (s) { return s && s.title; }).map(function (s) { return { id: String(s.id), title: s.title, desc: s.desc || s.description || '' }; });
         return o;
@@ -99518,7 +99660,7 @@ function mountMiniPet() {
         '.mlv-lvt .ic{font-size:34px;line-height:1.1;filter:grayscale(1);opacity:.6}.mlv-lvt b{font:400 15px "Titan One","Lilita One",Nunito,system-ui,sans-serif;letter-spacing:.02em}.mlv-lvt small{font-size:11.5px;opacity:.9;line-height:1.3}.mlv-lvt em{position:absolute;left:10px;top:8px;font:400 14px "Titan One",Nunito,sans-serif;font-style:normal;opacity:.75}' +
         '.mlv-lvt.on{box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),0 6px 14px rgba(40,0,90,.22)}.mlv-lvt.on .ic{filter:drop-shadow(0 3px 0 rgba(0,0,0,.15));opacity:1}.mlv-lvt.on b{text-shadow:0 2px 0 rgba(0,0,0,.18)}.mlv-lvt:active{transform:translateY(3px)}' +
         '.mlv-lvt.on.c0{background:#0bc2cf}.mlv-lvt.on.c1{background:#7b2ff7}.mlv-lvt.on.c2{background:#ff4f7b}.mlv-lvt.on.c3{background:#ff9f1c}.mlv-lvt.on.c4{background:#22b35e}.mlv-lvt.on.c5{background:#3d8bfd}.mlv-lvt.on.c6{background:#e8505b}</style>' +
-        '<div class="mlv-lvpick">' + LEVELS.map(function (l, i) { return (l.teach && !LEVELS[i - 1].teach ? '<span class="mlv-chip-sep">🎓 教学游戏 · 点亮就放进学生端</span>' : '') + '<button type="button" class="mlv-lvt c' + (i % 7) + (st.levels.indexOf(l.k) >= 0 ? ' on' : '') + '" data-lv="' + l.k + '" aria-pressed="' + (st.levels.indexOf(l.k) >= 0) + '"><em>' + (i + 1) + '</em><span class="ic">' + l.icon + '</span><b>' + esc(l.name) + '</b><small>' + esc(l.tag || '') + '</small></button>'; }).join('') + '</div>' +
+        '<div class="mlv-lvpick">' + LEVELS.map(function (l, i) { return (l.group === 'g20' && LEVELS[i - 1].group !== 'g20' ? '<span class="mlv-chip-sep">💧 学习游戏 · 新十款，点亮就进学生的闯关地图</span>' : l.teach && !LEVELS[i - 1].teach ? '<span class="mlv-chip-sep">🎓 教学游戏 · 点亮就放进学生端</span>' : '') + '<button type="button" class="mlv-lvt c' + (i % 7) + (st.levels.indexOf(l.k) >= 0 ? ' on' : '') + '" data-lv="' + l.k + '" aria-pressed="' + (st.levels.indexOf(l.k) >= 0) + '"><em>' + (i + 1) + '</em><span class="ic">' + l.icon + '</span><b>' + esc(l.name) + '</b><small>' + esc(l.tag || '') + '</small></button>'; }).join('') + '</div>' +
         '<label class="f">Pace</label><div class="mlv-chips">' + [['veryslow', 'Very slow 🐢'], ['slow', 'Slow'], ['easy', 'Easy'], ['normal', 'Normal'], ['fast', 'Fast']].map(function (p) { return '<button type="button" class="mlv-chip' + (st.pace === p[0] ? ' on' : '') + '" data-pace="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
         '<div class="mlv-chips"><button type="button" class="mlv-chip' + (st.spd !== false ? ' on' : '') + '" data-spd>' + (st.spd !== false ? '✓' : '✕') + ' Students can change speed (🐢 / 🐇 in Glass Fruit &amp; Whack-a-Term)</button></div>' +
         '<label class="f">Goal</label><div class="mlv-chips">' +
@@ -99527,7 +99669,7 @@ function mountMiniPet() {
         [10000, 100000, 1000000].map(function (v) { return '<button type="button" class="mlv-chip' + (st.goal === 'money' && st.target === v ? ' on' : '') + '" data-target="' + v + '">🏁 ' + money(v) + '</button>'; }).join('') + '</div>' +
         '<p class="mlv-note"' + (nBack < 4 && st.levels.some(function (k) { return !levelInfo(k).self; }) ? ' style="color:#fcd34d"' : '') + '>' + nCards + ' cards · ' + nBack + ' with an answer on the back · ' + st.levels.length + ' levels.' +
         (nBack < 4 ? ' ⚠️ Levels 3–7 ask for the answer on the back of each card; with fewer than 4 such cards they are skipped. Pick a board whose cards have a meaning on the back (e.g. a vocabulary board).' : '') + '</p>' +
-        '<div class="mlv-row"><button class="mlv-btn" data-host' + (ok ? '' : ' disabled') + '>Create game</button><button class="mlv-btn alt" data-solo' + (ok ? '' : ' disabled') + ' title="Play every level, the shop, chests and the Locker yourself — no students needed">🕹 Solo play</button></div><div class="mlv-err" data-err></div></section>' +
+        '<div class="mlv-row"><button class="mlv-btn" data-host' + (ok ? '' : ' disabled') + '>Create game</button><button class="mlv-btn alt" data-solo' + (ok ? '' : ' disabled') + ' title="Play every level, the shop, chests and the Locker yourself — no students needed">🕹 Solo play</button><button class="mlv-btn alt" type="button" data-g20' + (ok ? '' : ' disabled') + ' title="十款全班一起玩的教学游戏：投到大屏幕，分队抢答">🎓 课堂教学游戏</button></div><div class="mlv-err" data-err></div></section>' +
         '<section class="mlv-card"><h2>🎓 Course room (Web 20)</h2><p class="sub">Assign this board as a guided course: students open the link, learn list by list and play Study Arcade at their own pace. The full card & question editor is in the teacher room.</p>' +
         '<label class="f">Room code</label><div class="mlv-row" style="margin-top:0"><input type="text" data-room maxlength="8" value="' + esc(localStorage.getItem('minest.live.room') || '') + '" placeholder="e.g. 123456" style="flex:1"><button class="mlv-btn alt" data-newroom type="button">New</button></div>' +
         '<div class="mlv-row"><button class="mlv-btn alt" data-publish>Publish this board to the room</button><button class="mlv-btn alt" data-editor>Open teacher editor ↗</button><button class="mlv-btn alt" data-student>Student view ↗</button></div><div class="mlv-err" data-roomnote></div></section>' +
@@ -99539,7 +99681,7 @@ function mountMiniPet() {
         var originalHost=$(o.body,'[data-host]'),originalSolo=$(o.body,'[data-solo]'),settings=originalHost.closest('section'),course=$(o.body,'[data-room]');if(course)course.closest('section').hidden=true;
         var panel=document.createElement('section');panel.className='mlv-card mlv-teaching-launch';panel.setAttribute('data-loaded-teaching-set','');
         panel.innerHTML='<h2>🎮 '+esc(snap.title)+' · Solo / 学生加入</h2><p class="sub">已载入当前词表：'+nCards+' 张词卡 · '+nBack+' 张有对应释义。Solo进入完整单人闯关；生成Code后，学生可用代码或链接加入。</p><div class="mlv-row" data-set-game-actions></div><div data-set-game-error role="status"></div><p class="sub">'+(ok?'选择一种方式开始；关卡、节奏与目标可在下方调整。':'至少需要3张词卡，并保留一个关卡。')+'</p><button class="mlv-btn alt" type="button" data-set-game-back>← 返回 Teaching</button>';
-        originalSolo.textContent='🕹 进入 Solo';originalHost.textContent='🔑 生成 Code · 学生加入';$(panel,'[data-set-game-actions]').append(originalSolo,originalHost);
+        originalSolo.textContent='🕹 进入 Solo';originalHost.textContent='🔑 生成 Code · 学生加入';$(panel,'[data-set-game-actions]').append(originalSolo,originalHost);var g20move=$(o.body,'[data-g20]');if(g20move)$(panel,'[data-set-game-actions]').appendChild(g20move);
         var err=$(o.body,'[data-err]');if(err)$(panel,'[data-set-game-error]').appendChild(err);
         var details=document.createElement('details');details.className='mlv-set-settings';details.innerHTML='<summary>关卡、节奏与目标设置</summary>';if(o.__setOpen)details.open=true;details.addEventListener('toggle',function(){o.__setOpen=details.open;});settings.before(details);details.appendChild(settings);o.body.prepend(panel);
         $(panel,'[data-set-game-back]').onclick=function(){close();if(window.MinestTeachingSets){var saved=MinestTeachingSets.read();MinestTeachingSets.open({board:saved,listId:launchOptions.board.columns[0].id},launchOptions.teachingReturn||{});}};
@@ -99569,6 +99711,7 @@ function mountMiniPet() {
       $$(o.body, '[data-target]').forEach(function (btn) { btn.onclick = function () { st.goal = 'money'; st.target = +btn.getAttribute('data-target'); render(); }; });
       $(o.body, '[data-host]').onclick = function () { host(snap); };
       var sb = $(o.body, '[data-solo]'); if (sb) sb.onclick = function () { solo(snap); };
+      var g20b = $(o.body, '[data-g20]'); if (g20b) { if (!window.MinestGames20) g20b.hidden = true; g20b.onclick = function () { MinestGames20.hub(snap, { role: 'teacher' }); }; }
       var roomIn = $(o.body, '[data-room]'), note = $(o.body, '[data-roomnote]');
       function room() { var c = cleanCode(roomIn.value); roomIn.value = c; try { localStorage.setItem('minest.live.room', c); } catch (e) {} return c; }
       roomIn.oninput = room;
@@ -181371,6 +181514,7 @@ if(typeof module==='object'&&module.exports)module.exports=merge;else root.Mines
     }
     ov.hidden = false; document.documentElement.classList.add('mn-routine-on'); last = get(KEY);
     MinestRoutineApp.mount(ov.querySelector('.mn-routine-host'), { store: store, onExit: close });
+    ov.querySelector('.mn-routine-host').shadowRoot.appendChild(document.getElementById('mn-design-routine').content.cloneNode(true));
   }
   function close() { if (!ov || ov.hidden) return; try { MinestRoutineApp.unmount(); } catch (e) {} ov.hidden = true; document.documentElement.classList.remove('mn-routine-on'); }
   // ---- the cloud copy
@@ -209592,30 +209736,40 @@ html.mnh-tw .mn-fxs-ring{border-color:#111}
   'use strict';
 
   var nav = document.createElement('nav'), opening = null, busy = false, panel = null;
+  var terms = window.MinestDesignTerms;
   var discoverSession = false;
   var style = document.createElement('style');
   style.textContent = `
-#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:4px;box-sizing:border-box;padding:4px;border:1px solid #ffffff48;border-radius:18px;background:#1c2938;color:#fff;box-shadow:0 6px 24px #0005;font:650 14px/1 system-ui,sans-serif}
+#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:var(--mn-space-1);box-sizing:border-box;padding:var(--mn-space-1);border:1px solid var(--mn-material-edge);border-radius:var(--mn-radius-panel);background:var(--mn-material-surface);color:var(--mn-ink);box-shadow:var(--mn-material-shadow);font:650 var(--mn-text-small)/var(--mn-leading) system-ui,sans-serif}
 #mn-core-nav[hidden],html.mn-sys-reading #mn-core-nav,html.mn-start-reading #mn-core-nav,html.sh-reading #mn-core-nav,html.student-mode #mn-core-nav,html:has(#mn-sh:not([hidden])) #mn-core-nav:not([popover]){display:none}
 html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock{display:none!important}
-#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:86px;border:0;border-radius:13px;padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
-#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:#385066}
-#mn-core-nav button:focus-visible{outline:2px solid #aee5ff;outline-offset:-3px}
-#mn-core-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-block-size:var(--mn-target);min-inline-size:5.375rem;border:0;border-radius:var(--mn-radius-control);padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
+#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:var(--mn-active);color:var(--mn-on-active)}
+#mn-core-nav button span span{display:block}
+#mn-core-nav svg{inline-size:1.0625rem;block-size:1.0625rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:400px){html[data-mn-bd="right"] #mn-core-nav{left:max(8px,env(safe-area-inset-left));transform:none}}
+@media(max-width:22rem){
+  #mn-core-nav{display:grid;grid-template-columns:repeat(3,minmax(var(--mn-target),1fr));inline-size:max-content;max-inline-size:calc(100% - 16px)}
+  #mn-core-nav button{min-inline-size:var(--mn-target);padding-inline:var(--mn-space-1)}
+  #mn-core-nav svg{display:none}
+  html:is([data-mn-bd="right"],[data-mn-bd="left"]) #mn-core-nav{grid-template-columns:repeat(2,minmax(var(--mn-target),1fr));max-inline-size:calc(100% - 68px)}
+  html[data-mn-bd="left"] #mn-core-nav{left:auto;right:max(8px,env(safe-area-inset-right));transform:none}
+}
 .mn-routine[data-core-covered]{visibility:hidden;pointer-events:none}
 .duo-desk[data-core-panel],.ins[data-core-panel]{z-index:2147483562}
 html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
 `;
   document.head.appendChild(style);
   nav.id = 'mn-core-nav';
-  nav.setAttribute('aria-label', 'Daily tasks');
+  nav.setAttribute('aria-label', terms.dailyTasks.zh + ' · ' + terms.dailyTasks.en);
   nav.innerHTML = [
-    ['today', 'Today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
-    ['study', 'Study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
-    ['journal', 'Journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
+    ['today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
+    ['study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
+    ['journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
   ].map(function (item) {
-    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[2] + '</svg>' + item[1] + '</button>';
+    var term = terms[item[0]];
+    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[1] +
+      '</svg><span><span lang="zh-CN">' + term.zh + '</span> <span lang="en">' + term.en + '</span></span></button>';
   }).join('');
   document.body.prepend(nav);
   var today = nav.querySelector('[data-core="today"]');
@@ -209717,5 +209871,31 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     showToday: function () { return open('today', today); } };
 })();
 </script>
+<template id="mn-design-routine"><style>
+.lr-root :is(.rt-close, .rail-button, .icon-button, .primary-button, .date-button, .lr-dock > button) {
+  min-inline-size: var(--mn-target);
+  min-block-size: var(--mn-target);
+}
+
+.lr-root :is(.add-button, .date-button, .details-button) {
+  font-size: var(--mn-text-small);
+}
+
+.lr-root :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  font-size: var(--mn-text-body);
+}
+
+.lr-root :is(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+  outline: var(--mn-focus-width) solid var(--mn-design-focus-color) !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 4px var(--mn-focus-edge) !important;
+}
+
+@media (forced-colors: active) {
+  .lr-root :is(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+    outline-color: Highlight !important;
+  }
+}
+</style></template>
 </body>
 </html>

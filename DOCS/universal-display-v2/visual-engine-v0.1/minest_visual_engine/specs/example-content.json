@@ -1,0 +1,15 @@
+{
+  "id": "word-001",
+  "title": "Photosynthesis",
+  "subtitle": "光合作用",
+  "tags": [
+    "science",
+    "EC6"
+  ],
+  "groupId": "biology",
+  "status": "learning",
+  "relations": [
+    "word-002"
+  ],
+  "assets": []
+}

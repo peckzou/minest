@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const source = read('spatial-home/js/core-nav.js');
+const termsSource = read('tools/design-baseline/terms.js');
 const app = read('spatial-home/js/app.js');
 const start = app.indexOf('  function clunSrc(inside)');
 const launch = app.slice(start, app.indexOf('  /* 开屏放着的时候', start));
@@ -100,7 +101,7 @@ function setup() {
       disconnect() {}
     }
   });
-  vm.runInContext([systemDockTap, source, launch, systemClose, systemBack, inRoom, systemKey, roomExit,
+  vm.runInContext([termsSource, systemDockTap, source, launch, systemClose, systemBack, inRoom, systemKey, roomExit,
     'clunFirst(function () { window.roomOpened = true; });'].join('\n'), context);
   context.L = { el: panel };
   context.closeLib = () => panel.remove();
@@ -205,8 +206,8 @@ function setup() {
 
   for (const route of ['pointer', 'click', 'iframe']) {
     const { nav, frame, window, calls, closeFromDock } = setup();
-    assert.match(nav.innerHTML, /data-core="today".*?>Today<.*data-core="study".*?>Study<.*data-core="journal".*?>Journal</);
-    assert.equal(nav.attrs.get('aria-label'), 'Daily tasks');
+    assert.match(nav.innerHTML, /data-core="today".*?lang="zh-CN">今天<.*lang="en">Today<.*data-core="study".*?lang="zh-CN">学习<.*lang="en">Study<.*data-core="journal".*?lang="zh-CN">记录<.*lang="en">Journal</);
+    assert.equal(nav.attrs.get('aria-label'), '日常任务 · Daily tasks');
     assert.equal(nav.attrs.get('popover'), 'manual');
     if (route === 'iframe') {
       window.dispatchEvent(Object.assign(new Event('message'), { source: {}, data: { clun: 'close' } }));

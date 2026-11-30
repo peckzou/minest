@@ -871,7 +871,148 @@ try{if(new URLSearchParams(location.search).get('sync')==='1'){var showSync=func
   doc.addEventListener('DOMContentLoaded', start, { once: true });
 })(window);
 </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<style id="mn-design-tokens">
+:root {
+  --mn-target: max(44px, 2.75rem);
+  --mn-text-small: .875rem;
+  --mn-text-body: 1rem;
+  --mn-leading: 1.35;
+  --mn-space-1: .25rem;
+  --mn-space-2: .5rem;
+  --mn-radius-control: .8125rem;
+  --mn-radius-panel: 1.125rem;
+  --mn-focus-width: 2px;
+  --mn-design-focus-color: #aee5ff;
+  --mn-focus-edge: #11273d;
+  --mn-ink: #fff;
+  --mn-muted: #c3d0df;
+  --mn-on-active: #fff;
+  --mn-active: #385066;
+}
+
+#mn-core-nav,
+.duo-desk[data-core-panel] {
+  --mn-material-surface: #1c2938;
+  --mn-material-edge: #ffffff48;
+  --mn-material-shadow: 0 6px 24px #0005;
+}
+
+html[data-mn-ctx="room"] #mn-core-nav,
+html[data-mn-ctx="world"] #mn-core-nav {
+  --mn-material-surface: #28352f;
+  --mn-material-edge: #8a9d89;
+  --mn-material-shadow: inset 0 2px #ffffff30, 0 3px 0 #131e19;
+}
+
+.mn-routine,
+html.kn-light .ins[data-core-panel] {
+  --mn-material-surface: #f7f9fc;
+  --mn-material-edge: #cbc8c0;
+  --mn-material-shadow: 0 1px 4px #151a2b18;
+}
+
+html body .duo-desk[data-core-panel] :is(.dd-card, .dd-side) {
+  background: var(--mn-material-surface);
+  border-color: var(--mn-material-edge);
+  box-shadow: var(--mn-material-shadow);
+}
+
+.mn-routine {
+  background: var(--mn-material-surface) !important;
+}
+
+html.kn-light .ins[data-core-panel] {
+  background: var(--mn-material-surface);
+}
+
+html body .duo-desk[data-core-panel] :is(.dim, .dd-stat, .dd-pos, .dd-side h3) {
+  color: var(--mn-muted);
+  font-size: var(--mn-text-small);
+}
+
+html body .ins[data-core-panel] :is(.ins-row small, .ins-ans small, .ins-g p) {
+  font-size: var(--mn-text-small);
+  opacity: 1;
+}
+
+html body .duo-desk[data-core-panel] .dd-top :is(button, select),
+html body .ins[data-core-panel] :is(button, input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):not(.ds-panel *) {
+  min-block-size: var(--mn-target);
+  min-inline-size: var(--mn-target);
+}
+
+html body .ins[data-core-panel] :is(.ins-tabs button, .ins-chips button) {
+  font-size: var(--mn-text-small);
+}
+
+html body .ins[data-core-panel] .ins-search {
+  min-block-size: var(--mn-target);
+}
+
+html body :is(.mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel])
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):not(.ds-panel *) {
+  font-size: var(--mn-text-body);
+}
+
+html body .mn-bdock.mn-bdock .mn-bapp.mn-sys-key,
+html body #mn-sys-exit {
+  min-inline-size: var(--mn-target) !important;
+  min-block-size: var(--mn-target) !important;
+}
+
+html body :is(#mn-core-nav, .mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel], .mn-bdock)
+  :is(a[href], button, input, select, textarea, [role="button"], [tabindex]):focus-visible:not(.ds-panel *),
+html body #mn-sys-exit:focus-visible {
+  outline: var(--mn-focus-width) solid var(--mn-design-focus-color) !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 4px var(--mn-focus-edge) !important;
+}
+
+@media (forced-colors: active) {
+  html body :is(#mn-core-nav, .mn-routine, .duo-desk[data-core-panel], .ins[data-core-panel], .mn-bdock)
+    :is(a[href], button, input, select, textarea, [role="button"], [tabindex]):focus-visible:not(.ds-panel *),
+  html body #mn-sys-exit:focus-visible {
+    outline-color: Highlight !important;
+  }
+}
+
+@media (max-width: 24rem) {
+  html body .duo-desk[data-core-panel] .dd-top {
+    flex-wrap: wrap;
+  }
+  html body .duo-desk[data-core-panel] .dd-top b {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+  html body .duo-desk[data-core-panel] .dd-card {
+    flex-shrink: 0;
+  }
+  html body .duo-desk[data-core-panel] .dd-word {
+    font-size: clamp(1.5rem, 8vw, 3.5rem);
+  }
+  html body .duo-desk[data-core-panel] .dd-acts {
+    grid-template-columns: repeat(2, minmax(var(--mn-target), 1fr));
+    gap: var(--mn-space-2);
+  }
+  html body .ins[data-core-panel] .ins-head h2 {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-size: clamp(1rem, 10vw, 1.5rem);
+  }
+}
+</style>
+<script id="mn-design-terms">
+(function (root) {
+  'use strict';
+  root.MinestDesignTerms = Object.freeze({
+    dailyTasks: Object.freeze({ zh: '日常任务', en: 'Daily tasks' }),
+    today: Object.freeze({ zh: '今天', en: 'Today' }),
+    study: Object.freeze({ zh: '学习', en: 'Study' }),
+    journal: Object.freeze({ zh: '记录', en: 'Journal' })
+  });
+})(window);
+</script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focusboard" />
@@ -98571,6 +98712,7 @@ function mountMiniPet() {
     return { id: b.id, title: b.title || 'Minest board', columns: (b.columns || []).filter(function (c) { return !colIds || colIds.indexOf(c.id) >= 0; }).map(function (c) {
       return { id: c.id, title: c.title || 'List', color: c.color || '#60a5fa', cards: (c.cards || []).filter(function (k) { return k && k.title; }).map(function (k) {
         var o = { id: String(k.id), title: k.title, desc: k.desc || k.description || '' };
+        ['pinyin', 'en', 'sent', 'sentEn'].forEach(function (f) { if (k[f]) o[f] = String(k[f]).slice(0, 240); });   /* games20: the games read these */
         if (Array.isArray(k.checklistItems) && k.checklistItems.length) o.checklistItems = k.checklistItems.map(function (it) { return { text: it.text || it.title || '' }; });
         if (Array.isArray(k.stack) && k.stack.length) o.stack = k.stack.filter(function (s) { return s && s.title; }).map(function (s) { return { id: String(s.id), title: s.title, desc: s.desc || s.description || '' }; });
         return o;
@@ -99518,7 +99660,7 @@ function mountMiniPet() {
         '.mlv-lvt .ic{font-size:34px;line-height:1.1;filter:grayscale(1);opacity:.6}.mlv-lvt b{font:400 15px "Titan One","Lilita One",Nunito,system-ui,sans-serif;letter-spacing:.02em}.mlv-lvt small{font-size:11.5px;opacity:.9;line-height:1.3}.mlv-lvt em{position:absolute;left:10px;top:8px;font:400 14px "Titan One",Nunito,sans-serif;font-style:normal;opacity:.75}' +
         '.mlv-lvt.on{box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),0 6px 14px rgba(40,0,90,.22)}.mlv-lvt.on .ic{filter:drop-shadow(0 3px 0 rgba(0,0,0,.15));opacity:1}.mlv-lvt.on b{text-shadow:0 2px 0 rgba(0,0,0,.18)}.mlv-lvt:active{transform:translateY(3px)}' +
         '.mlv-lvt.on.c0{background:#0bc2cf}.mlv-lvt.on.c1{background:#7b2ff7}.mlv-lvt.on.c2{background:#ff4f7b}.mlv-lvt.on.c3{background:#ff9f1c}.mlv-lvt.on.c4{background:#22b35e}.mlv-lvt.on.c5{background:#3d8bfd}.mlv-lvt.on.c6{background:#e8505b}</style>' +
-        '<div class="mlv-lvpick">' + LEVELS.map(function (l, i) { return (l.teach && !LEVELS[i - 1].teach ? '<span class="mlv-chip-sep">🎓 教学游戏 · 点亮就放进学生端</span>' : '') + '<button type="button" class="mlv-lvt c' + (i % 7) + (st.levels.indexOf(l.k) >= 0 ? ' on' : '') + '" data-lv="' + l.k + '" aria-pressed="' + (st.levels.indexOf(l.k) >= 0) + '"><em>' + (i + 1) + '</em><span class="ic">' + l.icon + '</span><b>' + esc(l.name) + '</b><small>' + esc(l.tag || '') + '</small></button>'; }).join('') + '</div>' +
+        '<div class="mlv-lvpick">' + LEVELS.map(function (l, i) { return (l.group === 'g20' && LEVELS[i - 1].group !== 'g20' ? '<span class="mlv-chip-sep">💧 学习游戏 · 新十款，点亮就进学生的闯关地图</span>' : l.teach && !LEVELS[i - 1].teach ? '<span class="mlv-chip-sep">🎓 教学游戏 · 点亮就放进学生端</span>' : '') + '<button type="button" class="mlv-lvt c' + (i % 7) + (st.levels.indexOf(l.k) >= 0 ? ' on' : '') + '" data-lv="' + l.k + '" aria-pressed="' + (st.levels.indexOf(l.k) >= 0) + '"><em>' + (i + 1) + '</em><span class="ic">' + l.icon + '</span><b>' + esc(l.name) + '</b><small>' + esc(l.tag || '') + '</small></button>'; }).join('') + '</div>' +
         '<label class="f">Pace</label><div class="mlv-chips">' + [['veryslow', 'Very slow 🐢'], ['slow', 'Slow'], ['easy', 'Easy'], ['normal', 'Normal'], ['fast', 'Fast']].map(function (p) { return '<button type="button" class="mlv-chip' + (st.pace === p[0] ? ' on' : '') + '" data-pace="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
         '<div class="mlv-chips"><button type="button" class="mlv-chip' + (st.spd !== false ? ' on' : '') + '" data-spd>' + (st.spd !== false ? '✓' : '✕') + ' Students can change speed (🐢 / 🐇 in Glass Fruit &amp; Whack-a-Term)</button></div>' +
         '<label class="f">Goal</label><div class="mlv-chips">' +
@@ -99527,7 +99669,7 @@ function mountMiniPet() {
         [10000, 100000, 1000000].map(function (v) { return '<button type="button" class="mlv-chip' + (st.goal === 'money' && st.target === v ? ' on' : '') + '" data-target="' + v + '">🏁 ' + money(v) + '</button>'; }).join('') + '</div>' +
         '<p class="mlv-note"' + (nBack < 4 && st.levels.some(function (k) { return !levelInfo(k).self; }) ? ' style="color:#fcd34d"' : '') + '>' + nCards + ' cards · ' + nBack + ' with an answer on the back · ' + st.levels.length + ' levels.' +
         (nBack < 4 ? ' ⚠️ Levels 3–7 ask for the answer on the back of each card; with fewer than 4 such cards they are skipped. Pick a board whose cards have a meaning on the back (e.g. a vocabulary board).' : '') + '</p>' +
-        '<div class="mlv-row"><button class="mlv-btn" data-host' + (ok ? '' : ' disabled') + '>Create game</button><button class="mlv-btn alt" data-solo' + (ok ? '' : ' disabled') + ' title="Play every level, the shop, chests and the Locker yourself — no students needed">🕹 Solo play</button></div><div class="mlv-err" data-err></div></section>' +
+        '<div class="mlv-row"><button class="mlv-btn" data-host' + (ok ? '' : ' disabled') + '>Create game</button><button class="mlv-btn alt" data-solo' + (ok ? '' : ' disabled') + ' title="Play every level, the shop, chests and the Locker yourself — no students needed">🕹 Solo play</button><button class="mlv-btn alt" type="button" data-g20' + (ok ? '' : ' disabled') + ' title="十款全班一起玩的教学游戏：投到大屏幕，分队抢答">🎓 课堂教学游戏</button></div><div class="mlv-err" data-err></div></section>' +
         '<section class="mlv-card"><h2>🎓 Course room (Web 20)</h2><p class="sub">Assign this board as a guided course: students open the link, learn list by list and play Study Arcade at their own pace. The full card & question editor is in the teacher room.</p>' +
         '<label class="f">Room code</label><div class="mlv-row" style="margin-top:0"><input type="text" data-room maxlength="8" value="' + esc(localStorage.getItem('minest.live.room') || '') + '" placeholder="e.g. 123456" style="flex:1"><button class="mlv-btn alt" data-newroom type="button">New</button></div>' +
         '<div class="mlv-row"><button class="mlv-btn alt" data-publish>Publish this board to the room</button><button class="mlv-btn alt" data-editor>Open teacher editor ↗</button><button class="mlv-btn alt" data-student>Student view ↗</button></div><div class="mlv-err" data-roomnote></div></section>' +
@@ -99539,7 +99681,7 @@ function mountMiniPet() {
         var originalHost=$(o.body,'[data-host]'),originalSolo=$(o.body,'[data-solo]'),settings=originalHost.closest('section'),course=$(o.body,'[data-room]');if(course)course.closest('section').hidden=true;
         var panel=document.createElement('section');panel.className='mlv-card mlv-teaching-launch';panel.setAttribute('data-loaded-teaching-set','');
         panel.innerHTML='<h2>🎮 '+esc(snap.title)+' · Solo / 学生加入</h2><p class="sub">已载入当前词表：'+nCards+' 张词卡 · '+nBack+' 张有对应释义。Solo进入完整单人闯关；生成Code后，学生可用代码或链接加入。</p><div class="mlv-row" data-set-game-actions></div><div data-set-game-error role="status"></div><p class="sub">'+(ok?'选择一种方式开始；关卡、节奏与目标可在下方调整。':'至少需要3张词卡，并保留一个关卡。')+'</p><button class="mlv-btn alt" type="button" data-set-game-back>← 返回 Teaching</button>';
-        originalSolo.textContent='🕹 进入 Solo';originalHost.textContent='🔑 生成 Code · 学生加入';$(panel,'[data-set-game-actions]').append(originalSolo,originalHost);
+        originalSolo.textContent='🕹 进入 Solo';originalHost.textContent='🔑 生成 Code · 学生加入';$(panel,'[data-set-game-actions]').append(originalSolo,originalHost);var g20move=$(o.body,'[data-g20]');if(g20move)$(panel,'[data-set-game-actions]').appendChild(g20move);
         var err=$(o.body,'[data-err]');if(err)$(panel,'[data-set-game-error]').appendChild(err);
         var details=document.createElement('details');details.className='mlv-set-settings';details.innerHTML='<summary>关卡、节奏与目标设置</summary>';if(o.__setOpen)details.open=true;details.addEventListener('toggle',function(){o.__setOpen=details.open;});settings.before(details);details.appendChild(settings);o.body.prepend(panel);
         $(panel,'[data-set-game-back]').onclick=function(){close();if(window.MinestTeachingSets){var saved=MinestTeachingSets.read();MinestTeachingSets.open({board:saved,listId:launchOptions.board.columns[0].id},launchOptions.teachingReturn||{});}};
@@ -99569,6 +99711,7 @@ function mountMiniPet() {
       $$(o.body, '[data-target]').forEach(function (btn) { btn.onclick = function () { st.goal = 'money'; st.target = +btn.getAttribute('data-target'); render(); }; });
       $(o.body, '[data-host]').onclick = function () { host(snap); };
       var sb = $(o.body, '[data-solo]'); if (sb) sb.onclick = function () { solo(snap); };
+      var g20b = $(o.body, '[data-g20]'); if (g20b) { if (!window.MinestGames20) g20b.hidden = true; g20b.onclick = function () { MinestGames20.hub(snap, { role: 'teacher' }); }; }
       var roomIn = $(o.body, '[data-room]'), note = $(o.body, '[data-roomnote]');
       function room() { var c = cleanCode(roomIn.value); roomIn.value = c; try { localStorage.setItem('minest.live.room', c); } catch (e) {} return c; }
       roomIn.oninput = room;
@@ -170567,7 +170710,7 @@ Minest3D.afterThree(function () {
    The pure part (catalogue, geometry of slots, migration, curation, row planning) also loads in node for tests. */
 (function (root) {
   'use strict';
-  var VERSION = '70.0', PX = 1 / 8;
+  var VERSION = '70.1', PX = 1 / 8;
 
   /* ================================================================ catalogue */
   var THEMES = {
@@ -170629,6 +170772,8 @@ Minest3D.afterThree(function () {
   KINDS.text = { name: '文字展品', en: 'Crafted text', icon: '✍️', surface: 'made', custom: true, w: 1, d: 1, h: 1, why: '', slots: [], boxes: [] };
   // a machine you operate (动态陈列装置): which machine and its state are on the record (mx)
   KINDS.machine = { name: '动态陈列装置', en: 'Display machine', icon: '🎠', surface: 'machine', custom: true, w: 1, d: 1, h: 1, why: '', slots: [], boxes: [] };
+  // a guide post of a card museum: which station, which list, how it is shown (gx)
+  KINDS.guide = { name: '导览牌', en: 'Guide post', icon: '🪧', surface: 'guide', custom: true, w: 1, d: 1, h: 2, why: '', slots: [], boxes: [] };
   var KIND_IDS = ['easel', 'framewall', 'salon', 'bookshelf', 'cabinet', 'pedestal', 'vitrine', 'podium', 'table', 'timeline', 'chest'];
   var LEGACY_KIND = { shelf: 'bookshelf', showcase: 'vitrine', wall: 'framewall', easel: 'easel' };
   function capOf(kind) { var k = KINDS[kind]; return k ? (k.cap || k.slots.length) : 0; }
@@ -170648,7 +170793,8 @@ Minest3D.afterThree(function () {
     if (d.ex) o.ex = String(d.ex);
     if (d.label) o.label = String(d.label).slice(0, 60);
     if (d.list) o.list = String(d.list);
-    if (KINDS[kind].custom) { o.w = Math.max(1, Math.min(12, Math.round(+d.w || 1))); o.d = Math.max(1, Math.min(4, Math.round(+d.d || 1))); o.h = Math.max(1, Math.min(8, Math.round(+d.h || 1))); if (d.tx && typeof d.tx === 'object') o.tx = clone(d.tx); if (d.mx && typeof d.mx === 'object') o.mx = clone(d.mx); }
+    if (d.mu) { o.mu = String(d.mu); o.ms = Math.max(0, d.ms | 0); }   // 70.1: a station of a card museum (ui/world-museum.js)
+    if (KINDS[kind].custom) { o.w = Math.max(1, Math.min(12, Math.round(+d.w || 1))); o.d = Math.max(1, Math.min(4, Math.round(+d.d || 1))); o.h = Math.max(1, Math.min(8, Math.round(+d.h || 1))); if (d.tx && typeof d.tx === 'object') o.tx = clone(d.tx); if (d.mx && typeof d.mx === 'object') o.mx = clone(d.mx); if (d.gx && typeof d.gx === 'object') o.gx = clone(d.gx); }
     return snap(o);
   }
   // the four props 69 seeded by itself (on sea rocks, with sample cards): gone unless someone moved or edited them
@@ -171454,7 +171600,7 @@ Minest3D.afterThree(function () {
     site: site, ui: function () { return ui; }, select: function (listId) { ui.list = listId; },
     stats: function () { var tris = 0; if (GROUP) GROUP.traverse(function (o) { if (o.isMesh && o.geometry) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return { fixtures: Object.keys(LIVE).length, items: STATS.items, rebuilt: STATS.rebuilt, triangles: Math.round(tris), cached: Object.keys(CACHE).length, spinning: SPIN.length }; },
     ext: EXT,
-    _: { pic: pic, faceRes: faceRes, signRes: signRes, picState: picState, openCard: openCard, THEMES: THEMES, listOf: listOf, curList: function (ix) { return curList(ix); }, Buf: Buf, res: res, mats: mats, tex: tex, canvas: canvas, wrap: wrap, rgb: rgb, hsl: hsl, hash: hash, esc: esc, el: el, modal: modal, uid: uid, clone: clone, snap: snap, site: site, near: near, list: list, index: index, cardOf: cardOf, rotToward: rotToward, byId: byId, ctx: function () { return lastCtx; }, T: T, live: function (id) { return LIVE[id] ? LIVE[id].grp : null; }, redraw: function () { if (LAST) render(LAST); }, PX: PX },
+    _: { pic: pic, faceRes: faceRes, signRes: signRes, picState: picState, openCard: openCard, THEMES: THEMES, listOf: listOf, curList: function (ix) { return curList(ix); }, Buf: Buf, res: res, mats: mats, tex: tex, canvas: canvas, wrap: wrap, rgb: rgb, hsl: hsl, hash: hash, esc: esc, el: el, modal: modal, uid: uid, clone: clone, snap: snap, site: site, near: near, list: list, index: index, cardOf: cardOf, rotToward: rotToward, byId: byId, ctx: function () { return lastCtx; }, T: T, live: function (id) { return LIVE[id] ? LIVE[id].grp : null; }, exhibit: exhibit, curate: curate, capOf: capOf, bounds: bounds, FRONT: FRONT, ALONG: ALONG, redraw: function () { if (LAST) render(LAST); }, PX: PX },
     reset: function () { Object.keys(LIVE).forEach(drop); memo = { src: null, key: '', out: null }; START = {}; IX.key = ''; }
   };
 })(typeof window === 'object' ? window : globalThis);
@@ -172171,7 +172317,7 @@ Minest3D.afterThree(function () {
    The pure part (catalogue, places, order, the physics and the paths) also loads in node for tests. */
 (function (root) {
   'use strict';
-  var VERSION = '4.0', Q = Math.PI / 2, RAD = Math.PI / 180;
+  var VERSION = '4.1', Q = Math.PI / 2, RAD = Math.PI / 180;
 
   /* ================================================================ pure: the eleven machines of the brief */
   var CATALOG = [
@@ -172207,6 +172353,8 @@ Minest3D.afterThree(function () {
     if (Math.abs(s.a - s.target) < 0.0013 * step && Math.abs(s.w) < 0.02 * step) { s.a = s.target; s.w = 0; return false; }
     return true;
   }
+  // how many stops the machine passed between two positions (each one is a click under the hand)
+  function stopsCrossed(a0, a1, step) { step = step || Q; return Math.abs(Math.round(a1 / step) - Math.round(a0 / step)); }
   // drive: a motor takes it to the target at a steady speed, easing in at the end (no bounce); true while it moves
   function drive(s, dt, vmax) {
     dt = Math.min(0.05, dt);
@@ -172496,7 +172644,7 @@ Minest3D.afterThree(function () {
     return out;
   }
 
-  var PURE = { RTY: RTY, RT_MODES: RT_MODES, RT_RULES: RT_RULES, rtLayout: rtLayout, CMX: CMX, comicNarrative: comicNarrative, comicLayout: comicLayout, FER: FER, ferRing: ferRing, ferAngle: ferAngle, JBX: JBX, jbxX: jbxX, SRT: SRT, RULES: RULES, sortKey: sortKey, sortBins: sortBins, sortedOrder: sortedOrder, srtStage: srtStage, hasStudy: hasStudy, DRUM: DRUM, SPF: SPF, sfLine: sfLine, flapSeq: flapSeq, WDR: WDR, drumRing: drumRing, drumWord: drumWord, drumRead: drumRead, forward: forward, cleanCfg: cleanCfg, VERSION: VERSION, CATALOG: CATALOG, modeOf: modeOf, mod: mod, spin: spin, drive: drive, shortWay: shortWay, CAR: CAR, pocket: pocket, pages: pages, faceAt: faceAt, angleFor: angleFor, ROL: ROL, rolAngle: rolAngle, FLP: FLP, flipRing: flipRing, flipFall: flipFall, flipPose: flipPose, PAT: PAT, patPath: patPath, patTray: patTray, patSlot: patSlot, patLoad: patLoad, orderRefs: orderRefs, swapped: swapped, cleanMx: cleanMx, initial: initial };
+  var PURE = { RTY: RTY, RT_MODES: RT_MODES, RT_RULES: RT_RULES, rtLayout: rtLayout, CMX: CMX, comicNarrative: comicNarrative, comicLayout: comicLayout, FER: FER, ferRing: ferRing, ferAngle: ferAngle, JBX: JBX, jbxX: jbxX, SRT: SRT, RULES: RULES, sortKey: sortKey, sortBins: sortBins, sortedOrder: sortedOrder, srtStage: srtStage, hasStudy: hasStudy, DRUM: DRUM, SPF: SPF, sfLine: sfLine, flapSeq: flapSeq, WDR: WDR, drumRing: drumRing, drumWord: drumWord, drumRead: drumRead, forward: forward, cleanCfg: cleanCfg, VERSION: VERSION, CATALOG: CATALOG, modeOf: modeOf, mod: mod, stopsCrossed: stopsCrossed, spin: spin, drive: drive, shortWay: shortWay, CAR: CAR, pocket: pocket, pages: pages, faceAt: faceAt, angleFor: angleFor, ROL: ROL, rolAngle: rolAngle, FLP: FLP, flipRing: flipRing, flipFall: flipFall, flipPose: flipPose, PAT: PAT, patPath: patPath, patTray: patTray, patSlot: patSlot, patLoad: patLoad, orderRefs: orderRefs, swapped: swapped, cleanMx: cleanMx, initial: initial };
   if (typeof module === 'object' && module.exports) { module.exports = PURE; return; }
   if (root.MinestMachines && root.MinestMachines.VERSION === VERSION) return;
   var VD = root.MinestVoxelDisplays; if (!VD || !VD._) { if (root.console) console.warn('动态陈列装置: the voxel exhibition engine is not loaded'); return; }
@@ -173031,12 +173179,12 @@ Minest3D.afterThree(function () {
       h.sel = null; DRV.splitflap.lamps(h);
     },
     lamps: function (h) { h.lamps.forEach(function (l, r) { l.material = h.sel === r ? h.lampOn : h.lampOff; }); },
-    tick: function (h, dt) {
+    tick: function (h, dt, I) {
       var busy = false;
       h.mods.forEach(function (m) {
         if (m.t >= 0) {
           busy = true; m.t += dt / m.dur;
-          if (m.t >= 1) { m.t = -1; m.flap.visible = false; m.cur = m.next; m.bot.material = sfMat(h, m.cur, 'b'); }   // the flap has landed: the new character is whole
+          if (m.t >= 1) { if (I && !I.mx.auto) feel('tick', 'splitflap', 6);   /* 4.1: a flap lands with a clack */ m.t = -1; m.flap.visible = false; m.cur = m.next; m.bot.material = sfMat(h, m.cur, 'b'); }   // the flap has landed: the new character is whole
           else m.flap.rotation.x = Math.PI * Math.pow(m.t, 1.7);   // the top half falls over the hinge, faster as it goes
           return;
         }
@@ -173143,6 +173291,7 @@ Minest3D.afterThree(function () {
       h.drums.forEach(function (d) {
         if (d.motor) { busy = true; if ((d.delay -= dt) > 0) return; var s = { a: d.a, w: d.w, target: d.target }; if (!drive(s, dt, 22)) { d.motor = false; d.target = null; d.a = mod(Math.round(s.a), h.F); d.w = 0; } else { d.a = s.a; d.w = s.w; } }
         else if (d.target != null || Math.abs(d.w) > 0) { busy = true; var s2 = { a: d.a, w: d.w, target: d.target }, on = spin(s2, dt, 1); d.a = s2.a; d.w = s2.w; d.target = s2.target; if (!on) { d.target = null; d.a = mod(Math.round(d.a), h.F); } }
+        var face = Math.round(d.a); if (d.face == null) d.face = face; else if (face !== d.face) { d.face = face; if (!I.mx.auto || h.dragging != null) feel('tick', 'drum', Math.abs(d.w)); }   // 4.1: each face of a drum clicks past
         d.g.rotation.x = d.a * 2 * Math.PI / h.F;
       });
       if (!busy && !h.dragging) {   // all still: read what the drums say
@@ -173492,13 +173641,58 @@ Minest3D.afterThree(function () {
     ctx.toast(m.icon + ' ' + m.name + '放好了 · 「' + L.title + '」' + Math.min(L.cards.length, D.cap) + ' 张' + (L.cards.length > D.cap ? '（共 ' + pages(L.cards.length, D.cap) + ' 页）' : '') + ' · 点它走近操作');
   }
 
+  /* ================================================================ 4.1 · how a machine sounds and feels
+     Every stop that passes under the hand clicks (a ratchet: faster turning, closer clicks), the machine lands on its
+     stop with a soft knock, a card slides out and back like paper, and the phone taps back where it can. Each machine
+     has its own voice (a metal rack rings higher than a wooden drum). Made in the browser, no sound files; 🔊 in the
+     header turns it off for good (kept on this device). Nothing sounds while a machine runs by itself. */
+  var SND_KEY = 'minest.machines.mute', actx = null, noise = null, lastTick = 0;
+  var VOICE = { carousel: [1500, 'triangle', 0], rolodex: [900, 'triangle', 1], flip: [700, 'triangle', 1], paternoster: [420, 'square', 0], splitflap: [1150, 'square', 1], sorter: [520, 'square', 0], drum: [620, 'sine', 0], ferris: [980, 'triangle', 0], jukebox: [760, 'triangle', 0], retype: [1320, 'sine', 0], comic: [880, 'triangle', 1] };
+  function soundOff() { try { return root.localStorage.getItem(SND_KEY) === '1'; } catch (e) { return false; } }
+  function audio() {
+    if (soundOff()) return null;
+    try { var AC = root.AudioContext || root.webkitAudioContext; if (!AC) return null; actx = actx || new AC(); if (actx.state === 'suspended') actx.resume(); return actx; } catch (e) { return null; }
+  }
+  function tone(freq, dur, gain, wave, glide) {
+    var A = audio(); if (!A) return;
+    try {
+      var o = A.createOscillator(), g = A.createGain(), t = A.currentTime;
+      o.type = wave || 'triangle'; o.frequency.setValueAtTime(freq, t); if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * glide), t + dur);
+      g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g); g.connect(A.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function rustle(f0, f1, dur, gain) {   // paper: a short breath of noise swept through a band
+    var A = audio(); if (!A) return;
+    try {
+      if (!noise) { noise = A.createBuffer(1, Math.floor(A.sampleRate * 0.4), A.sampleRate); var ch = noise.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+      var src = A.createBufferSource(), bp = A.createBiquadFilter(), g = A.createGain(), t = A.currentTime;
+      src.buffer = noise; bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(A.destination); src.start(t); src.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function buzz(ms) { try { if (!soundOff() && root.navigator && root.navigator.vibrate) root.navigator.vibrate(ms); } catch (e) {} }
+  // what: tick (a stop passes) · land (it settles) · out (a card comes to you) · home (it goes back) · flip
+  function feel(what, type, power) {
+    var v = VOICE[type] || VOICE.carousel, now = (root.performance && performance.now()) || Date.now();
+    if (what === 'tick') {
+      if (now - lastTick < 28) return; lastTick = now;
+      var k = clamp((power || 0) / 9, 0, 1);
+      tone(v[0] * (0.94 + k * 0.12), 0.035, 0.035 + k * 0.05, v[1]); if (v[2]) rustle(1800, 2600, 0.03, 0.02); buzz(4);
+    } else if (what === 'land') { tone(v[0] * 0.5, 0.11, 0.1, 'sine', 0.6); buzz(9); }
+    else if (what === 'out') { rustle(700, 2600, 0.2, 0.09); buzz(6); }
+    else if (what === 'home') { rustle(2400, 600, 0.18, 0.07); tone(v[0] * 0.42, 0.08, 0.07, 'sine', 0.7); }
+    else if (what === 'flip') { rustle(1500, 3200, 0.12, 0.07); }
+  }
+
   /* ================================================================ Inspect: the operating view (its own stage; the machine is really operated here) */
   var INS = null;
   function inspect(ctx, d0) {
     if (INS) leave(false);
     var d = U.byId(U.list(ctx.host), d0.id) || d0, mx = cleanMx(d.mx), m = modeOf(mx.type), D = DRV[mx.type], el = document.createElement('div');
     el.id = 'mc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', m.name + '，操作视角');
-    el.innerHTML = '<header><b>' + m.icon + ' ' + m.name + '</b><span class="mc-sub"></span><button type="button" class="mc-x" data-mc="close" aria-label="离开，回到 My World">✕</button></header>' +
+    el.innerHTML = '<header><b>' + m.icon + ' ' + m.name + '</b><span class="mc-sub"></span><button type="button" class="mc-x mc-snd" data-mc="mute" aria-pressed="' + soundOff() + '" aria-label="声音和震动">' + (soundOff() ? '🔇' : '🔊') + '</button><button type="button" class="mc-x" data-mc="close" aria-label="离开，回到 My World">✕</button></header>' +
       '<div class="mc-stage"><canvas aria-label="' + esc(D.hint) + '"></canvas><p class="mc-say" role="status" aria-live="polite"></p>' +
       '<div class="mc-card" hidden><span class="mc-cx"></span><button type="button" data-mc="flip">🔄 翻面</button><button type="button" data-mc="swap">↔ 和另一张换位置</button><button type="button" data-mc="detail">📄 卡片详情</button><button type="button" class="go" data-mc="back">↩ 放回原位</button></div></div>' +
       '<footer><div class="mc-row"><button type="button" data-mc="turn" data-arg="-1" aria-label="退一格">◀</button><button type="button" data-mc="auto"></button><button type="button" data-mc="turn" data-arg="1" aria-label="进一格">▶</button>' +
@@ -173567,6 +173761,8 @@ Minest3D.afterThree(function () {
       if (D.tick && D.tick(I.h, dt, I)) I.moving = true;
       if (D.camTick && I.camBase) { var cp = D.camTick(I.h, dt, I); if (cp) { cam.position.copy(cp.p); cam.lookAt(cp.l); cam.updateMatrixWorld(true); I.moving = true; } }
       D.apply(I.h, I.s.a);
+      var stopNow = Math.round(I.s.a / D.step);   // 4.1: every stop that passes clicks — under a hand or a motor, not while it runs by itself
+      if (I.stopAt == null) I.stopAt = stopNow; else if (stopNow !== I.stopAt) { I.stopAt = stopNow; if (!I.mx.auto || I.held || I.motor) feel('tick', I.mx.type, Math.abs(I.s.w)); }
       for (var i = I.tweens.length - 1; i >= 0; i--) { var tw = I.tweens[i]; tw.t = Math.min(1, tw.t + dt / tw.dur); var e2 = 1 - Math.pow(1 - tw.t, 3); tw.o.position.lerpVectors(tw.p0, tw.p1, e2); tw.o.quaternion.copy(tw.q0).slerp(tw.q1, e2); tw.o.scale.lerpVectors(tw.s0, tw.s1, e2); I.moving = true; if (tw.t >= 1) { I.tweens.splice(i, 1); if (tw.done) tw.done(); } }
       if (I.moving && w && h) { I.moving = false; R.render(scene, cam); }
       I.raf = requestAnimationFrame(loop);
@@ -173588,7 +173784,7 @@ Minest3D.afterThree(function () {
   function grab() { var I = INS, was = I.mx.auto; if (!I.keepAuto) I.mx.auto = false; I.motor = false; I.pending = null; I.s.target = null; I.s.w = 0; if (was && !I.keepAuto) chrome(); }
   function arrived() { var I = INS; if (I && I.pending) { var c = I.pending; I.pending = null; pull(c, true); } }   // a hand on the machine stops Auto Play and the motor
   function restAt() { var I = INS; return I.s.target != null ? I.s.target : I.s.a; }
-  function settled() { INS.mx.pos = INS.D.posOf(INS.s.a, INS.h.info); chrome(); }
+  function settled() { INS.mx.pos = INS.D.posOf(INS.s.a, INS.h.info); feel('land', INS.mx.type); chrome(); }
   function chrome() {
     var I = INS, el = I.el, info = I.h.info, a = restAt();
     el.querySelector('.mc-sub').textContent = (info.list ? '「' + info.list.title + '」' + info.refs.length + ' 张' : '列表已不在看板上') + ' · 只是引用，列表本身不会变';
@@ -173625,14 +173821,14 @@ Minest3D.afterThree(function () {
       if (I.D.waitArrive && I.motor) { I.pending = c; I.mx.sel = c.card.ref; chrome(); return say(I.D.fetchSay ? I.D.fetchSay(c, I.h) : '…'); }   // … and only then is it taken out
     }
     c.busy = true; I.scene.attach(c.mesh); I.out = c; I.flipped = false; I.mx.sel = c.card.ref;
-    var hp = handPose(false); tween(c.mesh, hp.p, hp.q, hp.s, 0.42);
+    var hp = handPose(false); tween(c.mesh, hp.p, hp.q, hp.s, 0.42); feel('out', I.mx.type);
     chrome(); say('「' + c.card.title + '」· 点它翻面 · 放回原位它会回到原来的地方'); var b = I.el.querySelector('[data-mc=flip]'); if (b) b.focus();
   }
-  function flip() { var I = INS; if (!I.out) return; I.flipped = !I.flipped; var hp = handPose(I.flipped); tween(I.out.mesh, hp.p, hp.q, hp.s, 0.4); say(I.flipped ? '背面：卡片的说明' : '正面'); }
+  function flip() { var I = INS; if (!I.out) return; I.flipped = !I.flipped; feel('flip', I.mx.type); var hp = handPose(I.flipped); tween(I.out.mesh, hp.p, hp.q, hp.s, 0.4); say(I.flipped ? '背面：卡片的说明' : '正面'); }
   // … and goes back to the place it came from (or the one it was swapped into)
   function putBack(then) {
     var I = INS, c = I.out; if (!c) { if (then) then(); return; }
-    I.out = null; I.swap = false; I.flipped = false;
+    I.out = null; I.swap = false; I.flipped = false; feel('home', I.mx.type);
     I.D.parentOf(I.h, c).attach(c.mesh); var o = homePose(c, restAt());
     tween(c.mesh, o.position.clone(), o.quaternion.clone(), o.scale.clone(), 0.38, function () { c.busy = false; c.mesh.scale.copy(o.scale); if (INS && INS.resume && !INS.out) { INS.resume = false; INS.mx.auto = true; INS.s.target = null; chrome(); } if (then) then(); });   // it was running when you took the card: it runs on
     chrome(); say('放回' + I.D.where(c));
@@ -173666,6 +173862,7 @@ Minest3D.afterThree(function () {
   function cmd(a, arg) {
     var I = INS; if (!I) return;
     if (a === 'close') return leave(true);
+    if (a === 'mute') { var off = !soundOff(); try { root.localStorage.setItem(SND_KEY, off ? '1' : '0'); } catch (e) {} var sb = I.el.querySelector('[data-mc=mute]'); sb.textContent = off ? '🔇' : '🔊'; sb.setAttribute('aria-pressed', off); if (!off) feel('land', I.mx.type); return say(off ? '声音和震动关了' : '声音和震动开了'); }
     if (I.D.cmd) { var r = I.D.cmd(I.h, a, arg, I); if (r !== undefined) return r; }   // a machine's own buttons (and its own meaning of the shared ones)
     if (a === 'flip') return flip();
     if (a === 'back') return putBack(function () { if (INS) INS.R.domElement.focus(); });
@@ -173766,8 +173963,256 @@ Minest3D.afterThree(function () {
         machine: I.D.state ? I.D.state(I.h) : null,
         trays: I.h.trays ? I.h.trays.map(function (g, t) { return { id: t + 1, y: +g.position.y.toFixed(3), z: +g.position.z.toFixed(3), tilt: g.rotation.x + g.rotation.z }; }) : null, tweens: I.tweens.length };
     },
-    cmd: function (a, arg) { cmd(a, arg); }
+    cmd: function (a, arg) { cmd(a, arg); },
+    // a machine for a list, not yet placed (the museum sets whole boards out with these)
+    record: function (type, L) { var m = modeOf(type), D = DRV[type]; if (!m || !m.ready || !D || !L) return null; return { kind: 'machine', it: [], w: D.size.w, d: D.size.d, h: D.size.h, label: L.title, mx: cleanMx({ type: type, list: L.id, auto: true }) }; },
+    cap: function (type) { return DRV[type] ? DRV[type].cap : 0; },
+    sound: { off: soundOff, feel: feel }
   };
+})(typeof window === 'object' ? window : globalThis);
+</script>
+<script id="minest-museum">
+/* Minest · 卡片博物馆 (Card Museum) 1.0 — a whole board set out in the voxel world in one tap.
+   The exhibition engine (ui/world-displays.js) shows one list at a time, and a display machine
+   (ui/world-machines.js) is placed by hand. The museum is the step above both: every list of the island's board
+   becomes one station, the curator picks for each either a machine you operate or a fixture you look at — whichever
+   suits its cards, and not the same thing twice in a row — and the stations are set out one after another along a
+   route beside you, each with a guide post (which station, which list, how many cards, how it is shown).
+   · 🏛 一键卡片博物馆 shows the plan first (station, choice, reason); 🎲 gives another mix; ✦ builds it as ONE undo step.
+   · ▶ 导览 walks the route station by station; at a machine, 🔍 走近操作 opens it.
+   · 🧹 撤馆 takes the museum down (one undo step). Cards are only referenced, a list is never changed.
+   A station's pieces carry mu (the museum) and ms (its number); the guide post is a fixture of kind "guide".
+   The pure part (what a list is like, which machine suits it, the plan) also loads in node for tests. */
+(function (root) {
+  'use strict';
+  var VERSION = '1.0', MAX_STATIONS = 10;
+
+  /* ================================================================ pure: what a list is like */
+  var STEP = /^\s*(第\s*[0-9一二三四五六七八九十]+|step\s*\d+|\d+\s*[.、)）:：]|[①-⑩])/i, YEAR = /(?:^|[^0-9])(1[0-9]{3}|20[0-9]{2})(?![0-9])/;
+  function facts(L) {
+    var cards = (L && L.cards) || [], n = cards.length, f = { n: n, pics: 0, dated: 0, steps: 0, short: 0 };
+    cards.forEach(function (c) {
+      var t = String(c.title || '');
+      if (c.pic) f.pics++;
+      if (c.date || c.due || c.dueDate || YEAR.test(t)) f.dated++;
+      if (STEP.test(t)) f.steps++;
+      if (Array.from(t).length <= (/[\u3400-\u9fff]/.test(t) ? 8 : 16)) f.short++;
+    });
+    return f;
+  }
+  /* which machines suit this list, best first, each with its reason. avail: the machines this page has. */
+  var MACHINE = {
+    carousel: ['🎠', '旋转明信片展架'], rolodex: ['📇', '旋转卡片档案轮'], flip: ['🗞', '翻页转轮'], paternoster: ['🛗', '循环升降货架'], splitflap: ['🛫', '机械翻牌清单机'], sorter: ['🏭', '自动文字分拣机'],
+    drum: ['🥁', '文字滚筒'], ferris: ['🎡', '文字摩天轮'], jukebox: ['📻', '点唱机清单'], retype: ['🌌', '自重组文字群'], comic: ['💬', '漫画式空间文字']
+  };
+  function pickMachine(L, avail) {
+    var f = facts(L), n = f.n, sc = {}, why = {};
+    function add(k, v, w) { if (avail && avail.indexOf(k) < 0) return; if (!(k in sc) || v > sc[k]) { sc[k] = v; why[k] = w; } }
+    if (n < 2) return [];
+    var pic = f.pics / n, seq = Math.max(f.dated, f.steps) / n, short = f.short / n;
+    if (pic >= 0.5) add('carousel', 7, f.pics + ' 张有图：像明信片插满旋转架，转着看');
+    if (seq >= 0.6 && n >= 3) add('comic', 7, '标题带步骤或年份：排成分镜，按先后讲');
+    if (n >= 6 && n <= 12) add('ferris', 6, n + ' 张：一厢一张，摩天轮转一圈看完');
+    if (n >= 13) add('paternoster', 6, n + ' 张很多：八层托盘循环升降，按层找');
+    if (n >= 8 && pic < 0.5) add('rolodex', 5, '多是文字卡：档案轮按首字母一拨就到');
+    if (short >= 0.7 && n >= 4) add('splitflap', 5, '标题都很短：翻牌机一行一条，哗啦啦翻出来');
+    if (n >= 10) add('flip', seq >= 0.3 ? 5 : 4, n + ' 张：摇手柄，一张张翻落');
+    if (n >= 5 && n <= 24) add('jukebox', 4, '点哪张，机械臂就取哪张上台');
+    if (short >= 0.7 && n >= 6) add('drum', 4, '短标题：刻在滚筒上，转到哪读到哪');
+    if (n >= 8) add('sorter', 3, n + ' 张：传送带把卡片分拣进格子');
+    if (n >= 3 && n <= 24) add('retype', 2, '文字自己飞起来，重组成另一种排法');
+    if (n >= 2 && n <= 9) add('comic', 3, n + ' 张：一面故事板墙');
+    add('carousel', 1, '通用：插进旋转展架');
+    return Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a] || a.localeCompare(b); }).map(function (k) { return { type: k, score: sc[k], why: why[k] }; });
+  }
+  /* the whole board as stations. o: { avail: machine types here, curate: list → [{kind, why, score}], kinds: {kind: {name, icon}},
+     seed: another mix, max }. Machines and fixtures take turns where both suit; no machine twice until every one that
+     suits has been used; a fixture kind at most twice. */
+  function planMuseum(lists, o) {
+    o = o || {};
+    var out = [], usedM = {}, usedF = {}, seed = o.seed | 0, lastShow = null;
+    (lists || []).filter(function (L) { return L && L.cards && L.cards.length; }).slice(0, o.max || MAX_STATIONS).forEach(function (L, i) {
+      var ms = pickMachine(L, o.avail), fs = o.curate ? (o.curate(L) || []) : [];
+      if (seed && ms.length > 1) ms = ms.slice(seed % ms.length).concat(ms.slice(0, seed % ms.length)).sort(function (a, b) { return (b.score >= 4) - (a.score >= 4); });
+      var m = ms.filter(function (x) { return !usedM[x.type]; })[0] || null, f = fs.filter(function (x) { return (usedF[x.kind] || 0) < 2; })[0] || fs[0] || null;
+      var wantMachine = (i + seed) % 2 === 0 ? true : lastShow !== 'machine';
+      var useM = m && (!f || (m.score >= 4 && (wantMachine || m.score > (f.score || 0) + 1)));
+      if (!useM && !f && ms[0]) { m = ms[0]; useM = true; }
+      if (!useM && !f) return;
+      var st = { list: L.id, title: L.title, n: L.cards.length, no: out.length + 1 };
+      if (useM) { usedM[m.type] = 1; st.show = 'machine'; st.type = m.type; st.icon = MACHINE[m.type][0]; st.name = MACHINE[m.type][1]; st.why = m.why; }
+      else { usedF[f.kind] = (usedF[f.kind] || 0) + 1; st.show = 'fixture'; st.kind = f.kind; var K = (o.kinds || {})[f.kind] || {}; st.icon = K.icon || '🖼'; st.name = K.name || f.kind; st.why = f.why; }
+      lastShow = st.show; out.push(st);
+    });
+    return out;
+  }
+  var PURE = { VERSION: VERSION, facts: facts, pickMachine: pickMachine, planMuseum: planMuseum, MACHINE: MACHINE, MAX_STATIONS: MAX_STATIONS };
+  if (typeof module === 'object' && module.exports) { module.exports = PURE; return; }
+  if (root.MinestMuseum && root.MinestMuseum.VERSION === VERSION) return;
+  var VD = root.MinestVoxelDisplays; if (!VD || !VD._ || !VD._.exhibit) { if (root.console) console.warn('卡片博物馆: needs the voxel exhibition engine 70.1'); return; }
+  var U = VD._, T = U.T, esc = U.esc;
+  function MC() { return root.MinestMachines || null; }
+  function avail() { var m = MC(); return m && m.record ? m.catalog.filter(function (c) { return c.ready; }).map(function (c) { return c.id; }) : []; }
+
+  /* ================================================================ the plan for this island's board */
+  var ui = { open: false, seed: 0, at: -1 };
+  function lists(ctx) { return U.index(ctx.host.boardId()).lists; }
+  function plan(ctx) { return planMuseum(lists(ctx), { avail: avail(), curate: U.curate, kinds: VD.KINDS, seed: ui.seed }); }
+  function stations(ctx) {   // the museum that stands here: its stations in order, each with its pieces and its guide post
+    var by = {}, mu = null;
+    U.list(ctx.host).forEach(function (d) { if (!d.mu) return; mu = mu || d.mu; if (d.mu !== mu) return; var s = by[d.ms] || (by[d.ms] = { no: d.ms, pieces: [], guide: null }); if (d.kind === 'guide') s.guide = d; else s.pieces.push(d); });
+    return { mu: mu, list: Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return by[k]; }).filter(function (s) { return s.pieces.length; }) };
+  }
+
+  /* ================================================================ building it: one station after another along a route */
+  function build(ctx) {
+    var host = ctx.host, P = plan(ctx); if (!P.length) return ctx.toast('这座岛的看板还没有卡片 · 先在看板里加几张');
+    var ix = U.index(host.boardId()), v = host.view(), others = U.list(host).filter(function (d) { return !d.mu; }), made = [], skipped = [], mu = U.uid('mu');
+    var face = U.rotToward(-v.fx, -v.fz), along = U.ALONG[face], cur = { x: v.x, z: v.z, y: v.y }, m = MC();
+    /* every station keeps room in front of it to stand and look (APRON blocks): the place is searched for the
+       station and its apron as one footprint, and the apron stays reserved while the later stations are placed */
+    var APRON = 4, F = U.FRONT[face], aprons = [], gn = 0, skippedPosts = 0;
+    function footprint(w, dp) {
+      var g = U.snap({ id: '_apron' + (gn++), kind: 'guide', w: w, d: dp + APRON, h: 3, rot: face, x: cur.x, z: cur.z, y: 0, it: [] }), taken = others.concat(made, aprons);
+      var s = U.near(host, g, taken, cur.y, 18, true); if (!s.ok) s = U.near(host, g, taken, cur.y, 18, false);
+      return s.ok ? { g: g, y: s.y, x: g.x - F[0] * APRON / 2, z: g.z - F[1] * APRON / 2 } : null;
+    }
+    P.forEach(function (st) {
+      var L = U.listOf(ix, st.list), pieces = [], fp = null, no = made.filter(function (q) { return q.kind === 'guide'; }).length + skippedPosts + 1;
+      if (st.show === 'machine' && m) {
+        var d = m.record(st.type, L);
+        if (d && (fp = footprint(d.w, d.d))) {
+          d.id = mu + '-' + no + '-m'; d.x = fp.x; d.z = fp.z; d.rot = face; U.snap(d);
+          var sm = U.site(host, d, others.concat(made), fp.y - 1); if (sm.ok) { d.y = sm.y; pieces = [d]; }
+        }
+      }
+      if (!pieces.length) {
+        var kind = st.kind || ((U.curate(L)[0] || {}).kind);
+        if (kind) {
+          var K = VD.KINDS[kind], nf = Math.min(4, Math.ceil(L.cards.length / U.capOf(kind)));
+          fp = footprint(nf * K.w + (nf - 1), K.d);
+          if (fp) pieces = U.exhibit(host, others.concat(made), L, kind, { x: fp.x, z: fp.z, y: fp.y - 1, fx: v.fx, fz: v.fz }, mu + '-' + no, 3).list;
+        }
+        if (pieces.length && st.show === 'machine') { st.show = 'fixture'; st.icon = VD.KINDS[kind].icon; st.name = VD.KINDS[kind].name; }
+      }
+      if (pieces.length && fp) aprons.push(fp.g);
+      if (!pieces.length) { skipped.push(st.title); return; }
+      var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y = pieces[0].y;
+      pieces.forEach(function (q) { q.mu = mu; q.ms = no; var b = VD.bounds(q); x0 = Math.min(x0, b.x - b.w / 2); x1 = Math.max(x1, b.x + b.w / 2); z0 = Math.min(z0, b.z - b.d / 2); z1 = Math.max(z1, b.z + b.d / 2); });
+      made = made.concat(pieces);
+      // the guide post stands at the near end of the station, facing the same way
+      var half = Math.abs(along[0]) * (x1 - x0) / 2 + Math.abs(along[1]) * (z1 - z0) / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      var g = U.snap({ id: mu + '-' + no + '-g', kind: 'guide', x: cx - along[0] * (half + 1), z: cz - along[1] * (half + 1), y: 0, rot: pieces[0].rot, it: [], w: 1, d: 1, h: 2, label: st.title, list: st.list, mu: mu, ms: no, gx: { no: no, n: st.n, how: st.icon + ' ' + st.name } });
+      if (U.near(host, g, others.concat(made, aprons), y, 5, true).ok) made.push(g); else skippedPosts++;   // stations are numbered as they stand, with no gaps
+      cur = { x: cx + along[0] * (half + 5), z: cz + along[1] * (half + 5), y: y };   // the next station: further along, a few blocks of walking between
+    });
+    var n = P.length - skipped.length;
+    if (!n) return ctx.toast('附近没有能摆下展览的平地 · 走到开阔些的地方再建馆');
+    ctx.commit(function (next) { next.displays = (next.displays || []).filter(function (q) { return !q.mu; }).concat(made); });
+    ui.open = false; ui.at = -1; ctx.setSel(null); ctx.refresh();
+    ctx.toast('🏛 卡片博物馆建好了：' + n + ' 站' + (skipped.length ? '（' + skipped.length + ' 个列表附近摆不下：' + skipped.slice(0, 2).join('、') + (skipped.length > 2 ? '…' : '') + '）' : '') + ' · 点「▶ 导览」逐站参观 · ↶ 一步撤销');
+  }
+  function down(ctx) {
+    var n = 0; ctx.commit(function (next) { next.displays = (next.displays || []).filter(function (q) { if (q.mu) { n++; return false; } return true; }); });
+    ui.at = -1; ctx.setSel(null); ctx.refresh(); ctx.toast('🧹 撤馆了（' + n + ' 件）· 卡片还在看板上 · ↶ 可撤销');
+  }
+
+  /* ================================================================ the tour */
+  function mainOf(s) { return s.pieces[Math.floor((s.pieces.length - 1) / 2)]; }
+  function visit(ctx, i) {
+    var S = stations(ctx).list; if (!S.length) return;
+    ui.at = ((i % S.length) + S.length) % S.length;
+    var s = S[ui.at], d = mainOf(s), ix = U.index(ctx.host.boardId()), L = U.listOf(ix, d.list || (d.mx && d.mx.list));
+    var E = root.MinestOiaEditor; if (E && E.active && E.explore) E.explore('walk');   // a tour is walked: stand in front of the station at eye level (the overview camera would look at roofs)
+    if (ctx.host.focus) ctx.host.focus(VD.bounds(d), U.FRONT[d.rot]);
+    ctx.refresh();
+    ctx.toast('第 ' + (ui.at + 1) + '/' + S.length + ' 站 · ' + (L ? '「' + L.title + '」' + L.cards.length + ' 张' : (d.label || '')) + ' · ' + (d.kind === 'machine' ? '点「🔍 走近操作」亲手转一转' : '点展品看卡片'));
+  }
+  function operate(ctx) {
+    var S = stations(ctx).list, s = S[ui.at], d = s && mainOf(s);
+    if (d && d.kind === 'machine' && VD.ext.machine && VD.ext.machine.open) VD.ext.machine.open(d, ctx);
+  }
+
+  /* ================================================================ in the 陈列 panel */
+  VD.ext.museum = {
+    entry: function (ctx) {
+      var S = stations(ctx), h = '';
+      if (S.list.length) {
+        var s = ui.at >= 0 ? S.list[ui.at] : null, d = s && mainOf(s);
+        h += '<div class="tw-entry mu-entry"><b>🏛 卡片博物馆 · ' + S.list.length + ' 站</b><small>' + (s ? '现在：第 ' + (ui.at + 1) + ' 站 ' + esc((d.label || '').replace(/ \d+\/\d+$/, '')) : '整个看板都摆出来了，沿路一站一站看') + '</small></div><div class="obld-actions">' +
+          (s ? '<button type="button" class="obld-btn" data-vd="museum:prev" aria-label="上一站">◀</button><button type="button" class="obld-btn pri" data-vd="museum:next">下一站 ▶</button>' + (d.kind === 'machine' ? '<button type="button" class="obld-btn" data-vd="museum:operate">🔍 走近操作</button>' : '')
+            : '<button type="button" class="obld-btn pri" data-vd="museum:tour">▶ 导览</button>') +
+          '<button type="button" class="obld-btn" data-vd="museum:plan">' + (ui.open ? '▴ 收起' : '🔁 重新建馆') + '</button><button type="button" class="obld-btn warn" data-vd="museum:down">🧹 撤馆</button></div>';
+      } else h += '<div class="tw-entry mu-entry"><button type="button" class="obld-btn pri" data-vd="museum:plan">🏛 一键卡片博物馆' + (ui.open ? ' ▴' : ' ▾') + '</button><small>整个看板：每个列表一站，装置和展具混着摆</small></div>';
+      if (ui.open) {
+        var P = plan(ctx);
+        h += P.length ? '<ol class="mu-plan">' + P.map(function (st) { return '<li><i>' + st.icon + '</i><span><b>' + esc(st.title) + ' <small>' + st.n + ' 张</small></b><small>' + esc(st.name) + ' · ' + esc(st.why || '') + '</small></span></li>'; }).join('') + '</ol>' +
+          '<div class="obld-actions"><button type="button" class="obld-btn pri" data-vd="museum:build">✦ 就这样建馆 · ' + P.length + ' 站</button><button type="button" class="obld-btn" data-vd="museum:shuffle">🎲 换一种搭配</button></div><p class="obld-sub">从你面前开始，沿路一站接一站。' + (S.list.length ? '现在的博物馆会被换掉。' : '') + '只引用卡片，看板不会变；建好后 ↶ 一步撤销。</p>'
+          : '<p class="obld-sub">这座岛的看板还没有卡片 · 先在看板里加几张，再回来建馆</p>';
+      }
+      return h;
+    },
+    act: function (ctx, name) {
+      if (name === 'plan') { ui.open = !ui.open; return ctx.refresh(); }
+      if (name === 'shuffle') { ui.seed++; return ctx.refresh(); }
+      if (name === 'build') return build(ctx);
+      if (name === 'down') return down(ctx);
+      if (name === 'tour') return visit(ctx, 0);
+      if (name === 'next') return visit(ctx, ui.at + 1);
+      if (name === 'prev') return visit(ctx, ui.at - 1);
+      if (name === 'operate') return operate(ctx);
+    }
+  };
+
+  /* ================================================================ the guide post: a wooden post, a board, what stands here */
+  function postRes() {
+    return U.res('mu|post', function () {
+      var B = new U.Buf(), wood = U.rgb('#8f5f3d'), dark = U.rgb('#5d3f2a'), blue = U.rgb('#2f6fd6');
+      B.box(-0.07, 0, -0.07, 0.07, 1.05, 0.07, wood); B.box(-0.16, 0, -0.16, 0.16, 0.08, 0.16, dark);
+      B.box(-0.46, 0.92, -0.05, 0.46, 1.78, 0.05, blue); B.box(-0.5, 1.78, -0.08, 0.5, 1.86, 0.08, dark);
+      return { keep: 1, geo: B.geo() };
+    });
+  }
+  function boardRes(d) {
+    var gx = d.gx || {}, title = d.label || '', key = 'mu|board|' + (gx.no | 0) + '|' + title + '|' + (gx.n | 0) + '|' + (gx.how || '');
+    return U.res(key, function () {
+      var W = 176, H = 160, cv = U.canvas(W, H), g = cv.getContext('2d');
+      g.fillStyle = '#fbf7ee'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#f2c13d'; g.fillRect(0, 0, W, 38);
+      g.fillStyle = '#2b2205'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 24px system-ui,sans-serif'; g.fillText('第 ' + (gx.no | 0) + ' 站', W / 2, 20);
+      g.fillStyle = '#1d2b4f'; var fs = 30; g.font = '800 ' + fs + 'px system-ui,sans-serif';
+      var lines = U.wrap(g, title, W - 14, 2); if (lines.length > 1) { fs = 23; g.font = '800 ' + fs + 'px system-ui,sans-serif'; lines = U.wrap(g, title, W - 14, 2); }
+      lines.forEach(function (ln, i) { g.fillText(ln, W / 2, 80 + (i - (lines.length - 1) / 2) * (fs + 4)); });
+      g.fillStyle = '#2f6fd6'; g.fillRect(10, 118, W - 20, 2);
+      g.fillStyle = '#33405f'; g.font = '700 17px system-ui,sans-serif'; g.fillText(U.wrap(g, (gx.how || '') + ' · ' + (gx.n | 0) + ' 张', W - 12, 1)[0] || '', W / 2, 140);
+      var map = U.tex(cv, false);
+      return { map: map, mat: new (T().MeshLambertMaterial)({ map: map, emissive: 0x505050, emissiveMap: map }) };
+    });
+  }
+  VD.ext.guide = {
+    build: function (d, grp, api) {
+      var M = U.mats(), post = new (T().Mesh)(api.use(postRes()).geo, M.solid); post.castShadow = !!api.shadows; post.receiveShadow = !!api.shadows; grp.add(post);
+      var face = new (T().Mesh)(M.plane, api.use(boardRes(d)).mat); face.scale.set(0.84, 0.78, 1); face.position.set(0, 1.35, 0.052); grp.add(face);
+    },
+    sig: function () { return ''; },
+    open: function (d, ctx) { var S = stations(ctx).list; for (var i = 0; i < S.length; i++) if (S[i].guide && S[i].guide.id === d.id) return visit(ctx, i); },
+    panel: function (d) { var gx = d.gx || {}; return '<div class="obld-sub">🪧 第 ' + (gx.no | 0) + ' 站 · 「' + esc(d.label || '') + '」' + (gx.n | 0) + ' 张 · ' + esc(gx.how || '') + '</div>'; }
+  };
+
+  var css = document.createElement('style'); css.id = 'minest-museum-style';
+  css.textContent = [
+    '#mn-bld-p .mu-entry b{font:800 13px system-ui;color:#fff}',
+    '#mn-bld-p .mu-plan{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px;counter-reset:mu}',
+    '#mn-bld-p .mu-plan li{counter-increment:mu;display:flex;gap:8px;align-items:center;padding:6px 8px 6px 30px;position:relative;background:#1e293b;border:1px solid #334155;border-radius:7px}',
+    '#mn-bld-p .mu-plan li::before{content:counter(mu);position:absolute;left:8px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;background:#f2c13d;color:#2b2205;font:800 10.5px/16px system-ui;text-align:center}',
+    '#mn-bld-p .mu-plan i{font-style:normal;font-size:20px;line-height:1}',
+    '#mn-bld-p .mu-plan span{display:flex;flex-direction:column;min-width:0}',
+    '#mn-bld-p .mu-plan b{font:700 12.5px system-ui;color:#f1f5f9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#mn-bld-p .mu-plan small{font:500 11px/1.35 system-ui;color:#cbd5e1}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  root.MinestMuseum = { VERSION: VERSION, pure: PURE, plan: plan, stations: function (ctx) { return stations(ctx || U.ctx()); }, ui: function () { return ui; } };
 })(typeof window === 'object' ? window : globalThis);
 </script>
 <script id="mn-oia-bld-69">
@@ -182367,6 +182812,7 @@ if(typeof module==='object'&&module.exports)module.exports=merge;else root.Mines
     }
     ov.hidden = false; document.documentElement.classList.add('mn-routine-on'); last = get(KEY);
     MinestRoutineApp.mount(ov.querySelector('.mn-routine-host'), { store: store, onExit: close });
+    ov.querySelector('.mn-routine-host').shadowRoot.appendChild(document.getElementById('mn-design-routine').content.cloneNode(true));
   }
   function close() { if (!ov || ov.hidden) return; try { MinestRoutineApp.unmount(); } catch (e) {} ov.hidden = true; document.documentElement.classList.remove('mn-routine-on'); }
   // ---- the cloud copy
@@ -186371,9 +186817,15 @@ html.mn70 #minest-pet-raising-overlay .minest-pet-x.idle:active { opacity: 1; }
 <script src="spatial-home/js/start-controls.js?v=4"></script>
 
 <!-- Shared 13-level Live runtime: all teacher and student entry points. -->
-<link rel="stylesheet" href="live-games/extra-games.css?v=13-1">
+<link rel="stylesheet" href="live-games/extra-games.css?v=13-2">
 <script src="live-games/extra-drag.js?v=13-1"></script>
-<script src="live-games/extra-runtime.js?v=13-1"></script>
+<script src="live-games/extra-runtime.js?v=13-2"></script>
+<!-- Minest Games 20: ten learning games (Live levels) and ten teaching games (tools/live-games/patch_games20.py). -->
+<link rel="stylesheet" href="live-games/games20/games20.css?v=1">
+<script src="live-games/games20/core.js?v=1"></script>
+<script src="live-games/games20/pack-water.js?v=1"></script>
+<script src="live-games/games20/learn.js?v=1"></script>
+<script src="live-games/games20/teach.js?v=1"></script>
 <style id="mn-dock-pill-style">
 /* Minest · Pill Dock (2026-11-19). One capsule of neutral graphite glass (white frosted glass on a light page) —
    no tint: a thin light rim, a soft inner light, a deep soft shadow; white icons with room round them; the app in use
@@ -210594,30 +211046,40 @@ html.mnh-tw .mn-fxs-ring{border-color:#111}
   'use strict';
 
   var nav = document.createElement('nav'), opening = null, busy = false, panel = null;
+  var terms = window.MinestDesignTerms;
   var discoverSession = false;
   var style = document.createElement('style');
   style.textContent = `
-#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:4px;box-sizing:border-box;padding:4px;border:1px solid #ffffff48;border-radius:18px;background:#1c2938;color:#fff;box-shadow:0 6px 24px #0005;font:650 14px/1 system-ui,sans-serif}
+#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:var(--mn-space-1);box-sizing:border-box;padding:var(--mn-space-1);border:1px solid var(--mn-material-edge);border-radius:var(--mn-radius-panel);background:var(--mn-material-surface);color:var(--mn-ink);box-shadow:var(--mn-material-shadow);font:650 var(--mn-text-small)/var(--mn-leading) system-ui,sans-serif}
 #mn-core-nav[hidden],html.mn-sys-reading #mn-core-nav,html.mn-start-reading #mn-core-nav,html.sh-reading #mn-core-nav,html.student-mode #mn-core-nav,html:has(#mn-sh:not([hidden])) #mn-core-nav:not([popover]){display:none}
 html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock{display:none!important}
-#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:86px;border:0;border-radius:13px;padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
-#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:#385066}
-#mn-core-nav button:focus-visible{outline:2px solid #aee5ff;outline-offset:-3px}
-#mn-core-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-block-size:var(--mn-target);min-inline-size:5.375rem;border:0;border-radius:var(--mn-radius-control);padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
+#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:var(--mn-active);color:var(--mn-on-active)}
+#mn-core-nav button span span{display:block}
+#mn-core-nav svg{inline-size:1.0625rem;block-size:1.0625rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:400px){html[data-mn-bd="right"] #mn-core-nav{left:max(8px,env(safe-area-inset-left));transform:none}}
+@media(max-width:22rem){
+  #mn-core-nav{display:grid;grid-template-columns:repeat(3,minmax(var(--mn-target),1fr));inline-size:max-content;max-inline-size:calc(100% - 16px)}
+  #mn-core-nav button{min-inline-size:var(--mn-target);padding-inline:var(--mn-space-1)}
+  #mn-core-nav svg{display:none}
+  html:is([data-mn-bd="right"],[data-mn-bd="left"]) #mn-core-nav{grid-template-columns:repeat(2,minmax(var(--mn-target),1fr));max-inline-size:calc(100% - 68px)}
+  html[data-mn-bd="left"] #mn-core-nav{left:auto;right:max(8px,env(safe-area-inset-right));transform:none}
+}
 .mn-routine[data-core-covered]{visibility:hidden;pointer-events:none}
 .duo-desk[data-core-panel],.ins[data-core-panel]{z-index:2147483562}
 html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
 `;
   document.head.appendChild(style);
   nav.id = 'mn-core-nav';
-  nav.setAttribute('aria-label', 'Daily tasks');
+  nav.setAttribute('aria-label', terms.dailyTasks.zh + ' · ' + terms.dailyTasks.en);
   nav.innerHTML = [
-    ['today', 'Today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
-    ['study', 'Study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
-    ['journal', 'Journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
+    ['today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
+    ['study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
+    ['journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
   ].map(function (item) {
-    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[2] + '</svg>' + item[1] + '</button>';
+    var term = terms[item[0]];
+    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[1] +
+      '</svg><span><span lang="zh-CN">' + term.zh + '</span> <span lang="en">' + term.en + '</span></span></button>';
   }).join('');
   document.body.prepend(nav);
   var today = nav.querySelector('[data-core="today"]');
@@ -210719,5 +211181,31 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     showToday: function () { return open('today', today); } };
 })();
 </script>
+<template id="mn-design-routine"><style>
+.lr-root :is(.rt-close, .rail-button, .icon-button, .primary-button, .date-button, .lr-dock > button) {
+  min-inline-size: var(--mn-target);
+  min-block-size: var(--mn-target);
+}
+
+.lr-root :is(.add-button, .date-button, .details-button) {
+  font-size: var(--mn-text-small);
+}
+
+.lr-root :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  font-size: var(--mn-text-body);
+}
+
+.lr-root :is(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+  outline: var(--mn-focus-width) solid var(--mn-design-focus-color) !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 4px var(--mn-focus-edge) !important;
+}
+
+@media (forced-colors: active) {
+  .lr-root :is(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+    outline-color: Highlight !important;
+  }
+}
+</style></template>
 </body>
 </html>
