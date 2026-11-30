@@ -271,10 +271,12 @@
     if (g.lit) { const m = new THREE.Mesh(g.lit, matLit); rec.lit = m; worldGroup.add(m); }
   }
 
+  const addOnSolid = new Set();
   const solidAt = (x, y, z) => {
     if (S.inLib) return libSolid(x, y, z);
     if (y < 0) return true;
     if (ec6Solid(x, y, z)) return true;
+    if (addOnSolid.size && addOnSolid.has(x + ',' + y + ',' + z)) return true;   // things an add-on stood in the world (quest/)
     if (x < 0 || x >= world.W || z < 0 || z >= world.D || y >= world.H) return false;
     return world.blocks[x + world.W * (z + world.D * y)] !== 0;
   };
@@ -1837,7 +1839,7 @@
         controls: consoleControls, world, player, scene, camera, S, props, portals,
         setMode, teleport, interact, setTime, renderer, startArrival, endArrival, setStep, journey: J,
         /* for add-ons (quest/): where the ground is, the explorer's own figure, and its colours */
-        groundY, explorer: () => YOU,
+        groundY, explorer: () => YOU, solids: addOnSolid,
         setExplorerLook: (o) => {
           if (!YOU || !npcMeshes) return; Object.assign(YOU, o || {}); const i = npcs.indexOf(YOU), c = new THREE.Color();
           const paint = (names, hex) => { c.setHex(hex); names.forEach((k) => npcMeshes[k].setColorAt(i, c)); };

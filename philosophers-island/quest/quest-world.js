@@ -20,11 +20,19 @@
   function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
   function now() { return Date.now(); }
   function ground(x, z) { var w = V.world, ix = Math.max(0, Math.min(w.W - 1, Math.floor(x))), iz = Math.max(0, Math.min(w.D - 1, Math.floor(z))); return w.hm[ix + w.W * iz]; }
-  function dry(x, z) { var w = V.world, ix = Math.floor(x), iz = Math.floor(z); if (ix < 1 || iz < 1 || ix >= w.W - 1 || iz >= w.D - 1) return false; var i = ix + w.W * iz; return w.hm[i] > w.WATER_Y + 1.4 && !w.occ[i]; }
+  /* open ground a person can stand on: above the water, outside every building, nothing solid at foot or head height
+     (so never inside a trunk, a wall or a hedge) and not pressed against something on two sides */
+  function open1(ix, iz) { var w = V.world; if (ix < 1 || iz < 1 || ix >= w.W - 1 || iz >= w.D - 1) return false; var i = ix + w.W * iz, h = w.hm[i]; return h > w.WATER_Y + 1.4 && !w.occ[i] && w.get(ix, h - 1, iz) !== 0 && w.get(ix, h, iz) === 0 && w.get(ix, h + 1, iz) === 0; }
+  function dry(x, z) { var ix = Math.floor(x), iz = Math.floor(z); if (!open1(ix, iz)) return false; var n = 0, h = ground(x, z); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { if (open1(ix + d[0], iz + d[1]) && Math.abs(ground(ix + d[0], iz + d[1]) - h) <= 1) n++; }); return n >= 3; }
+  function paved(x, z) { var w = V.world; return !!w.pathM[Math.floor(x) + w.W * Math.floor(z)]; }
   function phil(id) { return (V.world.PHILOSOPHERS || []).filter(function (p) { return p.id === id; })[0] || null; }
   function door(id) { var p = phil(id); if (!p) return null; return { x: p.x + 0.5, z: p.z + Math.floor((p.d || 14) / 2) + 3.5 }; }
   function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function spot(cx, cz, seed, r0, r1) { var r = rng(seed); for (var i = 0; i < 24; i++) { var a = (r() - 0.5) * 2.4, d = r0 + r() * (r1 - r0), x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; if (dry(x, z) && dry(x + 0.6, z) && dry(x - 0.6, z)) return [x, ground(x, z), z]; } return dry(cx, cz + 2) ? [cx, ground(cx, cz + 2), cz + 2] : null; }
+  /* a place near (cx, cz): on a path or a paved court first, else any open ground; at about the same height, in the middle of its cell */
+  function spot(cx, cz, seed, r0, r1) { var r = rng(seed), h0 = ground(cx, cz), alt = null;
+    for (var i = 0; i < 60; i++) { var a = (r() - 0.5) * 2.6, d = r0 + r() * (r1 - r0), x = Math.floor(cx + Math.sin(a) * d) + 0.5, z = Math.floor(cz + Math.cos(a) * d) + 0.5; if (!dry(x, z) || Math.abs(ground(x, z) - h0) > 2) continue; if (taken[x + ',' + z]) continue; if (paved(x, z)) { taken[x + ',' + z] = 1; return [x, ground(x, z), z]; } if (!alt) alt = [x, ground(x, z), z]; }
+    if (alt) taken[alt[0] + ',' + alt[2]] = 1; return alt; }
+  var taken = {};
   function go(x, y, z, dz) { V.teleport({ mode: 'walk', p: [x, y, z + (dz || 3.2)], t: [x, y + 0.9, z] }); }
   function toast(t) { P.toast(t); }
 
@@ -51,17 +59,39 @@
   function pop(text, color) { var d = el('div', 'piw-pop', text); if (color != null) d.style.borderColor = hex(color); ui.pops.appendChild(d); setTimeout(function () { d.classList.add('out'); }, 1500); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2100); }
 
   // ------------------------------------------------------------------ a thing built from a blueprint
-  var WOOD = 0x8a6238;
+  var WOOD = 0x8a6238, PI = Math.PI;
+  /* how each part looks (in the order of the blueprint's slots), and what else the finished thing has.
+     [kind, numbers…, { rot, sc, glass, glow, at }]: cyl rTop rBot h · sph r · cone r h · tor R tube arc · box w h d */
+  var LOOK = {
+    lantern: { parts: [['cyl', 0.06, 0.07, 0.9], ['sph', 0.16, { glow: 1 }], ['cone', 0.4, 0.26]], extra: [['cyl', 0.3, 0.3, 0.05, { at: [0, 0.9, 0] }], ['cyl', 0.22, 0.26, 0.08, { at: [0, 0.04, 0] }], ['cyl', 0.015, 0.015, 0.34, { at: [0.24, 1.08, 0.24] }], ['cyl', 0.015, 0.015, 0.34, { at: [-0.24, 1.08, 0.24] }], ['cyl', 0.015, 0.015, 0.34, { at: [0.24, 1.08, -0.24] }], ['cyl', 0.015, 0.015, 0.34, { at: [-0.24, 1.08, -0.24] }]] },
+    lens: { parts: [['cyl', 0.05, 0.06, 0.6], ['tor', 0.36, 0.05, 2 * PI], ['cyl', 0.32, 0.32, 0.05, { rot: [PI / 2, 0, 0], glass: 1 }]], extra: [['cyl', 0.16, 0.2, 0.06, { at: [0, 0.03, 0] }]] },
+    hammer: { parts: [['cyl', 0.05, 0.06, 0.9], ['cyl', 0.17, 0.17, 0.62, { rot: [0, 0, PI / 2] }]], extra: [['cyl', 0.2, 0.24, 0.07, { at: [0, 0.035, 0] }], ['cyl', 0.19, 0.19, 0.04, { at: [0.3, 1.02, 0], rot: [0, 0, PI / 2] }], ['cyl', 0.19, 0.19, 0.04, { at: [-0.3, 1.02, 0], rot: [0, 0, PI / 2] }]] },
+    bridge: { parts: [['cyl', 0.2, 0.26, 0.6, { sc: [1, 1, 1.5] }], ['cyl', 0.2, 0.26, 0.6, { sc: [1, 1, 1.5] }], ['box', 1.86, 0.12, 0.56]], extra: [['box', 1.7, 0.04, 0.04, { at: [0, 0.98, 0.26] }], ['box', 1.7, 0.04, 0.04, { at: [0, 0.98, -0.26] }], ['cyl', 0.02, 0.02, 0.3, { at: [-0.62, 0.84, 0.26] }], ['cyl', 0.02, 0.02, 0.3, { at: [0.62, 0.84, 0.26] }], ['cyl', 0.02, 0.02, 0.3, { at: [-0.62, 0.84, -0.26] }], ['cyl', 0.02, 0.02, 0.3, { at: [0.62, 0.84, -0.26] }]] },
+    ladder: { parts: [['cyl', 0.035, 0.035, 0.62, { rot: [0, 0, PI / 2] }], ['cyl', 0.035, 0.035, 0.62, { rot: [0, 0, PI / 2] }], ['cyl', 0.035, 0.035, 0.62, { rot: [0, 0, PI / 2] }], ['box', 0.72, 0.2, 0.05]], extra: [['cyl', 0.04, 0.05, 1.5, { at: [-0.34, 0.75, 0] }], ['cyl', 0.04, 0.05, 1.5, { at: [0.34, 0.75, 0] }]] },
+    urn: { parts: [['cyl', 0.2, 0.28, 0.15], ['sph', 0.34, { sc: [1, 0.8, 1] }], ['tor', 0.4, 0.04, 2 * PI, { rot: [PI / 2, 0, 0] }], ['cyl', 0.24, 0.16, 0.16]], extra: [] },
+    arch: { parts: [['cyl', 0.13, 0.15, 1.0], ['cyl', 0.13, 0.15, 1.0], ['tor', 0.56, 0.13, PI, { at: [0, -0.13, 0] }]], extra: [['cyl', 0.2, 0.2, 0.06, { at: [-0.56, 0.03, 0] }], ['cyl', 0.2, 0.2, 0.06, { at: [0.56, 0.03, 0] }]] },
+    scale: { parts: [['cyl', 0.05, 0.07, 1.0], ['cyl', 0.22, 0.14, 0.07], ['cyl', 0.22, 0.14, 0.07]], extra: [['cyl', 0.03, 0.03, 1.3, { at: [0, 1.02, 0], rot: [0, 0, PI / 2] }], ['cyl', 0.26, 0.3, 0.07, { at: [0, 0.035, 0] }], ['cyl', 0.008, 0.008, 0.22, { at: [-0.5, 0.92, 0] }], ['cyl', 0.008, 0.008, 0.22, { at: [0.5, 0.92, 0] }], ['sph', 0.06, { at: [0, 1.06, 0] }]] },
+    window: { parts: [['box', 1.0, 0.12, 0.3], ['box', 0.8, 0.7, 0.04, { glass: 1 }], ['box', 1.0, 0.12, 0.3]], extra: [['box', 0.1, 0.78, 0.3, { at: [-0.45, 0.85, 0] }], ['box', 0.1, 0.78, 0.3, { at: [0.45, 0.85, 0] }], ['box', 0.03, 0.7, 0.06, { at: [0, 0.85, 0] }], ['box', 0.8, 0.03, 0.06, { at: [0, 0.85, 0] }], ['box', 0.9, 0.34, 0.2, { at: [0, 0.17, 0] }]] },
+    boat: { parts: [['sph', 0.5, { sc: [1.25, 0.34, 0.52] }], ['cyl', 0.025, 0.025, 0.95, { rot: [0, 0, PI / 2 - 0.5] }], ['cone', 0.34, 0.62, { sc: [1, 1, 0.12] }]], extra: [['cyl', 0.025, 0.03, 1.0, { at: [-0.24, 0.78, 0] }], ['box', 0.2, 0.1, 0.03, { at: [0.42, 0.14, 0.36] }]] }
+  };
+  function geom(d) { var k = d[0]; return k === 'cyl' ? new T.CylinderGeometry(d[1], d[2], d[3], 16) : k === 'sph' ? new T.SphereGeometry(d[1], 18, 12) : k === 'cone' ? new T.ConeGeometry(d[1], d[2], 4) : k === 'tor' ? new T.TorusGeometry(d[1], d[2], 10, 28, d[3]) : new T.BoxGeometry(d[1], d[2], d[3]); }
+  function opt(d) { var o = d[d.length - 1]; return o && typeof o === 'object' ? o : {}; }
+  function pose(m, o) { if (o.rot) m.rotation.set(o.rot[0], o.rot[1], o.rot[2]); if (o.sc) m.scale.set(o.sc[0], o.sc[1], o.sc[2]); }
   function shape(b, fills) {   // fills: null → ghost parts to be filled; else the material of every part
-    var g = new T.Group(), slots = [];
-    (b.decor || []).forEach(function (d) { var m = new T.Mesh(new T.BoxGeometry(d[0], d[1], d[2]), new T.MeshLambertMaterial({ color: WOOD })); m.position.set(d[3], d[4], d[5]); g.add(m); });
-    b.slots.forEach(function (s, i) { var m = new T.Mesh(new T.BoxGeometry(s.box[0], s.box[1], s.box[2]), new T.MeshBasicMaterial({ color: 0xfff3c9, transparent: true, opacity: 0.3 })); m.position.set(s.pos[0], s.pos[1], s.pos[2]); m.userData.slot = i; m.userData.home = s.pos.slice();
-      var e = new T.LineSegments(new T.EdgesGeometry(m.geometry), new T.LineBasicMaterial({ color: 0xfff3c9 })); m.add(e); m.userData.edge = e; g.add(m); slots.push(m); if (fills) paint(m, fills[i]); });
+    var g = new T.Group(), slots = [], L = LOOK[b.id] || { parts: [], extra: [] };
+    L.extra.forEach(function (d) { var o = opt(d), m = new T.Mesh(geom(d), new T.MeshLambertMaterial({ color: WOOD })); m.position.set(o.at[0], o.at[1], o.at[2]); pose(m, o); m.castShadow = true; g.add(m); });
+    b.slots.forEach(function (s, i) { var d = L.parts[i] || ['box', s.box[0], s.box[1], s.box[2]], o = opt(d), at = o.at || [0, 0, 0];
+      var m = new T.Mesh(geom(d), new T.MeshBasicMaterial({ color: 0xfff3c9, transparent: true, opacity: 0.3 })); m.position.set(s.pos[0] + at[0], s.pos[1] + at[1], s.pos[2] + at[2]); pose(m, o); m.userData.slot = i; m.userData.home = [m.position.x, m.position.y, m.position.z]; m.userData.o = o; m.castShadow = true;
+      var e = new T.LineSegments(new T.EdgesGeometry(m.geometry, 35), new T.LineBasicMaterial({ color: 0xfff3c9 })); m.add(e); m.userData.edge = e; g.add(m); slots.push(m); if (fills) paint(m, fills[i]); });
     g.userData.slots = slots; return g;
   }
-  function paint(m, k) { var old = m.material; if (k) { var mt = WD.mat(k); m.material = new T.MeshLambertMaterial({ color: mt.color, emissive: mt.color, emissiveIntensity: 0.18 }); m.userData.edge.visible = false; } else { m.material = new T.MeshBasicMaterial({ color: 0xfff3c9, transparent: true, opacity: 0.3 }); m.userData.edge.visible = true; } if (old) old.dispose(); }
+  function paint(m, k) { var old = m.material; if (k) { var mt = WD.mat(k), o = m.userData.o || {}; m.material = new T.MeshLambertMaterial({ color: mt.color, emissive: mt.color, emissiveIntensity: o.glow ? 0.95 : 0.16, transparent: !!o.glass, opacity: o.glass ? 0.5 : 1, side: o.glass ? T.DoubleSide : T.FrontSide }); m.userData.edge.visible = false; } else { m.material = new T.MeshBasicMaterial({ color: 0xfff3c9, transparent: true, opacity: 0.3 }); m.userData.edge.visible = true; } if (old) old.dispose(); }
   function top(b) { var h = 0; b.slots.forEach(function (s) { h = Math.max(h, s.pos[1] + s.box[1] / 2); }); return h; }
-  function spawnMade(rec) { var b = WD.bp(rec.bp); if (!b) return; var g = shape(b, b.slots.map(function (s) { return s.need; })); g.position.set(rec.x, rec.y, rec.z); g.rotation.y = rec.yaw || 0; g.scale.setScalar(1.25);
+  /* what a made thing blocks: its own cell, and for the wide ones the cell on each side along its length; two cells high */
+  var WIDE = { bridge: 1, arch: 1, window: 1, boat: 1, scale: 1 };
+  function cells(rec) { var out = [], x = Math.floor(rec.x), z = Math.floor(rec.z), y = Math.round(rec.y), ax = Math.abs(Math.cos(rec.yaw || 0)) > 0.7; var add2 = function (cx, cz) { out.push(cx + ',' + y + ',' + cz, cx + ',' + (y + 1) + ',' + cz); }; add2(x, z); if (WIDE[rec.bp]) { if (ax) { add2(x - 1, z); add2(x + 1, z); } else { add2(x, z - 1); add2(x, z + 1); } } return out; }
+  function solid(rec, on) { if (!V.solids) return; cells(rec).forEach(function (k) { if (on) V.solids.add(k); else V.solids.delete(k); }); }
+  function spawnMade(rec) { var b = WD.bp(rec.bp); if (!b) return; rec.x = Math.floor(rec.x) + 0.5; rec.z = Math.floor(rec.z) + 0.5; rec.yaw = Math.round((rec.yaw || 0) / (PI / 2)) * (PI / 2); solid(rec, true); var g = shape(b, b.slots.map(function (s) { return s.need; })); g.position.set(rec.x, rec.y, rec.z); g.rotation.y = rec.yaw || 0; g.scale.setScalar(1.25);
     var lb = label(b.name + (rec.text ? '：' + rec.text : ' · ' + rec.ctitle), { fs: 26, u: 0.26, w: 380 }); lb.position.set(0, top(b) + 0.5, 0); g.add(lb); V.scene.add(g); made.push({ rec: rec, g: g, lb: lb }); }
   function relabel(o) { var b = WD.bp(o.rec.bp); o.g.remove(o.lb); o.lb = label(b.name + (o.rec.text ? '：' + o.rec.text : ' · ' + o.rec.ctitle), { fs: 26, u: 0.26, w: 380 }); o.lb.position.set(0, top(b) + 0.5, 0); o.g.add(o.lb); }
 
@@ -70,8 +100,10 @@
     var b = WD.bp(id), p = V.player; P.close(); if (B || A) return;
     var f = [-Math.sin(p.yaw), -Math.cos(p.yaw)], ax = p.pos.x + f[0] * 3.4, az = p.pos.z + f[1] * 3.4;
     if (!dry(ax, az)) { var s2 = spot(p.pos.x, p.pos.z, (now() / 1000) | 0, 2.6, 4.5); if (!s2) { toast('这里没有空地。换个地方再造。'); return; } ax = s2[0]; az = s2[2]; }
+    ax = Math.floor(ax) + 0.5; az = Math.floor(az) + 0.5; if (!dry(ax, az) || (Math.floor(p.pos.x) === Math.floor(ax) && Math.floor(p.pos.z) === Math.floor(az))) { toast('这里没有空地。换个地方再造。'); return; }
+    if (WIDE[id]) { var side = Math.abs(p.pos.x - ax) > Math.abs(p.pos.z - az) ? [0, 1] : [1, 0]; if (!open1(Math.floor(ax) + side[0], Math.floor(az) + side[1]) || !open1(Math.floor(ax) - side[0], Math.floor(az) - side[1])) { toast('「' + b.name + '」比较宽，这里放不下。找一块开阔点的地方。'); return; } }
     var ay = ground(ax, az); V.teleport({ mode: 'walk', p: [p.pos.x, p.pos.y, p.pos.z], t: [ax, ay + 0.8, az] });
-    var g = shape(b, null); g.position.set(ax, ay, az); g.rotation.y = Math.atan2(p.pos.x - ax, p.pos.z - az); g.scale.setScalar(1.25); V.scene.add(g);
+    var g = shape(b, null); g.position.set(ax, ay, az); g.rotation.y = Math.round(Math.atan2(p.pos.x - ax, p.pos.z - az) / (PI / 2)) * (PI / 2); g.scale.setScalar(1.25); V.scene.add(g);
     B = { b: b, g: g, fill: b.slots.map(function () { return null; }), selM: null, selS: null, tries: 0, msg: '', x: ax, y: ay, z: az, busy: false }; V.S.ui = true; drawBuild();
   }
   function placed(k) { return B.fill.filter(function (x) { return x === k; }).length; }
@@ -180,7 +212,7 @@
     var left = wisps.filter(function (w) { return w.w.tool === rec.bp && !W.solved[w.w.id]; });
     add(bd, el('h4', '', '用它'), left.length ? btn('带我去找一团它对付得了的迷雾（还有 ' + left.length + ' 团）', function () { P.close(); go(left[0].x, left[0].y, left[0].z, 4); }, 'gold') : el('p', 'dim', '它对付得了的迷雾，你都澄清了。'),
       btn('用它想一件我自己的事', function () { P.runTool(b.tool, { context: 'free', title: b.name, back: 'thing' }); }),
-      el('h4', '', '收起来'), btn('拆掉它（素材不退）', function () { if (!root.confirm('拆掉「' + b.name + '」？')) return; V.scene.remove(o.g); made.splice(made.indexOf(o), 1); W.made.splice(W.made.indexOf(rec), 1); save(); P.close(); }));
+      el('h4', '', '收起来'), btn('拆掉它（素材不退）', function () { if (!root.confirm('拆掉「' + b.name + '」？')) return; V.scene.remove(o.g); solid(rec, false); made.splice(made.indexOf(o), 1); W.made.splice(W.made.indexOf(rec), 1); save(); P.close(); }));
   };
 
   // ------------------------------------------------------------------ quests: offered by the island's people, or set by you
