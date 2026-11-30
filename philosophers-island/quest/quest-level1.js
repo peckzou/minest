@@ -13,13 +13,14 @@
   function buildOar() {
     var g = new T.Group(), wood = new T.MeshLambertMaterial({ color: 0xb98a55 }), dark = new T.MeshLambertMaterial({ color: 0x8a6238 });
     var WY = 36.6, top = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 4.6, 8), wood); top.position.y = 2.3; g.add(top);          // above the water
-    var low = new T.Group(), shaft = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 1.5, 8), wood); shaft.position.y = -0.75; low.add(shaft);
-    var blade = new T.Mesh(new T.BoxGeometry(0.34, 0.9, 0.06), dark); blade.position.y = -1.8; low.add(blade); g.add(low);
+    var wet = new T.MeshBasicMaterial({ color: 0x9fb7a8, transparent: true, opacity: 0.85, depthTest: true }), wetD = new T.MeshBasicMaterial({ color: 0x7a927f, transparent: true, opacity: 0.85, depthTest: true });   /* the part under the water (the island's water is opaque, so the panel's picture shows the bend) */
+    var low = new T.Group(), shaft = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 1.5, 8), wet); shaft.renderOrder = 5; shaft.position.y = -0.75; low.add(shaft);
+    var blade = new T.Mesh(new T.BoxGeometry(0.34, 0.9, 0.06), wetD); blade.renderOrder = 5; blade.position.y = -1.8; low.add(blade); g.add(low);
     g.position.set(L.at.x, WY, L.at.z); g.rotation.z = 0.2; g.userData = { low: low, bent: 1, lift: 0, tb: 1, tl: 0 }; low.rotation.z = -0.5;
     V.scene.add(g); return g;
   }
   function setOar(bent, lift) { if (!oar) return; oar.userData.tb = bent; oar.userData.tl = lift; }
-  function tick() { requestAnimationFrame(tick); if (!oar) return; var u = oar.userData; u.bent += (u.tb - u.bent) * 0.12; u.lift += (u.tl - u.lift) * 0.1; u.low.rotation.z = -0.5 * u.bent; u.low.scale.y = 1 - 0.25 * u.bent; oar.position.y = 36.6 + u.lift * 2.6;
+  function tick() { requestAnimationFrame(tick); if (!oar) return; var u = oar.userData; u.bent += (u.tb - u.bent) * 0.12; u.lift += (u.tl - u.lift) * 0.1; u.low.rotation.z = -0.5 * u.bent; u.low.children[0].material.color.setHex(u.lift > 0.5 ? 0xb98a55 : 0x9fb7a8); u.low.children[1].material.color.setHex(u.lift > 0.5 ? 0x8a6238 : 0x7a927f); u.low.scale.y = 1 - 0.25 * u.bent; oar.position.y = 36.6 + u.lift * 2.6;
     if (!mark) return; var S = V.S, show = !S.ui && !S.cine && !S.inLib && S.mode !== 'tour', v = new T.Vector3(L.at.x, 40.4, L.at.z), d = Math.hypot(V.player.pos.x - L.at.x, V.player.pos.z - L.at.z); v.project(V.camera);
     if (!show || v.z > 1 || d > 70 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { mark.style.display = 'none'; return; }
     mark.style.display = 'block'; mark.style.transform = 'translate(' + ((v.x * 0.5 + 0.5) * innerWidth - 28) + 'px,' + ((-v.y * 0.5 + 0.5) * innerHeight - 28) + 'px) scale(' + Math.max(0.55, Math.min(1, 14 / Math.max(d, 1))) + ')';
