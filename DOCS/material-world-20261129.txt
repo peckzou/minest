@@ -21,3 +21,8 @@ Third pass (the user's call): no dots and threads under the island; the island i
 Island, in the Marble look. A small figure, W A S D / arrows / joystick, drag to look, wheel for distance; walk up to
 a thing and press E, tap a pin from afar to go there; a brand's key takes you to its house, a stage of life lists its
 things. The card still says what each thing can teach, as a plain list. The earlier fly-down camera is gone.
+
+Fourth pass (too bare): houses and things half as big again; a promenade round the coast in six colours with a sign
+for each stage of life; a ring road and paths to the houses; flowers, grass, rocks, bushes, a lighthouse, sailing
+boats, clouds, a soft sky; a name over each thing when you are near. The five other houses and the 33 coast things
+still have their first simple models.

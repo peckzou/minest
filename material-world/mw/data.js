@@ -90,10 +90,10 @@
     BRANDS.forEach(function (b, i) {
       var a = i / BRANDS.length * Math.PI * 2 - Math.PI / 2, hx = Math.cos(a) * R_HOUSE, hz = Math.sin(a) * R_HOUSE, mine = THINGS.filter(function (t) { return t.brand === b.id; });
       out.houses[b.id] = { x: hx, z: hz, a: a, n: mine.length };
-      mine.forEach(function (t, k) { var off = (k - (mine.length - 1) / 2) * 2.6; out.things[t.id] = { x: hx - Math.sin(a) * off + Math.cos(a) * 1.2, z: hz + Math.cos(a) * off + Math.sin(a) * 1.2, a: a, house: b.id }; });
+      mine.forEach(function (t, k) { var off = (k - (mine.length - 1) / 2) * 3.9; out.things[t.id] = { x: hx - Math.sin(a) * off + Math.cos(a) * 1.8, z: hz + Math.cos(a) * off + Math.sin(a) * 1.8, a: a, house: b.id }; });
     });
     var free = THINGS.filter(function (t) { return !t.brand; });
-    free.forEach(function (t, k) { var a = k / free.length * Math.PI * 2 - Math.PI / 2, r = R_COAST - (k % 2) * 5; out.things[t.id] = { x: Math.cos(a) * r, z: Math.sin(a) * r, a: a }; });
+    free.forEach(function (t, k) { var a = k / free.length * Math.PI * 2 - Math.PI / 2, r = R_COAST - 1 - (k % 2) * 5; out.things[t.id] = { x: Math.cos(a) * r, z: Math.sin(a) * r, a: a, k: k, n: free.length }; });
     SUBJECTS.forEach(function (s, si) {
       var mine = NODES.filter(function (n) { return n.subject === s.id; }), a0 = si / SUBJECTS.length * Math.PI * 2;
       mine.forEach(function (n, k) { var a = a0 + (k - (mine.length - 1) / 2) * 0.15, r = 22 + (k % 3) * 13 + si % 2 * 6; out.nodes[n.id] = { x: Math.cos(a) * r, z: Math.sin(a) * r, y: -22 - (k % 4) * 10 - (si % 3) * 5 };   /* spread wide and at many depths, so the threads hang rather than meet in a knot */ });

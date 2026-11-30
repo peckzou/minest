@@ -34,7 +34,36 @@
   mesh(new THREE.ConeGeometry(2.6, 4.6, 7), mat(0xffffff), 0, 17.2, 0);
   function tree(x, z, s, kind) { var g = new THREE.Group(); g.position.set(x, 1.5, z); g.scale.setScalar(s); world.add(g); mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.1, 6), mat(0x9b6b43), 0, 0.55, 0, g); if (kind) { mesh(new THREE.ConeGeometry(0.95, 1.6, 7), mat(0x4f9d5b), 0, 1.7, 0, g); mesh(new THREE.ConeGeometry(0.7, 1.2, 7), mat(0x5fb06a), 0, 2.5, 0, g); } else mesh(new THREE.IcosahedronGeometry(1, 0), mat(kind === 0 ? 0x6fbf5f : 0xf2a65a), 0, 1.75, 0, g); }
   var L = M.layout(), tq = rnd(21);
-  for (var ti = 0; ti < 150; ti++) { var ta = tq() * Math.PI * 2, tr = 11 + tq() * 37, tx = Math.cos(ta) * tr, tz = Math.sin(ta) * tr, ok = true; Object.keys(L.things).forEach(function (k) { if (Math.hypot(L.things[k].x - tx, L.things[k].z - tz) < 3) ok = false; }); Object.keys(L.houses).forEach(function (k) { var hh = L.houses[k]; if (Math.hypot(hh.x - tx, hh.z - tz) < 7.5 || Math.hypot(hh.x + Math.cos(hh.a) * 9 - tx, hh.z + Math.sin(hh.a) * 9 - tz) < 9) ok = false; }); /* nothing grows in front of a house: its front is seen from the sea */ if (ok) tree(tx, tz, 0.7 + tq() * 0.7, tq() < 0.3 ? 1 : tq() < 0.9 ? 0 : 2); }
+  for (var ti = 0; ti < 150; ti++) { var ta = tq() * Math.PI * 2, tr = 11 + tq() * 25, tx = Math.cos(ta) * tr, tz = Math.sin(ta) * tr, ok = true; Object.keys(L.things).forEach(function (k) { if (Math.hypot(L.things[k].x - tx, L.things[k].z - tz) < 3) ok = false; }); Object.keys(L.houses).forEach(function (k) { var hh = L.houses[k]; if (Math.hypot(hh.x - tx, hh.z - tz) < 12 || Math.hypot(hh.x + Math.cos(hh.a) * 12 - tx, hh.z + Math.sin(hh.a) * 12 - tz) < 11) ok = false; }); /* nothing grows in front of a house: its front is seen from the sea */ if (ok) tree(tx, tz, 0.7 + tq() * 0.7, tq() < 0.3 ? 1 : tq() < 0.9 ? 0 : 2); }
+
+  // ---- the island is lived in: a promenade round the coast in six colours (one for each stage of life), a ring road
+  // past the houses, flowers, rocks, bushes, a lighthouse, sailing boats, clouds
+  var STAGE_COL = [0xffd9e2, 0xffe7a8, 0xcdeccf, 0xcfe3ff, 0xf3dcc2, 0xe2d6f5];
+  function flat(geo, colour, y) { geo.rotateX(-Math.PI / 2); var o = mesh(geo, mat(colour, { flatShading: false, roughness: 0.95 }), 0, y, 0); o.castShadow = false; return o; }
+  flat(new THREE.RingGeometry(31.5, 34.5, 96), 0xf6edd3, 1.56);
+  M.BRANDS.forEach(function (b) { var h = L.houses[b.id], pg = new THREE.PlaneGeometry(3, 6); var o = flat(pg, 0xf6edd3, 1.57); o.position.set(h.x + Math.cos(h.a) * 6, 1.57, h.z + Math.sin(h.a) * 6); o.rotation.y = -h.a + Math.PI / 2; });
+  var stageArc = {}; M.THINGS.forEach(function (t) { var q = L.things[t.id]; if (q.house) return; var a = q.k / q.n * Math.PI * 2 - Math.PI / 2, sa = stageArc[t.stage] || (stageArc[t.stage] = [a, a]); sa[0] = Math.min(sa[0], a); sa[1] = Math.max(sa[1], a); });
+  function board(text, sub, colour) { var c = document.createElement('canvas'); c.width = 512; c.height = 200; var x = c.getContext('2d'); x.fillStyle = '#fffdf6'; x.fillRect(0, 0, 512, 200); x.fillStyle = '#' + new THREE.Color(colour).getHexString(); x.fillRect(0, 0, 512, 26); x.fillStyle = '#1c1c1e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 92px Georgia,"Songti SC",serif'; x.fillText(text, 256, 98); x.fillStyle = '#6b6558'; x.font = '500 34px "PingFang SC",system-ui,sans-serif'; x.fillText(sub, 256, 168); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }); }
+  Object.keys(stageArc).forEach(function (k) {
+    var sa = stageArc[k], pad = Math.PI / 33, st = M.STAGES[k], dk = new THREE.Color(STAGE_COL[k]).multiplyScalar(0.72);
+    flat(new THREE.RingGeometry(37.2, 49.2, 48, 1, -(sa[1] + pad), sa[1] - sa[0] + pad * 2), STAGE_COL[k], 1.57); flat(new THREE.RingGeometry(36.6, 37.2, 48, 1, -(sa[1] + pad), sa[1] - sa[0] + pad * 2), dk, 1.58);
+    var a0 = sa[0] - pad * 0.5, g = new THREE.Group(); g.position.set(Math.cos(a0) * 36, 1.5, Math.sin(a0) * 36); g.rotation.y = -a0 - Math.PI / 2; world.add(g);   // the stage's sign, by the road
+    [-1, 1].forEach(function (sd) { mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.6, 8), mat(0x8a5a3a), sd * 1.5, 1.3, 0, g); }); mesh(new THREE.BoxGeometry(3.5, 1.5, 0.12), mat(dk), 0, 2.3, 0, g); var f = mesh(new THREE.PlaneGeometry(3.3, 1.3), board(st.name, st.age, dk), 0, 2.3, 0.07, g); f.castShadow = false; var f2 = mesh(new THREE.PlaneGeometry(3.3, 1.3), f.material, 0, 2.3, -0.07, g); f2.rotation.y = Math.PI; f2.castShadow = false;
+  });
+  (function scatter() {
+    var q = rnd(77), dummy = new THREE.Object3D();
+    function many(geo, m, n, place) { var im = new THREE.InstancedMesh(geo, m, n); im.castShadow = true; im.receiveShadow = true; for (var i = 0; i < n; i++) { place(dummy, i); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); } world.add(im); }
+    function spot(lo, hi) { var a = q() * Math.PI * 2, r = lo + q() * (hi - lo); return [Math.cos(a) * r, Math.sin(a) * r]; }
+    [0xff7aa2, 0xffd23f, 0xffffff, 0xb48cf0, 0xff9a5a].forEach(function (c) { many(new THREE.IcosahedronGeometry(0.16, 0), mat(c), 90, function (d) { var s = spot(12, 31); d.position.set(s[0], 1.72, s[1]); d.scale.setScalar(0.7 + q() * 0.8); d.rotation.set(q() * 3, q() * 3, 0); }); });
+    many(new THREE.ConeGeometry(0.12, 0.42, 5), mat(0x7cc86a), 420, function (d) { var s = spot(12, 31); d.position.set(s[0], 1.72, s[1]); d.scale.set(1, 0.6 + q() * 1.2, 1); d.rotation.set(0, q() * 6, (q() - 0.5) * 0.5); });
+    many(new THREE.IcosahedronGeometry(0.55, 0), mat(0xbdb3a4), 46, function (d) { var s = spot(12, 31); d.position.set(s[0], 1.62, s[1]); d.scale.set(0.6 + q() * 1.1, 0.4 + q() * 0.6, 0.6 + q() * 1.1); d.rotation.set(q() * 3, q() * 3, q() * 3); });
+    many(new THREE.IcosahedronGeometry(0.7, 1), mat(0x6fbf5f), 60, function (d) { var s = spot(13, 31); d.position.set(s[0], 1.9, s[1]); d.scale.set(0.8 + q() * 0.8, 0.6 + q() * 0.4, 0.8 + q() * 0.8); });
+    many(new THREE.IcosahedronGeometry(0.5, 0), mat(0xe8dcc0), 40, function (d) { var a = q() * 6.28, r = 50.5 + q() * 2; d.position.set(Math.cos(a) * r, 0.9, Math.sin(a) * r); d.scale.set(1 + q(), 0.5, 1 + q()); d.rotation.y = q() * 6; });
+    for (var i = 0; i < 9; i++) { var cl = new THREE.Group(), a = q() * 6.28, r = 20 + q() * 70; cl.position.set(Math.cos(a) * r, 26 + q() * 14, Math.sin(a) * r); cl.scale.setScalar(1.4 + q() * 1.6); world.add(cl); for (var j = 0; j < 4; j++) { var b = mesh(new THREE.IcosahedronGeometry(1.6 - j * 0.25, 1), mat(0xffffff, { flatShading: false }), (j - 1.5) * 1.9, (j % 2) * 0.5, (j % 2) * 0.6, cl); b.castShadow = false; b.scale.y = 0.62; } }
+    [[56, 10, 0.5], [-54, -22, 2.2], [14, -57, 4]].forEach(function (bt) { var g = new THREE.Group(); g.position.set(bt[0], 0.3, bt[1]); g.rotation.y = bt[2]; world.add(g); mesh(new THREE.BoxGeometry(3, 0.7, 1.2), mat(0xc2452f), 0, 0.2, 0, g); mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.4, 6), mat(0x8a5a3a), 0, 2, 0, g); var sl = mesh(new THREE.ConeGeometry(1.3, 2.8, 3), mat(0xffffff), 0.5, 2.1, 0, g); sl.scale.z = 0.08; });
+    var lh = new THREE.Group(); lh.position.set(-36, 1.5, -33); world.add(lh); mesh(new THREE.CylinderGeometry(0.9, 1.3, 5, 14), mat(0xffffff, { flatShading: false }), 0, 2.5, 0, lh); [1.4, 3.4].forEach(function (y) { mesh(new THREE.CylinderGeometry(1.08 - y * 0.06, 1.16 - y * 0.06, 0.9, 14), mat(0xe2231a, { flatShading: false }), 0, y, 0, lh); }); mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.9, 10), mat(0xffe9a8, { emissive: 0xffd060 }), 0, 5.45, 0, lh); mesh(new THREE.ConeGeometry(1, 0.9, 10), mat(0xe2231a), 0, 6.35, 0, lh);
+  })();
+  scene.fog = new THREE.Fog(0xe4f1f8, 90, 260);
 
   // ---- the things, small and whole: a few simple solids each
   function thingModel(t) {
@@ -86,7 +115,7 @@
   var picks = [], houseGroups = {};
   function house(b) {
     var h = L.houses[b.id], g = new THREE.Group(), w = Math.max(6.4, h.n * 2.6 + 2), c = new THREE.Color(b.color), wall = mat(0xfaf6ec), cm = mat(c, { flatShading: false });
-    g.position.set(h.x, 1.55, h.z); g.rotation.y = -h.a - Math.PI / 2; world.add(g); houseGroups[b.id] = g;   // local −z is the open front: it looks out to sea, the back wall is towards the mountain
+    g.position.set(h.x, 1.55, h.z); g.scale.setScalar(1.5); g.rotation.y = -h.a - Math.PI / 2; world.add(g); houseGroups[b.id] = g;   // local −z is the open front: it looks out to sea, the back wall is towards the mountain
     mesh(new THREE.BoxGeometry(w, 0.3, 5), wall, 0, 0.15, 0, g); mesh(new THREE.BoxGeometry(w - 0.6, 0.08, 4.4), cm, 0, 0.33, 0, g);
     mesh(new THREE.BoxGeometry(w, 3, 0.2), wall, 0, 1.8, 2.3, g);   // the back wall, towards the mountain
     [[-1, -1], [1, -1]].forEach(function (q) { mesh(new THREE.CylinderGeometry(0.11, 0.11, 3, 10), b.roof === 'glass' ? mat(0xc9ced6, { metalness: 0.6, roughness: 0.3, flatShading: false }) : wall, q[0] * (w / 2 - 0.3), 1.8, q[1] * 2.2, g); });
@@ -114,29 +143,32 @@
     // the name on the fascia
     var cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; var x = cv.getContext('2d'); x.fillStyle = '#fffdf6'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#1c1c1e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 54px Georgia,"Songti SC",serif'; x.fillText(b.name, 256, 50);
     var tex = new THREE.CanvasTexture(cv); var sg = mesh(new THREE.PlaneGeometry(3.1, 0.58), new THREE.MeshBasicMaterial({ map: tex }), 0, 3.02, -2.5, g);   /* on the roof's edge, clear of what is shown inside */ sg.rotation.y = Math.PI; sg.castShadow = false;
-    var hit = new THREE.Mesh(new THREE.BoxGeometry(w + 1, 5, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(h.x, 4, h.z); hit.rotation.y = g.rotation.y; hit.userData = { brand: b.id }; world.add(hit); picks.push(hit);
+    var hit = new THREE.Mesh(new THREE.BoxGeometry((w + 1) * 1.5, 7.5, 9), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(h.x, 5, h.z); hit.rotation.y = g.rotation.y; hit.userData = { brand: b.id }; world.add(hit); picks.push(hit);
   }
   M.BRANDS.forEach(house);
 
   // ---- every thing on its plinth, a target pin over it
   function pinTex(sel) { var c = document.createElement('canvas'); c.width = c.height = 96; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 48, 40, 0, 7); x.fill(); x.lineWidth = 9; x.strokeStyle = sel ? '#e2231a' : '#111'; x.stroke(); x.fillStyle = sel ? '#e2231a' : '#111'; x.beginPath(); x.arc(48, 48, 13, 0, 7); x.fill(); var t = new THREE.CanvasTexture(c); return t; }
-  var PIN = pinTex(false), PIN_ON = pinTex(true), pins = {}, models = {};
+  var PIN = pinTex(false), PIN_ON = pinTex(true), pins = {}, models = {}, labels = {};
   M.THINGS.forEach(function (t) {
-    var p = L.things[t.id], base = p.house ? 1.95 : 1.5, g = new THREE.Group(); g.position.set(p.x, base, p.z); g.rotation.y = -p.a + Math.PI / 2 + (p.house ? Math.PI : 0); world.add(g); models[t.id] = g; var fine = p.house === 'apple' || p.house === 'tesla' || p.house === 'cocacola';
+    var p = L.things[t.id], base = p.house ? 2.15 : 1.5, g = new THREE.Group(); g.position.set(p.x, base, p.z); g.rotation.y = -p.a + Math.PI / 2 + (p.house ? Math.PI : 0); g.scale.setScalar(p.house ? 1.5 : 1.6); world.add(g); models[t.id] = g; var fine = p.house === 'apple' || p.house === 'tesla' || p.house === 'cocacola';
     if (!fine) mesh(new THREE.CylinderGeometry(0.85, 0.95, p.house ? 0.9 : 0.3, 20), mat(p.house ? 0xfaf6ec : 0xf3ead2, { flatShading: false }), 0, p.house ? 0.45 : 0.15, 0, g);
     var m = thingModel(t); m.position.y = p.house === 'tesla' ? 0.07 : p.house ? 0.9 : 0.3; m.scale.setScalar(p.house === 'tesla' ? 1.45 : fine ? 1.25 : p.house ? 1.05 : 1.25); if (t.id === 'model3') m.rotation.y = 0.5; g.add(m);
-    var top = base + (p.house ? 4.6 : 2.9), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: PIN, depthTest: false, sizeAttenuation: false })); sp.scale.set(0.024, 0.024, 1); sp.position.set(p.x, top, p.z); sp.renderOrder = 5; sp.userData = { thing: t.id }; world.add(sp); pins[t.id] = sp; picks.push(sp);
-    var hit = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(p.x, base + 1, p.z); hit.userData = { thing: t.id }; world.add(hit); picks.push(hit);
+    var top = base + (p.house ? 7 : 4.6), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: PIN, depthTest: false, sizeAttenuation: false })); sp.scale.set(0.024, 0.024, 1); sp.position.set(p.x, top, p.z);
+    var lc = document.createElement('canvas'); lc.width = 384; lc.height = 96; var lx = lc.getContext('2d'); lx.fillStyle = 'rgba(255,253,246,.94)'; lx.beginPath(); lx.moveTo(48, 6); lx.arcTo(378, 6, 378, 90, 42); lx.arcTo(378, 90, 6, 90, 42); lx.arcTo(6, 90, 6, 6, 42); lx.arcTo(6, 6, 378, 6, 42); lx.fill(); lx.fillStyle = '#1c1c1e'; lx.textAlign = 'center'; lx.textBaseline = 'middle'; var lt = t.icon + ' ' + t.name, lf = 50; lx.font = '600 ' + lf + 'px Georgia,"Songti SC",serif'; while (lx.measureText(lt).width > 340 && lf > 22) { lf -= 3; lx.font = '600 ' + lf + 'px Georgia,"Songti SC",serif'; } lx.fillText(lt, 192, 50);
+    var lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, depthWrite: false })); lab.scale.set(2.6, 0.65, 1); lab.position.set(p.x, top - 1.1, p.z); lab.visible = false; world.add(lab); labels[t.id] = lab;   /* its name, shown when you are near */
+    sp.renderOrder = 5; sp.userData = { thing: t.id }; world.add(sp); pins[t.id] = sp; picks.push(sp);
+    var hit = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(1.6); hit.position.set(p.x, base + 1.6, p.z); hit.userData = { thing: t.id }; world.add(hit); picks.push(hit);
   });
 
   // ---- you: a small rounded figure, seen from behind
   var me = new THREE.Group(); world.add(me);
   mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.95, 14), mat(0x2f6fd6, { flatShading: false }), 0, 0.82, 0, me); mesh(new THREE.SphereGeometry(0.36, 16, 12), mat(0xf2c9a0, { flatShading: false }), 0, 1.62, 0, me); mesh(new THREE.SphereGeometry(0.38, 16, 8, 0, 7, 0, 1.5), mat(0x5b3c22, { flatShading: false }), 0, 1.66, 0, me);
   [-1, 1].forEach(function (sd) { mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.5, 8), mat(0x2b2f38, { flatShading: false }), sd * 0.17, 0.25, 0, me); });
-  var GY = 1.5, P = { x: 0, z: 44, yaw: 0, pitch: 0.32, dist: 9 }, keys = {}, joy = { x: 0, y: 0 }, bob = 0;
+  var GY = 1.5, P = { x: 0, z: 35.5, yaw: 0, pitch: 0.3, dist: 15 }, keys = {}, joy = { x: 0, y: 0 }, bob = 0;
   camera.fov = 55; camera.near = 0.2; camera.updateProjectionMatrix();
-  var solids = [{ x: 0, z: 0, r: 11.5 }]; M.THINGS.forEach(function (t) { var q = L.things[t.id]; solids.push({ x: q.x, z: q.z, r: t.id === 'model3' ? 1.9 : 1.0 }); });
-  M.BRANDS.forEach(function (b) { var h = L.houses[b.id], w = Math.max(6.4, h.n * 2.6 + 2); for (var k = -1; k <= 1; k++) solids.push({ x: h.x - Math.cos(h.a) * 2.3 - Math.sin(h.a) * k * w / 3, z: h.z - Math.sin(h.a) * 2.3 + Math.cos(h.a) * k * w / 3, r: w / 6 + 0.3 }); });   // the back wall of each house
+  var solids = [{ x: 0, z: 0, r: 11.5 }]; M.THINGS.forEach(function (t) { var q = L.things[t.id]; solids.push({ x: q.x, z: q.z, r: t.id === 'model3' ? 2.6 : q.house ? 1.3 : 1.7 }); });
+  M.BRANDS.forEach(function (b) { var h = L.houses[b.id], w = Math.max(6.4, h.n * 2.6 + 2) * 1.5; for (var k = -2; k <= 2; k++) solids.push({ x: h.x - Math.cos(h.a) * 3.4 - Math.sin(h.a) * k * w / 5, z: h.z - Math.sin(h.a) * 3.4 + Math.cos(h.a) * k * w / 5, r: w / 10 + 0.5 }); });   // the back wall of each house
   function step(dt) {
     var f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y, sd = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x, turn = (keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0);
     P.yaw -= turn * 2 * dt; var n = Math.hypot(f, sd); if (n > 1) { f /= n; sd /= n; }
@@ -146,18 +178,18 @@
       var rr = Math.hypot(nx, nz); if (rr > 47.5) { nx *= 47.5 / rr; nz *= 47.5 / rr; }
       P.x = nx; P.z = nz; me.rotation.y = Math.atan2(dx, dz); bob += dt * 11;
     }
-    me.position.set(P.x, GY + (n > 0.05 && !reduced ? Math.abs(Math.sin(bob)) * 0.12 : 0), P.z);
+    me.scale.setScalar(1.25); me.position.set(P.x, GY + (n > 0.05 && !reduced ? Math.abs(Math.sin(bob)) * 0.12 : 0), P.z);
   }
   function standAt(x, z, a, back, side) { side = side || 0; P.x = x + Math.cos(a) * back - Math.sin(a) * side; P.z = z + Math.sin(a) * back + Math.cos(a) * side;   /* a step to one side, so you do not stand between the camera and the thing */ var r = Math.hypot(P.x, P.z); if (r > 47) { P.x *= 47 / r; P.z *= 47 / r; } P.yaw = Math.atan2(Math.cos(a), Math.sin(a)); P.pitch = 0.22; me.rotation.y = P.yaw + Math.PI; }
-  function goThing(id) { var q = L.things[id], t = M.thing(id); standAt(q.x, q.z, q.a, q.house ? 2.9 : 2.6, q.house ? 0.5 : 1.3); P.dist = 6;   /* in a house the things stand close together: a small side step keeps you nearest the one you came for */ say(t.icon + ' ' + t.name); }
-  function goHouse(id) { var h = L.houses[id]; standAt(h.x, h.z, h.a, 8.5); P.dist = Math.max(9, h.n * 2 + 6); say(M.brand(id).name + ' 馆'); }
+  function goThing(id) { var q = L.things[id], t = M.thing(id); standAt(q.x, q.z, q.a, q.house ? 4.4 : 4.2, q.house ? 0.9 : 1.7); P.dist = 8.5;   /* in a house the things stand close together: a small side step keeps you nearest the one you came for */ say(t.icon + ' ' + t.name); }
+  function goHouse(id) { var h = L.houses[id]; standAt(h.x, h.z, h.a, 7.5); P.dist = Math.max(9.5, h.n * 2.2 + 5); P.pitch = 0.16; say(M.brand(id).name + ' 馆'); }
 
   // ---- what is near, what is open
   var cur = null, near = null, seenHouse = null;
   function findNear() {
-    var best = null, bd = 3.6; M.THINGS.forEach(function (t) { var q = L.things[t.id], d = Math.hypot(P.x - q.x, P.z - q.z); if (d < bd) { bd = d; best = t; } });
+    var best = null, bd = 5.4; M.THINGS.forEach(function (t) { var q = L.things[t.id], d = Math.hypot(P.x - q.x, P.z - q.z); labels[t.id].visible = d < 17 && Math.hypot(camera.position.x - q.x, camera.position.z - q.z) > 7;   /* not the one right in front of the lens */ if (d < bd) { bd = d; best = t; } });
     if ((best && best.id) !== (near && near.id)) { near = best; var b = $('prompt'); if (near) { b.innerHTML = '<span aria-hidden="true">' + near.icon + '</span> 看看「' + esc(near.name) + '」<kbd>E</kbd>'; b.hidden = false; } else b.hidden = true; paint(); }
-    var hb = null; M.BRANDS.forEach(function (b2) { var h = L.houses[b2.id]; if (Math.hypot(P.x - h.x - Math.cos(h.a) * 4, P.z - h.z - Math.sin(h.a) * 4) < 6.5) hb = b2; });
+    var hb = null; M.BRANDS.forEach(function (b2) { var h = L.houses[b2.id]; if (Math.hypot(P.x - h.x - Math.cos(h.a) * 6, P.z - h.z - Math.sin(h.a) * 6) < 9) hb = b2; });
     if ((hb && hb.id) !== seenHouse) { seenHouse = hb && hb.id; if (hb) say(hb.name + ' 馆 · ' + hb.about); }
   }
   function paint() { var on = cur && cur.thing ? cur.thing : near && near.id; Object.keys(pins).forEach(function (id) { pins[id].material.map = id === on ? PIN_ON : PIN; }); }
@@ -192,7 +224,7 @@
   }
   canvas.addEventListener('pointerdown', function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
   canvas.addEventListener('pointermove', function (e) { if (!drag || drag.id !== e.pointerId) return; P.yaw -= (e.clientX - drag.x) * 0.006; P.pitch = Math.max(0.02, Math.min(1.2, P.pitch + (e.clientY - drag.y) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; });
-  function up(e) { if (!drag || drag.id !== e.pointerId) return; var moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0); drag = null; if (moved > 7 || e.type !== 'pointerup') return; var u = pickAt(e.clientX, e.clientY); if (!u) return close(); if (u.thing) { var q = L.things[u.thing]; if (Math.hypot(P.x - q.x, P.z - q.z) > 6) goThing(u.thing); open({ thing: u.thing }); } else if (u.brand) { goHouse(u.brand); open({ brand: u.brand }); } }
+  function up(e) { if (!drag || drag.id !== e.pointerId) return; var moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0); drag = null; if (moved > 7 || e.type !== 'pointerup') return; var u = pickAt(e.clientX, e.clientY); if (!u) return close(); if (u.thing) { var q = L.things[u.thing]; if (Math.hypot(P.x - q.x, P.z - q.z) > 8) goThing(u.thing); open({ thing: u.thing }); } else if (u.brand) { goHouse(u.brand); open({ brand: u.brand }); } }
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', function (e) { e.preventDefault(); P.dist = Math.max(3.5, Math.min(60, P.dist * (e.deltaY > 0 ? 1.1 : 0.91))); }, { passive: false });
   var pad = $('pad'), knob = $('knob'), padId = null;
