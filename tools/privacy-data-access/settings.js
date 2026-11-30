@@ -22,8 +22,8 @@
         if (name) name.focus();
       }
       if (action === 'journal') {
-        var journal = window.MinestInspire;
-        if (journal && journal.library) { dialog.close(); close(); journal.library('answered'); }
+        var world = window.MinestUniverse;
+        if (world && world.openInspiration && window.MinestInspire) { dialog.close(); close(); world.openInspiration('answered'); }
       }
       if (action === 'sync') {
         var sync = document.querySelector('[data-mn="cloud"]');

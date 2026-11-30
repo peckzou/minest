@@ -46,7 +46,8 @@ test('host actions use the existing controls and reject unrelated messages', () 
     const name = { focus: () => calls.push('profile') };
     const cloud = { click: () => calls.push('sync') };
     const window = {
-      MinestInspire: { library: tab => calls.push('journal:' + tab) },
+      MinestUniverse: { openInspiration: tab => calls.push('journal:' + tab) },
+      MinestInspire: { library: () => assert.fail('Journal must open through My World') },
       addEventListener(type, receive) { assert.equal(type, 'message'); listener = receive; },
       removeEventListener(type, receive) { assert.equal(receive, listener); listener = null; },
     };
@@ -79,6 +80,45 @@ test('host actions use the existing controls and reject unrelated messages', () 
     page.send('sync');
     assert.deepEqual(page.calls, ['remove', ...result]);
   }
+});
+
+test('My World detects an Inbox copy after My answers closes even with the voxel stage mounted', () => {
+  const source = read('tools/myworld3/universe.js');
+  const between = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
+  const inbox = { id: 'inbox', title: 'My Inbox', stack: [] };
+  const overlays = [
+    new Set(['.st']),
+    new Set(['.ins']),
+  ];
+  const timers = new Map();
+  let nextTimer = 0;
+  const receipts = [];
+  const tabs = [];
+  const MinestInspire = { library: tab => tabs.push(tab) };
+  const context = vm.createContext({
+    window: { MinestInspire }, MinestInspire,
+    document: { querySelector: selector => overlays.find(el => selector.split(',').some(part => el.has(part))) },
+    ui: { open: true, body: { scrollTop: 27 } },
+    setTimeout(fn) { timers.set(++nextTimer, fn); return nextTimer; },
+    clearTimeout(id) { timers.delete(id); },
+    closeSheet() {},
+    render() { context.ui.body.scrollTop = 0; },
+    worlds: () => [{ b: { columns: [{ cards: [inbox] }] } }],
+    saved: (text, actions) => receipts.push([text, ...actions.map(action => action[0])]),
+  });
+  vm.runInContext(
+    between('  function snapshot()', '  function undoArrivals(') +
+    between('  function onTop(', '  function openItem(') +
+    between('  function openInspiration(', '  function secAction(') +
+    "openInspiration('answered');", context,
+  );
+  assert.deepEqual(tabs, ['answered']);
+  inbox.stack.push({ id: 'copy', title: 'Journal answer' });
+  overlays.pop();
+  for (const [id, fn] of [...timers]) { timers.delete(id); fn(); }
+  for (const [id, fn] of [...timers]) { timers.delete(id); fn(); }
+  assert.deepEqual(receipts, [['Saved “Journal answer” → My Inbox', 'Open', 'Change', 'Undo']]);
+  assert.equal(context.ui.body.scrollTop, 27);
 });
 
 test('file-based app opens the privacy page via the existing native bridge', () => {
