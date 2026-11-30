@@ -44,8 +44,10 @@
     var q = new URLSearchParams(root.location.search);
     if (q.get('home') === '1') return true;
     if (q.get('home') === '0' || root.top !== root) return false;
-    try { return JSON.parse(root.localStorage.getItem('minest.spatialHome.v1') || '{}').boot === true; }
-    catch (e) { return false; }
+    // Minest opens on the opening (Clun), as it did before the launch was deferred (the user, 2026-11-30). Only the user's
+    // own "打开 Minest 时先进入这间房间" switched off skips it; nothing saved means on.
+    try { return (JSON.parse(root.localStorage.getItem('minest.spatialHome.v1') || '{}') || {}).boot !== false; }
+    catch (e) { return true; }
   }
   function runBundle(id) {
     var s = doc.createElement('script');
@@ -87,7 +89,7 @@
   };
   root.MinestSpatialHome = root.SpatialHome = facade;
   root.__SPATIAL_HOME_EMBEDDED__ = true;
-  root.__SPATIAL_HOME_BOOT_DEFAULT__ = false;
+  root.__SPATIAL_HOME_BOOT_DEFAULT__ = true;
   root.Minest3D = { three: three, gltf: gltf, backpack: backpack, afterThree: afterThree, error: error };
 
   function preview() {
@@ -114,11 +116,32 @@
     doc.body.appendChild(d);
     d.showModal();
   }
+  // The opening's own picture, framed as the opening frames it (app.js poster), until the opening is there: no flash of the board.
+  function cover() {
+    var c = doc.createElement('div'), W = 2576, H = 1438, A = W / H, vw = root.innerWidth, vh = root.innerHeight, va = vw / vh, r, k, nav = root.navigator || {};
+    c.id = 'mn-boot-cover'; c.setAttribute('aria-hidden', 'true');
+    k = !(nav.maxTouchPoints > 0) ? 'normal' : (Math.min(vw, vh) >= 600 && Math.max(vw, vh) / Math.min(vw, vh) < 1.6) ? 'inner' : vw < vh ? 'outer' : 'normal';
+    if (k === 'outer') { var ho = Math.min(H, Math.max(1100, 640 / va)); r = { cx: 860, cy: 838, w: ho * va, h: ho }; }
+    else { var fw = va > A ? W : H * va; r = { cx: va > A ? W / 2 : (k === 'inner' ? 520 + fw / 2 : W / 2), cy: H / 2, w: fw, h: fw / va }; }
+    var w = Math.min(r.w, W, H * r.w / r.h), h = w * r.h / r.w, x = Math.max(0, Math.min(W - w, r.cx - w / 2)), y = Math.max(0, Math.min(H - h, r.cy - h / 2)), z = vw / w;
+    c.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#9cc3e6 url("' + (web ? '' : 'https://minest-app.vercel.app/') + 'spatial-home/clun/art/plate-poster.jpg?v=2") no-repeat ' +
+      (-x * z).toFixed(1) + 'px ' + (-y * z).toFixed(1) + 'px / ' + (W * z).toFixed(1) + 'px ' + (H * z).toFixed(1) + 'px';
+    doc.body.appendChild(c);
+    return function () { c.remove(); };
+  }
   function start() {
     if (bootsFirst()) {
-      enter(new URLSearchParams(root.location.search).get('clun') === '0' ? 'open' : 'home');
+      if (new URLSearchParams(root.location.search).get('clun') === '0') { enter('open'); return; }
+      var uncover = cover(), late = setTimeout(uncover, 12000);   // a slow network: the board rather than a still picture
+      enter('home').then(function () {
+        clearTimeout(late); setTimeout(uncover, 120);
+        if (!doc.getElementById('mn-clun-splash') && root.MinestSpatialHome === facade) launcher();   // it could not load: the board, with its way in
+      });
       return;
     }
+    launcher();
+  }
+  function launcher() {
     if (root.isStudentMode && root.isStudentMode()) return;
     var b = doc.createElement('button');
     b.type = 'button'; b.id = 'mn-home-preview-trigger';
