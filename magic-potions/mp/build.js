@@ -214,15 +214,42 @@
       });
     });
 
-    // 4. North Wall: Raised Master's Dais, Chalkboard, Lectern & Master's Simmering Golden Cauldron!
+    // 4. North Wall: Raised Master's Dais, Chalkboard, Coiled Alembic Distillery, Skeletons & Hanging Serpent Spine!
     K.box('matte', STONE_DARK, 7.6, 0.26, 2.8, 0, 0.13, -8.2);
     K.box('satin', OAK, 4.2, 0.96, 1.15, 0, 0.74, -7.8);
     K.box('satin', OAK_TOP, 4.4, 0.08, 1.3, 0, 1.25, -7.8);
-    // Open leather potion grimoire + brass alembic + Master cauldron on desk
+    // Open leather potion grimoire + coiled copper/glass alembic retort + horned skull on Master's desk
     K.box('satin', 0x5c221c, 0.68, 0.05, 0.48, -1.15, 1.32, -7.75, 0.12, 0.18, 0);
     K.box('matte', 0xf3ead2, 0.62, 0.06, 0.42, -1.15, 1.35, -7.75, 0.12, 0.18, 0);
     K.cyl('metal', COPPER, 0.22, 0.28, 0.38, 16, 1.25, 1.48, -7.75);
-    K.sph('glow', 0x4df5a8, 0.18, 1.25, 1.72, -7.75);
+    K.sph('glow', 0x4df5a8, 0.2, 1.25, 1.74, -7.75);
+    // Spiral copper condenser coil connecting retort to receiver flask!
+    for (var sc2 = 0; sc2 < 5; sc2++) {
+      K.geo('metal', COPPER, new T.TorusGeometry(0.11, 0.018, 6, 16), 1.68, 1.52 + sc2 * 0.07, -7.75, PI / 2);
+    }
+    K.sph('glow', 0x38bdf8, 0.14, 1.68, 1.38, -7.75);
+    // Alchemical bleached horned beast skull on left of Master's desk
+    K.sph('matte', 0xded6c2, 0.16, -1.82, 1.43, -7.75, 0.85, 0.95, 1.2);
+    [-1, 1].forEach(function (hs) {
+      K.geo('matte', 0xc9be9f, new T.ConeGeometry(0.04, 0.28, 8), -1.82 + hs * 0.18, 1.56, -7.78, -0.35, 0, -hs * 0.65);
+    });
+
+    // Suspended 9-meter Ancient Sea-Serpent / Dragon Skeleton Spine hanging beneath the rib vault!
+    var BONE = 0xd6ccb6;
+    for (var vi = 0; vi < 18; vi++) {
+      var vz = -4.8 + vi * 0.52, vy = 4.92 + Math.sin(vi * 0.42) * 0.18;
+      K.cyl('matte', BONE, 0.09, 0.09, 0.22, 8, 0, vy, vz, PI / 2, 0, 0);
+      if (vi > 1 && vi < 15) {
+        var ribScale = Math.sin(((vi - 1) / 14) * PI);
+        [-1, 1].forEach(function (rs) {
+          K.geo('matte', BONE, new T.TorusGeometry(0.42 * ribScale + 0.12, 0.024, 6, 12, PI * 0.82), rs * 0.06, vy - 0.12, vz, 0, PI / 2, rs > 0 ? -0.4 : PI + 0.4);
+        });
+      }
+      if (vi === 3 || vi === 13) K.cyl('metal', IRON, 0.012, 0.012, 1.35, 5, 0, vy + 0.68, vz);
+    }
+    // Dragon skull at front (-5.4) of suspended skeleton
+    K.box('matte', BONE, 0.36, 0.26, 0.68, 0, 4.94, -5.35, 0.18, 0, 0);
+
     // Framed Slate Chalkboard on North Wall
     K.box('satin', OAK, 6.2, 2.55, 0.12, 0, 2.85, R.minZ + 0.08);
     var boardMesh = new T.Mesh(new T.PlaneGeometry(5.85, 2.25), new T.MeshBasicMaterial({ map: chalkboardTex(T, opts.boardTitle) }));
@@ -340,7 +367,28 @@
     });
 
     K.finish(dungeon);
-    return { dungeon: dungeon, cauldrons: cauldrons, picks: picks, doorHit: doorHit };
+
+    // 7. Sub-Lake Rippling Emerald Caustics & Drifting Dungeon Floor Mist!
+    var causticTex = canvasTex(T, 256, 256, function (x) {
+      x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256);
+      var cr2 = PL.rng(55);
+      for (var k2 = 0; k2 < 28; k2++) {
+        var cx4 = cr2() * 256, cy4 = cr2() * 256, rr4 = 18 + cr2() * 34;
+        var g4 = x.createRadialGradient(cx4, cy4, rr4 * 0.45, cx4, cy4, rr4);
+        g4.addColorStop(0, 'rgba(30,190,145,0)');
+        g4.addColorStop(0.7, 'rgba(65,245,190,0.34)');
+        g4.addColorStop(1, 'rgba(30,190,145,0)');
+        x.fillStyle = g4; x.beginPath(); x.arc(cx4, cy4, rr4, 0, PI * 2); x.fill();
+      }
+    }, [3, 4]);
+    var caustics = new T.Mesh(new T.PlaneGeometry(W - 1.2, L - 1.2), new T.MeshBasicMaterial({
+      map: causticTex, transparent: true, opacity: 0.24, blending: T.AdditiveBlending, depthWrite: false, fog: true
+    }));
+    caustics.rotation.x = -PI / 2;
+    caustics.position.y = 0.025;
+    dungeon.add(caustics);
+
+    return { dungeon: dungeon, cauldrons: cauldrons, picks: picks, doorHit: doorHit, caustics: caustics };
   }
 
   root.MagicPotionsBuild = { build: build };

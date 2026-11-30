@@ -58,3 +58,19 @@ Third pass — 地下魔药课教室 (magic-potions/, connected behind the groun
 - Bidirectional doorway: ground-floor West door in magic-stairs/ descends into magic-potions/, and the South door in
   magic-potions/ returns to magic-stairs/ (?from=potions); also registered directly in Spatial Home's portal picker
   (my-world-interiors/entry.js 'potions-dungeon'). Local-only Hogwarts naming in magic-potions/local/names.js (ignored).
+
+Fourth pass — Final 1:1 Film-Accurate Wizarding World Trilogy (magic-stairs/ + magic-hall/ + magic-potions/):
+- Classical Old-Master Impasto Oil Portraiture (magic-stairs/ms/portraits.js): replaced flat cartoon faces with
+  Rembrandt chiaroscuro flesh glazes, sculpted orbital sockets, fibrous radial irises with tear ducts, three-plane
+  nose & modelled two-tone lips, drapery brushwork, woven linen canvas grain, craquelure & antique amber varnish.
+- Grand Staircase 1:1 Gothic details (magic-stairs/ms/build.js): waisted colonnette balusters with carved quatrefoil
+  rings, stepped Gothic stone soffits, clockwork brass turntable gears under all 9 pivoting flights, wrought-iron
+  cresset torches, 7 standing suits of plate knight armor with greatswords, and bidirectional doors to both the
+  Great Hall (South double doors) and Potions Dungeon (West archway).
+- 1:1 Great Hall (magic-hall/): 40m Norman-Gothic hall with English timber hammerbeam roof trusses, live-animated
+  Enchanted Ceiling (4 weather modes: starry moon, aurora, thunderstorm with forked lightning, dusk; press C),
+  280 floating candles, stained-glass North tracery window, raised High Table with Headmaster's throne & Golden
+  Spread-Wing Owl Lectern, 4 24m House banquet tables laden with golden plates/goblets/roasts, and 4 giant crystal
+  House-Point Hourglasses that fill with rubies/emeralds/sapphires/topazes as you answer card questions.
+- Potions Dungeon 1:1 upgrade (magic-potions/): 9-meter suspended sea-serpent/dragon skeleton spine under the vault,
+  coiled copper alembic condenser on the Master's desk, and rippling sub-lake emerald water caustics across the floor.

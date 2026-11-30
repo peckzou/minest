@@ -113,7 +113,7 @@
 <script>
 /* local/names.js is local-only (gitignored & vercelignored) for book-accurate dungeon naming on this machine */
 (function () {
-  var rest = ['mp/build.js?v=2', 'mp/app.js?v=2'];
+  var rest = ['mp/build.js?v=3', 'mp/app.js?v=3'];
   function load(src, then) { var s = document.createElement('script'); s.src = src; s.onload = s.onerror = then; document.body.appendChild(s); }
   function next() { var s = rest.shift(); if (s) load(s, next); }
   if (/[?&]plain=1/.test(location.search)) next(); else load('local/names.js', next);

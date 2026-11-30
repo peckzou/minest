@@ -369,6 +369,10 @@
         c.liq.position.y = 1.56 + Math.sin(sec * 3.5 + ci) * 0.012;
       }
     });
+    if (!reduced && W.caustics && W.caustics.material.map) {
+      W.caustics.material.map.offset.set((sec * 0.035) % 1, (sec * 0.022) % 1);
+      W.caustics.material.opacity = 0.20 + Math.sin(sec * 1.4) * 0.05;
+    }
 
     // Proximity prompt for cauldrons & South exit door
     var best = null, bd = 2.85;

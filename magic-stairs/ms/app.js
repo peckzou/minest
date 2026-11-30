@@ -29,8 +29,12 @@
   function place(k, wall, back) { var w = PL.WALLS[wall], c = PL.inward(wall), d = back == null ? 2.2 : back; st = { on: 'floor', k: k, x: w.x + Math.cos(c) * d, z: w.z + Math.sin(c) * d }; yaw = Math.atan2(st.x - w.x, st.z - w.z); camY = k * PL.H + PL.EYE; }
   if (q.get('floor')) place(Math.max(0, Math.min(PL.FLOORS - 1, +q.get('floor'))), 0, 2.2);
   if (q.get('from') === 'potions') { st = { on: 'floor', k: 0, x: -9.8, z: 0 }; yaw = -Math.PI / 2; pitch = 0.08; }
+  if (q.get('from') === 'hall') { st = { on: 'floor', k: 0, x: 0, z: 9.8 }; yaw = 0; pitch = 0.08; }
   function enterPotions() {
     location.href = '../magic-potions/index.html?' + (embed ? 'embed=1&' : '') + (q.get('plain') === '1' ? 'plain=1&' : '') + (soundOn ? '' : 'mute=1');
+  }
+  function enterHall() {
+    location.href = '../magic-hall/index.html?' + (embed ? 'embed=1&' : '') + (q.get('plain') === '1' ? 'plain=1&' : '') + (soundOn ? '' : 'mute=1');
   }
   function step(dt, time) {
     if (talking) return;
@@ -126,16 +130,24 @@
       say(l, cur.line); render();
     }
   });
-  var nearPotions = false;
-  $('prompt').addEventListener('click', function () { if (nearPotions) enterPotions(); else if (near) talk(near); });
+  var nearPotions = false, nearHall = false;
+  $('prompt').addEventListener('click', function () { if (nearHall) enterHall(); else if (nearPotions) enterPotions(); else if (near) talk(near); });
   if ($('toPotions')) $('toPotions').addEventListener('click', enterPotions);
+  if ($('toHall')) $('toHall').addEventListener('click', enterHall);
   if (embed) $('leave').hidden = true; else { $('leave').hidden = false; $('leave').addEventListener('click', function () { location.href = '../spatial-home/'; }); }
 
   /* ---- keys, pointer, joystick ---- */
   window.addEventListener('keydown', function (e) {
     var k = e.key.toLowerCase(); if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; audio();
     if (k === 'escape') { if (talking) endTalk(); else if (embed) try { parent.postMessage({ type: 'minest-interior-exit' }, location.origin); } catch (x) {} return; }
-    if (k === 'e' || k === 'enter') { if (!talking && !(e.target.closest && e.target.closest('button'))) { if (nearPotions) { enterPotions(); e.preventDefault(); } else if (near) { talk(near); e.preventDefault(); } } return; }
+    if (k === 'e' || k === 'enter') {
+      if (!talking && !(e.target.closest && e.target.closest('button'))) {
+        if (nearHall) { enterHall(); e.preventDefault(); }
+        else if (nearPotions) { enterPotions(); e.preventDefault(); }
+        else if (near) { talk(near); e.preventDefault(); }
+      }
+      return;
+    }
     if (talking && /^[1-4]$/.test(k)) { var b = $('talk').querySelector('[data-o="' + (+k - 1) + '"]'); if (b && !b.disabled) b.click(); return; }
     keys[k] = true; if (k.indexOf('arrow') === 0 || k === ' ') e.preventDefault();
   });
@@ -146,9 +158,15 @@
   function up(e) {
     if (!drag || drag.id !== e.pointerId) return; var moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0); drag = null; if (moved > 7 || e.type !== 'pointerup') return;
     var r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
-    var targets = W.living.map(function (l) { return l.mesh; }).concat(W.potionsDoor ? [W.potionsDoor.hit] : []);
+    var targets = W.living.map(function (l) { return l.mesh; })
+      .concat(W.potionsDoor ? [W.potionsDoor.hit] : [])
+      .concat(W.hallDoor ? [W.hallDoor.hit] : []);
     var hit = ray.intersectObjects(targets, false)[0];
     if (!hit) { if (talking) endTalk(); return; }
+    if (hit.object.userData.hallDoor) {
+      if (hit.distance < 8.5) enterHall(); else status('走到一楼南侧双扇大门前，即可推门进入大礼堂。', 2.8);
+      return;
+    }
     if (hit.object.userData.potionsDoor) {
       if (hit.distance < 8.5) enterPotions(); else status('走到一楼西侧石拱门前，即可下楼进入地下魔药课教室。', 2.8);
       return;
@@ -231,10 +249,12 @@
       l.bubble.classList.toggle('on', !!show);
     });
     var atPotions = W.potionsDoor && Math.abs(camY - PL.EYE) < 2.0 && Math.hypot(w.x - W.potionsDoor.pos.x, w.z - W.potionsDoor.pos.z) < 3.4;
-    if (best !== near || atPotions !== nearPotions) {
-      near = best; nearPotions = !!atPotions;
+    var atHall = W.hallDoor && Math.abs(camY - PL.EYE) < 2.0 && Math.hypot(w.x - W.hallDoor.pos.x, w.z - W.hallDoor.pos.z) < 3.4;
+    if (best !== near || atPotions !== nearPotions || atHall !== nearHall) {
+      near = best; nearPotions = !!atPotions; nearHall = !!atHall;
       if (!talking) {
-        if (nearPotions) { $('prompt').innerHTML = '推门下楼进入「地下魔药课教室」<kbd>E</kbd>'; $('prompt').hidden = false; }
+        if (nearHall) { $('prompt').innerHTML = '推开大门进入「大礼堂 Great Hall」<kbd>E</kbd>'; $('prompt').hidden = false; }
+        else if (nearPotions) { $('prompt').innerHTML = '推门下楼进入「地下魔药课教室」<kbd>E</kbd>'; $('prompt').hidden = false; }
         else if (near) { $('prompt').innerHTML = '和「' + esc(near.cast.name) + '」说话<kbd>E</kbd>'; $('prompt').hidden = false; }
         else $('prompt').hidden = true;
       }

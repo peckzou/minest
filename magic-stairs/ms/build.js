@@ -84,7 +84,42 @@
     });
     return out;
   }
-  function baluster(K, x, y, z, h, col) { K.cyl('satin', col, 0.045, 0.06, h * 0.45, 6, x, y + h * 0.225, z); K.sph('satin', col, 0.075, x, y + h * 0.5, z, 1, 1.2, 1); K.cyl('satin', col, 0.05, 0.04, h * 0.45, 6, x, y + h * 0.775, z); }
+  function baluster(K, x, y, z, h, col) {
+    var T2 = window.THREE;
+    K.box('matte', col, 0.11, 0.08, 0.11, x, y + 0.04, z);
+    K.cyl('satin', col, 0.042, 0.058, h * 0.42, 8, x, y + h * 0.24, z);
+    K.geo('satin', col, new T2.TorusGeometry(0.085, 0.022, 6, 12), x, y + h * 0.5, z);
+    K.cyl('satin', col, 0.055, 0.04, h * 0.42, 8, x, y + h * 0.76, z);
+    K.box('matte', col, 0.11, 0.08, 0.11, x, y + h - 0.04, z);
+  }
+  function knightArmor(K, T, x, y, z, ry) {
+    var steel = 0x8f97a2, darkSteel = 0x4e545e, gold = 0xc8a24b, stone = 0x7d7160;
+    K.push(x, y, z, ry);
+    K.box('matte', stone, 0.86, 0.48, 0.86, 0, 0.24, 0);
+    K.box('satin', 0x9c907c, 0.74, 0.1, 0.74, 0, 0.52, 0);
+    [-0.17, 0.17].forEach(function (lx) {
+      K.box('metal', darkSteel, 0.16, 0.1, 0.34, lx, 0.62, 0.06);
+      K.cyl('metal', steel, 0.085, 0.07, 0.58, 10, lx, 0.94, 0);
+      K.sph('metal', gold, 0.095, lx, 1.25, 0.03);
+      K.cyl('metal', steel, 0.1, 0.085, 0.48, 10, lx, 1.52, 0);
+    });
+    K.cyl('metal', darkSteel, 0.24, 0.3, 0.28, 12, 0, 1.84, 0);
+    K.cyl('metal', steel, 0.28, 0.22, 0.56, 12, 0, 2.22, 0);
+    K.box('metal', gold, 0.06, 0.46, 0.04, 0, 2.22, 0.26);
+    [-0.34, 0.34].forEach(function (sx) {
+      K.sph('metal', steel, 0.17, sx, 2.42, 0, 1.1, 0.9, 1.1);
+      K.cyl('metal', darkSteel, 0.07, 0.065, 0.54, 8, sx * 0.92, 2.04, 0.12, -0.38, 0, sx > 0 ? -0.28 : 0.28);
+    });
+    K.cyl('metal', steel, 0.14, 0.15, 0.28, 12, 0, 2.68, 0);
+    K.sph('metal', steel, 0.16, 0, 2.82, 0);
+    K.box('metal', darkSteel, 0.22, 0.12, 0.18, 0, 2.72, 0.1, 0.15, 0, 0);
+    K.box('matte', 0x8a1e24, 0.06, 0.18, 0.28, 0, 2.98, -0.04);
+    K.cyl('metal', steel, 0.018, 0.035, 1.48, 6, 0, 1.32, 0.30);
+    K.box('metal', gold, 0.44, 0.05, 0.06, 0, 2.06, 0.30);
+    K.cyl('satin', 0x4a2c18, 0.026, 0.026, 0.26, 8, 0, 2.21, 0.30);
+    K.sph('metal', gold, 0.055, 0, 2.36, 0.30);
+    K.pop();
+  }
   var STONE = 0x9c907c, STONE2 = 0x7d7160, MARBLE = 0xb6ab95, RAILC = 0x8a7e6a, WORN = 0xa39884, GOLD = 0xb8944a;
 
   function staircase(T, s) {
@@ -95,13 +130,32 @@
       K.box('satin', WORN, run * 0.7, 0.012, 1.2, x + run * 0.1, top + 0.006, 0); K.box('satin', 0xc6bca6, 0.07, 0.05, 2.34, x - run / 2 + 0.02, top - 0.02, 0);
       [-1, 1].forEach(function (sd) { baluster(K, x, top, sd * 1.06, 0.92, MARBLE); });
     }
-    K.box('satin', STONE2, L + 0.2, 0.34, 2.24, RL + LEN / 2 + 0.1, H / 2 - 0.38, 0, 0, 0, slope);
+    K.box('satin', STONE2, L + 0.25, 0.38, 2.28, RL + LEN / 2 + 0.1, H / 2 - 0.38, 0, 0, 0, slope);
+    K.box('matte', 0x675c4d, L + 0.2, 0.18, 1.72, RL + LEN / 2 + 0.1, H / 2 - 0.62, 0, 0, 0, slope);
     [-1, 1].forEach(function (sd) {
       K.box('satin', RAILC, L + 0.1, 0.14, 0.24, RL + LEN / 2 + run / 2, H / 2 + rise / 2 + 0.96, sd * 1.06, 0, 0, slope); K.box('satin', STONE2, L, 0.16, 0.14, RL + LEN / 2, H / 2 - 0.06, sd * 1.1, 0, 0, slope);
-      [[RL + 0.12, rise], [RL + LEN - 0.12, H]].forEach(function (e) { K.box('satin', MARBLE, 0.26, 1.3, 0.26, e[0], e[1] + 0.65, sd * 1.06); K.box('satin', MARBLE, 0.34, 0.08, 0.34, e[0], e[1] + 1.32, sd * 1.06); K.sph('glow', 0xffdf9e, 0.15, e[0], e[1] + 1.5, sd * 1.06); });
+      [[RL + 0.12, rise], [RL + LEN - 0.12, H]].forEach(function (e) {
+        K.box('satin', MARBLE, 0.32, 1.34, 0.32, e[0], e[1] + 0.67, sd * 1.06);
+        K.box('satin', STONE2, 0.40, 0.10, 0.40, e[0], e[1] + 1.35, sd * 1.06);
+        K.cyl('metal', 0x2a2420, 0.18, 0.11, 0.22, 8, e[0], e[1] + 1.48, sd * 1.06);
+        K.sph('glow', 0xffd284, 0.14, e[0], e[1] + 1.54, sd * 1.06);
+      });
     });
-    for (i = 0; i < 5; i++) K.box('satin', STONE2, 0.3, 0.5, 2.0, RL + LEN * (i + 0.5) / 5, H * (i + 0.5) / 5 - 0.72, 0, 0, 0, slope);
-    if (s.turns) { K.cyl('metal', GOLD, RL - 0.1, RL - 0.1, 0.03, 40, 0, 0.012, 0); K.cyl('satin', MARBLE, RL - 0.3, RL - 0.3, 0.035, 40, 0, 0.014, 0); K.cyl('metal', GOLD, 0.5, 0.6, 0.06, 20, 0, 0.03, 0); for (i = 0; i < 8; i++) K.box('metal', GOLD, RL - 0.5, 0.04, 0.05, (RL - 0.5) / 2 + 0.3, 0.02, 0, 0, i * PI / 4, 0); }
+    for (i = 0; i < 6; i++) {
+      var ux = RL + LEN * (i + 0.5) / 6, uy = H * (i + 0.5) / 6;
+      K.box('satin', STONE2, 0.32, 0.56, 2.08, ux, uy - 0.78, 0, 0, 0, slope);
+      K.cyl('matte', 0x675c4d, 0.16, 0.16, 2.12, 8, ux, uy - 1.02, 0, PI / 2, 0, 0);
+    }
+    if (s.turns) {
+      K.cyl('metal', GOLD, RL - 0.08, RL - 0.08, 0.04, 40, 0, 0.015, 0);
+      K.cyl('satin', MARBLE, RL - 0.3, RL - 0.3, 0.045, 40, 0, 0.018, 0);
+      K.cyl('metal', 0x3b352e, 1.35, 1.55, 0.48, 20, 0, -0.58, 0);
+      for (i = 0; i < 16; i++) {
+        var ga = i * PI / 8;
+        K.box('metal', GOLD, 0.18, 0.16, 0.28, Math.cos(ga) * 1.52, -0.52, Math.sin(ga) * 1.52, 0, -ga, 0);
+      }
+      for (i = 0; i < 8; i++) K.box('metal', GOLD, RL - 0.5, 0.04, 0.06, (RL - 0.5) / 2 + 0.3, 0.024, 0, 0, i * PI / 4, 0);
+    }
     K.finish(g);
     var P = PL.WALLS[s.from]; g.position.set(P.x, s.k * H, P.z); g.userData.stair = s;
     return g;
@@ -183,6 +237,37 @@
     for (k = 1; k < PL.FLOORS; k++) for (i = 0; i < 4; i++) onWall(K, i, function () { K.box('matte', STONE2, HALF * 2, 0.22, 0.14, 0, k * H - 0.62, 0.07); });
     for (i = 0; i < 4; i++) onWall(K, i, function () { [-8.9, 8.9].forEach(function (u) { K.cyl('matte', STONE2, 0.16, 0.16, TOP, 8, u, TOP / 2, 0.1); }); });
 
+    /* Ground-floor Standing Suits of Gothic Knight Plate Armor & Grand Great Hall Double Doors (South wall i=2, clear of k=0 North pivot!) */
+    [[-5.2, 11.8, PI], [5.2, 11.8, PI], [-11.8, -5.2, PI / 2], [-11.8, 5.2, PI / 2], [11.8, -5.2, -PI / 2], [-5.2, -11.8, 0], [5.2, -11.8, 0]].forEach(function (kp) {
+      knightArmor(K, T, kp[0], 0, kp[1], kp[2]);
+    });
+
+    /* Ground-floor South Double Oak Doors (k=0, i=2): Warm golden braziers & heraldic plaque leading straight into the Great Hall! */
+    onWall(K, 2, function () {
+      [-1.75, 1.75].forEach(function (ux) {
+        K.box('metal', 0x24201c, 0.12, 0.42, 0.14, ux, 2.05, 0.14);
+        K.cyl('metal', GOLD, 0.16, 0.07, 0.16, 10, ux, 2.28, 0.28);
+        K.sph('glow', 0xffcf70, 0.13, ux, 2.44, 0.28, 0.9, 1.35, 0.9);
+      });
+    });
+    var hSign = new T.Mesh(new T.PlaneGeometry(1.95, 0.32), new T.MeshBasicMaterial({
+      map: canvasTex(T, 512, 88, function (x) {
+        x.fillStyle = '#24140d'; x.fillRect(0, 0, 512, 88);
+        x.strokeStyle = '#e0b458'; x.lineWidth = 5; x.strokeRect(4, 4, 504, 80);
+        x.fillStyle = '#fbe6b2'; x.font = '600 36px "Songti SC", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('✦ 推门进入大礼堂 Great Hall', 256, 46);
+      })
+    }));
+    hSign.position.copy(wallToWorld(T, 2, 0, 2.75, 0.38));
+    hSign.rotation.y = WALL_RY[2];
+    tower.add(hSign);
+    var hHit = new T.Mesh(new T.BoxGeometry(2.6, 3.3, 0.9), new T.MeshBasicMaterial({ visible: false }));
+    hHit.position.copy(wallToWorld(T, 2, 0, 1.65, 0.3));
+    hHit.rotation.y = WALL_RY[2];
+    hHit.userData = { hallDoor: true };
+    tower.add(hHit);
+    out.hallDoor = { hit: hHit, pos: wallToWorld(T, 2, 0, 0, 0.4) };
+
     /* Ground-floor West Archway Door (k=0, i=3): Emerald torch sconces & brass sign leading down to Potions Dungeon! */
     onWall(K, 3, function () {
       [-1.55, 1.55].forEach(function (ux) {
@@ -198,7 +283,7 @@
         x.fillText('↓ 地下魔药课教室', 256, 46);
       })
     }));
-    dSign.position.copy(wallToWorld(T, 3, 0, 3.88, 0.22));
+    dSign.position.copy(wallToWorld(T, 3, 0, 2.75, 0.38));
     dSign.rotation.y = WALL_RY[3];
     tower.add(dSign);
     var dHit = new T.Mesh(new T.BoxGeometry(2.4, 3.2, 0.9), new T.MeshBasicMaterial({ visible: false }));
@@ -227,9 +312,13 @@
     }
     var poolP = [], poolU = [], flameP = [];
     function sconce(m, u, y) {
-      FK.box('metal', 0x2a2420, 0.08, 0.3, 0.08, u, y - 0.1, 0.06); FK.box('metal', 0x2a2420, 0.06, 0.06, 0.34, u, y - 0.2, 0.2); FK.cyl('metal', 0x3a322c, 0.12, 0.05, 0.06, 10, u, y - 0.15, 0.36); FK.cyl('satin', 0xf2ead6, 0.04, 0.045, 0.3, 8, u, y + 0.02, 0.36);
-      v.set(u, y + 0.25, 0.36).applyMatrix4(m); flameP.push(v.x, v.y, v.z);
-      [[-2.6, -2.6, 0, 0], [2.6, -2.6, 1, 0], [2.6, 2.6, 1, 1], [-2.6, -2.6, 0, 0], [2.6, 2.6, 1, 1], [-2.6, 2.6, 0, 1]].forEach(function (p) { v.set(u + p[0], y + 0.4 + p[1], 0.02).applyMatrix4(m); poolP.push(v.x, v.y, v.z); poolU.push(p[2], p[3]); });
+      FK.box('metal', 0x221d19, 0.12, 0.42, 0.08, u, y - 0.12, 0.04);
+      FK.box('metal', 0x221d19, 0.05, 0.05, 0.34, u, y - 0.24, 0.20);
+      FK.cyl('metal', 0x2a241e, 0.04, 0.025, 0.36, 8, u, y - 0.06, 0.36);
+      FK.cyl('metal', 0x3b322a, 0.16, 0.06, 0.18, 8, u, y + 0.14, 0.36);
+      FK.sph('glow', 0xffbe6b, 0.085, u, y + 0.20, 0.36, 0.9, 1.35, 0.9);
+      v.set(u, y + 0.30, 0.36).applyMatrix4(m); flameP.push(v.x, v.y, v.z);
+      [[-2.8, -2.8, 0, 0], [2.8, -2.8, 1, 0], [2.8, 2.8, 1, 1], [-2.8, -2.8, 0, 0], [2.8, 2.8, 1, 1], [-2.8, 2.8, 0, 1]].forEach(function (p) { v.set(u + p[0], y + 0.35 + p[1], 0.02).applyMatrix4(m); poolP.push(v.x, v.y, v.z); poolU.push(p[2], p[3]); });
     }
     out.ambient = [];
     function picture(m, i, cx, cy, pw, ph, t, col, dep, k) {
