@@ -1,0 +1,15 @@
+{
+  "id": "wood-grid",
+  "version": "0.1",
+  "carrier": "plaque",
+  "material": "wood-engraved",
+  "layout": "grid",
+  "motion": "fade",
+  "interaction": [
+    "tap",
+    "focus"
+  ],
+  "accessibility": {
+    "reduceMotionFallback": "none"
+  }
+}

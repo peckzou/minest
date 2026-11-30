@@ -121,11 +121,102 @@ function minestMerge3(base, local, remote, mineNewer) {
     if (merged[id]) return;
     var b = B[id], l = L[id], r = R[id];
     if (l && r) merged[id] = minestSame(l, r) ? clone(l) : mergeBoard(b, l, r);
-    else if (l ? keepOne(b, l) : keepOne(b, r)) merged[id] = clone(l || r);
+    else if (!b || keepOne(b, l || r)) merged[id] = clone(l || r);
     if (merged[id]) keep[id] = 1;
   });
   return order(ids(base), ids(local), ids(remote), keep).map(function(id) { return merged[id]; });
 }
+function diff(before, after) {
+  if (before === after) return null;
+  if (!before || !after || typeof before !== 'object' || typeof after !== 'object' ||
+      Array.isArray(before) !== Array.isArray(after)) return [after];
+  var keys = Object.keys(after);
+  if (!minestSame(Object.keys(before), keys)) return [after];
+  var changes = keys.map(function(key) { return [key, diff(before[key], after[key])]; }).filter(function(change) { return change[1]; });
+  return changes.length ? {changes: changes} : null;
+}
+function applyDiff(before, patch) {
+  if (!patch) return before;
+  if (!patch.changes) return patch[0];
+  var after = Array.isArray(before) ? before.slice() : Object.fromEntries(Object.entries(before));
+  patch.changes.forEach(function(change) {
+    Object.defineProperty(after, change[0], {value: applyDiff(before[change[0]], change[1]), enumerable: true, writable: true, configurable: true});
+  });
+  return after;
+}
+function indexBoards(boards) {
+  return new Map((boards || []).filter(function(board) { return board && board.id; }).map(function(board) { return [board.id, board]; }));
+}
+function encodeBoardChange(prior, base, snapshot, restore, seeded) {
+  var change = snapshot ? {snapshot: diff(base, snapshot)} : {deleted: true};
+  if (base) change.base = diff(prior, base);
+  if (restore) change.restore = true;
+  if (seeded) change.seeded = true;
+  return change;
+}
+function createBoardEdit(next, base, options) {
+  var before = indexBoards(base), after = indexBoards(next), restore = new Set(options && options.restore);
+  var seeded = options && options.seeded, previous = indexBoards(options && options.previous);
+  var edits = [];
+  new Set([...before.keys(), ...after.keys()]).forEach(function(id) {
+    var old = before.get(id) || null, value = after.get(id) || null;
+    var seed = !old && value && !restore.has(id) && seeded && seeded.get(id);
+    if (seed) old = seed;
+    if (old && minestSame(old, value)) old = previous.get(id) || old;
+    if (!restore.has(id) && minestSame(old, value)) return;
+    old = restore.has(id) ? null : old;
+    var snapshot = JSON.parse(JSON.stringify({old: old, value: value}));
+    edits.push([id, [encodeBoardChange(null, snapshot.old, snapshot.value, restore.has(id), seed)]]);
+  });
+  var earlier = [...before.keys()], later = [...after.keys()];
+  return {boardEdits: edits, orders: minestSame(earlier, later) ? [] : [[earlier, later]]};
+}
+function unpackBoardEdits(edits, visit) {
+  var current = null;
+  edits.forEach(function(edit) {
+    var base = 'base' in edit ? applyDiff(current, edit.base) : null;
+    current = edit.deleted ? null : applyDiff(base, edit.snapshot);
+    if (visit) visit(base, current, edit.restore, edit.seeded);
+  });
+  return current;
+}
+function boardJournal(entry) {
+  if (entry.boardEdits) return entry;
+  if (entry.edits) return entry.edits.reduce(function(out, edit) { return appendBoardEdit(out, boardJournal(edit)); }, {boardEdits: [], orders: []});
+  return createBoardEdit(entry.value, entry.base);
+}
+function appendBoardEdit(previous, next) {
+  previous = boardJournal(previous);
+  var edits = new Map(previous.boardEdits);
+  next.boardEdits.forEach(function(row) {
+    var pending = edits.get(row[0]) || [], last = unpackBoardEdits(pending), fresh = [];
+    unpackBoardEdits(row[1], function(base, snapshot, restore, seeded) {
+      fresh.push(encodeBoardChange(last, base, snapshot, restore, seeded));
+      last = snapshot;
+    });
+    edits.set(row[0], pending.concat(fresh));
+  });
+  return {boardEdits: [...edits], orders: previous.orders.concat(next.orders)};
+}
+function replayBoardEdit(disk, entry, offline) {
+  entry = boardJournal(entry);
+  var boards = indexBoards(disk), order = [...boards.keys()];
+  entry.boardEdits.forEach(function(row) {
+    var id = row[0];
+    unpackBoardEdits(row[1], function(base, snapshot, restore, seeded) {
+      var current = boards.get(id);
+      if (!snapshot) { boards.delete(id); return; }
+      if (restore || (!current && (!base || seeded || offline))) { boards.set(id, snapshot); return; }
+      if (current) boards.set(id, minestMerge3(base ? [base] : [], [snapshot], [current], true)[0]);
+    });
+  });
+  function placeholders(ids) { return ids.map(function(id) { return {id: id, columns: []}; }); }
+  entry.orders.forEach(function(pair) {
+    order = minestMerge3(placeholders(pair[0]), placeholders(pair[1]), placeholders(order), true).map(function(board) { return board.id; });
+  });
+  return [...new Set(order.concat([...boards.keys()]))].filter(function(id) { return boards.has(id); }).map(function(id) { return boards.get(id); });
+}
+minestMerge3.journal = {create: createBoardEdit, append: appendBoardEdit, replay: replayBoardEdit};
 root.MinestBoardMerge=minestMerge3;
 if(typeof module==='object'&&module.exports)module.exports=minestMerge3;
 })(typeof window!=='undefined'?window:this);

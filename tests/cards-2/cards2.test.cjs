@@ -6,19 +6,26 @@ const R = path.join(__dirname, '..', '..'), rd = p => fs.readFileSync(path.join(
 const html = rd('cards-2/index.html'), data = rd('cards-2/v2-data.js'), v2 = rd('cards-2/v2.js'), engine = rd('tools/cover-modes/cover-modes.js');
 
 // ---------------------------------------------------------------- 1 · the page and the 1.0 engine
-const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-assert.deepStrictEqual(srcs, ['v2-data.js', '../tools/cover-modes/card-styles.js', '../tools/cover-modes/cover-modes.js', '../tools/cover-modes/explode.js', 'v2.js'], 'the 1.0 scripts are loaded as they are, between the data and the 2.0 layer');
+const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1].split('?')[0]);
+assert.deepStrictEqual(srcs, [
+  '../v2-bridge/bridge.js', '../philosophers-island/ec6/ec6-data.js', '../philosophers-island/ec6/glossary.js', '../philosophers-island/ec6/study/board.js',
+  'v2-data.js', '../tools/cover-modes/card-styles.js', '../card-styles-3/materials.js', '../tools/cover-modes/rolodex.js', '../tools/cover-modes/glass-widgets.js',
+  '../tools/cover-modes/cover-modes.js', '../tools/cover-modes/explode.js', 'v2.js',
+  '../vendor/three.min.js', '../tools/helix-cards/board-bridge.js', '../tools/helix-cards/prism-cards.js', '../tools/helix-cards/archive-cards.js',
+  '../tools/helix-cards/blueprint-cards.js', '../tools/helix-cards/globes-cards.js', '../tools/helix-cards/popbook-cards.js',
+  '../tools/helix-cards/eurorack-cards.js', '../tools/helix-cards/helix-cards.js', 'v2-cards3.js'
+], 'the bridge and data load before the 1.0 engine, then the 2.0 deck and its extra modes');
 srcs.forEach(s => assert(fs.existsSync(path.join(R, 'cards-2', s)), s + ' exists'));
 assert(/window\.__cmStandalone = 1/.test(html) && html.indexOf('__cmStandalone = 1') < html.indexOf('src="../tools/cover-modes/cover-modes.js"'), 'the engine is told it stands alone before it loads');
 assert(/class="sf-slot[^"]*" data-sf-view="coverflow"/.test(html) && /<body class="[^"]*mode-coverflow/.test(html), 'the slot the engine draws in');
 const ignore = rd('.vercelignore').split('\n');
-['cover-modes.js', 'card-styles.js', 'explode.js'].forEach(f => assert(ignore.includes('!tools/cover-modes/' + f), f + ' is deployed (tools/ is otherwise left out)'));
+srcs.filter(s => s.startsWith('../tools/')).forEach(s => assert(ignore.includes('!' + s.slice(3)), s + ' is deployed (tools/ is otherwise left out)'));
 assert(!ignore.some(l => /^\/?cards-2/.test(l)), 'cards-2/ is deployed');
 
 const modes10 = eval(engine.match(/var MODES = (\[[\s\S]*?\]);/)[1]).map(m => m[0]), zh10 = eval('(' + engine.match(/MZH = (\{[^}]*\})/)[1] + ')');
 const modes20 = eval(v2.match(/var MODES = (\[[\s\S]*?\]);/)[1]);
 assert.deepStrictEqual(modes20.map(m => m[0]), modes10, 'the deck has every 1.0 mode, in the same order');
-assert.strictEqual(modes10.length, 11);
+assert.strictEqual(modes10.length, 13);
 modes20.forEach(m => { assert.strictEqual(m[1], zh10[m[0]], m[0] + ' keeps its name'); assert(/^#[0-9a-f]{6}$/.test(m[3]), m[0] + ' has a colour'); });
 assert.strictEqual(eval(v2.match(/var KEYS = (\[[^\]]*\]);/)[1]).length, modes20.length, 'a key for every mode');
 
@@ -31,8 +38,8 @@ function storage() { const m = new Map(); class Storage { getItem(k) { return m.
   assert.strictEqual(s.ls.getItem('minest.coverMode'), null, '2.0 does not start from the 1.0 mode');
   s.ls.setItem('minest.coverMode', 'sphere'); s.ls.setItem('minest.cardStyle', 'glass'); s.ls.setItem('minest.coverSpeed', '2');
   assert.strictEqual(s.raw.get('minest.coverMode'), 'wall', 'the 1.0 mode is not overwritten');
-  assert.strictEqual(s.raw.get('minest.cardStyle'), 'neon', 'the 1.0 card style is not overwritten');
-  assert.strictEqual(s.raw.get('minest.cards2.coverMode'), 'sphere'); assert.strictEqual(s.raw.get('minest.cards2.cardStyle'), 'glass'); assert.strictEqual(s.raw.get('minest.cards2.coverSpeed'), '2');
+  assert.strictEqual(s.raw.get('minest.cardStyle'), 'glass', 'the card style is shared with Minest');
+  assert.strictEqual(s.raw.get('minest.cards2.coverMode'), 'sphere'); assert(!s.raw.has('minest.cards2.cardStyle')); assert.strictEqual(s.raw.get('minest.cards2.coverSpeed'), '2');
   assert.strictEqual(s.ls.getItem('minest.coverMode'), 'sphere');
   s.ls.removeItem('minest.coverMode'); assert.strictEqual(s.raw.get('minest.coverMode'), 'wall'); assert(!s.raw.has('minest.cards2.coverMode'));
   assert.strictEqual(s.ls.getItem('focusboard_active_id_v7_2'), 'b1', 'other keys pass through');

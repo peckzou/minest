@@ -8,7 +8,7 @@ Run from this worktree:
 - python3 tools/carplay/test_playlist.py — shared app/widget JSON compatibility and playback math; no real user data written.
 - node tools/carplay/test_web_bridge.cjs — acknowledgement, missing bridge warning, browser fallback and rejected sends.
 - Build ios/Minest/Minest.xcodeproj, Minest scheme, for iOS.
-- python3 tools/carplay/check_bundle.py /absolute/path/Minest.app before EVERY install. The broken old Duo artifact is rejected.
+- python3 tools/carplay/check_bundle.py /absolute/path/Minest.app before EVERY install. It checks that the embedded Widget matches the app version and build and that both contain the CarPlay code. The broken old Duo artifact is rejected.
 - Install the complete signed app including PlugIns/MinestWidget.appex with the same bundle ID. Do not uninstall it.
 
 An actual car dashboard is not available to local automation. After installing, start a real list from 车载闪卡 on the phone, confirm the car widget displays the same word, then test Next and Pause.

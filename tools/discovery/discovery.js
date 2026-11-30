@@ -141,7 +141,12 @@
   // ================================================================== inspiration (daily · contextual · answers)
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function prompt(id) { return LIB.prompts.filter(function (p) { return p.id === id; })[0] || null; }
-  function answers(id) { return (KN() && KN().get('ins:ans:' + id)) || []; }
+  function answers(id) {
+    var kn = KN(); if (!kn) return [];
+    var prefix = 'ins:entry:' + id + ':';
+    var old = (kn.get('ins:ans:' + id) || []).filter(function (row) { return !kn.get('ins:deleted:' + id + ':' + row.at); });
+    return old.concat(kn.keys(prefix).map(function (k) { return kn.get(k); })).sort(function (a, b) { return a.at - b.at; });
+  }
   function fav(id) { return !!(KN() && KN().get('ins:fav:' + id)); }
   function log(id, kind) { var l = ((KN() && KN().get('ins:log')) || []).slice(-60); l.push({ at: Date.now(), id: id, kind: kind }); KN().set('ins:log', l, true); }
   // what the user already has → a prompt that fits it, with the reason in plain words (nothing is invented)
@@ -179,17 +184,43 @@
   function skip() { var d = Object.assign({}, KN().get('ins:day') || {}, { date: today(), skipped: true }); KN().set('ins:day', d, true); log(d.id, 'skip'); }
   function unskip() { var d = Object.assign({}, KN().get('ins:day') || {}, { skipped: false }); KN().set('ins:day', d, true); }
   // an answer is the user's own words: kept with the prompt; only copied into My World (the Inbox) when they ask
+  var pendingAnswer = new Map();
   function answer(id, text, o) {
     o = o || {}; text = String(text || '').trim().slice(0, 4000); if (!text) return Promise.resolve(null);
-    var entry = { at: Date.now(), text: text, inbox: !!o.inbox };
-    KN().set('ins:ans:' + id, answers(id).concat([entry]).slice(-50), true); log(id, 'answer');
-    if (!o.inbox || !window.MinestCapture || !worlds().length) return Promise.resolve({ entry: entry });
-    var p = prompt(id), it = MinestCapture.makeItem(text, 'inspiration'); it.title = text.length > 80 ? text.slice(0, 77) + '…' : text; it.text = text + (p ? '\n\n— ' + p.text : '');
-    var a = A().board && A().board(), wb = a && worlds().some(function (x) { return x.b.id === a.id; }) ? a.id : worlds()[0].b.id;
-    return MinestCapture.organize([{ item: it, to: [] }], wb, 'inspiration', 'add').then(function (lg) { entry.log = lg && lg.id; return { entry: entry, log: lg }; });
+    var draft = id + '\n' + text;
+    var entry = pendingAnswer.get(draft) || { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2), at: Date.now(), text: text };
+    pendingAnswer.set(draft, entry);
+    return Promise.resolve(KN().set('ins:entry:' + id + ':' + entry.id, entry, true)).then(function () {
+      pendingAnswer.delete(draft); log(id, 'answer');
+      if (!o.inbox || !window.MinestCapture || !worlds().length) return { entry: entry };
+      var p = prompt(id), it = MinestCapture.makeItem(text, 'inspiration'); it.title = text.length > 80 ? text.slice(0, 77) + '…' : text; it.text = text + (p ? '\n\n— ' + p.text : '');
+      var a = A().board && A().board(), wb = a && worlds().some(function (x) { return x.b.id === a.id; }) ? a.id : worlds()[0].b.id;
+      return MinestCapture.organize([{ item: it, to: [] }], wb, 'inspiration', 'add').then(function (lg) {
+        if (lg) KN().set('ins:entry:' + id + ':' + entry.id, Object.assign({}, entry, { inbox: true }), true);
+        return { entry: entry, log: lg };
+      }, function () { return { entry: entry }; });
+    });
   }
-  function unanswer(id, at) { KN().set('ins:ans:' + id, answers(id).filter(function (a) { return a.at !== at; }), true); }
-  function favorite(id, on) { KN().set('ins:fav:' + id, on ? { at: Date.now() } : null, true); }
+  function saveAnswer(deleteButton, id, row) {
+    return Promise.resolve(row.id ? KN().set('ins:entry:' + id + ':' + row.id, deleteButton ? null : row, true)
+      : KN().set('ins:deleted:' + id + ':' + row.at, deleteButton ? true : null, true));
+  }
+  function unanswer(id, at) {
+    var row = answers(id).find(function (r) { return String(r.id || r.at) === String(at); });
+    return row ? saveAnswer(true, id, row) : Promise.resolve();
+  }
+  function favorite(id, on) { return Promise.resolve(KN().set('ins:fav:' + id, on ? { at: Date.now() } : null, true)); }
+  function notSaved() { toast('Not saved on this device. Keep this page open and try again.'); }
+  function answerMessage(r, inbox) {
+    return r.log ? 'Saved to your Inspiration journal and your Inbox' : 'Saved to your Inspiration journal' + (inbox ? ' (Inbox copy not saved)' : '');
+  }
+  function addUndo(el, undo, repaint) {
+    if (!el || !el.appendChild) return;
+    var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo';
+    u.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer;white-space:nowrap;flex:none';
+    u.onclick = function (ev) { ev.stopPropagation(); u.disabled = true; undo().then(function () { el.click(); toast('Undone'); repaint(); }, function () { u.disabled = false; notSaved(); }); };
+    el.appendChild(u);
+  }
 
   // ================================================================== grow (explainable, previewed, confirmed, undoable)
   function listsAll() { var out = []; worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { if (k && k.id && !isHead(k.id)) out.push({ bid: w.b.id, world: w.b.title, col: c.id, area: c.title, k: k }); }); }); }); return out; }
@@ -319,14 +350,15 @@
     if (a === 'save') {
       var box = b.closest('.ins-card'), txt = box.querySelector('[data-ins-text]').value, inbox = box.querySelector('[data-ins-inbox]').checked;
       if (!String(txt).trim()) return toast('Write a word or two — or Cancel.');
+      b.disabled = true;
       answer(p.id, txt, { inbox: inbox }).then(function (r) {
         card.answering = false; rerender();
-        var el = toast(inbox ? 'Saved to your Inspiration journal and your Inbox' : 'Saved to your Inspiration journal', { duration: 6000 });
-        if (el && el.appendChild && r) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer;white-space:nowrap;flex:none'; u.addEventListener('click', function (ev) { ev.stopPropagation(); el.click(); unanswer(p.id, r.entry.at); if (r.log && window.MinestCapture) MinestCapture.undo(r.log.id); toast('Undone'); rerender(); }); el.appendChild(u); }
-      }); return;
+        var el = toast(answerMessage(r, inbox), { duration: 6000 });
+        addUndo(el, function () { return unanswer(p.id, r.entry.id).then(function () { if (r.log && window.MinestCapture) return MinestCapture.undo(r.log.id); }); }, rerender);
+      }, function () { b.disabled = false; notSaved(); }); return;
     }
     if (a === 'explore') { log(p.id, 'explore'); return explore(p, d.ctx); }
-    if (a === 'later') { var on = !fav(p.id); favorite(p.id, on); toast(on ? 'Saved for later — it’s in the Library' : 'Removed from Saved'); return rerender(); }
+    if (a === 'later') { var on = !fav(p.id); return favorite(p.id, on).then(function () { toast(on ? 'Saved for later — it’s in the Library' : 'Removed from Saved'); rerender(); }, notSaved); }
     if (a === 'another') { another(); return rerender(); }
     if (a === 'library') return library();
     if (a === 'skip') { skip(); rerender(); var el2 = toast('Skipped for today — see you tomorrow', { duration: 5000 }); if (el2 && el2.appendChild) { var u2 = document.createElement('button'); u2.type = 'button'; u2.textContent = 'Undo'; u2.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer'; u2.addEventListener('click', function (ev) { ev.stopPropagation(); el2.click(); unskip(); rerender(); }); el2.appendChild(u2); } }
@@ -370,7 +402,7 @@
     L.body.innerHTML = '<div class="ins-d"><div class="q">' + esc(p.text) + '</div>' + (L.ctx && L.ctx.reason ? '<div class="f">' + esc(L.ctx.reason) + '</div>' : '') + (p.followUp ? '<div class="f">' + esc(p.followUp) + '</div>' : '') +
       '<textarea class="ins-ta" data-dtext placeholder="Your answer — a word, a sentence, or nothing at all"></textarea><label class="ins-chk"><input type="checkbox" data-dinbox> Also add it to My World (Inbox)</label>' +
       '<div><button type="button" class="ins-go" data-dsave>Save answer</button>' + (p.action && p.action.type !== 'capture' ? '<button type="button" class="ins-go sec" data-dexplore>Explore</button>' : '') + '<button type="button" class="ins-go sec" data-dfav>' + (fav(p.id) ? '★ Saved' : 'Save for later') + '</button></div>' +
-      (as.length ? '<div style="font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:18px 2px 6px">My answers</div>' + as.map(function (a) { return '<div class="ins-ans"><small>' + esc(new Date(a.at).toLocaleDateString()) + (a.inbox ? ' · also in My World' : '') + '</small>' + esc(a.text) + '<button type="button" class="ins-go sec" style="height:28px;font-size:12px;margin-top:6px;padding:0 10px" data-dela="' + a.at + '">Delete</button></div>'; }).join('') : '') + '</div>';
+      (as.length ? '<div style="font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:18px 2px 6px">My answers</div>' + as.map(function (a) { return '<div class="ins-ans"><small>' + esc(new Date(a.at).toLocaleDateString()) + (a.inbox ? ' · also in My World' : '') + '</small>' + esc(a.text) + '<button type="button" class="ins-go sec" style="height:28px;font-size:12px;margin-top:6px;padding:0 10px" data-dela="' + esc(a.id || a.at) + '">Delete</button></div>'; }).join('') : '') + '</div>';
   }
   function drawGrow() {
     head('Grow My World', true); var gs = grow();
@@ -378,6 +410,12 @@
       return '<div class="ins-g"><b>' + esc(g.title) + '</b><p>' + esc(g.reason) + '</p><ul>' + g.preview.slice(0, 6).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + (g.preview.length > 6 ? '<li>…and ' + (g.preview.length - 6) + ' more</li>' : '') + '</ul><button type="button" class="ins-go" data-gapply="' + i + '">' + (g.kind === 'discover' ? 'Open' : 'Do it') + '</button><button type="button" class="ins-go sec" data-goff="' + esc(g.id) + '">Not now</button></div>'; }).join('')
       : '<p style="opacity:.6;text-align:center;padding:24px">Nothing to suggest yet — keep collecting, and ideas will appear here.</p>');
     L.grow = gs;
+  }
+  function leaveForDiscover(run) {
+    var core = window.MinestCoreNav;
+    if (core && core.handoffToDiscover(L.el, function () { closeLib(); run(); })) return;
+    closeLib();
+    setTimeout(run, 150);
   }
   function onLib(e) {
     var t = e.target, g;
@@ -387,14 +425,31 @@
     if (t.closest('[data-grow]')) { L.view = 'grow'; return draw(); }
     if ((g = t.closest('[data-cat]'))) { L.cat = g.getAttribute('data-cat'); return draw(); }
     if ((g = t.closest('[data-open]'))) { L.pid = g.getAttribute('data-open'); try { L.ctx = JSON.parse(g.getAttribute('data-ctx') || 'null'); } catch (x) { L.ctx = null; } L.view = 'detail'; return draw(); }
-    if (t.closest('[data-dsave]')) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); answer(L.pid, tx, { inbox: ib }).then(function () { toast(ib ? 'Saved — also in your Inbox' : 'Saved to your Inspiration journal'); draw(); }); return; }
-    if (t.closest('[data-dexplore]')) { var p = prompt(L.pid), c = L.ctx; closeLib(); log(L.pid, 'explore'); setTimeout(function () { explore(p, c); }, 150); return; }
-    if (t.closest('[data-dfav]')) { favorite(L.pid, !fav(L.pid)); return draw(); }
-    if ((g = t.closest('[data-dela]'))) { unanswer(L.pid, +g.getAttribute('data-dela')); toast('Answer deleted'); return draw(); }
+    if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; answer(L.pid, tx, { inbox: ib }).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
+    if (t.closest('[data-dexplore]')) {
+      var p = prompt(L.pid), c = L.ctx;
+      log(L.pid, 'explore');
+      if (p.action && p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });
+      else { closeLib(); setTimeout(function () { explore(p, c); }, 150); }
+      return;
+    }
+    if (t.closest('[data-dfav]')) return favorite(L.pid, !fav(L.pid)).then(draw, notSaved);
+    if ((g = t.closest('[data-dela]'))) {
+      var pid = L.pid, answerId = g.getAttribute('data-dela');
+      var row = g._journalDelete || answers(pid).find(function (r) { return String(r.id || r.at) === answerId; });
+      if (!row) return;
+      g._journalDelete = row;
+      g.disabled = true;
+      saveAnswer(true, pid, row).then(function () {
+        addUndo(toast('Answer deleted', { destructive: true }), function () { return saveAnswer(false, pid, row); }, draw);
+        draw();
+      }, function () { g.disabled = false; notSaved(); });
+      return;
+    }
     if ((g = t.closest('[data-goff]'))) { var off = Object.assign({}, KN().get('ins:growoff') || {}); off[g.getAttribute('data-goff')] = Date.now(); KN().set('ins:growoff', off, true); return draw(); }
     if ((g = t.closest('[data-gapply]'))) {
       var item = L.grow[+g.getAttribute('data-gapply')]; if (!item) return;
-      if (item.kind === 'discover') { closeLib(); setTimeout(function () { applyGrow(item); }, 150); return; }
+      if (item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); }); return; }
       applyGrow(item).then(function (r) {
         log(item.id, 'grow'); draw();
         var el = toast('Done — ' + item.title.replace(/^Create |^Move /, '').toLowerCase(), { duration: 7000 });
@@ -467,7 +522,7 @@
     if (!list.length) return; css();
     var el = document.createElement('div'); el.className = 'ins-dv';
     el.innerHTML = '<div class="dv-h">Inspired for you</div>' + list.map(function (x, i) { return '<button type="button" class="dv-row" data-insdv="' + i + '"><div><b>' + esc(x.p.text) + '</b><small>' + esc(x.why) + '</small></div><span class="cv">›</span></button>'; }).join('');
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-insdv]'); if (!b) return; e.stopPropagation(); var x = list[+b.getAttribute('data-insdv')]; log(x.p.id, 'discover'); var a = x.p.action || {}; if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.close(); setTimeout(function () { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); }, 120); } else { var t = document.querySelector('.dv [data-tool="' + a.target + '"]') || document.querySelector('.dv [data-philo="' + a.target + '"]'); if (t) t.click(); } }, true);
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-insdv]'); if (!b) return; e.stopPropagation(); var x = list[+b.getAttribute('data-insdv')]; log(x.p.id, 'discover'); var a = x.p.action || {}; if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); } else { var t = document.querySelector('.dv [data-tool="' + a.target + '"]') || document.querySelector('.dv [data-philo="' + a.target + '"]'); if (t) t.click(); } }, true);
     sub.insertAdjacentElement('afterend', el);
   }
   var mo = new MutationObserver(function () { if (document.querySelector('.dv .dv-tools') && !document.querySelector('.dv .ins-dv')) inspiredRow(); });

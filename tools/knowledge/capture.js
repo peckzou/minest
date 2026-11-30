@@ -147,7 +147,11 @@
 
   // ================================================================== organize = write relationships (one update per board)
   function locate(b, cardId) { var hit = null; (b.columns || []).forEach(function (col) { (col.cards || []).forEach(function (c) { if (c && c.id === cardId) hit = { col: col, card: c }; }); }); return hit; }
-  function written(before) { var t0 = Date.now(); return new Promise(function (done) { (function wait() { if (A().boards() !== before || Date.now() - t0 > 900) done(); else requestAnimationFrame(wait); })(); }); }
+  function written(before, confirm) { var t0 = Date.now(); return new Promise(function (done, fail) { (function wait() {
+    if (A().boards() !== before) return done(confirm && A().flushBoards ? A().flushBoards() : undefined);
+    if (Date.now() - t0 > 900) return confirm ? fail(Error('Board edit not saved')) : done();
+    requestAnimationFrame(wait);
+  })(); }); }
   function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9一-鿿]+/g, ''); }
   // plan: [{item, to:[cardId...], newLists:[topic...]}] ; target world for new lists / the inbox: wbid
   function organize(plan, wbid, src, kind) {
@@ -192,8 +196,9 @@
     // +N / NEW until looked at
     Object.keys(news).forEach(function (cid) { var o = Object.assign({ n: 0, since: Date.now() }, KN().get('wn:' + cid) || {}); o.n += news[cid].n || 0; if (news[cid].isNew) o.isNew = true; side['wn:' + cid] = o; });
     side['wl:' + log.id] = slim(log);
-    KN().setMany(side); prune();
-    return written(before).then(function () { try { window.dispatchEvent(new CustomEvent('minest:kedit', { detail: { bid: wbid } })); } catch (e) {} return log; });
+    var sideSaved = KN().setMany(side); prune();
+    var confirm = src === 'inspiration';
+    return Promise.all([written(before, confirm), confirm ? sideSaved : undefined]).then(function () { try { window.dispatchEvent(new CustomEvent('minest:kedit', { detail: { bid: wbid } })); } catch (e) {} return log; });
   }
   function descOf(it) { var d = it.text && it.text !== it.title ? it.text : ''; if (it.link && d.indexOf(it.link) < 0) d = (d ? d + '\n' : '') + it.link; return d; }
   function slim(log) { return { id: log.id, at: log.at, src: log.src, kind: log.kind, items: log.items.slice(0, 300), lists: log.lists, created: log.created, stacks: log.stacks.slice(0, 900), note: log.note || '' }; }

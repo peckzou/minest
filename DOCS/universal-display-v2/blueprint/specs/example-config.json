@@ -1,0 +1,13 @@
+{
+  "version": "2.0-concept",
+  "listId": "english-civics-01",
+  "items": [
+    {"id":"item-executive","text":"Executive","carrier":{"type":"wood-plaque","material":"oak","textEffect":"engraved"},"adapter":{"bounds":[1.4,0.5,0.1],"readableFace":"front","anchors":["back","bottom"],"supports":["select","rotate"]}},
+    {"id":"item-legislative","text":"Legislative","carrier":{"type":"crystal-sphere","material":"clear-glass","textEffect":"internal-etch"},"adapter":{"bounds":[0.8,0.8,0.8],"readableFace":"camera-facing","anchors":["bottom","center"],"supports":["select","spin"]}}
+  ],
+  "displays": [
+    {"id":"display-01","type":"orbital-carousel","itemIds":["item-executive","item-legislative"],"composition":{"mode":"auto","minGap":0.25,"preserveReadability":true},"motion":{"mode":"orbit","speed":0.12,"focusBehavior":"pause-and-enlarge"}}
+  ],
+  "exhibition":{"id":"gallery-01","type":"gallery","displayIds":["display-01"],"environment":{"lighting":"soft-museum","navigation":"orbit-and-walk"}},
+  "notes":"Illustrative schema only; values and units require validation against the real engine."
+}
