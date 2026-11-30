@@ -6,13 +6,13 @@ import { fileURLToPath } from 'node:url';
 const ios = 'ios/Minest';
 const app = `${ios}/Minest`;
 const widget = `${ios}/MinestWidget`;
-const webIdentity = [
+const webIdentity = device => [
   '    <meta name="apple-mobile-web-app-title" content="Minest" />',
   '    <meta name="theme-color" content="#[0-9a-f]{6}" />',
   '    <link rel="icon" type="image/png" sizes="192x192" href="/assets/identity/icon-192\\.png" />',
   '    <link rel="icon" type="image/svg\\+xml" sizes="any" href="/assets/identity/minest\\.svg" />',
   '    <link rel="apple-touch-icon" sizes="180x180" href="/assets/identity/apple-touch-icon\\.png" />',
-  '    <link rel="manifest" href="/assets/identity/manifest\\.webmanifest" />',
+  `    <link rel="manifest" href="/assets/identity/manifest-${device}\\.webmanifest" />`,
   '',
 ].join('\n');
 const nativeIdentity = '    <meta name="apple-mobile-web-app-title" content="Focusboard" />\n' +
@@ -73,7 +73,7 @@ function sourceChecks(root) {
   const phone = read('iphone.html'), pad = read('ipad.html'), carflash = read('tools/live-perf/carflash.js').trim();
   for (const [bundle, web] of [['iphone.html', phone], ['iphone18.0.html', phone], ['ipad.html', pad]]) {
     const local = read(`${app}/${bundle}`);
-    const shared = web.replace(new RegExp('^' + webIdentity, 'm'), nativeIdentity);
+    const shared = web.replace(new RegExp('^' + webIdentity(bundle === 'ipad.html' ? 'ipad' : 'iphone'), 'm'), nativeIdentity);
     const normalized = bundle === 'ipad.html' ? shared : shared.replace(phoneWebExtras, '');
     const excludesWebExtras = local === normalized && normalized !== shared;
     const excluded = [shared !== web && 'identity metadata', excludesWebExtras && 'loader block'].filter(Boolean);

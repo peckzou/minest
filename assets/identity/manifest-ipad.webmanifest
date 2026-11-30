@@ -1,7 +1,6 @@
 {
   "name": "Minest",
   "short_name": "Minest",
-  "start_url": "/iphone.html",
   "scope": "/",
   "display": "standalone",
   "theme_color": "#1c2938",
@@ -17,5 +16,6 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "start_url": "/ipad.html"
 }

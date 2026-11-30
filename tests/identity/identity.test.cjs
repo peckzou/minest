@@ -12,7 +12,6 @@ const native = 'ios/Minest/Minest/Assets.xcassets/';
 const tokens = text('tools/design-baseline/tokens.css');
 const token = name => tokens.match(new RegExp('--mn-' + name + ': (#[0-9a-f]+);'))[1];
 const glass = tokens.match(/#mn-core-nav,\n\.duo-desk\[data-core-panel\] \{\s*--mn-material-surface: (#[0-9a-f]+);/)[1];
-const manifest = json(web + 'manifest.webmanifest');
 
 function png(file, width, height, colorType) {
   const data = read(file);
@@ -24,20 +23,9 @@ function png(file, width, height, colorType) {
   return data;
 }
 
-assert.equal(manifest.name, 'Minest');
-assert.equal(manifest.short_name, manifest.name);
-assert.equal(manifest.theme_color, glass);
-assert.equal(manifest.background_color, token('focus-edge'));
-assert.equal(manifest.display, 'standalone');
-const homeRewrite = json('vercel.json').rewrites.find(route => route.source === '/');
-assert.equal(manifest.start_url, homeRewrite.destination, 'launch the same shell as the deployed home route');
-assert.equal(manifest.scope, '/');
-assert.ok(manifest.start_url.startsWith(manifest.scope));
-assert.match(text(manifest.start_url.slice(1)), /<!doctype html>/i, 'launch URL also exists on a static server');
-assert.deepEqual(manifest.icons.map(icon => icon.sizes), ['192x192', '512x512']);
-for (const { src, sizes, type } of manifest.icons) {
+const icons = [192, 512].map(size => ({ src: `icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png' }));
+for (const { src, sizes } of icons) {
   const [width, height] = sizes.split('x').map(Number);
-  assert.equal(type, 'image/png');
   png(web + src, width, height, 2);
 }
 png(web + 'apple-touch-icon.png', 180, 180, 2);
@@ -46,16 +34,26 @@ assert.match(svg, /viewBox="0 0 1024 1024"/);
 assert.deepEqual(new Set(svg.match(/#[0-9a-f]+/g)),
   new Set([glass, token('focus-edge'), token('active'), token('design-focus-color'), token('ink')]));
 
-for (const shell of ['index.html', 'iphone.html', 'ipad.html']) {
+for (const [shell, device] of Object.entries({ 'index.html': 'desktop', 'iphone.html': 'iphone', 'ipad.html': 'ipad' })) {
+  const manifestPath = web + `manifest-${device}.webmanifest`;
+  const manifest = json(manifestPath);
+  assert.equal(manifest.name, 'Minest');
+  assert.equal(manifest.short_name, manifest.name);
+  assert.equal(manifest.theme_color, glass);
+  assert.equal(manifest.background_color, token('focus-edge'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, '/' + shell, shell + ': installation must launch the same shell');
+  assert.equal(manifest.scope, '/');
+  assert.deepEqual(manifest.icons, icons, shell + ': shared icons');
   const html = text(shell);
   const head = html.slice(0, html.search(/^\s*<\/head>/m));
   const meta = name => [...head.matchAll(new RegExp('<meta name="' + name + '" content="([^"]+)"', 'g'))].map(match => match[1]);
   const links = rel => [...head.matchAll(new RegExp('<link rel="' + rel + '" [^>]*?href="([^"]+)"', 'g'))].map(match => match[1]);
   assert.deepEqual(meta('theme-color'), [manifest.theme_color], shell);
   assert.deepEqual(meta('apple-mobile-web-app-title'), [manifest.name], shell);
-  assert.deepEqual(links('manifest'), ['/' + web + 'manifest.webmanifest'], shell);
+  assert.deepEqual(links('manifest'), ['/' + manifestPath], shell);
   assert.deepEqual(links('apple-touch-icon'), ['/' + web + 'apple-touch-icon.png'], shell);
-  assert.deepEqual(links('icon'), ['/' + web + manifest.icons[0].src, '/' + web + 'minest.svg'], shell);
+  assert.deepEqual(links('icon'), ['/' + web + icons[0].src, '/' + web + 'minest.svg'], shell);
 }
 
 const plist = text('ios/Minest/Minest-Info.plist');
@@ -65,7 +63,7 @@ const [{ color }] = json(native + launchAsset('UIColorName') + '.colorset/Conten
 assert.equal(color['color-space'], 'srgb');
 assert.equal(Number(color.components.alpha), 1);
 assert.equal('#' + ['red', 'green', 'blue'].map(channel =>
-  Math.round(color.components[channel] * 255).toString(16).padStart(2, '0')).join(''), manifest.background_color);
+  Math.round(color.components[channel] * 255).toString(16).padStart(2, '0')).join(''), token('focus-edge'));
 
 const mark = native + launchAsset('UIImageName') + '.imageset/';
 const { images } = json(mark + 'Contents.json');

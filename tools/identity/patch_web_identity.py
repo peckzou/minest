@@ -6,7 +6,7 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-WEB_SHELLS = ('index.html', 'iphone.html', 'ipad.html')
+WEB_SHELLS = {'index.html': 'desktop', 'iphone.html': 'iphone', 'ipad.html': 'ipad'}
 IDENTITY_PATH = '/assets/identity/'
 
 
@@ -19,14 +19,14 @@ def brand_colors():
     }
 
 
-def web_metadata(theme_color):
+def web_metadata(theme_color, manifest_name):
     return (
         '    <meta name="apple-mobile-web-app-title" content="Minest" />\n'
         f'    <meta name="theme-color" content="{theme_color}" />\n'
         f'    <link rel="icon" type="image/png" sizes="192x192" href="{IDENTITY_PATH}icon-192.png" />\n'
         f'    <link rel="icon" type="image/svg+xml" sizes="any" href="{IDENTITY_PATH}minest.svg" />\n'
         f'    <link rel="apple-touch-icon" sizes="180x180" href="{IDENTITY_PATH}apple-touch-icon.png" />\n'
-        f'    <link rel="manifest" href="{IDENTITY_PATH}manifest.webmanifest" />\n'
+        f'    <link rel="manifest" href="{IDENTITY_PATH}{manifest_name}" />\n'
     )
 
 
@@ -38,7 +38,6 @@ def main():
     manifest = {
         'name': 'Minest',
         'short_name': 'Minest',
-        'start_url': '/iphone.html',
         'scope': '/',
         'display': 'standalone',
         **colors,
@@ -47,15 +46,18 @@ def main():
             for size in (192, 512)
         ],
     }
-    updated = {IDENTITY_PATH.lstrip('/') + 'manifest.webmanifest': json.dumps(manifest, indent=2) + '\n'}
+    updated = {}
     pattern = (
         r'^    <meta name="apple-mobile-web-app-title" [^\n]+\n'
         r'    <meta name="theme-color" [^\n]+\n'
         r'(?:    <link rel="(?:icon|apple-touch-icon|manifest)" [^\n]+\n)*'
     )
-    for name in WEB_SHELLS:
+    for name, device in WEB_SHELLS.items():
+        manifest_name = f'manifest-{device}.webmanifest'
+        entry = {**manifest, 'start_url': f'/{name}'}
+        updated[IDENTITY_PATH.lstrip('/') + manifest_name] = json.dumps(entry, indent=2) + '\n'
         source = (ROOT / name).read_bytes().decode('utf-8')
-        updated[name], count = re.subn(pattern, web_metadata(colors['theme_color']), source, flags=re.M)
+        updated[name], count = re.subn(pattern, web_metadata(colors['theme_color'], manifest_name), source, flags=re.M)
         if count != 1:
             raise SystemExit(f'{name}: expected one identity metadata block, found {count}')
     stale = []
@@ -70,7 +72,7 @@ def main():
             path.write_bytes(data)
     if stale:
         raise SystemExit('web identity: stale: ' + ', '.join(stale))
-    print('web identity: ' + ('checked' if check else 'updated') + ' three shells and manifest')
+    print('web identity: ' + ('checked' if check else 'updated') + ' three shells and manifests')
 
 
 if __name__ == '__main__':
