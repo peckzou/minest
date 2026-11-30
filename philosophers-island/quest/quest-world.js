@@ -258,15 +258,12 @@
 
   // ------------------------------------------------------------------ building list, and who you are
   P.titles.make = ['造东西', '每一件都是一件思想工具；造的时候要想清楚每一处放什么'];
-  P.views.make = function (bd) {
-    add(bd, el('p', '', '素材散在岛上各座馆的门前，走过去就捡起来。选一件，在你面前的空地上造。'));
-    var st = el('p', 'dim', '背包里的素材：'); WD.MATS.forEach(function (m) { var s = el('span', '', '● ' + m.name + ' ' + have(m.id) + '　'); s.style.color = hex(m.color); s.title = m.what; st.appendChild(s); }); bd.appendChild(st);
-    WD.BLUEPRINTS.forEach(function (b) { var n = needs(b), ok = Object.keys(n).every(function (k) { return have(k) >= n[k]; }), c = el('div', 'piq-card'), g = phil(b.giver), mine = W.made.filter(function (m) { return m.bp === b.id; }).length;
-      add(c, el('b', '', b.glyph + ' ' + b.name), el('span', 'dim', '　' + D.tool(b.tool).name + (mine ? '　已造 ' + mine + ' 件' : '')), el('p', '', b.concept.def));
-      var need = el('p', 'dim', '要用：'); Object.keys(n).forEach(function (k) { var s = el('span', '', WD.mat(k).name + ' ' + Math.min(have(k), n[k]) + '/' + n[k] + '　'); s.style.color = have(k) >= n[k] ? '#7ddc9a' : '#ff9e9e'; need.appendChild(s); }); c.appendChild(need);
-      add(c, ok ? btn('在这里造', function () { startBuild(b.id); }, 'gold') : btn('带我去找缺的素材', function () { var k = Object.keys(n).filter(function (x) { return have(x) < n[x]; })[0]; P.close(); goStep({ bp: b.id }, { t: 'collect', k: k }); }), g && !quest('o:' + b.id) ? btn('接' + g.name + '的任务', function () { accept(offered(b)); P.render(); }) : null);
-      bd.appendChild(c); });
-  };
+  /* a picture of every finished thing, drawn once from the same shapes that stand on the island */
+  var PV = null;
+  function previews() { if (PV) return PV; PV = {}; try { var r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(288, 288); if ('outputEncoding' in r && T.sRGBEncoding) r.outputEncoding = T.sRGBEncoding;
+      var sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.1, 60), dl = new T.DirectionalLight(0xffffff, 0.75); sc.add(new T.AmbientLight(0xffffff, 0.5)); dl.position.set(2.5, 4, 3); sc.add(dl);
+      WD.BLUEPRINTS.forEach(function (b) { var g = shape(b, b.slots.map(function (x) { return x.need; })), h = top(b), d = 2.3 + Math.max(h, 1.45) * 1.45; g.rotation.y = -0.55; sc.add(g); cam.position.set(0, h * 0.5 + d * 0.22, d); cam.lookAt(0, h * 0.5, 0); r.render(sc, cam); PV[b.id] = r.domElement.toDataURL('image/png'); sc.remove(g); });
+      r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); } catch (e) {} return PV; }
   function applyLook() { if (W.me && V.setExplorerLook) V.setExplorerLook({ robe: W.me.robe, hair: W.me.hair, skin: W.me.skin }); }
   P.titles.me = ['你是谁', '给岛上的人一个认识你的办法'];
   P.views.me = function (bd) {
@@ -320,5 +317,5 @@
   function attach(v) { if (V) return; V = v; T = root.THREE; v3 = new T.Vector3(); load(); build(); buildSpawns(); buildWisps(); W.made.forEach(spawnMade); applyLook(); hud(); requestAnimationFrame(tick); }
   var prev = P.onIsland; P.onIsland = function (v) { if (prev) prev(v); attach(v); };
   if (P.island()) attach(P.island());
-  root.PIWorldGame = { state: function () { return W; }, spawns: function () { return spawns; }, wisps: function () { return wisps; }, made: function () { return made; }, build: function () { return B; }, arena: function () { return A; }, startBuild: startBuild, openWisp: openWisp, clickSlot: clickSlot, clickMat: clickMat, testBuild: testBuild, pickTool: pickTool, pickTile: pickTile, give: function (k, n) { gain(k, n); save(); }, goTo: go, findMat: function (k) { goStep({}, { t: 'collect', k: k }); }, reset: function () { root.localStorage.removeItem(KEY); } };
+  root.PIWorldGame = { state: function () { return W; }, spawns: function () { return spawns; }, wisps: function () { return wisps; }, made: function () { return made; }, build: function () { return B; }, arena: function () { return A; }, startBuild: startBuild, openWisp: openWisp, clickSlot: clickSlot, clickMat: clickMat, testBuild: testBuild, pickTool: pickTool, pickTile: pickTile, give: function (k, n) { gain(k, n); save(); }, previews: previews, goTo: go, findMat: function (k) { goStep({}, { t: 'collect', k: k }); }, reset: function () { root.localStorage.removeItem(KEY); } };
 })(window);
