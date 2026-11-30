@@ -27,7 +27,7 @@ export const SCHEMA_VERSION = '2.0';
 
 export const CARRIER_TYPES = UNIVERSAL_CARRIERS.map((c) => c.id);
 export const MVP_TRIO_CARRIERS = ['wood-plaque', 'crystal-sphere', 'material-card'];
-export const DISPLAY_TYPES = ['holo-wall', 'modular-shelf', 'orbital-carousel'];
+export const DISPLAY_TYPES = ['holo-wall', 'modular-shelf', 'orbital-carousel', 'conveyor-belt'];
 export const LIGHTING_PRESETS = ['host-default', 'soft-museum', 'cyber-holo', 'warm-oak-study', 'daylight-atrium'];
 export const NAVIGATION_MODES = ['orbit', 'walk'];
 
@@ -45,6 +45,7 @@ export const LOCAL_MOTIONS = [
   { id: 'gentle-float', label: '微浮呼吸 Float' },
   { id: 'slow-spin', label: '缓慢自转 Slow Spin' },
   { id: 'subtle-tilt', label: '轻柔摇摆 Tilt Sway' },
+  { id: 'conveyor', label: '回转传送带 Conveyor' },
   { id: 'flip', label: '翻转交互 Flip' },
   { id: 'fade', label: '柔和渐显 Fade' }
 ];
@@ -470,8 +471,8 @@ export function importV2Config(rawConfig, availableLists = []) {
         autoMount: d.composition?.autoMount !== false
       },
       motion: {
-        mode: String(d.motion?.mode || (type === 'orbital-carousel' ? 'orbit' : (type === 'holo-wall' ? 'pulse-grid' : 'static'))),
-        speed: Number.isFinite(+d.motion?.speed) ? Math.max(0, Math.min(1.2, +d.motion.speed)) : (type === 'orbital-carousel' ? 0.2 : 0),
+        mode: String(d.motion?.mode || (type === 'orbital-carousel' ? 'orbit' : (type === 'conveyor-belt' ? 'conveyor' : (type === 'holo-wall' ? 'pulse-grid' : 'static')))),
+        speed: Number.isFinite(+d.motion?.speed) ? Math.max(0, Math.min(1.2, +d.motion.speed)) : (type === 'orbital-carousel' || type === 'conveyor-belt' ? 0.22 : 0),
         focusBehavior: String(d.motion?.focusBehavior || 'pause-and-enlarge'),
         compensateOrientation: d.motion?.compensateOrientation !== false
       },
@@ -570,6 +571,7 @@ export function defaultDisplayTitle(type) {
     case 'holo-wall': return '全息屏幕墙 Holo Wall';
     case 'modular-shelf': return '模块化陈列架 Modular Shelf';
     case 'orbital-carousel': return '行星旋转轨道 Orbital Carousel';
+    case 'conveyor-belt': return '回转传送带 Conveyor Belt';
     default: return '陈列装置 Display';
   }
 }

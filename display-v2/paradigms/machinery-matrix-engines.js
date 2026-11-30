@@ -12,8 +12,8 @@
  */
 
 import * as THREE from 'three';
-import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p9';
-import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p9';
+import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p10';
+import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p10';
 
 const BIN_SPECS = [
   { box: 1, icon: '🔴', label: '生疏', x: -3.05, z: 2.35, color: '#f43f5e' },

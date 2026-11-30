@@ -8,7 +8,7 @@
  *  - 6 Live Typographic `Aa` Craft Tiles (`TEXT_CRAFT_TILES`)
  */
 
-import { getSilhouetteCssClipPath } from './material-silhouettes.js?v=10p9';
+import { getSilhouetteCssClipPath } from './material-silhouettes.js?v=10p10';
 
 export const PARADIGM_VISUALS = {
   'kanban-board': {
@@ -54,6 +54,10 @@ export const PARADIGM_VISUALS = {
   'curio-shelf': {
     short: '博古',
     svg: `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="21" height="20" rx="1.6"/><path d="M3.5 11h21M3.5 18h21M11 4v7M17.5 11v7M10 18v6"/><circle cx="14" cy="14.5" r="2.1"/><circle cx="7.2" cy="7.6" r="1.4"/></svg>`
+  },
+  'conveyor-belt': {
+    short: '传送',
+    svg: `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="13" width="23" height="7" rx="3.5"/><circle cx="6.5" cy="16.5" r="1.5"/><circle cx="14" cy="16.5" r="1.5"/><circle cx="21.5" cy="16.5" r="1.5"/><rect x="10.5" y="6.5" width="7" height="6.5" rx="1.2"/><path d="M18.5 9.5h3.5l-1.5-1.5M22 9.5L20.5 11"/></svg>`
   }
 };
 
@@ -95,6 +99,14 @@ export const TEXT_CRAFT_VISUALS = [
   { id: 'neon-ink', short: '霓虹', css: 'color:#67e8f9;text-shadow:0 0 10px #38bdf8,0 0 18px #0284c7' },
   { id: 'internal-etch', short: '内雕', css: 'color:rgba(224,242,254,.92);letter-spacing:1px;text-shadow:0 0 6px rgba(186,230,253,.65)' },
   { id: 'printed', short: '精印', css: 'color:#e2e8f0;font-family:Georgia,serif' }
+];
+
+export const MOTION_MODE_VISUALS = [
+  { id: 'none', icon: '⏹', short: '静止' },
+  { id: 'gentle-float', icon: '🌊', short: '微浮' },
+  { id: 'slow-spin', icon: '🔄', short: '自转' },
+  { id: 'subtle-tilt', icon: '⚖', short: '摇摆' },
+  { id: 'conveyor', icon: '⛓', short: '传送带' }
 ];
 
 export function computeMaterialOrbStyle(mat, includeSilhouetteClip = false) {

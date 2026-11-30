@@ -135,6 +135,24 @@ export const DISPLAY_CONSTRAINTS = {
     slotEnvelope: [1.46, 1.26, 0.96],
     recommendedMax: 48,
     hardMax: 120
+  },
+  'conveyor-belt': {
+    type: 'conveyor-belt',
+    label: '回转传送带 Conveyor Belt',
+    category: 'dynamic',
+    acceptedAnchors: ['bottom', 'center'],
+    fallbackMounts: {
+      frameless: { mountType: 'easel-stand', label: '传送磁吸字托 Belt Pallet', extraHeight: 0.06, tiltX: -0.08 },
+      capsule: { mountType: 'ring-collar', label: '传送防滚卡托 Belt Cradle', extraHeight: 0.05, tiltX: 0 },
+      'crystal-sphere': { mountType: 'ring-collar', label: '传送防滑黄铜托环 Belt Ring', extraHeight: 0.07, tiltX: 0 },
+      'wood-plaque': { mountType: 'easel-stand', label: '传送微倾托盘 Belt Easel', extraHeight: 0.06, tiltX: -0.10 },
+      'material-card': { mountType: 'easel-stand', label: '传送磁吸立托 Belt Clip', extraHeight: 0.06, tiltX: -0.12 },
+      ribbon: { mountType: 'easel-stand', label: '传送挂架托盘 Belt Stand', extraHeight: 0.08, tiltX: -0.06 },
+      stele: { mountType: 'direct', label: '传送碑体稳固托盘 Belt Plinth', extraHeight: 0.04, tiltX: 0 }
+    },
+    slotEnvelope: [1.46, 1.26, 0.94],
+    recommendedMax: 52,
+    hardMax: 120
   }
 };
 
@@ -288,6 +306,9 @@ export function composeDisplay(display, itemsById, appearances = {}) {
   }
   if (dispType === 'orbital-carousel') {
     return layoutOrbitalCarousel(display, prepared, minGap, warnings);
+  }
+  if (dispType === 'conveyor-belt') {
+    return layoutConveyorBelt(display, prepared, minGap, warnings);
   }
   return layoutModularShelf(display, prepared, minGap, warnings);
 }
@@ -468,6 +489,88 @@ function layoutOrbitalCarousel(display, prepared, minGap, warnings) {
     displayType: 'orbital-carousel',
     structureBounds: [+(outerRadius * 2).toFixed(2), +topY.toFixed(2), +(outerRadius * 2).toFixed(2)],
     metrics: { ringCount, outerRadius: +outerRadius.toFixed(3), topY: +topY.toFixed(3), rings: rings.map(({ items, ...rest }) => rest) },
+    slots,
+    warnings
+  };
+}
+
+/**
+ * Sample a closed horizontal stadium-loop conveyor track (`u` in `[0, 1)`):
+ *  - Front straight (`z = +turnRadius`, moving `-X -> +X`, facing `+Z`)
+ *  - Right semicircular drum (`(+straightLen/2, 0)`, turning `+Z -> +X -> -Z`)
+ *  - Back return straight (`z = -turnRadius`, moving `+X -> -X`, facing `-Z`)
+ *  - Left semicircular drum (`(-straightLen/2, 0)`, turning `-Z -> -X -> +Z`)
+ */
+export function sampleConveyorStadiumPose(uRaw, straightLen = 4.4, turnRadius = 1.45) {
+  const u = ((uRaw % 1) + 1) % 1;
+  const arcLen = Math.PI * turnRadius;
+  const totalLen = 2 * straightLen + 2 * arcLen;
+  const s = u * totalLen;
+  const halfL = straightLen * 0.5;
+
+  if (s < straightLen) {
+    return { x: -halfL + s, z: turnRadius, yaw: 0 };
+  }
+  if (s < straightLen + arcLen) {
+    const theta = (s - straightLen) / turnRadius; // 0 -> PI
+    return {
+      x: halfL + Math.sin(theta) * turnRadius,
+      z: Math.cos(theta) * turnRadius,
+      yaw: theta
+    };
+  }
+  if (s < 2 * straightLen + arcLen) {
+    const d = s - (straightLen + arcLen);
+    return { x: halfL - d, z: -turnRadius, yaw: Math.PI };
+  }
+  const theta = Math.PI + (s - (2 * straightLen + arcLen)) / turnRadius; // PI -> 2*PI
+  return {
+    x: -halfL + Math.sin(theta) * turnRadius,
+    z: Math.cos(theta) * turnRadius,
+    yaw: theta
+  };
+}
+
+function layoutConveyorBelt(display, prepared, minGap, warnings) {
+  const count = Math.max(1, prepared.length);
+  const maxSpan = prepared.reduce((m, p) => Math.max(m, Math.hypot(p.effBounds[0], p.effBounds[2])), 1.18);
+  const maxH = prepared.reduce((m, p) => Math.max(m, p.effBounds[1]), 0.95);
+
+  const stepArc = maxSpan + minGap + 0.18;
+  const minPerimeter = Math.max(10.5, count * stepArc);
+  const turnRadius = +Math.max(1.38, ((maxSpan + minGap) * 1.45) / Math.PI).toFixed(3);
+  const straightLen = +Math.max(3.4, (minPerimeter - 2 * Math.PI * turnRadius) * 0.5 + 0.4).toFixed(3);
+  const beltTopY = 0.94;
+
+  const slots = prepared.map((p, idx) => {
+    const u = idx / count;
+    const pose = sampleConveyorStadiumPose(u, straightLen, turnRadius);
+    const itemCenterY = beltTopY + (p.spec.bounds[1] * p.fittedScale) * 0.5 + p.adapter.extraHeight;
+    const ov = display.slotOverrides?.[p.itemId] || {};
+    return {
+      ...p,
+      beltProgress: +u.toFixed(5),
+      straightLen,
+      turnRadius,
+      beltTopY,
+      basePosition: [
+        +(pose.x + (ov.dx || 0)).toFixed(3),
+        +(itemCenterY + (ov.dy || 0)).toFixed(3),
+        +(pose.z + (ov.dz || 0)).toFixed(3)
+      ],
+      baseRotation: [p.adapter.tiltX || 0, +pose.yaw.toFixed(4), 0]
+    };
+  });
+
+  const boundW = straightLen + turnRadius * 2 + maxSpan + 0.4;
+  const boundD = turnRadius * 2 + maxSpan + 0.4;
+  const boundH = beltTopY + maxH + 0.7;
+
+  return {
+    displayId: display.id,
+    displayType: 'conveyor-belt',
+    structureBounds: [+boundW.toFixed(2), +boundH.toFixed(2), +boundD.toFixed(2)],
+    metrics: { straightLen, turnRadius, beltTopY, count },
     slots,
     warnings
   };

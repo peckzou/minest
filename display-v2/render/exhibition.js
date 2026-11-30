@@ -15,7 +15,7 @@ import { RoomEnvironment } from 'three/env';
 import { composeDisplay, resolveGalleryPlacementCollision } from '../core/adapters.js';
 import { getExhibitionHostSpec } from '../core/exhibition-hosts-spec.js';
 import { UnifiedMotionCoordinator } from '../core/motion.js';
-import { applyPoseToItemGroup, buildItemCarrierGroup, stepGlobalMaterialDynamics } from './carriers.js?v=10p9';
+import { applyPoseToItemGroup, buildItemCarrierGroup, stepGlobalMaterialDynamics } from './carriers.js?v=10p10';
 import { buildDisplayStructureGroup, updateDisplayStructureVisuals } from './displays.js';
 import { buildExhibitionHostScene } from './exhibition-hosts.js';
 
@@ -587,7 +587,7 @@ export class ExhibitionSpaceManager {
       const disp = this.currentState?.displays?.find((d) => d.id === hit.displayId);
       this.selectedDisplayId = hit.displayId;
       if (this.callbacks.onSelectDisplay) this.callbacks.onSelectDisplay(hit.displayId);
-      if (disp?.type === 'orbital-carousel') {
+      if (disp?.type === 'orbital-carousel' || disp?.type === 'conveyor-belt') {
         this.dragAction = {
           type: 'spin-orbit',
           displayId: hit.displayId,

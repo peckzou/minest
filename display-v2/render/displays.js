@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import { sampleConveyorStadiumPose } from '../core/adapters.js?v=10p10';
 
 const headerSignCache = new Map();
 
@@ -36,6 +37,8 @@ export function buildDisplayStructureGroup(display, composed) {
     populateHoloWallStructure(frameGroup, slotsAnchorGroup, display, composed);
   } else if (composed.displayType === 'orbital-carousel') {
     populateOrbitalCarouselStructure(frameGroup, slotsAnchorGroup, display, composed);
+  } else if (composed.displayType === 'conveyor-belt') {
+    populateConveyorBeltStructure(frameGroup, slotsAnchorGroup, display, composed);
   } else {
     populateModularShelfStructure(frameGroup, slotsAnchorGroup, display, composed);
   }
@@ -313,8 +316,64 @@ function populateOrbitalCarouselStructure(frameGroup, slotsGroup, display, compo
   void slotsGroup;
 }
 
+function populateConveyorBeltStructure(frameGroup, slotsGroup, display, composed) {
+  const { straightLen = 4.4, turnRadius = 1.45, beltTopY = 0.94 } = composed.metrics;
+  const halfL = straightLen * 0.5;
+
+  const darkMetal = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.34, metalness: 0.78 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.25, metalness: 0.88 });
+  const slatMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42, metalness: 0.65 });
+
+  // Support stanchion legs
+  for (const lx of [-halfL, 0, halfL]) {
+    for (const lz of [-turnRadius * 0.75, turnRadius * 0.75]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, beltTopY - 0.14, 14), darkMetal);
+      leg.position.set(lx, (beltTopY - 0.14) * 0.5, lz);
+      frameGroup.add(leg);
+    }
+  }
+
+  // Left & Right spinning brass drive drums
+  const drums = [];
+  for (const dx of [-halfL, halfL]) {
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(turnRadius * 0.88, turnRadius * 0.88, 0.22, 32), brassMat);
+    drum.position.set(dx, beltTopY - 0.14, 0);
+    frameGroup.add(drum);
+    drums.push(drum);
+  }
+
+  // Front & back brushed-brass guide rails
+  for (const rz of [-turnRadius, turnRadius]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(straightLen, 0.12, 0.08), brassMat);
+    rail.position.set(0, beltTopY - 0.10, rz + (rz > 0 ? 0.34 : -0.34));
+    frameGroup.add(rail);
+  }
+
+  // Animated 3D conveyor belt slats marching along the closed stadium track!
+  const slats = [];
+  const slatCount = 36;
+  const slatGeo = new THREE.BoxGeometry(0.28, 0.05, 0.56);
+  for (let i = 0; i < slatCount; i++) {
+    const u = i / slatCount;
+    const p = sampleConveyorStadiumPose(u, straightLen, turnRadius);
+    const slat = new THREE.Mesh(slatGeo, i % 6 === 0 ? brassMat : slatMat);
+    slat.position.set(p.x, beltTopY - 0.03, p.z);
+    slat.rotation.y = p.yaw;
+    slat.userData.baseU = u;
+    frameGroup.add(slat);
+    slats.push(slat);
+  }
+
+  const sign = createHeaderSignMesh(display.title || 'CONVEYOR BELT', '#0f172a', '#fbbf24');
+  sign.position.set(0, beltTopY + 1.85, 0);
+  frameGroup.add(sign);
+
+  frameGroup.userData.conveyorSpec = { straightLen, turnRadius, beltTopY, slats, drums };
+  void slotsGroup;
+}
+
 /**
- * Sync moving display parts (such as Orbital Carousel tracks & selection footprint ring) per frame.
+ * Sync moving display parts (Orbital Carousel tracks, Conveyor Belt slats/drums & selection footprint ring) per frame.
  */
 export function updateDisplayStructureVisuals(displayGroup, motionPhaseState, isSelectedDisplay = false, isMovingDisplay = false) {
   const frameGroup = displayGroup.getObjectByName('structure-frame');
@@ -324,6 +383,20 @@ export function updateDisplayStructureVisuals(displayGroup, motionPhaseState, is
     for (const rg of ringGroups) {
       const dir = rg.userData.direction || 1;
       rg.rotation.y = totalPhase * dir;
+    }
+  }
+
+  const conv = frameGroup?.userData?.conveyorSpec;
+  if (conv && motionPhaseState) {
+    const totalPhase = (motionPhaseState.phase || 0) + (motionPhaseState.manualOffset || 0);
+    const uShift = totalPhase / (Math.PI * 2);
+    for (const slat of conv.slats) {
+      const p = sampleConveyorStadiumPose(slat.userData.baseU + uShift, conv.straightLen, conv.turnRadius);
+      slat.position.set(p.x, conv.beltTopY - 0.03, p.z);
+      slat.rotation.y = p.yaw;
+    }
+    for (const drum of conv.drums) {
+      drum.rotation.y = -totalPhase;
     }
   }
 

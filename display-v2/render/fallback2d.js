@@ -71,6 +71,7 @@ export class Accessible2DRenderer {
           <button type="button" class="v2-chip ${effectiveMotion === 'none' ? 'is-on' : ''}" data-2d-motion="none">静止 None</button>
           <button type="button" class="v2-chip ${effectiveMotion === 'flip' ? 'is-on' : ''}" data-2d-motion="flip">翻转 Flip</button>
           <button type="button" class="v2-chip ${effectiveMotion === 'fade' ? 'is-on' : ''}" data-2d-motion="fade">渐显 Fade</button>
+          <button type="button" class="v2-chip ${effectiveMotion === 'conveyor' ? 'is-on' : ''}" data-2d-motion="conveyor">⛓ 传送带 Conveyor</button>
         </div>
         <input type="search" class="v2-2d-search" placeholder="筛选关键词 / 释义 (${filtered.length}/${list.items.length})…" value="${esc(this.searchQuery)}" aria-label="搜索关键词" />
         <select class="v2-2d-group-sel" aria-label="按分组筛选">

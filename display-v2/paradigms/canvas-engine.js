@@ -9,8 +9,8 @@
  *  - One-click layout generators: `✨ 主题星团分区` (Cluster Zones) & `🌀 放射思维导图` (Radial Mindmap)
  */
 
-import { computeItemVisualSkinVars } from '../core/host-paradigms.js?v=10p9';
-import { defaultAppearanceForIndex } from '../core/schema.js?v=10p9';
+import { computeItemVisualSkinVars } from '../core/host-paradigms.js?v=10p10';
+import { defaultAppearanceForIndex } from '../core/schema.js?v=10p10';
 
 export class InfiniteCanvasEngine {
   constructor(hostEl, callbacks = {}) {

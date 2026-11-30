@@ -8,8 +8,8 @@
  *  - Color Lens: switch between `material` (V2 Carrier × Material skin) and `heatmap` (Mastery 1–5 thermal color scale)
  */
 
-import { computeItemVisualSkinVars, deriveElementSymbol } from '../core/host-paradigms.js?v=10p9';
-import { defaultAppearanceForIndex } from '../core/schema.js?v=10p9';
+import { computeItemVisualSkinVars, deriveElementSymbol } from '../core/host-paradigms.js?v=10p10';
+import { defaultAppearanceForIndex } from '../core/schema.js?v=10p10';
 
 const HEATMAP_COLORS = {
   1: { bg: '#450a0a', rim: '#f87171', fg: '#fecaca' },

@@ -8,22 +8,22 @@
  *  - Compact Top-Left Dataset Pill + Top-Right Icon Actions (`🎨`, `⊞`, `↶`, `↷`, `⤓`)
  */
 
-import { getItemAdapterSpec } from '../core/adapters.js?v=10p9';
+import { getItemAdapterSpec } from '../core/adapters.js?v=10p10';
 import {
   computeHostBerthPlacements,
   EXHIBITION_HOST_SYSTEMS,
   getExhibitionHostSpec
-} from '../core/exhibition-hosts-spec.js?v=10p9';
+} from '../core/exhibition-hosts-spec.js?v=10p10';
 import {
   cloneState,
   StateHistoryManager,
   V2PersistenceStore
-} from '../core/history.js?v=10p9';
+} from '../core/history.js?v=10p10';
 import {
   getHostParadigmSpec,
   HOST_PARADIGM_IDS,
   HOST_PARADIGMS
-} from '../core/host-paradigms.js?v=10p9';
+} from '../core/host-paradigms.js?v=10p10';
 import {
   analyzeDatasetFeatures,
   buildOfflineBundle,
@@ -34,7 +34,7 @@ import {
   resolveMaterialSpec,
   UNIVERSAL_CARRIERS,
   UNIVERSAL_MATERIALS
-} from '../core/item-generator.js?v=10p9';
+} from '../core/item-generator.js?v=10p10';
 import {
   applyTemplateToNewList,
   createAcceptance30List,
@@ -48,21 +48,23 @@ import {
   importV2Config,
   normalizeAppearance,
   projectBoardToLists
-} from '../core/schema.js?v=10p9';
+} from '../core/schema.js?v=10p10';
 import {
   CARRIER_VISUALS,
   computeMaterialOrbStyle,
+  MOTION_MODE_VISUALS,
   PARADIGM_VISUALS,
   TEXT_CRAFT_VISUALS
-} from '../core/visual-glyphs.js?v=10p9';
-import { HoloConsoleEngine } from '../paradigms/holo-console-engine.js?v=10p9';
-import { KanbanBoardEngine } from '../paradigms/kanban-engine.js?v=10p9';
-import { MachineryAndMatrix3DEngine } from '../paradigms/machinery-matrix-engines.js?v=10p9';
-import { SandtableAndPalace3DEngine } from '../paradigms/sandtable-palace-engines.js?v=10p9';
-import { CurioShelf3DEngine } from '../paradigms/shelf-engine.js?v=10p9';
-import { Spatial3DParadigmsEngine } from '../paradigms/spatial3d-paradigms.js?v=10p9';
-import { ExhibitionSpaceManager } from '../render/exhibition.js?v=10p9';
-import { Accessible2DRenderer } from '../render/fallback2d.js?v=10p9';
+} from '../core/visual-glyphs.js?v=10p10';
+import { ConveyorBelt3DEngine } from '../paradigms/conveyor-engine.js?v=10p10';
+import { HoloConsoleEngine } from '../paradigms/holo-console-engine.js?v=10p10';
+import { KanbanBoardEngine } from '../paradigms/kanban-engine.js?v=10p10';
+import { MachineryAndMatrix3DEngine } from '../paradigms/machinery-matrix-engines.js?v=10p10';
+import { SandtableAndPalace3DEngine } from '../paradigms/sandtable-palace-engines.js?v=10p10';
+import { CurioShelf3DEngine } from '../paradigms/shelf-engine.js?v=10p10';
+import { Spatial3DParadigmsEngine } from '../paradigms/spatial3d-paradigms.js?v=10p10';
+import { ExhibitionSpaceManager } from '../render/exhibition.js?v=10p10';
+import { Accessible2DRenderer } from '../render/fallback2d.js?v=10p10';
 
 const BLUEPRINT_EXAMPLE_JSON = {
   version: '2.0-concept',
@@ -146,6 +148,7 @@ class VisualStudioApp {
     this.spatial3dHostEl = document.getElementById('spatial3d-host');
     this.machineryMatrixHostEl = document.getElementById('machinery-matrix-host');
     this.shelfHostEl = document.getElementById('shelf-host');
+    this.conveyorHostEl = document.getElementById('conveyor-host');
     this.paletteEl = document.getElementById('visual-palette');
     this.listPopoverEl = document.getElementById('list-popover');
     this.focusCardEl = document.getElementById('focus-card');
@@ -185,6 +188,10 @@ class VisualStudioApp {
         onSelectItem: handleSelectFromParadigm,
         onMix3DShelfCarriers: () => this.mix3DShelfShowcase(),
         onOpenQuickGenerator: () => document.getElementById('btn-quick-gen')?.click()
+      });
+      this.conveyorEngine = new ConveyorBelt3DEngine(this.conveyorHostEl, {
+        onSelectItem: handleSelectFromParadigm,
+        onMix3DShelfCarriers: () => this.mix3DShelfShowcase()
       });
 
       this.space = new ExhibitionSpaceManager(this.viewportEl, {
@@ -227,6 +234,7 @@ class VisualStudioApp {
       this.spatial3dEngine = null;
       this.machineryMatrixEngine = null;
       this.shelfEngine = null;
+      this.conveyorEngine = null;
       this.space = null;
     }
 
@@ -446,6 +454,7 @@ class VisualStudioApp {
     const isS3D = !is2D && ['knowledge-galaxy', 'chrono-timeline', 'focus-arena'].includes(paradigmId) && Boolean(this.spatial3dEngine);
     const isMachineryMatrix = !is2D && ['mechanical-atelier', 'periodic-matrix'].includes(paradigmId) && Boolean(this.machineryMatrixEngine);
     const isShelf = !is2D && paradigmId === 'curio-shelf' && Boolean(this.shelfEngine);
+    const isConveyor = !is2D && paradigmId === 'conveyor-belt' && Boolean(this.conveyorEngine);
     const isMuseum = !is2D && paradigmId === 'curated-museum' && Boolean(this.space);
 
     this.holoHostEl.hidden = !isHolo;
@@ -453,6 +462,7 @@ class VisualStudioApp {
     this.spatial3dHostEl.hidden = !isS3D;
     this.machineryMatrixHostEl.hidden = !isMachineryMatrix;
     if (this.shelfHostEl) this.shelfHostEl.hidden = !isShelf;
+    if (this.conveyorHostEl) this.conveyorHostEl.hidden = !isConveyor;
     this.viewportEl.hidden = !isMuseum;
     document.getElementById('floating-3d-tools').hidden = !isMuseum || this.nativePodOpen;
 
@@ -462,6 +472,7 @@ class VisualStudioApp {
     if (!isS3D) this.spatial3dEngine?.setModeAndActivate(this.spatial3dEngine.mode, false);
     if (!isMachineryMatrix) this.machineryMatrixEngine?.setModeAndActivate(this.machineryMatrixEngine.mode, false);
     if (!isShelf) this.shelfEngine?.setActive(false);
+    if (!isConveyor) this.conveyorEngine?.setActive(false);
 
     if (is2D) {
       this.fallback2d.render(this.activeList, state, this.selectedItemId);
@@ -509,6 +520,15 @@ class VisualStudioApp {
       if (this.shelfEngine) {
         this.shelfEngine.setActive(true);
         this.shelfEngine.render(this.activeList, state, this.selectedItemId);
+      } else {
+        this.fallback2d.setVisible(true);
+        this.fallback2d.render(this.activeList, state, this.selectedItemId);
+      }
+      this.focusCardEl.hidden = true;
+    } else if (paradigmId === 'conveyor-belt') {
+      if (this.conveyorEngine) {
+        this.conveyorEngine.setActive(true);
+        this.conveyorEngine.render(this.activeList, state, this.selectedItemId);
       } else {
         this.fallback2d.setVisible(true);
         this.fallback2d.render(this.activeList, state, this.selectedItemId);
@@ -629,7 +649,7 @@ class VisualStudioApp {
         <div class="vp-sec-bar"><span>展具与展馆</span></div>
         <div class="vp-disp-icons">
           ${DISPLAY_TYPES.map((dt) => {
-            const g = dt === 'holo-wall' ? '🔮' : (dt === 'orbital-carousel' ? '🎠' : '📚');
+            const g = dt === 'holo-wall' ? '🔮' : (dt === 'orbital-carousel' ? '🎠' : (dt === 'conveyor-belt' ? '⛓' : '📚'));
             return `<button type="button" class="vp-icon-chip ${curDisp?.type === dt ? 'is-on' : ''}" data-vp-disp="${dt}" title="${dt}">${g}</button>`;
           }).join('')}
           <span class="v2-divider"></span>
@@ -713,6 +733,30 @@ class VisualStudioApp {
             <small>${esc(fx.short)}</small>
           </button>
         `).join('')}
+      </div>
+
+      <!-- Dynamic Motion Modes (incl. Conveyor Belt!) -->
+      <div class="vp-sec-bar"><span>动态模式</span></div>
+      <div class="vp-motions-row">
+        ${MOTION_MODE_VISUALS.map((mv) => {
+          const isConvActive = mv.id === 'conveyor' && (
+            paradigmId === 'conveyor-belt' ||
+            (paradigmId === 'curio-shelf' && this.shelfEngine?.conveyorMode) ||
+            sampleApp.localMotion === 'conveyor'
+          );
+          const isSelected = isConvActive || (mv.id !== 'conveyor' && sampleApp.localMotion === mv.id);
+          return `
+            <button
+              type="button"
+              class="vp-motion-chip ${isSelected ? 'is-selected' : ''}"
+              data-vp-motion="${mv.id}"
+              title="动态模式：${esc(mv.short)}"
+            >
+              <span>${mv.icon}</span>
+              <small>${esc(mv.short)}</small>
+            </button>
+          `;
+        }).join('')}
       </div>
 
       ${extraRow}
@@ -915,6 +959,38 @@ class VisualStudioApp {
         this.applyGeneratorPatchToTargets({ textEffect: fxBtn.getAttribute('data-vp-fx') }, '工艺');
         return;
       }
+      const motBtn = e.target.closest('[data-vp-motion]');
+      if (motBtn) {
+        const nextMot = motBtn.getAttribute('data-vp-motion') || 'none';
+        this.applyGeneratorPatchToTargets({ localMotion: nextMot }, `动态模式: ${nextMot}`);
+        if (nextMot === 'conveyor') {
+          if (this.viewEngine === '2d') {
+            this.fallback2d.setMode({ motion: 'conveyor' });
+            this.syncEverything({ keepCamera: true });
+          } else if (this.getActiveParadigmId() === 'curio-shelf' && this.shelfEngine) {
+            this.shelfEngine.conveyorMode = true;
+            this.shelfEngine.sceneKey = '';
+            this.syncEverything({ keepCamera: true });
+          } else if (this.getActiveParadigmId() === 'curated-museum') {
+            this.mutateState('切换传送带展具', (draft) => {
+              const d = draft.displays.find((x) => x.id === this.selectedDisplayId) || draft.displays[0];
+              if (d) {
+                d.type = 'conveyor-belt';
+                d.title = defaultDisplayTitle('conveyor-belt');
+                d.motion.mode = 'conveyor';
+                d.motion.speed = 0.24;
+              }
+            });
+          } else {
+            this.setParadigm('conveyor-belt');
+          }
+        } else if (this.getActiveParadigmId() === 'curio-shelf' && this.shelfEngine?.conveyorMode) {
+          this.shelfEngine.conveyorMode = false;
+          this.shelfEngine.sceneKey = '';
+          this.syncEverything({ keepCamera: true });
+        }
+        return;
+      }
       const dispBtn = e.target.closest('[data-vp-disp]');
       if (dispBtn) {
         const nextType = dispBtn.getAttribute('data-vp-disp');
@@ -923,8 +999,8 @@ class VisualStudioApp {
           if (!d) return;
           d.type = nextType;
           d.title = defaultDisplayTitle(nextType);
-          d.motion.mode = nextType === 'orbital-carousel' ? 'orbit' : (nextType === 'holo-wall' ? 'pulse-grid' : 'static');
-          d.motion.speed = nextType === 'orbital-carousel' ? 0.22 : (nextType === 'holo-wall' ? 0.16 : 0);
+          d.motion.mode = nextType === 'orbital-carousel' ? 'orbit' : (nextType === 'conveyor-belt' ? 'conveyor' : (nextType === 'holo-wall' ? 'pulse-grid' : 'static'));
+          d.motion.speed = nextType === 'orbital-carousel' || nextType === 'conveyor-belt' ? 0.22 : (nextType === 'holo-wall' ? 0.16 : 0);
         });
         return;
       }

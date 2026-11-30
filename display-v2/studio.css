@@ -3202,3 +3202,67 @@ html, body {
   clip-path: var(--sk-clip, none);
   padding: 10px 11px;
 }
+
+/* Dynamic Conveyor Belt Motion in 2D Renderer & Floating Craft Palette */
+@keyframes v2-conveyor-drift {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-28px); }
+  100% { transform: translateX(0); }
+}
+
+.v2-2d-collection.motion-conveyor {
+  display: flex !important;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 16px;
+  padding: 24px 20px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(30, 41, 59, 0.55) 0px,
+    rgba(30, 41, 59, 0.55) 38px,
+    rgba(212, 175, 55, 0.22) 38px,
+    rgba(212, 175, 55, 0.22) 42px
+  );
+  border-top: 2px solid rgba(212, 175, 55, 0.45);
+  border-bottom: 2px solid rgba(212, 175, 55, 0.45);
+}
+
+.v2-2d-collection.motion-conveyor > * {
+  flex: 0 0 230px;
+  animation: v2-conveyor-drift 6s ease-in-out infinite;
+}
+
+.v2-2d-collection.motion-conveyor:hover > * {
+  animation-play-state: paused;
+}
+
+.vp-motions-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.vp-motion-chip {
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(20, 29, 46, 0.68);
+  color: #cbd5e1;
+  padding: 4px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.vp-motion-chip small {
+  font-size: 9px;
+  color: #94a3b8;
+}
+
+.vp-motion-chip.is-selected {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.24);
+  color: #f8fafc;
+}

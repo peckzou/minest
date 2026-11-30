@@ -10,6 +10,8 @@
  *  - Full `reducedMotion` & distance LOD support.
  */
 
+import { sampleConveyorStadiumPose } from './adapters.js?v=10p10';
+
 export class UnifiedMotionCoordinator {
   constructor() {
     this.displayPhases = new Map(); // displayId -> { phase, speedScale, focusBlend }
@@ -154,6 +156,12 @@ export class UnifiedMotionCoordinator {
       x = Math.sin(angle) * slot.ringRadius;
       z = Math.cos(angle) * slot.ringRadius;
       ry = angle; // Outward radial normal in display local space
+    } else if (display.type === 'conveyor-belt' || display.motion?.mode === 'conveyor') {
+      const u = (slot.beltProgress || 0) + (st.phase + st.manualOffset) / (Math.PI * 2);
+      const pose = sampleConveyorStadiumPose(u, slot.straightLen || 4.4, slot.turnRadius || 1.45);
+      x = pose.x;
+      z = pose.z;
+      ry = pose.yaw;
     } else if (display.type === 'holo-wall' && display.motion?.mode === 'pulse-grid' && !reducedMotion && lodTier === 'full') {
       const wave = Math.sin(this.localClock * 1.6 + slot.col * 0.55 + slot.row * 0.45);
       z += wave * 0.025 * (st.speedScale || 1);
@@ -162,7 +170,8 @@ export class UnifiedMotionCoordinator {
     // 2. Readability Orientation Compensation (Principle 2)
     const cam = context.cameraWorldPos || [0, 2.2, 8];
     const compensate = display.motion?.compensateOrientation !== false;
-    if (compensate && (display.type === 'orbital-carousel' || slot.spec.readableFace === 'camera-facing')) {
+    const isLoopingDisplay = display.type === 'orbital-carousel' || display.type === 'conveyor-belt';
+    if (compensate && (isLoopingDisplay || slot.spec.readableFace === 'camera-facing')) {
       // Transform slot position to world XZ to find true vector toward viewer camera
       const cosD = Math.cos(dispRotY);
       const sinD = Math.sin(dispRotY);
@@ -174,7 +183,7 @@ export class UnifiedMotionCoordinator {
       if (slot.spec.readableFace === 'camera-facing') {
         // Full horizon-level camera facing (e.g. Crystal Sphere internal etching always crisp & upright)
         ry = localYawToCam;
-      } else if (display.type === 'orbital-carousel') {
+      } else if (isLoopingDisplay) {
         // Front-facing plaques & cards on orbital track blend smoothly toward viewer when on the front hemisphere,
         // and never show unreadable mirrored text!
         const angularDiff = normalizeAngleSigned(localYawToCam - ry);

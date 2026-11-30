@@ -11,8 +11,8 @@
  *   - Persisted per-paradigm state (`paradigmState[id]`) stored cleanly without mutating `ContentItem` IDs or text!
  */
 
-import { resolveMaterialSpec, UNIVERSAL_CARRIERS } from './item-generator.js?v=10p9';
-import { getSilhouetteCssClipPath } from './material-silhouettes.js?v=10p9';
+import { resolveMaterialSpec, UNIVERSAL_CARRIERS } from './item-generator.js?v=10p10';
+import { getSilhouetteCssClipPath } from './material-silhouettes.js?v=10p10';
 
 export const HOST_PARADIGMS = [
   {
@@ -132,9 +132,20 @@ export const HOST_PARADIGMS = [
     name: '3D 博古陈列架',
     en: '3D Curio & Treasure Shelf',
     engineType: 'webgl-shelf',
-    badge: '多宝珍格 · 取下把玩',
-    summary: '三维实体博古多宝阁 / 悬浮玻璃架 / 标本柜：按器物形态定制黄铜三足托环、挂杆与微倾展托，支持自由拖放换格、点空格入架与空中 360° 取下把玩。',
-    controlsHint: '拖拽 3D 器物换格 · 点空格入架 · 🔍 取下至空中 360° 把玩 · 🎲 立体器物混排'
+    badge: '多宝珍格 · 层架传送',
+    summary: '三维实体博古多宝阁 / 悬浮玻璃架 / 标本柜：按器物形态定制黄铜三足托环、挂杆与微倾展托，支持拖放换格、层板传送带与空中 360° 把玩。',
+    controlsHint: '拖拽 3D 器物换格 · ⛓ 层板传送带 · 🔍 取下把玩 · 🎲 器物混排'
+  },
+  {
+    id: 'conveyor-belt',
+    no: '12',
+    icon: '⛓️',
+    name: '3D 回转传送带流水线',
+    en: '3D Conveyor Belt Loop',
+    engineType: 'webgl-conveyor',
+    badge: '环形回转 · 龙门过检',
+    summary: '三维机械履带回转传送系统：支持环形回转、蛇形三阶、斜坡流水三种物理轨道，配备前窗光学检视龙门架、悬停减速与点击磁浮驻留。',
+    controlsHint: '🔁环形 / 🐍蛇形 / 📐斜坡 · 滚轮拨带 · 点击器物磁浮驻留 · ⇄正反转'
   }
 ];
 

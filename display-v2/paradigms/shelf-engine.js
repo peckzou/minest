@@ -19,8 +19,8 @@
  */
 
 import * as THREE from 'three';
-import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p9';
-import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p9';
+import { stepCarrierItemDynamics, stepGlobalMaterialDynamics } from '../render/carriers.js?v=10p10';
+import { buildStandaloneCarrierGroup, getSharedParadigmWebGLCore } from './holo-console-engine.js?v=10p10';
 
 const CABINET_STYLES = [
   { id: 'duobaoge', icon: '🪵', label: '博古多宝阁', wood: '#3b1f14', trim: '#d4af37', back: '#1c110d', bg: '#0c0908' },
@@ -48,6 +48,8 @@ export class CurioShelf3DEngine {
 
     this.cabinetStyle = 'duobaoge'; // 'duobaoge' | 'floating' | 'apothecary'
     this.lightMood = 'warm';
+    this.conveyorMode = false; // Dynamic tier conveyor belt mode on the 3D Shelf!
+    this.conveyorPhase = 0;
     this.bayIndex = 0;
     this.inspectingItemId = null; // When set, pulls that 3D item forward off the shelf for 360° close-up inspection!
 
@@ -139,6 +141,10 @@ export class CurioShelf3DEngine {
         this.organizeShelfBy('category');
       } else if (act === 'sort-mastery') {
         this.organizeShelfBy('mastery');
+      } else if (act === 'toggle-conveyor') {
+        this.conveyorMode = !this.conveyorMode;
+        this.sceneKey = '';
+        this.render(this._ctx.list, this._ctx.state, this._ctx.selectedItemId);
       } else if (act === 'showcase-3d') {
         this.callbacks.onMix3DShelfCarriers?.();
       } else if (act === 'add-item') {
@@ -445,6 +451,7 @@ export class CurioShelf3DEngine {
       listId: list.id,
       len: list.items.length,
       style: this.cabinetStyle,
+      conveyor: this.conveyorMode,
       mood: this.lightMood,
       bay: this.bayIndex,
       slots: [...slotMap.entries()],
@@ -587,9 +594,29 @@ export class CurioShelf3DEngine {
       }
     }
 
-    // Vertical Cubby Partitions (staggered in `duobaoge` + Moon-Gate circular frame at center cubby!)
+    // Vertical Cubby Partitions (open horizontal lanes when `conveyorMode` is ON, + spinning brass end-rollers!)
+    this.tierRollers = [];
     for (let r = 0; r < rows; r++) {
       const rowCenterY = centerY + ((rows - 1) * 0.5 - r) * cellH;
+      const floorY = rowCenterY - cellH * 0.5 + 0.04;
+      if (this.conveyorMode) {
+        // Brass end drive rollers + rubber belt track along the entire shelf tier!
+        const beltStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(totalW - 0.36, 0.032, 0.62),
+          new THREE.MeshPhysicalMaterial({ color: '#111827', roughness: 0.45, metalness: 0.6 })
+        );
+        beltStrip.position.set(0, floorY + 0.015, 0.12);
+        this.cabinetGroup.add(beltStrip);
+        for (const rx of [-totalW * 0.5 + 0.24, totalW * 0.5 - 0.24]) {
+          const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.68, 18), trimMat);
+          roller.rotation.x = Math.PI / 2;
+          roller.position.set(rx, floorY + 0.02, 0.12);
+          roller.userData.tierDir = r % 2 === 0 ? 1 : -1;
+          this.cabinetGroup.add(roller);
+          this.tierRollers.push(roller);
+        }
+        continue;
+      }
       for (let c = 1; c < cols; c++) {
         if (this.cabinetStyle === 'floating') continue;
         // In Duobaoge style, create asymmetric stepped curio joinery while keeping clean cubby berths!
@@ -654,15 +681,26 @@ export class CurioShelf3DEngine {
           this.slotsGroup.add(emptyPad);
         } else {
           const app = state.appearances[occupant.id] || {};
-          // Build tailored 3D micro-stand inside the cubby for this 3D item's carrier morphology!
-          const stand = buildShelfMicroStand(app.type || 'material-card', floorY, sy + cellH * 0.5 - 0.06, sx, trimMat);
-          this.slotsGroup.add(stand);
-
           const itemIdx = list.items.indexOf(occupant);
           const wrapper = new THREE.Group();
           const homePos = new THREE.Vector3(sx, sy - 0.03, 0.12);
           wrapper.position.copy(homePos);
           wrapper.userData.itemId = occupant.id;
+
+          // Attach micro-stand to wrapper in conveyorMode so stand & 3D item ride the belt together!
+          const stand = buildShelfMicroStand(
+            app.type || 'material-card',
+            this.conveyorMode ? (floorY - (sy - 0.03)) : floorY,
+            this.conveyorMode ? ((sy + cellH * 0.5 - 0.06) - (sy - 0.03)) : (sy + cellH * 0.5 - 0.06),
+            this.conveyorMode ? 0 : sx,
+            trimMat
+          );
+          if (this.conveyorMode) {
+            stand.position.z = -0.12;
+            wrapper.add(stand);
+          } else {
+            this.slotsGroup.add(stand);
+          }
 
           const carrier = buildStandaloneCarrierGroup(occupant, app, itemIdx, false);
           if (['wood-plaque', 'metal-plate', 'material-card'].includes(app.type || 'material-card')) {
@@ -675,6 +713,8 @@ export class CurioShelf3DEngine {
 
           this.itemNodes.push({
             item: occupant,
+            row: r,
+            spanW: cols * cellW,
             slotGlobalIdx: globalIdx,
             wrapper,
             group: carrier,
@@ -734,9 +774,9 @@ export class CurioShelf3DEngine {
             ${cs.icon} ${cs.id === 'duobaoge' ? '多宝' : (cs.id === 'floating' ? '玻璃' : '标本')}
           </button>
         `).join('')}
+        <button type="button" class="s3d-btn ${this.conveyorMode ? 'is-on' : ''}" data-shelf-act="toggle-conveyor" title="开启博古架层板回转传送带动态模式">⛓ 传送</button>
         <button type="button" class="s3d-btn" data-shelf-act="showcase-3d" title="一键混搭立体器物（水晶球/原石/胶囊/玉佩/竹简/丝带）入架">🎲 混排</button>
         <button type="button" class="s3d-btn" data-shelf-act="sort-mastery" title="按掌握度分层（顶层精通珍藏 · 下层重点攻克）">★</button>
-        <button type="button" class="s3d-btn" data-shelf-act="sort-cat" title="按学科分类归格">📂</button>
         <button type="button" class="s3d-btn" data-shelf-act="mood" title="切换柜内灯光氛围">${mood.icon}</button>
         <button type="button" class="s3d-btn" data-shelf-act="reset-cam" title="正视全柜">⟲</button>
       </div>
@@ -782,9 +822,25 @@ export class CurioShelf3DEngine {
     const reducedMotion = Boolean(this._ctx?.state?.exhibition?.environment?.reducedMotion);
     stepGlobalMaterialDynamics(this.clock, reducedMotion);
 
+    const beltActive = this.conveyorMode && !reducedMotion && !this.inspectingItemId && !this.draggingNode;
+    if (beltActive) {
+      this.conveyorPhase += dt * 0.85;
+      if (this.tierRollers) {
+        for (const r of this.tierRollers) {
+          r.rotation.z -= dt * 2.8 * (r.userData.tierDir || 1);
+        }
+      }
+    }
+
     for (let i = 0; i < this.itemNodes.length; i++) {
       const n = this.itemNodes[i];
-      if (n !== this.draggingNode) {
+      if (this.conveyorMode && n.item.id !== this.inspectingItemId && n !== this.draggingNode) {
+        const dir = n.row % 2 === 0 ? 1 : -1;
+        const halfSpan = n.spanW * 0.5;
+        let wrappedX = ((n.homePos.x + this.conveyorPhase * dir + halfSpan) % n.spanW + n.spanW) % n.spanW - halfSpan;
+        n.curPos.set(wrappedX, n.homePos.y, n.homePos.z);
+        n.targetPos.copy(n.curPos);
+      } else if (n !== this.draggingNode) {
         n.curPos.lerp(n.targetPos, Math.min(1, dt * 8.5));
       }
       n.curScale += (n.targetScale - n.curScale) * Math.min(1, dt * 8.5);

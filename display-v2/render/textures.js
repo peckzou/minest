@@ -12,8 +12,8 @@
  */
 
 import * as THREE from 'three';
-import { resolveMaterialSpec } from '../core/item-generator.js?v=10p9';
-import { traceSilhouetteOnCanvas } from '../core/material-silhouettes.js?v=10p9';
+import { resolveMaterialSpec } from '../core/item-generator.js?v=10p10';
+import { traceSilhouetteOnCanvas } from '../core/material-silhouettes.js?v=10p10';
 
 const texCache = new Map();
 const surfaceCache = new Map();

@@ -16,13 +16,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/orbit';
 import { RoomEnvironment } from 'three/env';
-import { getItemAdapterSpec } from '../core/adapters.js?v=10p9';
-import { normalizeAppearance } from '../core/schema.js?v=10p9';
+import { getItemAdapterSpec } from '../core/adapters.js?v=10p10';
+import { normalizeAppearance } from '../core/schema.js?v=10p10';
 import {
   buildItemCarrierGroup,
   stepCarrierItemDynamics,
   stepGlobalMaterialDynamics
-} from '../render/carriers.js?v=10p9';
+} from '../render/carriers.js?v=10p10';
 
 let _sharedCore = null;
 
