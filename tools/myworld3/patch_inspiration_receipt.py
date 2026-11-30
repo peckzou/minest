@@ -9,6 +9,7 @@ PAGES = ("index.html", "iphone.html", "ipad.html", "iPhoneDuo.html",
          *(NATIVE + name for name in ("index.html", "iphone.html", "iphone18.0.html", "ipad.html", "iPhoneDuo.html")))
 UNIVERSE = "/* Minest · My World 3.0 — Spatial Personal World"
 DISCOVERY = "/* Minest · Discovery & Inspiration Engine V1.0"
+CAPTURE = "/* Minest Knowledge · My World — Quick Capture & Smart Organize"
 
 
 def bounds(text, start, end):
@@ -51,19 +52,25 @@ def patch_discovery(script, source):
     )
 
 
+def patch_capture(script, source):
+    return sync_section(script, source, "  function undoLog(", "  // the graph:")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     check = parser.parse_args().check
     universe = (ROOT / "tools/myworld3/universe.js").read_text(encoding="utf-8")
     discovery = (ROOT / "tools/discovery/discovery.js").read_text(encoding="utf-8")
+    capture = (ROOT / "tools/knowledge/capture.js").read_text(encoding="utf-8")
     stale = []
     for file in PAGES:
         path = ROOT / file
         with path.open(encoding="utf-8", newline="") as stream:
             original = stream.read()
         updated = original
-        for marker, patch, source in ((UNIVERSE, patch_universe, universe), (DISCOVERY, patch_discovery, discovery)):
+        for marker, patch, source in ((UNIVERSE, patch_universe, universe), (DISCOVERY, patch_discovery, discovery),
+                                      (CAPTURE, patch_capture, capture)):
             i, j = bounds(updated, marker, "</script>")
             updated = updated[:i] + patch(updated[i:j], source) + updated[j:]
         if updated != original:

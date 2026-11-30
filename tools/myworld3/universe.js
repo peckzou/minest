@@ -681,9 +681,11 @@
           ids.get(s.bid).add(s.id);
         }); });
         if (!ids.size) return;
-        savedFrom(arrivals(function (bid, id) { return ids.has(bid) && ids.get(bid).has(id); }), function () {
+        var news = arrivals(function (bid, id) { return ids.has(bid) && ids.get(bid).has(id); });
+        savedFrom(news, function () {
+          function inReceipt(stack) { return news.some(function (item) { return item.bid === stack.bid && item.sid === stack.id; }); }
           logs.slice().reverse().reduce(function (pending, log) {
-            return pending.then(function () { return MinestCapture.undo(log.id); });
+            return pending.then(function () { return MinestCapture.undo(log.id, inReceipt); });
           }, Promise.resolve()).then(function () { toast('Undone'); if (ui.open) setTimeout(render, 250); });
         });
       });
