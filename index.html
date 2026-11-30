@@ -114593,7 +114593,8 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
   function hashOf(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 
   // ================================================================== assets (lazy)
-  function assets() { return MinestWebPayload.studio(); }
+  var AS = null;
+  function assets() { return MinestWebPayload.studio().then(function (lib) { AS = lib; return AS; }); }
   // an <img> that fills itself in when the asset's thumbnail is ready (and falls back to a calm tile)
   function art(id, cls, label) {
     var u = AS && AS.cached(id);

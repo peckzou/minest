@@ -112,8 +112,12 @@ def spatial_launch(js):
 
 def studio_consumers(html):
     # These existing features load Studio independently. Keep their entry points but share one request.
+    cached = ('  var AS = null;\n'
+              '  function assets() { return MinestWebPayload.studio().then(function (lib) { AS = lib; return AS; }); }\n')
+    old_web = '  function assets() { return MinestWebPayload.studio(); }\n  // an <img>'
+    html = html.replace(old_web, cached + '  // an <img>', 1)
     starts = (
-        ('  var AS = null, asWait = null;', '  // an <img>', '  function assets() { return MinestWebPayload.studio(); }\n'),
+        ('  var AS = null, asWait = null;', '  // an <img>', cached),
         ('  var ASp = null;', '  function artInto(', '  function assets() { return MinestWebPayload.studio(); }\n'),
         ('  function a3() {', '  function a3Id(', '  function a3() { return MinestWebPayload.studio(); }\n'),
         ('  var AS3 = null;', '  var RINGS =', '  function art3d() { return MinestWebPayload.studio(); }\n'),

@@ -40,6 +40,20 @@ test('public web launch payloads remain external and compressed HTML stays below
   }
 });
 
+test('My World keeps the synchronous Studio state its home and asset pickers read', async () => {
+  const html = read('iphone.html');
+  const start = html.indexOf('Minest · My World 3.0 — Spatial Personal World');
+  const end = html.indexOf('// an <img>', start);
+  const helpers = html.slice(start, end).match(/  var AS = null;[\s\S]+/);
+  assert.ok(helpers, 'Studio state must be initialized inside My World');
+  const studio = { info: () => ({ name: 'Centre island' }) };
+  const ctx = vm.createContext({ MinestWebPayload: { studio: () => Promise.resolve(studio) } });
+  vm.runInContext(helpers[0], ctx);
+  assert.equal(vm.runInContext('AS && AS.info()', ctx), null);
+  await vm.runInContext('assets()', ctx);
+  assert.equal(vm.runInContext('AS.info().name', ctx), 'Centre island');
+});
+
 test('fetches nothing on init and shares one same-origin request and evaluation between feature opens', async () => {
   let requests = 0;
   const { ctx, payload } = browser(async (url, options) => {
