@@ -110,6 +110,38 @@ assert.equal(environment('?quality=low').runtime.tier.textures, 768);
 }
 
 {
+  const { win, document, tasks, runtime } = environment();
+  document.documentElement = { isConnected: true, hidden: false };
+  let intersection, visible = true, frames = 0;
+  win.IntersectionObserver = class {
+    constructor(update) { intersection = update; }
+    observe(target) { assert.equal(target, document.documentElement); }
+  };
+  const context = { runtime, document, frame: () => frames++, roomVisible: () => visible, tweens: [] };
+  const roomLoop = vm.runInNewContext(source('app.js').match(/^  var roomLoop = .*;$/m)[0] + '\nroomLoop;', context);
+  const tick = () => {
+    const [id, fn] = tasks.entries().next().value;
+    tasks.delete(id);
+    fn(0);
+  };
+  roomLoop.sync();
+  tick();
+  intersection([{ isIntersecting: false }]);
+  assert.equal(document.hidden, false);
+  assert.equal(roomLoop.running(), false, 'scrolling the room iframe away cancels rendering without hiding its document');
+  assert.equal(frames, 1);
+  intersection([{ isIntersecting: true }]);
+  tick();
+  assert.equal(frames, 2, 'scrolling the room iframe back resumes rendering');
+  visible = false;
+  roomLoop.sync();
+  assert.equal(roomLoop.running(), false, 'an onscreen iframe does not force a closed room to render');
+  context.tweens.push({});
+  roomLoop.sync();
+  assert.equal(roomLoop.running(), true, 'transitions may still finish when only the room is hidden');
+}
+
+{
   const { win } = environment();
   const grain = { isTexture: true, dispose() { throw Error('shared grain disposed'); } };
   win.SpatialVoxel = { grainMap: grain };

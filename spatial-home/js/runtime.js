@@ -44,9 +44,9 @@
     } };
   }
 
-  function visibleLoop(draw, element) {
+  function visibleLoop(draw, element, active) {
     var visible = true;
-    var runner = loop(draw, function () { return visible && element.isConnected && !element.hidden; });
+    var runner = loop(draw, function () { return visible && element.isConnected && !element.hidden && (!active || active()); });
     var observer = new root.IntersectionObserver(function (entries) {
       visible = entries[0].isIntersecting;
       runner.sync();

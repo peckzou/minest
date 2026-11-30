@@ -1495,7 +1495,7 @@
     SPK(T); renderer.render(cineScene || scene, camera); frames++;
     if (dirty && T - lastSave > 2) { lastSave = T; save(); }
   }
-  var roomLoop = runtime.loop(frame, function () { return tweens.length > 0 || roomVisible(); });
+  var roomLoop = runtime.visibleLoop(frame, document.documentElement, function () { return tweens.length > 0 || roomVisible(); });
   new MutationObserver(roomLoop.sync).observe(body, { attributes: true, attributeFilter: ['hidden'] });
   window.addEventListener('spatialhome:visibility', roomLoop.sync);
   runtime.observe('room', function () {

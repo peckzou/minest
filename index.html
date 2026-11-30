@@ -191030,9 +191030,9 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     } };
   }
 
-  function visibleLoop(draw, element) {
+  function visibleLoop(draw, element, active) {
     var visible = true;
-    var runner = loop(draw, function () { return visible && element.isConnected && !element.hidden; });
+    var runner = loop(draw, function () { return visible && element.isConnected && !element.hidden && (!active || active()); });
     var observer = new root.IntersectionObserver(function (entries) {
       visible = entries[0].isIntersecting;
       runner.sync();
@@ -201393,7 +201393,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     SPK(T); renderer.render(cineScene || scene, camera); frames++;
     if (dirty && T - lastSave > 2) { lastSave = T; save(); }
   }
-  var roomLoop = runtime.loop(frame, function () { return tweens.length > 0 || roomVisible(); });
+  var roomLoop = runtime.visibleLoop(frame, document.documentElement, function () { return tweens.length > 0 || roomVisible(); });
   new MutationObserver(roomLoop.sync).observe(body, { attributes: true, attributeFilter: ['hidden'] });
   window.addEventListener('spatialhome:visibility', roomLoop.sync);
   runtime.observe('room', function () {
