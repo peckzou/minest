@@ -113,7 +113,7 @@
     }
     // the name on the fascia
     var cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; var x = cv.getContext('2d'); x.fillStyle = '#fffdf6'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#1c1c1e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 54px Georgia,"Songti SC",serif'; x.fillText(b.name, 256, 50);
-    var tex = new THREE.CanvasTexture(cv); var sg = mesh(new THREE.PlaneGeometry(4.2, 0.8), new THREE.MeshBasicMaterial({ map: tex }), 0, 2.75, -2.42, g); sg.rotation.y = Math.PI; sg.castShadow = false;
+    var tex = new THREE.CanvasTexture(cv); var sg = mesh(new THREE.PlaneGeometry(3.1, 0.58), new THREE.MeshBasicMaterial({ map: tex }), 0, 3.02, -2.5, g);   /* on the roof's edge, clear of what is shown inside */ sg.rotation.y = Math.PI; sg.castShadow = false;
     var hit = new THREE.Mesh(new THREE.BoxGeometry(w + 1, 5, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(h.x, 4, h.z); hit.rotation.y = g.rotation.y; hit.userData = { brand: b.id }; world.add(hit); picks.push(hit);
   }
   M.BRANDS.forEach(house);
