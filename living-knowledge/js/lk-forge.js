@@ -356,7 +356,11 @@
     }
 
     function paintOut() {
-      var tl = activeTool(), ev = evaluate();
+      var tl = activeTool(), ev = evaluate(), vkey = s.toolId + (s.customPage ? s.customPage.id : '');
+      if (s.lastV && s.lastV.key === vkey && s.lastV.ok !== ev.ok) { s.flash = { at: s.t, ok: ev.ok }; if (ev.ok) emitSparks(s.w / 2, s.h * 0.45, '#34d399', 26); }
+      var fresh = !s.lastV || s.lastV.key !== vkey || s.lastV.ok !== ev.ok;
+      s.lastV = { key: vkey, ok: ev.ok };
+      outEl.classList.toggle('fresh', false); if (fresh) { void outEl.offsetWidth; outEl.classList.add('fresh'); }
       outEl.innerHTML =
         '<div class="fg-card">' +
           '<span class="fg-verdict ' + (ev.ok ? 'ok' : 'warn') + '">' + esc(ev.badge) + '</span>' +
@@ -386,7 +390,33 @@
       for (var gx = 32; gx < w; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
       for (var gy = 32; gy < h; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
 
-      var cx = w / 2, cy = h * 0.45;
+      var cx = w / 2, cy = h * 0.45, tlc = activeTool().color;
+
+      // Bench light: a spotlight in the tool's colour, a slow scan line and drifting dust
+      var spot = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.55);
+      spot.addColorStop(0, hexA(tlc, 0.16)); spot.addColorStop(0.55, hexA(tlc, 0.04)); spot.addColorStop(1, hexA(tlc, 0));
+      ctx.fillStyle = spot; ctx.fillRect(0, 0, w, h);
+      if (!reduce) {
+        var scanY = (t * 46) % (h + 120) - 60, sgr = ctx.createLinearGradient(0, scanY - 40, 0, scanY + 2);
+        sgr.addColorStop(0, hexA(tlc, 0)); sgr.addColorStop(1, hexA(tlc, 0.09));
+        ctx.fillStyle = sgr; ctx.fillRect(0, scanY - 40, w, 42);
+        for (var di = 0; di < 26; di++) {
+          var dx0 = ((di * 137.5 + t * (4 + di % 5)) % w + w) % w, dy0 = ((di * 71.3 - t * (3 + di % 4) * 1.4) % h + h) % h;
+          ctx.fillStyle = hexA(di % 4 ? '#94a3d0' : tlc, 0.12 + 0.16 * Math.abs(Math.sin(t * 0.8 + di)));
+          ctx.fillRect(dx0, dy0, 1.6, 1.6);
+        }
+      }
+      // corner registration marks, like a measuring instrument's reticle
+      ctx.strokeStyle = hexA(tlc, 0.5); ctx.lineWidth = 1.4;
+      [[14, 14, 1, 1], [w - 14, 14, -1, 1], [14, h - 14, 1, -1], [w - 14, h - 14, -1, -1]].forEach(function (c) {
+        ctx.beginPath(); ctx.moveTo(c[0] + 16 * c[2], c[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0], c[1] + 16 * c[3]); ctx.stroke();
+      });
+
+      // The instrument comes in from slightly small and soft when it is picked up (ease-out, 420ms)
+      var kin = reduce ? 1 : Math.min(1, (t - (s.switchAt || -9)) / 0.42); kin = 1 - Math.pow(1 - kin, 3);
+      ctx.save();
+      ctx.globalAlpha = kin;
+      ctx.translate(cx, cy); ctx.scale(0.9 + 0.1 * kin, 0.9 + 0.1 * kin); ctx.translate(-cx, -cy);
 
       if (s.toolId === 'mva') drawMVA(ctx, w, h, cx, cy, t);
       else if (s.toolId === 'kant') drawKant(ctx, w, h, cx, cy, t);
@@ -395,14 +425,30 @@
       else if (s.toolId === 'antifragile') drawAntifragile(ctx, w, h, cx, cy, t);
       else if (s.toolId === 'rawls') drawRawls(ctx, w, h, cx, cy, t);
       else drawCustomLens(ctx, w, h, cx, cy, t);
+      ctx.restore();
+
+      // Verdict flash: one ring when the reading crosses from failing to passing, or back
+      if (s.flash) {
+        var fk = (t - s.flash.at) / 0.7;
+        if (fk >= 1) s.flash = null;
+        else {
+          var fe = 1 - Math.pow(1 - fk, 3), fc = s.flash.ok ? '#34d399' : '#f43f5e';
+          ctx.strokeStyle = hexA(fc, (1 - fk) * 0.8); ctx.lineWidth = 3 * (1 - fk) + 1;
+          ctx.beginPath(); ctx.arc(cx, cy, 40 + fe * Math.min(w, h) * 0.42, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
 
       // Kinetic sparks
       for (var i = s.sparks.length - 1; i >= 0; i--) {
         var sp = s.sparks[i];
         sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.12; sp.life -= 0.035;
         if (sp.life <= 0) { s.sparks.splice(i, 1); continue; }
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = hexA(sp.color, sp.life * 0.8); ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sp.x, sp.y); ctx.lineTo(sp.x - sp.vx * 2.4, sp.y - sp.vy * 2.4); ctx.stroke();
         ctx.fillStyle = hexA(sp.color, sp.life);
         ctx.beginPath(); ctx.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
       }
     }
 
@@ -772,7 +818,7 @@
     root.addEventListener('click', function (ev) {
       var t = ev.target, b;
       if ((b = t.closest('[data-tool]'))) {
-        s.toolId = b.getAttribute('data-tool'); s.customPage = null;
+        s.toolId = b.getAttribute('data-tool'); s.customPage = null; s.switchAt = s.t;
         var tl = activeTool();
         if (tl.dilemma && (!s.problem || TOOLS.some(function (x) { return x.dilemma === s.problem; }))) {
           s.problem = tl.dilemma; probIn.value = s.problem;
@@ -786,7 +832,7 @@
         var pid = b.getAttribute('data-lib-lens');
         var pg = s.libPages.filter(function (x) { return x.id === pid; })[0];
         if (!pg) return;
-        s.toolId = 'custom'; s.customPage = pg;
+        s.toolId = 'custom'; s.customPage = pg; s.switchAt = s.t;
         Array.prototype.forEach.call(root.querySelectorAll('.fg-tool'), function (el) { el.setAttribute('aria-pressed', 'false'); });
         Array.prototype.forEach.call(root.querySelectorAll('.fg-lens-chip'), function (el) { el.classList.toggle('on', el.getAttribute('data-lib-lens') === pid); });
         paintControls(); paintOut(); requestPaint();

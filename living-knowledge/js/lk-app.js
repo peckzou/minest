@@ -165,6 +165,7 @@
     ui.tab = t; ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = ''; ui.imp = null;
     if (!(ui.ins && ui.ins.running)) ui.ins = null;
     lsSet(TAB_KEY, t);
+    main.classList.remove('lk-enter'); void main.offsetWidth; main.classList.add('lk-enter');   // the new place rises in once; re-renders inside it do not
     document.querySelectorAll('.lk-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
     render();
   }

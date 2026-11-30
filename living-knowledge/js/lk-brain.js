@@ -135,6 +135,7 @@
     var input = $('#br-in'), statusEl = $('.br-status'), autoChk = $('#br-auto'), autoOrgChk = $('#br-autoorg');
     autoChk.checked = host.auto();
 
+    s.ptr = { x: 0, y: 0, tx: 0, ty: 0 };
     function setStatus(txt, cls) {
       s.status = txt;
       statusEl.textContent = txt;
@@ -490,11 +491,18 @@
       s.cam.x += (s.cam.tx - s.cam.x) * 0.16;
       s.cam.y += (s.cam.ty - s.cam.y) * 0.16;
       s.cam.z += (s.cam.tz - s.cam.z) * 0.16;
+      var since = s.t - (s.morphAt || 0);
+      s.ptr.x += (s.ptr.tx - s.ptr.x) * 0.08; s.ptr.y += (s.ptr.ty - s.ptr.y) * 0.08;
       s.nodes.forEach(function (n) {
         if (!n.dragging) {
-          n.x += (n.tx - n.x) * k;
-          n.y += (n.ty - n.y) * k;
-        }
+          if (reduce) { n.x = n.tx; n.y = n.ty; n.vx = n.vy = 0; }
+          else if (since >= (n.delay || 0)) {
+            // a damped spring: nodes leave in a wave from the centre, overshoot a little and settle
+            n.vx = ((n.vx || 0) + (n.tx - n.x) * 0.075) * 0.8;
+            n.vy = ((n.vy || 0) + (n.ty - n.y) * 0.075) * 0.8;
+            n.x += n.vx; n.y += n.vy;
+          }
+        } else { n.vx = n.vy = 0; }
         n.alpha += (n.targetAlpha - n.alpha) * 0.14;
       });
       if (s.timePlay && s.lens === 'time') {
@@ -515,15 +523,26 @@
       var w = s.w, h = s.h;
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle starfield / grid backdrop
-      ctx.save();
-      for (var gi = 0; gi < 36; gi++) {
-        var gx = ((gi * 173 + Math.sin(t * 0.2 + gi) * 8) % w + w) % w;
-        var gy = ((gi * 97 + Math.cos(t * 0.17 + gi) * 6) % h + h) % h;
-        ctx.fillStyle = gi % 5 === 0 ? 'rgba(255,110,199,0.28)' : 'rgba(148,163,255,0.18)';
-        ctx.fillRect(gx, gy, 2, 2);
+      // Backdrop: two slow nebulae and three depth layers of stars that drift against the camera and the pointer
+      var LENS_TINT = { overview: '#a98bff', links: '#60a5fa', clusters: '#ff6ec7', outline: '#34d399', time: '#60d7ff', synth: '#fbbf24', coverage: '#38bdf8', conflicts: '#fb7185', dups: '#fbbf24' };
+      var tint = LENS_TINT[s.lens] || '#a98bff';
+      var nx = w * (0.5 + Math.sin(t * 0.07) * 0.22) - s.ptr.x * 30, ny = h * (0.42 + Math.cos(t * 0.05) * 0.18) - s.ptr.y * 30;
+      var neb = ctx.createRadialGradient(nx, ny, 0, nx, ny, Math.max(w, h) * 0.62);
+      neb.addColorStop(0, hexAlpha(tint, 0.16)); neb.addColorStop(0.5, hexAlpha(tint, 0.05)); neb.addColorStop(1, hexAlpha(tint, 0));
+      ctx.fillStyle = neb; ctx.fillRect(0, 0, w, h);
+      var nx2 = w * (0.72 + Math.cos(t * 0.06) * 0.16), ny2 = h * (0.7 + Math.sin(t * 0.08) * 0.14);
+      var neb2 = ctx.createRadialGradient(nx2, ny2, 0, nx2, ny2, Math.max(w, h) * 0.45);
+      neb2.addColorStop(0, 'rgba(96,165,250,0.10)'); neb2.addColorStop(1, 'rgba(96,165,250,0)');
+      ctx.fillStyle = neb2; ctx.fillRect(0, 0, w, h);
+      if (!s.stars) { s.stars = []; for (var si0 = 0; si0 < 150; si0++) { var sd = (si0 * 9301 + 49297) % 233280 / 233280, sd2 = (si0 * 4621 + 1013) % 7919 / 7919; s.stars.push({ x: sd, y: sd2, d: 0.25 + (si0 % 3) * 0.35, ph: si0 * 1.7, pk: si0 % 11 === 0 }); } }
+      for (var gi = 0; gi < s.stars.length; gi++) {
+        var stx = s.stars[gi], par = stx.d * 46;
+        var gx = (((stx.x * w + s.cam.x * stx.d * 0.5 - s.ptr.x * par) % w) + w) % w;
+        var gy = (((stx.y * h + s.cam.y * stx.d * 0.5 - s.ptr.y * par) % h) + h) % h;
+        var tw = reduce ? 0.6 : 0.45 + 0.55 * Math.abs(Math.sin(t * (0.6 + stx.d) + stx.ph));
+        ctx.fillStyle = stx.pk ? hexAlpha(tint, 0.75 * tw) : 'rgba(190,200,255,' + (0.1 + stx.d * 0.42) * tw + ')';
+        var sz = 0.7 + stx.d * 1.5; ctx.fillRect(gx, gy, sz, sz);
       }
-      ctx.restore();
 
       ctx.save();
       ctx.translate(w / 2, h / 2);
@@ -689,20 +708,25 @@
         });
       }
 
-      // 4. Particles & Shockwaves
+      // 4. Particles & Shockwaves (light adds up where they cross)
+      ctx.globalCompositeOperation = 'lighter';
       for (var pi = s.particles.length - 1; pi >= 0; pi--) {
         var pt = s.particles[pi]; pt.p += pt.speed;
         if (pt.p >= 1) { spawnBurst(0, 0, pt.color, 55); s.particles.splice(pi, 1); continue; }
         if (pt.p < 0) continue;
         var px2 = pt.x + (pt.tx - pt.x) * pt.p, py2 = pt.y + (pt.ty - pt.y) * pt.p + Math.sin(pt.p * 9) * 14;
+        ctx.fillStyle = hexAlpha(pt.color, 0.25); ctx.beginPath(); ctx.arc(px2, py2, 8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(px2, py2, 3.2, 0, Math.PI * 2); ctx.fill();
       }
       for (var bi = s.bursts.length - 1; bi >= 0; bi--) {
         var br = s.bursts[bi]; br.r += (br.maxR - br.r) * 0.12; br.a *= 0.91;
         if (br.a < 0.03) { s.bursts.splice(bi, 1); continue; }
-        ctx.strokeStyle = hexAlpha(br.color, br.a); ctx.lineWidth = 2;
+        ctx.strokeStyle = hexAlpha(br.color, br.a); ctx.lineWidth = 2 + br.a * 3;
         ctx.beginPath(); ctx.arc(br.x, br.y, br.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = hexAlpha(br.color, br.a * 0.35); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(br.x, br.y, br.r * 0.62, 0, Math.PI * 2); ctx.stroke();
       }
+      ctx.globalCompositeOperation = 'source-over';
 
       // 5. Nodes (Crisp glowing orbs + readable pill labels)
       var focusNodeId = s.hover && s.hover.kind === 'node' ? s.hover.id : (s.sel && s.sel.kind === 'node' ? s.sel.id : '');
@@ -719,6 +743,23 @@
 
         ctx.save();
         ctx.globalAlpha = Math.max(0.08, Math.min(1, a));
+
+        // Comet streak while the node is travelling to its new place
+        var spd = Math.hypot(n.vx || 0, n.vy || 0);
+        if (spd > 1.2) {
+          var sl = Math.min(4, 90 / spd), sxe = n.x - n.vx * sl, sye = n.y - n.vy * sl;   // never longer than 90px
+          var sg = ctx.createLinearGradient(n.x, n.y, sxe, sye);
+          sg.addColorStop(0, hexAlpha(n.color, 0.5)); sg.addColorStop(1, hexAlpha(n.color, 0));
+          ctx.strokeStyle = sg; ctx.lineWidth = Math.min(n.r * 0.7, 2 + spd * 0.15); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(sxe, sye); ctx.stroke();
+        }
+        // Soft bloom, breathing out of phase so the field looks alive
+        if (!unborn) {
+          var bl = n.r * (2.1 + (reduce ? 0 : Math.sin(t * 1.3 + n.x * 0.01 + n.y * 0.013) * 0.25));
+          var bg = ctx.createRadialGradient(n.x, n.y, n.r * 0.4, n.x, n.y, bl);
+          bg.addColorStop(0, hexAlpha(n.color, 0.3)); bg.addColorStop(1, hexAlpha(n.color, 0));
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(n.x, n.y, bl, 0, Math.PI * 2); ctx.fill();
+        }
 
         // Halo for multi-revision, insight, or selected node
         if (isSel || isHover || n.kind === 'insight' || (lens === 'time' && n.rev > 1 && !unborn)) {
@@ -749,6 +790,8 @@
           ctx.closePath(); ctx.fill(); ctx.stroke();
         } else {
           ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.38)';
+          ctx.beginPath(); ctx.arc(n.x - n.r * 0.32, n.y - n.r * 0.34, n.r * 0.3, 0, Math.PI * 2); ctx.fill();
         }
 
         // Crisp pill label beneath node
@@ -781,6 +824,16 @@
       ctx.strokeStyle = s.busy ? 'rgba(255,110,199,0.75)' : 'rgba(169,139,255,0.4)';
       ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
 
+      if (!reduce) {
+        for (var oi = 0; oi < 3; oi++) {
+          ctx.save(); ctx.rotate(t * (0.35 + oi * 0.22) * (oi % 2 ? -1 : 1) + oi * 1.1);
+          ctx.strokeStyle = oi === 1 ? 'rgba(255,110,199,0.55)' : 'rgba(169,139,255,0.45)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(0, 0, R + 10 + oi * 9, (R + 10 + oi * 9) * (0.34 + oi * 0.12), 0, 0.2, Math.PI * (s.busy ? 1.7 : 1.15)); ctx.stroke();
+          var oa = Math.PI * (s.busy ? 1.7 : 1.15), orx = R + 10 + oi * 9;
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(Math.cos(oa) * orx, Math.sin(oa) * orx * (0.34 + oi * 0.12), 2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
       // Faceted crystal
       ctx.save();
       if (!reduce) ctx.translate(0, pulse);
@@ -852,6 +905,7 @@
       try { cv.setPointerCapture(ev.pointerId); } catch (x) {}
     });
     cv.addEventListener('pointermove', function (ev) {
+      var pr0 = cv.getBoundingClientRect(); s.ptr.tx = (ev.clientX - pr0.left) / pr0.width - 0.5; s.ptr.ty = (ev.clientY - pr0.top) / pr0.height - 0.5;
       var rect = cv.getBoundingClientRect(), sx = ev.clientX - rect.left, sy = ev.clientY - rect.top;
       if (!ptr) {
         var h = hitAt(sx, sy);
@@ -898,8 +952,14 @@
 
     // ---------------------------------------------------------------- Chrome, Lenses, Right Smart Inspector & Telemetry
     function setLens(k) {
+      var changed = s.lens !== k;
       s.lens = k; s.sel = null;
       s.cam.tx = 0; s.cam.ty = 0; s.cam.tz = 1;
+      if (changed && !reduce) {
+        s.morphAt = s.t; s.cam.z = Math.min(s.cam.z, 0.9);
+        s.nodes.forEach(function (n) { n.delay = Math.min(0.42, Math.hypot(n.x, n.y) / 900); });
+        spawnBurst(0, 0, '#a98bff', 260); setTimeout(function () { spawnBurst(0, 0, '#ff6ec7', 170); }, 110);
+      }
       timeBar.hidden = k !== 'time';
       if (k === 'time') { s.timeT = 1; s.timePlay = false; updateTimeBar(); }
       computeTargets();
