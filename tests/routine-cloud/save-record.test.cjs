@@ -76,6 +76,17 @@ test('the app board record does not resurrect a permanently deleted board after 
  const reload=make();await reload.ready;
  a.deepEqual(reload.get(),[keep]);
 });
+test('a stale edit does not erase another pending edit to a board the stale tab never loaded',async()=>{
+ const one={id:'one',title:'One',columns:[]},two={id:'two',title:'Two',columns:[{id:'list',title:'List',cards:[{id:'card',title:'Keep me'}]}]};
+ const f=stores([one,two]),stalled={...f.db,update:()=>new Promise(()=>{})};
+ const writer=D.record(f.storage,stalled,'boards',boardOptions),stale=D.record(f.storage,stalled,'boards',boardOptions);
+ await Promise.all([writer.ready,stale.ready]);
+ const editedTwo={...two,title:'Edited two'},editedOne={...one,title:'Edited one'};
+ writer.set([one,editedTwo],[one,two]);
+ stale.set([editedOne],[one]);
+ const reload=D.record(f.storage,f.db,'boards',boardOptions);await reload.ready;await reload.flush();
+ a.deepEqual(f.data(),[editedOne,editedTwo]);
+});
 test('replaying a stale board journal merges the edit against its original base and current disk',async()=>{
  const base=[{id:'one',title:'One',columns:[]},{id:'two',title:'Two',columns:[]}],f=stores(base);
  const beforeReload=D.record(f.storage,{...f.db,update:()=>new Promise(()=>{})},'boards',boardOptions);

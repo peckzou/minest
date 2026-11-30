@@ -134,9 +134,11 @@ function combineBoardEdits(previous, next) {
     return {base: previous.base, value: minestMerge3(next.base, next.value, previous.value, true)};
   }
   var followsPending = minestSame(previous.value, next.base);
-  var base = followsPending ? previous.base : minestMerge3(previous.value, previous.base, next.base, true);
+  var observedIds = new Set(next.base.map(function(board) { return board.id; }));
+  var sharedBase = next.base.concat(previous.base.filter(function(board) { return !observedIds.has(board.id); }));
+  var base = followsPending ? previous.base : minestMerge3(previous.value, previous.base, sharedBase, true);
   var value = followsPending ? next.value : mergeLocalBoards(next.base, next.value,
-    mergeLocalBoards(previous.base, previous.value, next.base));
+    mergeLocalBoards(previous.base, previous.value, sharedBase));
   var baseIds = new Set(base.map(function(board) { return board.id; }));
   var keptIds = new Set(value.map(function(board) { return board.id; }));
   var nextIds = new Set(next.value.map(function(board) { return board.id; }));
