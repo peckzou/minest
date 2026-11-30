@@ -625,7 +625,9 @@ final class MinestPageViewController: UIViewController, WKNavigationDelegate, WK
     private static let handlerName = "minestPage"
     private static func isLivingKnowledge(_ u: URL?) -> Bool {
         guard let u = u else { return false }
-        return u.scheme == "https" && u.host == "minest-app.vercel.app" && u.path.hasPrefix("/living-knowledge")
+        // offline V1: MinestOffline.local serves it from minest://app once the data has moved there
+        let ours = (u.scheme == "https" && u.host == "minest-app.vercel.app") || (u.scheme == MinestOffline.scheme && u.host == MinestOffline.host)
+        return ours && u.path.hasPrefix("/living-knowledge")
     }
 
     static func present(url: URL, title: String, home: WKWebView? = nil) {
