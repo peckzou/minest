@@ -1,0 +1,80 @@
+2026-11-30 — display-v2-plus: the Visual Engine's flat views joined to the 3D studio (display-v2/)
+
+Branch feat/visual-engine-into-display-v2, cut from origin/main at 12f5ce46 (the release with the conveyor belt and
+the curio shelf). Not pushed, not deployed. Nothing that was on main is changed: `git diff --stat origin/main` lists
+added files only, and a test fails if display-v2/, tests/display-v2/ or v2-bridge/ ever differ from origin/main.
+
+What was asked: put the Visual Engine work (visual-engine/ 0.1 and visual-engine-2/ V2, made on 2026-11-29 on the
+learning-games-20 branch, never on main) into the latest version, without changing its source, on a new branch.
+
+What there is now
+  /display-v2-plus/     the 3D studio as it is, plus two keys in its top-right island (one ▦ key on a phone):
+                          平面展陈   visual-engine-2/: the studio's list in the flat hall (holo screen, shelf, orbit)
+                          卡片列表   visual-engine/:   the same list as cards / plaques / capsules / text, list or grid
+                        Both open in the studio's own pod — the one it opens ec6-board-2 and holo-lab-2 in.
+  /display-v2/          unchanged, byte for byte. Opened there, the studio has no added keys.
+  /visual-engine-2/, /visual-engine/   also work on their own, as before.
+
+How the two are joined (no file of display-v2 is edited)
+  display-v2-plus/index.html  holds display-v2/index.html in a frame at its own address and, once it has loaded, puts
+                              one script into its page (addon.js). Same origin, so the studio's saved scenes are the
+                              same here and at /display-v2/. It also passes Minest's v2-bridge messages through, so
+                              inside Minest the studio still gets the boards; on its own it answers "nobody" at once.
+  display-v2-plus/addon.js    uses what the studio already offers outside itself: window.MinestDisplayStudioV2
+                              (activeList, getState, mutateState, openNativeHostPod / closeNativeHostPod,
+                              selectedItemId) and core/schema.js's importV2Config.
+  visual-engine/bridge/display-v2.js   the translation, no page in it: studio list + scene ↔ Items + flat config.
+  visual-engine/bridge/embed.js        the flat pages' side: which host they are in (the studio, Minest, or none).
+
+What goes across
+  studio → flat   the list (ids, titles, subtitles, groups, done), each Item's carrier and material, which display
+                  each Item is in, the displays' kinds, the light. Sent again whenever the studio's list or scene
+                  changes while the flat page is open.
+  flat → studio   the Item you select (so the studio has it selected when you come back);
+                  「用到 3D 工作台」 (flat hall): looks, which Item is in which display, display kinds, light —
+                  as one step in the studio's own undo;
+                  「全部条目用这个外观」 (card list): that one carrier and material on every Item.
+  Files           the flat pages read the studio's V2 JSON and its offline bundle (导入); the flat hall writes a V2
+                  JSON the studio's 数据包 → 应用 takes (导出给 3D 工作台).
+  An Item that was not changed in the flat view goes back exactly as the studio had it (its 26 materials, text
+  effect, local motion, scale): the flat page remembers what came and returns it. Checked for the studio's three
+  built-in lists: there and back gives the same state as the studio's own export → import.
+
+Where the two do not match, and what is done
+  - 7 carriers there, 4 here: frameless, ribbon and stele are shown as plaques. Changed here, they go back as the
+    new carrier; left alone, they go back as they were.
+  - 26 materials there, 3 base ones here plus Minest's card styles: each takes the nearest (clear glass → 液态玻璃,
+    crimson lacquer → 朱漆描金, porcelain → 青花瓷韵, mercury → 液态铬 …); the table is in bridge/display-v2.js.
+  - The conveyor belt is shown as an orbit. Left alone it goes back as a conveyor belt.
+  - The studio puts any number of Items in one display; a flat display holds 30–40. A larger one is shown as parts
+    ("… 1", "… 2") and goes back as one display.
+  - The studio's 12 paradigms, its host systems, its display positions in 3D, its themes: not shown in the flat
+    views and never written by them.
+  - Mastery (1–5) is not a field of an Item; it stays in the studio.
+  - Inside the studio the flat pages keep nothing on the device but your own templates / saved presets.
+
+Checked
+  node tools/release/check.mjs — 61/61 (the 58 of main, and tests/visual-engine, tests/visual-engine-2,
+    tests/display-v2-plus). node --test tests/display-v2/v2.test.mjs — 8/8, unchanged.
+  tools/visual-engine/browser-plus.cjs (headless Chrome 1480 × 900): the studio alone has no added keys; both flat
+    views show the studio's list; selection crosses; one changed Item comes back as one undo step and only that Item
+    differs; 100 words in parts and back as three displays; the flat hall follows a change of list; the card list's
+    one look; the pages on their own; the flat hall's JSON through the studio's own 应用. No page errors.
+  tools/visual-engine/browser.cjs and browser2.cjs — the flat pages on their own, as before.
+  Looked at: 1480 × 900 and 390 × 844 screenshots of the studio with the keys and of both flat views inside it.
+Found by the browser check and fixed: a scene read before Minest's card styles were registered as materials took the
+  base material for glass, lacquer, porcelain, and those Items did not come back as they left.
+Not checked
+  - A real phone, Safari, the iOS app (WKWebView from file://: display-v2-plus fetches nothing, but a frame within
+    a frame within Minest's frame has not been run there).
+  - Inside Minest itself (tools/v2-routes): the pass-through of v2-bridge messages was written, not run.
+  - The deployed sites. Nothing here is deployed.
+Known
+  - On a 390 px screen the studio's two top islands already overlap (they do on main); the ▦ key adds 36 px to that.
+  - The studio's dock and islands float over the pod, as they do over ec6-board-2; the flat pages leave room for them.
+  - The link is by the names listed above. If the studio renames them, the test in tests/display-v2-plus says which.
+
+To make /display-v2/ itself show the keys (a change to main's files, not made here): one line in
+display-v2/index.html — <script type="module" src="../display-v2-plus/addon.js"></script> after studio/app.js.
+
+Run it:  node tools/visual-engine/serve.cjs 3981 /display-v2-plus/

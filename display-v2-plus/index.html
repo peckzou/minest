@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#02060d">
+<link rel="icon" href="data:,">
+<title>Minest Visual Studio · V2 + 平面视图</title>
+<script>/* the page's files are addressed from its folder */
+if (location.protocol !== 'file:' && !/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+<style>html, body { margin: 0; height: 100%; background: #02060d; overflow: hidden; } #studio { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  noscript { color: #e2e8f0; font: 16px/1.6 system-ui, sans-serif; padding: 24px; display: block; }</style>
+</head>
+<body>
+<!--
+  The 3D studio (display-v2/) as it is, with the flat views of the Visual Engine added to it (addon.js).
+  display-v2/ is loaded from its own address in this frame and not one of its files is changed: the addition is a
+  script put into its page after it has loaded. Opened at display-v2/ directly, the studio is exactly what it was.
+  The same origin, so the studio keeps the same saved scenes here and there.
+-->
+<iframe id="studio" src="../display-v2/index.html" title="Minest Visual Studio V2" allow="fullscreen; gyroscope; accelerometer"></iframe>
+<script>
+(function () {
+  var frame = document.getElementById('studio'), up = window.parent !== window ? window.parent : null, asked = {};
+  /* the studio asks its parent for Minest's boards (v2-bridge). This page is that parent: inside Minest the question
+     and the answer are passed on; on its own it says "nobody" at once, so the studio does not wait four seconds. */
+  window.addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'minest-v2') return;
+    if (e.source === frame.contentWindow) {
+      if (up) { if (m.id) asked[m.id] = 1; up.postMessage(m, '*'); }
+      else if (m.op === 'hello' && m.id) frame.contentWindow.postMessage({ type: 'minest-v2', re: m.id, data: null }, '*');
+    } else if (up && e.source === up && frame.contentWindow) frame.contentWindow.postMessage(m, '*');
+  });
+  frame.addEventListener('load', function () {
+    var doc; try { doc = frame.contentDocument; } catch (err) { return; }
+    if (!doc || !doc.getElementById('v2-app') || doc.getElementById('ve-plus-addon')) return;
+    var s = doc.createElement('script'); s.type = 'module'; s.id = 've-plus-addon'; s.src = new URL('addon.js', location.href).href;
+    doc.head.appendChild(s);
+  });
+})();
+</script>
+<noscript>需要开启 JavaScript。</noscript>
+</body>
+</html>

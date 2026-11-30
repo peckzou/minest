@@ -1,0 +1,72 @@
+2026-11-29 — Minest Universal Display System V2 (visual-engine-2/), from the blueprint
+Minest_Universal_Display_System_V2. The second pass over Visual Engine 0.1 (DOCS/visual-engine-20261129.txt).
+
+Nothing is committed, pushed or deployed. visual-engine/ (0.1) still works as it did; one function of its
+render.js was lifted out so V2 can use it (MinestVisualEngine.face), its tests pass unchanged.
+
+What it is
+  visual-engine-2/index.html — the same Items, on the blueprint's three levels:
+    1 Item Carrier        plaque, crystal sphere, card, capsule × any material (paper, wood, metal, the 29 card
+                          styles). One default look, a "mix" that gives carriers and materials in turn, and an
+                          own look for any single Item.
+    2 Display Structure   holo screen and modular shelf (static), orbit (dynamic, tiers turning opposite ways)
+    3 Exhibition Space    a gallery: displays stand where they are put; three lights (soft, spot, day)
+  The page is the blueprint's Visual Studio: the pipeline on the left (List → Item → Display → Space, any step
+  can be gone back to), the hall in the middle, hierarchy and properties on the right; undo / redo; templates.
+  Its MVP A–D, as far as a flat page goes:
+    A  three Items × two static displays, composed automatically; an Item is dragged to another slot or display
+       (mouse / pen; on touch: the selects and 往前挪 / 往后挪 in its properties)
+    B  the orbit: the ring turns, each Item keeps facing you; choosing one slows the ring, brings it to the
+       front and holds it larger; letting go, the ring turns again. No two Items share a place on a ring.
+    C  one hall for all displays: drag a display by its name, lights, saved on the device and reopened as left
+    D  every choice redraws at once; undo / redo (also ⌘Z / ⇧⌘Z); a template put on a newly imported list
+
+How the levels meet (engine/space.js, no page in it, runs in node)
+  - A carrier declares its bounds and how long a title it can carry readably; one that cannot gives way to the
+    plaque for that Item and the right panel says which (the blueprint's "cannot be made readable: say so").
+  - A display declares capacity and how it places: rows for the screen and the shelf, even arcs for the orbit.
+    A sphere gets a base on the shelf and a ring of light on the screen (the blueprint's base / tray rule).
+  - compose() gives every Item a rectangle; nothing is resized to fit, materials are never unified.
+  - The hall keeps a display where it was dropped unless that is on another one: then it moves right.
+  - The config holds ids only. normalizeConfig() makes any config drawable: every Item in exactly one display,
+    none over capacity, unknown ids and types dropped — so no arrangement can lose or duplicate content.
+  - Parent and child motion are computed apart: orbitStep() turns the ring, pose() places an Item on it facing
+    the viewer; the Item's own flip is CSS on the Item. Reduced motion: the ring is still, a chosen Item still
+    comes to the front at once, flip is off (the meaning is in the properties).
+
+Files
+  visual-engine-2/engine/space.js   looks, compose, hall, moveItem, removeDisplay, templates, pack in and out
+  visual-engine-2/engine/stage.js   MinestDisplaySystem.mountHall(host, callbacks): draws, turns, drags
+  visual-engine-2/app.js, ud.css    the studio; kept on the device under minest.visualEngine.v2
+  visual-engine-2/specs/example-config.json   the blueprint's sample, unchanged; importAny() reads it (its looks
+                                    sit inside its items; they are taken out into the config)
+  tools/visual-engine/serve.cjs     a static server (see "Found on the way")
+  Reads: V2 packs, the blueprint's sample, 0.1 packs, plain Item lists, Minest board exports.
+
+Checked
+  node --test tests/visual-engine-2/*.cjs — the blueprint's acceptance sample (30 mixed Items) in each of the
+    three displays: same ids, same order, no two slots overlapping, room on every orbit ring; the hall; capacity;
+    moves and removals keep the set of Items; orbit hold / release / reduced motion; a template on Minest's
+    boards; export → import → export identical; the Items byte for byte as before.
+  tools/visual-engine/browser2.cjs (headless Chrome 1480 × 900, run three times, passed three times):
+    3 displays × (mix, plaque, sphere, card, capsule) × 100 Items on the page: each once, no title outside its
+    carrier, no overlap, 44 px; undo / redo; the orbit turning, held, released; tap, flip, own carrier;
+    dragging an Item within and between displays; dragging a display; reload gives the saved hall; a saved
+    template on the boards list; keys; reduced motion; 390 × 844 with touch.
+Not checked
+  - A real phone, iPad, Safari, VoiceOver. Frame rate of several orbits on a slow device (the blueprint asks
+    that no number be claimed before the device is measured; none is).
+  - The 29 library materials on spheres and capsules one by one.
+  - Import through the file dialog by hand.
+Not done (said so in the page where it matters)
+  - This is a flat page: the hall is a floor plan you scroll, not a room you walk. Camera, visitor routes,
+    walking, My World as a host, real 3D geometry and light are not here.
+  - Of the blueprint's 8 static and 30 dynamic candidates: 2 and 1.
+  - Text effects (engraved, internal etch) are whatever the card style gives; they are not a separate choice.
+  - Dragging Items on touch screens; resizing; locking; a display's own template apart from the hall's.
+  - No route in vercel.json, no link from the app.
+
+Found on the way
+  `python3 -m http.server` (the server AGENTS.md names) refuses some of a page's files when it asks for nine at
+  once: about one load in three came up without its app here, and the earlier unexplained timeouts of the 0.1
+  check were the same thing. tools/visual-engine/serve.cjs does not; both browser checks now start it themselves.
