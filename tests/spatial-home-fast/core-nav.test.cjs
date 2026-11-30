@@ -53,6 +53,7 @@ function setup() {
   const panel = new Element();
   const discover = new Element();
   discover.isConnected = false;
+  let activeDiscover = discover;
   const exit = new Element();
   panel.querySelector = () => exit;
   const calls = [];
@@ -63,11 +64,12 @@ function setup() {
   };
   window.MinestDuo = { desk: () => calls.push('study') };
   window.MinestInspire = { library: tab => calls.push('journal:' + tab) };
+  window.MinestDiscover = { isOpen: () => activeDiscover.isConnected };
   const document = Object.assign(new EventTarget(), {
     body, head: { appendChild(el) { this.style = el.textContent; } },
     createElement: tag => ({ nav, iframe: frame })[tag] || new Element(),
     querySelector: selector => selector.startsWith('.mn-routine') && window.MinestRoutine.isOpen() ? routine :
-      ['.duo-desk', '.ins'].includes(selector) ? panel : selector === '.dv' && discover.isConnected ? discover : null
+      ['.duo-desk', '.ins'].includes(selector) ? panel : selector === '.dv' && activeDiscover.isConnected ? activeDiscover : null
   });
   const context = vm.createContext({
     window, document, Event, navigator: {}, location: { protocol: 'https:', search: '' },
@@ -85,6 +87,12 @@ function setup() {
   return { nav, frame, buttons, window, calls, panel, routine, exit, discover, styles: document.head.style,
     closePanel() { panel.remove(); watcher(); },
     exploreDiscover() { vm.runInContext(leaveForDiscover + '\nleaveForDiscover(openDiscover);', context); watcher(); },
+    replaceDiscover() {
+      activeDiscover.remove();
+      activeDiscover = new Element();
+      watcher();
+      return activeDiscover;
+    },
     flush: () => watcher(),
     exitFullscreen() {
       frame.hidePopover();
@@ -103,6 +111,7 @@ function setup() {
     assert.ok(html.includes(leaveForDiscover), page + ': Journal–Discover handoff helper');
     assert.ok(html.includes("p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });"), page + ': Discover prompt handoff');
     assert.ok(html.includes("item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); });"), page + ': Discover Grow handoff');
+    assert.ok(html.includes("if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); }"), page + ': contextual suggestions update Discover without closing it');
   }
   assert.ok(!read('iPhoneDuo.html').includes('<script id="mn-core-nav-js">'));
   {
@@ -117,7 +126,7 @@ function setup() {
     assert.doesNotMatch(styles, /:has\(\.dv/, 'standalone Discover must not suppress the Today timeline or shortcuts');
   }
   {
-    const { nav, buttons, routine, discover, exploreDiscover, flush } = setup();
+    const { nav, buttons, routine, discover, exploreDiscover, replaceDiscover, flush } = setup();
     nav.dispatchEvent(click(buttons.journal));
     await new Promise(resolve => setImmediate(resolve));
     exploreDiscover();
@@ -125,7 +134,10 @@ function setup() {
     assert.equal(routine.inert, true, 'do not restore Today during the Journal-to-Discover handoff');
     assert.equal(nav.hidden, true);
     assert.equal(buttons.journal.focused, undefined);
-    discover.remove();
+    const nextActivity = replaceDiscover();
+    assert.equal(routine.inert, true, 'replacing the Discover overlay does not restore Today while Discover is still open');
+    assert.equal(nav.hidden, true);
+    nextActivity.remove();
     flush();
     assert.equal(routine.inert, false);
     assert.equal(nav.hidden, false);

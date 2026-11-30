@@ -2,6 +2,7 @@
   'use strict';
 
   var nav = document.createElement('nav'), opening = null, busy = false, panel = null;
+  var discoverSession = false;
   var style = document.createElement('style');
   style.textContent = `
 #mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:4px;box-sizing:border-box;padding:4px;border:1px solid #ffffff48;border-radius:18px;background:#1c2938;color:#fff;box-shadow:0 6px 24px #0005;font:650 14px/1 system-ui,sans-serif}
@@ -75,9 +76,10 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     });
     focus(exit);
     var watcher = new MutationObserver(function () {
-      if (panel.isConnected) return;
+      if (panel.isConnected || (discoverSession && window.MinestDiscover.isOpen())) return;
       watcher.disconnect();
       panel = null;
+      discoverSession = false;
       if (routine) {
         routine.inert = false;
         routine.removeAttribute('data-core-covered');
@@ -90,7 +92,7 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
   function handoffToDiscover(journal, run) {
     if (!panel || panel !== journal) return false;
     run();
-    panel = document.querySelector('.dv') || journal;
+    discoverSession = !!(window.MinestDiscover && window.MinestDiscover.isOpen());
     return true;
   }
   async function open(name, button) {

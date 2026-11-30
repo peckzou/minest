@@ -13,6 +13,8 @@ HANDOFF = (
     (r'  function onLib\(e\) \{\n', r'  function leaveForDiscover\(run\) \{.*?\n  function onLib\(e\) \{\n'),
     (r"    if \(t\.closest\('\[data-dexplore\]'\)\) \{[^\n]+\n", r"    if \(t\.closest\('\[data-dexplore\]'\)\) \{\n.*?\n    \}\n"),
     (r"      if \(item\.kind === 'discover'\) \{ closeLib\(\);[^\n]+\n", r"      if \(item\.kind === 'discover'\) \{ leaveForDiscover[^\n]+\n"),
+    (r"    el\.addEventListener\('click', function \(e\) \{ var b = e\.target\.closest\('\[data-insdv\]'\);[^\n]+\n",
+     r"    el\.addEventListener\('click', function \(e\) \{ var b = e\.target\.closest\('\[data-insdv\]'\);[^\n]+\n"),
 )
 
 
