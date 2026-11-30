@@ -28,6 +28,8 @@ class Element extends EventTarget {
 function setup() {
   const window = new EventTarget();
   window.__MINEST_DUO__ = true;
+  window.innerWidth = 390;
+  window.innerHeight = 844;
   const body = new Element();
   const nav = new Element();
   const frame = new Element();
@@ -140,6 +142,19 @@ function setup() {
     assert.equal(routine.inert, false);
     assert.equal(nav.hidden, false);
     assert.equal(buttons[key].focused, true);
+  }
+
+  {
+    const { frame, window, calls, closeFromDock } = setup();
+    window.innerWidth = 393;
+    window.innerHeight = 852;
+    window.dispatchEvent(new Event('resize'));
+    assert.equal(frame.style.width, '393px');
+    assert.equal(frame.style.height, '852px');
+    closeFromDock();
+    assert.deepEqual(calls, ['today'], 'the Dock × still opens Today after an iPhone viewport resize');
+    assert.equal(frame.isConnected, false);
+    assert.equal(window.roomOpened, undefined);
   }
 
   for (const key of ['study', 'journal']) {
