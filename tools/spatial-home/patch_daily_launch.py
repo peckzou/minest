@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from patch_spatial_home import BACKPACK_OPEN, BACKPACK_MARKERS, DEFERRED_OPEN, JS_OPEN, SUPPORT_OPEN, deferred, extract
+from patch_spatial_home import BACKPACK_OPEN, BACKPACK_MARKERS, DEFERRED_OPEN, JS_OPEN, SUPPORT_OPEN, WEB, deferred, extract
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = ('iphone.html', 'index.html', 'ipad.html')
@@ -95,12 +95,15 @@ def wire(s):
 
 
 def update(s, launch):
+    web = WEB['MARKER'] in s
     if LAUNCH not in s:
         s = wire(s)
     cover = '  function ensureThree() {\n    if (window.THREE) return Promise.resolve(window.THREE);'
     if cover in s:
         s = once(s, cover, cover.replace('    if (window.THREE)', '    if (window.Minest3D) return window.Minest3D.three();\n    if (window.THREE)'))
     s = s.replace("  addEventListener('spatialhome:ready', function () { albumWire(window.SpatialBridge); });\n", '')
+    if web:
+        return block(s, 'mn-daily-launch', lambda _: '\n' + WEB['spatial_launch'](launch))
     app = (ROOT / 'spatial-home/js/app.js').read_text()
     # The bundle has page-specific patches in app.js; only sync the launch gates.
     for line in app.splitlines():

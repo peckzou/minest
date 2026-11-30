@@ -24,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 V2_ROUTES = ROOT / 'tools/v2-routes/patch_v2_routes.py'
+WEB = run_path(str(ROOT / 'tools/web-launch/patch_payload.py'))
 PAGE = ROOT / 'index.html'
 MIRRORS = ['iPhoneDuo.html', 'iPhoneDuo69.html', 'iphone.html', 'ios/Minest/Minest/iPhoneDuo.html',
            'ios/Minest/Minest/index.html', 'ios/Minest/Minest/ipad.html', 'ios/Minest/Minest/iphone.html',
@@ -99,16 +100,24 @@ def patched(s, remove, boot_default):
     # already in: replaced where it stands (other blocks after it keep running after it); else put in before </body>
     i = s.find(CSS_OPEN)
     lazy = '<script id="mn-daily-launch">' in s
+    web = WEB['MARKER'] in s
     s, _ = cut(s, CSS_OPEN, '</style>')
     s, _ = cut(s, JS_OPEN, '</script>')
     s, _ = cut(s, SUPPORT_OPEN, '</script>')
     s, _ = cut(s, BACKPACK_OPEN, '</script>')
     s, _ = cut(s, DEFERRED_OPEN, '</script>')
+    if web:
+        for id_ in WEB['SPATIAL']:
+            s = s.replace(WEB['payload_ref'](id_) + '\n', '')
     if not remove:
         k = i if i >= 0 else s.rindex('</body>')
         built = blocks(boot_default, lazy=lazy)
         if '<script id="mn-v2-routes">' in s:
             built = run_path(str(V2_ROUTES))['swap_routes'](built)
+        if web:
+            bundles = {}
+            built = WEB['split_spatial'](built, bundles)
+            WEB['write_spatial'](bundles)
         s = s[:k] + built + s[k:]
     return s
 
@@ -123,7 +132,7 @@ def main():
             if not p.exists(): print('  missing (skipped):', f); continue
             raw = p.read_bytes(); s = raw.decode('utf-8')
             if '--check' in args:
-                print('%-40s %s' % (f, 'in' if JS_OPEN in s or DEFERRED_OPEN in s else 'not in')); continue
+                print('%-40s %s' % (f, 'in' if has_room(s) else 'not in')); continue
             out = patched(s, remove, boot_default).encode('utf-8')
             if out == raw: print('  up to date:', f); continue
             p.write_bytes(out); print('  patched:', f, len(out))
@@ -131,7 +140,7 @@ def main():
     raw = PAGE.read_bytes(); before = md5(raw); s = raw.decode('utf-8')
     same = [m for m in MIRRORS if (ROOT / m).exists() and md5((ROOT / m).read_bytes()) == before]
     differ = [m for m in MIRRORS if m not in same]
-    has = CSS_OPEN in s, JS_OPEN in s or DEFERRED_OPEN in s
+    has = CSS_OPEN in s, has_room(s)
     if '--check' in args:
         print('index.html: Spatial Home css %s, script %s' % ('in' if has[0] else 'not in', 'in' if has[1] else 'not in'))
         print('mirrors identical to index.html:', len(same), '/', len(MIRRORS))
@@ -144,6 +153,10 @@ def main():
     for m in same: (ROOT / m).write_bytes(out)
     print('index.html %s Spatial Home (%d bytes); copied to %d mirrors' % ('without' if remove else 'with', len(out), len(same)))
     for m in differ: print('  left alone (it differed from index.html before):', m)
+
+
+def has_room(s):
+    return JS_OPEN in s or DEFERRED_OPEN in s or WEB['payload_ref']('mn-spatial-home') in s
 
 
 def check_v2_routes():

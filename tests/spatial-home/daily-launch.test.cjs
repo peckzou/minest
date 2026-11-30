@@ -13,7 +13,7 @@ const petBridge = html => html.match(/<script>\n(\/\* 41\.377 Mini Pet bridge:[\
 const base = ['iphone.html', 'ipad.html', 'index.html'];
 const pages = [...base, ...[...base, 'iphone18.0.html'].map(file => 'ios/Minest/Minest/' + file)];
 const iphone = read('iphone.html');
-const modelSource = bundle(iphone, 'mn-backpack-models');
+const modelSource = bundle(read('ios/Minest/Minest/iphone.html'), 'mn-backpack-models');
 const backpackSource = read('spatial-home/js/backpack.js');
 const petSource = petBridge(iphone);
 
@@ -25,18 +25,26 @@ for (const page of ['spatial-home/clun/index.html', 'spatial-home/clun-2/index.h
 
 for (const page of pages) {
   const html = read(page);
-  assert.ok(html.includes('<script id="mn-daily-launch">\n' + launch + '</script>'), page);
-  assert.ok(html.includes('<script type="text/plain" id="mn-spatial-home">'), page);
+  const web = base.includes(page);
+  const launchInline = bundle(html, 'mn-daily-launch');
+  if (web) {
+    assert.ok(launchInline.includes("root.MinestWebPayload.load('mn-spatial-home'"), page);
+    assert.ok(launchInline.includes("root.MinestWebPayload.script('mn-backpack-models'"), page);
+    assert.ok(html.includes('id="mn-spatial-home" data-src="/spatial-home/web/room.js"></script>'), page);
+    assert.ok(html.includes('id="mn-backpack-models" data-src="/spatial-home/web/backpack-models.js"></script>'), page);
+  } else {
+    assert.equal(launchInline, '\n' + launch, page);
+  }
   assert.doesNotMatch(html, /mn-three-preload|document\.write[^\n]+(?:three\.min|GLTFLoader)\.js|schedulePrefetch[^\n]+prefetchPetRaising/, page);
-  assert.match(html, /if \(window\.Minest3D \|\| !bootsFirst\(\)\) return;/, page);
-  const roomSource = bundle(html, 'mn-spatial-home');
+  const roomSource = web ? read('spatial-home/web/room.js') : bundle(html, 'mn-spatial-home');
+  assert.match(roomSource, /if \(window\.Minest3D \|\| !bootsFirst\(\)\) return;/, page);
   assert.ok(roomSource.includes("'https://minest-app.vercel.app/spatial-home/clun-2/' + q : 'spatial-home/clun-2/index.html' + q"), page);
   assert.ok(roomSource.includes("'https://minest-app.vercel.app/holo-lab-2/index.html'"), page);
   assert.ok(roomSource.includes("'../holo-lab-2/index.html' : 'holo-lab-2/index.html'"), page);
   assert.ok(roomSource.includes("url: '../hologram-2/index.html', web: 'hologram-2/index.html', flat: 'https://minest-app.vercel.app/hologram-2/index.html', entry: 'hologram-2/index.html'"), page);
   if (page !== 'ios/Minest/Minest/index.html')
     assert.ok(html.includes("new URL('type3d-2/index.html', location.href).href : SITE + 'type3d-2/index.html'"), page);
-  assert.equal(bundle(html, 'mn-backpack-models'), modelSource, page);
+  assert.equal(web ? read('spatial-home/web/backpack-models.js') : bundle(html, 'mn-backpack-models'), modelSource, page);
   const support = bundle(html, 'mn-spatial-home-support');
   assert.match(support, /function openInWorld\(\) \{\s+if \(root\.Minest3D\) return root\.Minest3D\.backpack\(\)\.then\(showWorldBackpack\)/, page);
   const drop = backpackSource.match(/    dropFromHome: function [\s\S]*?\n    }/)[0];
