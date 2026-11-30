@@ -198221,7 +198221,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
 (function (root) {
   'use strict';
   if (root.SpatialHoloLab) return;
-  var WEB = 'https://minest-app.vercel.app/holo-lab/index.html', LKEY = 'minest.holoLab.layout.v1';
+  var WEB = 'https://minest-app.vercel.app/holo-lab-2/index.html', LKEY = 'minest.holoLab.layout.v1';
   function HW() { var B = root.SpatialBridge; try { var w = B && B.hostWindow && B.hostWindow(); if (w && w.MinestAI) return w; } catch (e) {} return root; }
   function AI() { var w = HW(); return w && w.MinestAI && w.MinestAI.boards ? w.MinestAI : null; }
   function KN() { var w = HW(); return (w && w.MinestKnowledge) || root.MinestKnowledge || null; }
@@ -198277,7 +198277,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   function saveLayout(l) { try { localStorage.setItem(LKEY, JSON.stringify(l)); } catch (e) {} var K = KN(); try { if (K && K.set) K.set('holo:layout', l); } catch (e) {} }
 
   function src() {
-    if (/^https?:$/.test(location.protocol)) return /\/spatial-home\//.test(location.pathname) ? '../holo-lab/index.html' : 'holo-lab/index.html';
+    if (/^https?:$/.test(location.protocol)) return /\/spatial-home\//.test(location.pathname) ? '../holo-lab-2/index.html' : 'holo-lab-2/index.html';
     return WEB;
   }
   var el = null, frame = null, done = null, saveT = 0;
@@ -198674,7 +198674,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       isOpen: function (w) { return !!w.MinestUniverse.isOpen(); }, close: function (w) { w.MinestUniverse.close(); }
     }], missing: '这个构建里没有 MinestUniverse。' },
     holo: { title: 'Hologram', targets: [
-      { id: 'hologram', label: '全息展示（独立原型）', kind: 'page', url: '../hologram/index.html', web: 'hologram/index.html', flat: 'https://minest-app.vercel.app/hologram/index.html', entry: 'hologram/index.html' }   // the iOS bundle: the live page
+      { id: 'hologram', label: '全息展示（独立原型）', kind: 'page', url: '../hologram-2/index.html', web: 'hologram-2/index.html', flat: 'https://minest-app.vercel.app/hologram-2/index.html', entry: 'hologram-2/index.html' }   // the iOS bundle: the live page
     ], missing: '没有找到 hologram/ 原型。' },
     portal: { title: 'Worlds', targets: [{
       id: 'MinestOpenWorldsModal', label: '主题世界 · 传送门', kind: 'host', entry: 'window.MinestOpenWorldsModal()',
@@ -200520,7 +200520,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
      Clun 是单独的页面，放在一个全屏 iframe 里；iOS 包里没有它的文件，走线上地址。?clun=0 或载入失败时直接进房间。 */
   function clunSrc(inside) {
     var q = '?scene=valley&entry=1' + (window.MinestCoreNav ? '&core=1' : '') + (inside ? '&inside=1' : '');
-    return location.protocol === 'file:' ? 'https://minest-app.vercel.app/spatial-home/clun/' + q : 'spatial-home/clun/index.html' + q;
+    return location.protocol === 'file:' ? 'https://minest-app.vercel.app/spatial-home/clun-2/' + q : 'spatial-home/clun-2/index.html' + q;
   }
   function clunFirst(done, force, inside) {
     if (!force && /[?&]clun=0\b/.test(location.search)) { done(); return; }

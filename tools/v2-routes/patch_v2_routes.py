@@ -33,9 +33,14 @@ SWAPS = [
 BLOCK = re.compile(r'\n?<script id="mn-v2-routes">.*?</script><!-- mn-v2-routes:end -->', re.S)
 
 
-def patch(s, remove):
+def swap_routes(s, remove=False):
     for a, b in SWAPS:
         s = s.replace(b, a) if remove else s.replace(a, b)
+    return s
+
+
+def patch(s, remove):
+    s = swap_routes(s, remove)
     s = BLOCK.sub('', s)
     if not remove:
         js = blockjs()

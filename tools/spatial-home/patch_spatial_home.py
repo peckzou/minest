@@ -19,9 +19,11 @@ the other without undoing it):
    bundle). A mirror that differs is reported and left alone.
 Nothing else in the page is changed."""
 import hashlib, sys
+from runpy import run_path
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+V2_ROUTES = ROOT / 'tools/v2-routes/patch_v2_routes.py'
 PAGE = ROOT / 'index.html'
 MIRRORS = ['iPhoneDuo.html', 'iPhoneDuo69.html', 'iphone.html', 'ios/Minest/Minest/iPhoneDuo.html',
            'ios/Minest/Minest/index.html', 'ios/Minest/Minest/ipad.html', 'ios/Minest/Minest/iphone.html',
@@ -104,7 +106,10 @@ def patched(s, remove, boot_default):
     s, _ = cut(s, DEFERRED_OPEN, '</script>')
     if not remove:
         k = i if i >= 0 else s.rindex('</body>')
-        s = s[:k] + blocks(boot_default, lazy=lazy) + s[k:]
+        built = blocks(boot_default, lazy=lazy)
+        if '<script id="mn-v2-routes">' in s:
+            built = run_path(str(V2_ROUTES))['swap_routes'](built)
+        s = s[:k] + built + s[k:]
     return s
 
 
