@@ -94,14 +94,14 @@
      - 33 life-stage exhibits winding organically from Nursery Cove (SW) -> Meadow Village (SE) -> Harbour & East Bay ->
        North Orchard Terrace -> West Cliff Overlook. */
   var HOUSE_SITES = {
-    pampers:  { x: -24.5, z:  15.5, face:  2.52 },
-    lego:     { x:  -9.5, z:  24.5, face:  1.92 },
-    cocacola: { x:  14.5, z:  22.5, face:  1.05 },
-    nintendo: { x:  26.5, z:   5.5, face:  0.20 },
-    apple:    { x:  22.0, z: -13.5, face: -0.58 },
-    tesla:    { x:   5.5, z: -25.5, face: -1.35 },
+    pampers:  { x: -24.0, z:  21.0, face:  2.42 },
+    lego:     { x:  -4.0, z:  29.5, face:  1.70 },
+    cocacola: { x:  17.0, z:  25.0, face:  0.97 },
+    nintendo: { x:  27.0, z:   9.5, face:  0.34 },
+    apple:    { x:  27.0, z: -13.5, face: -0.46 },
+    tesla:    { x:   6.0, z: -29.0, face: -1.37 },
     nike:     { x: -13.5, z: -31.5, face: -1.98 },
-    ikea:     { x: -28.5, z:  -3.5, face:  3.02 }
+    ikea:     { x: -31.0, z:   0.5, face:  3.12 }
   };
 
   // 33 coastal exhibits placed along the outer shoreline promenade (r ~ 38..45), well outside all pavilion forecourts

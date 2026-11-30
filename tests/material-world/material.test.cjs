@@ -36,3 +36,18 @@ test('all 50 items have real binary glTF 2.0 (.glb) 3D models and CC0 attributio
     assert.ok(documented.has(file), file + ' is in ATTRIBUTION.json');
   }
 });
+test('the eight houses are buildings: each builds into a few merged meshes with windows, a roof and no bad numbers', () => {
+  const vm = require('node:vm'), box = { console };
+  box.window = box; box.self = box; vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'philosophers-island/vendor/three.min.js'), 'utf8'), box);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'material-world/mw/houses.js'), 'utf8'), box);
+  const T = box.THREE, HS = box.MaterialHouses;
+  assert.deepEqual([...HS.ids].sort(), M.BRANDS.map((b) => b.id).sort());
+  for (const b of M.BRANDS) {
+    const n = M.THINGS.filter((t) => t.brand === b.id).length, w = Math.max(7.2, n * 2.68 + 2.6), g = new T.Group(), info = HS.build(T, b.id, w, n * 2.55, g);
+    assert.ok(g.children.length >= 3 && g.children.length <= 6, b.id + ' is a few meshes, not hundreds: ' + g.children.length);
+    let tris = 0, top = 0; for (const m of g.children) { const p = m.geometry.attributes.position; tris += p.count / 3; for (let i = 0; i < p.count; i++) { const y = p.getY(i); assert.ok(y === y, b.id + ' NaN'); if (y > top) top = y; } }
+    assert.ok(tris > 2500, b.id + ' has detail: ' + tris + ' triangles'); assert.ok(top > 4.5, b.id + ' stands taller than one storey: ' + top.toFixed(1));
+    assert.ok(g.children.some((m) => /gloss|glass/.test(m.name)), b.id + ' has glazing'); assert.ok(info.y > 2 && info.ink, b.id + ' says where its name goes');
+  }
+});

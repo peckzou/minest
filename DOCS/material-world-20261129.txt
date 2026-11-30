@@ -52,3 +52,35 @@ Sixth pass (handcrafted asymmetric Marble archipelago):
   Kyoto vermilion & round-moon-window Nintendo pavilion, sage-shingle Pampers seaside cottage).
 - Opens in signature Marble Panorama Overview with gentle turntable rotation; one click on [🚶 漫步上岛], any house,
   any item, or WASD steps right onto the island.
+
+Seventh pass (the houses were too bare): material-world/mw/houses.js builds the eight brand houses as buildings —
+storeys, windows with frames, sills, shutters and flower boxes, doors, roofs tiled in lapped courses, dormers,
+chimneys, awnings, balconies, railings, and what stands outside (café tables, a half court and hoop, big bricks,
+stone lanterns, a picket fence and a washing line). Apple: a glass hall under a floating rounded roof with a glass
+lantern and a roof garden. Tesla: a dark two-storey block, a white roof on V-columns, sun panels, wall batteries.
+Coca-Cola: a brick soda fountain with a striped awning, arched windows, a cornice, a clock and a water tower.
+LEGO: stacked coloured blocks with studs. Nike: a sports hall under a barrel vault. IKEA: a Swedish timber house.
+Nintendo: a Kyoto townhouse with two flared tiled roofs and noren. Pampers: a seaside cottage with a porch.
+Each house is merged into 5–6 meshes (colour per vertex), so the detail costs almost no draw calls. The ground
+floor front stays open: the things of the house stand there. A brand's key now shows the whole house from a raised
+three-quarter view you can drag round; W A S D walks in.
+Also fixed: the island's ground was only drawn in a band across the middle (a loop variable was overwritten while
+the rim was being clamped), which is why some houses seemed to stand on pale water. The houses were moved apart.
+Checked: node --test tests/material-world/*.cjs (6); in headless Chrome all 50 things are reached, a brand key, its
+card and a thing in it open, no errors, about 32 frames a second in software GL. Not checked on a phone.
+
+Seventh pass (the houses were too bare): material-world/mw/houses.js builds the eight brand houses as buildings —
+storeys, windows with frames, sills, shutters and flower boxes, doors, roofs tiled in lapped courses, dormers,
+chimneys, awnings, balconies, railings, and what stands outside (café tables, a half court and hoop, big bricks,
+stone lanterns, a picket fence and a washing line). Apple: a glass hall under a floating rounded roof with a glass
+lantern and a roof garden. Tesla: a dark two-storey block, a white roof on V-columns, sun panels, wall batteries.
+Coca-Cola: a brick soda fountain with a striped awning, arched windows, a cornice, a clock and a water tower.
+LEGO: stacked coloured blocks with studs. Nike: a sports hall under a barrel vault. IKEA: a Swedish timber house.
+Nintendo: a Kyoto townhouse with two flared tiled roofs and noren. Pampers: a seaside cottage with a porch.
+Each house is merged into 5–6 meshes (colour per vertex), so the detail costs almost no draw calls. The ground
+floor front stays open: the things of the house stand there. A brand key now shows the whole house from a raised
+three-quarter view you can drag round; W A S D walks in.
+Also fixed: the ground of the island was only drawn in a band across the middle (a loop variable was overwritten
+while the rim was being clamped), which is why some houses seemed to stand on pale water. The houses were moved apart.
+Checked: node --test tests/material-world/*.cjs (6); in headless Chrome all 50 things are reached, a brand key, its
+card and a thing in it open, no errors, about 32 frames a second in software GL. Not checked on a phone.

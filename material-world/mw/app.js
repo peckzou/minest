@@ -84,7 +84,8 @@
   M.BRANDS.forEach(function (b) {
     var h = L.houses[b.id];
     var padH = (b.id === 'apple' || b.id === 'nike') ? 2.35 : (b.id === 'ikea') ? 2.55 : 1.85;
-    PADS.push({ x: h.x, z: h.z, rIn: 6.8, rOut: 11.2, h: padH });
+    var half = Math.max(7.2, h.n * 2.68 + 2.6) * 0.74;
+    PADS.push({ x: h.x, z: h.z, rIn: Math.max(7.6, half + 2.6), rOut: Math.max(12.0, half + 7.0), h: padH });
     // Forecourt plaza in front of pavilion
     PADS.push({ x: h.x + Math.cos(h.a) * 6.5, z: h.z + Math.sin(h.a) * 6.5, rIn: 3.8, rOut: 7.2, h: padH - 0.12 });
   });
@@ -203,9 +204,9 @@
     var tmp = new THREE.Color();
 
     for (var iz = 0; iz <= N; iz++) {
-      var z = -span / 2 + (iz / N) * span;
+      var z0 = -span / 2 + (iz / N) * span;
       for (var ix = 0; ix <= N; ix++) {
-        var x = -span / 2 + (ix / N) * span;
+        var x = -span / 2 + (ix / N) * span, z = z0;
         var r = Math.hypot(x, z);
         if (r > R_DISC - 0.95) {
           var cl = (R_DISC - 0.95) / r;
@@ -440,7 +441,7 @@
       var ok = true;
       Object.keys(L.houses).forEach(function (k) {
         var hh = L.houses[k];
-        if (Math.hypot(hh.x - x, hh.z - z) < padHouse) ok = false;
+        if (Math.hypot(hh.x - x, hh.z - z) < Math.max(padHouse, Math.max(7.2, hh.n * 2.68 + 2.6) * 0.74 + 4.2)) ok = false;
         if (Math.hypot(hh.x + Math.cos(hh.a) * 6.5 - x, hh.z + Math.sin(hh.a) * 6.5 - z) < 5.8) ok = false;
       });
       Object.keys(L.things).forEach(function (k) {
@@ -562,7 +563,7 @@
   })();
 
   /* ---- 4. Eight Distinct Landmark Architectural Brand Houses ---- */
-  var picks = [], houseGroups = {};
+  var picks = [], houseGroups = {}, houseInfo = {};
   function fasciaTexture(text, inkHex, subText) {
     var cv = document.createElement('canvas'); cv.width = 768; cv.height = 144;
     var x = cv.getContext('2d');
@@ -586,209 +587,27 @@
     var w = Math.max(7.2, h.n * 2.68 + 2.6);
     var groundY = terrainHeight(h.x, h.z);
 
-    var creamWall = mat(0xf7f3ea, { roughness: 0.72 });
-    var warmStone = mat(0xe3dac9, { roughness: 0.76 });
-    var darkSteel = mat(0x2a2e35, { metalness: 0.65, roughness: 0.32 });
-    var silverAlu = mat(0xd4d8de, { metalness: 0.78, roughness: 0.24 });
-    var warmOak = mat(0xcfa572, { roughness: 0.56 });
-    var cedar = mat(0xa87246, { roughness: 0.64 });
-    var clearGlass = mat(0xd4eef8, { transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.1 });
-
     g.position.set(h.x, groundY, h.z);
     g.scale.setScalar(1.48);
     g.rotation.y = -h.a - Math.PI / 2; // Open front (-z) faces outward along h.a
     world.add(g);
     houseGroups[b.id] = g;
 
-    // Stepped architectural terrace foundation
-    mesh(new THREE.BoxGeometry(w + 0.9, 0.18, 5.8), warmStone, 0, 0.09, 0, g);
-    mesh(new THREE.BoxGeometry(w + 0.3, 0.18, 5.2), creamWall, 0, 0.25, 0, g);
-
     var span = h.n * 2.55;
-    var fasciaY = 3.22, fasciaZ = -2.58, signInk = '#1d1f23';
+    var info = window.MaterialHouses.build(THREE, b.id, w, span, g);
+    houseInfo[b.id] = { w: w, top: groundY + 11 };
 
-    if (b.id === 'apple') {
-      // Cupertino Glass & Blonde-Oak Pavilion with Rounded Cantilever Roof & Skylight Oculus
-      mesh(new THREE.BoxGeometry(w, 3.05, 0.18), creamWall, 0, 1.86, 2.3, g);
-      [-1, 1].forEach(function (sd) {
-        mesh(new THREE.BoxGeometry(0.05, 3.0, 4.4), clearGlass, sd * (w / 2 - 0.12), 1.86, 0, g).castShadow = false;
-        mesh(new THREE.CylinderGeometry(0.075, 0.075, 3.05, 18), silverAlu, sd * (w / 2 - 0.24), 1.86, -2.2, g);
-        mesh(new THREE.CylinderGeometry(0.075, 0.075, 3.05, 18), silverAlu, sd * (w / 2 - 0.24), 1.86, 2.2, g);
-      });
-      // Rounded cantilevered silver-white roof + warm oak soffit + skylight ring
-      mesh(new THREE.BoxGeometry(w + 1.5, 0.16, 6.3), silverAlu, 0, 3.46, 0, g);
-      mesh(new THREE.BoxGeometry(w + 1.1, 0.06, 5.9), warmOak, 0, 3.35, 0, g);
-      mesh(new THREE.TorusGeometry(1.15, 0.08, 10, 36), silverAlu, 0, 3.56, 0, g).rotation.x = Math.PI / 2;
-      // Blonde oak display table & glowing keynote backdrop
-      mesh(new THREE.BoxGeometry(span + 0.8, 0.11, 1.6), warmOak, 0, 0.96, -1.12, g);
-      [-1, 1].forEach(function (sd) {
-        mesh(new THREE.BoxGeometry(0.13, 0.62, 1.46), warmOak, sd * (span / 2 + 0.2), 0.62, -1.12, g);
-        var px = sd * (w / 2 - 0.9);
-        mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.52, 20), warmStone, px, 0.6, 1.35, g);
-        mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.9, 8), cedar, px, 1.25, 1.35, g);
-        mesh(new THREE.SphereGeometry(0.56, 16, 12), mat(0x659e52, { roughness: 0.85 }), px, 1.9, 1.35, g).scale.y = 0.8;
-      });
-      mesh(new THREE.BoxGeometry(w - 1.6, 1.75, 0.06), mat(0xffffff, { emissive: 0xeaf2fa, emissiveIntensity: 0.55 }), 0, 1.95, 2.15, g).castShadow = false;
-      fasciaY = 3.46; fasciaZ = -3.16;
-
-    } else if (b.id === 'tesla') {
-      // Sculptural Cantilevered Gull-Wing Energy Showroom & Turntable
-      mesh(new THREE.BoxGeometry(w + 0.1, 0.06, 4.9), mat(0x23272e, { roughness: 0.34, metalness: 0.16 }), 0, 0.36, 0, g);
-      mesh(new THREE.BoxGeometry(w, 3.15, 0.2), mat(0x2c3038, { roughness: 0.45 }), 0, 1.92, 2.3, g);
-      // Angled V-columns + sweeping gull-wing canopy with crimson energy edge
-      [-1, 1].forEach(function (sd) {
-        var col = mesh(new THREE.CylinderGeometry(0.075, 0.075, 3.25, 16), darkSteel, sd * (w / 2 - 0.32), 1.92, -2.15, g);
-        col.rotation.z = -sd * 0.08;
-        var wing = mesh(new THREE.BoxGeometry(w * 0.58, 0.16, 6.2), mat(0xf6f7f9, { roughness: 0.28 }), sd * (w * 0.27), 3.55, 0, g);
-        wing.rotation.z = sd * 0.11;
-      });
-      mesh(new THREE.BoxGeometry(w + 1.1, 0.06, 0.12), mat(0xd62834, { emissive: 0x8a1118, emissiveIntensity: 0.35 }), 0, 3.36, -3.05, g);
-      // Illuminated circular showroom turntable under Model 3 + vertical light blades
-      mesh(new THREE.CylinderGeometry(1.82, 1.9, 0.08, 48), mat(0xe6e8ec, { roughness: 0.25, metalness: 0.2 }), -1.25, 0.41, -1.12, g);
-      for (var si = 0; si < 5; si++) {
-        mesh(new THREE.BoxGeometry(0.09, 2.45, 0.05), mat(0xffffff, { emissive: 0xf2f6fc, emissiveIntensity: 0.7 }), -w / 2 + 1.0 + si * (w - 2.0) / 4, 1.9, 2.15, g).castShadow = false;
-      }
-      fasciaY = 3.52; fasciaZ = -3.08;
-
-    } else if (b.id === 'cocacola') {
-      // Warm Retro-Modern Harbour Soda Pavilion with Terracotta Barrel Vault & Striped Awning
-      mesh(new THREE.BoxGeometry(w, 3.05, 0.2), mat(0xfaf4e8, { roughness: 0.7 }), 0, 1.86, 2.3, g);
-      // Red-and-cream checkerboard tile floor
-      for (var cx = -3; cx <= 3; cx++) for (var cz = -2; cz <= 1; cz++) {
-        mesh(new THREE.BoxGeometry(0.95, 0.03, 0.95), mat((cx + cz) % 2 ? 0xc8282f : 0xfbf8f0, { roughness: 0.38 }), cx * 0.96, 0.35, cz * 0.96, g).castShadow = false;
-      }
-      [-1, 1].forEach(function (sd) {
-        mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.05, 16), mat(0xc8282f, { roughness: 0.35 }), sd * (w / 2 - 0.3), 1.86, -2.15, g);
-      });
-      // Barrel-vault crimson roof + striped café awning in front
-      var arch = mesh(new THREE.CylinderGeometry(2.9, 2.9, w + 0.8, 36, 1, false, 0, Math.PI), mat(0xc8282f, { roughness: 0.42 }), 0, 3.35, 0, g);
-      arch.rotation.z = Math.PI / 2; arch.rotation.y = Math.PI / 2; arch.scale.set(1, 0.36, 1);
-      for (var aw = -4; aw <= 4; aw++) {
-        var stp = mesh(new THREE.BoxGeometry((w + 0.6) / 9, 0.08, 1.15), mat(aw % 2 ? 0xc8282f : 0xfbf8f0, { roughness: 0.55 }), aw * ((w + 0.6) / 9), 2.95, -2.65, g);
-        stp.rotation.x = 0.32;
-      }
-      // Soda fountain counter + walnut bottle shelves
-      mesh(new THREE.BoxGeometry(span + 1.1, 0.62, 1.38), mat(0xc8282f, { roughness: 0.32 }), 0, 0.66, -1.12, g);
-      mesh(new THREE.BoxGeometry(span + 1.24, 0.08, 1.52), mat(0xfbf9f4, { roughness: 0.22 }), 0, 0.99, -1.12, g);
-      [1.58, 2.28].forEach(function (sy, r) {
-        mesh(new THREE.BoxGeometry(w - 1.5, 0.07, 0.36), cedar, 0, sy, 1.98, g);
-        for (var bi = 0; bi < 8; bi++) {
-          var bx = -w / 2 + 1.15 + bi * (w - 2.3) / 7;
-          mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.34, 14), mat(r ? 0x2c120a : 0x84c4b0, { roughness: 0.16 }), bx, sy + 0.2, 1.98, g);
-        }
-      });
-      fasciaY = 3.38; fasciaZ = -2.86; signInk = '#ffffff';
-
-    } else if (b.id === 'lego') {
-      // Danish Stepped Color-Block Studio House with Round Skylight Studs
-      mesh(new THREE.BoxGeometry(w, 3.05, 0.2), creamWall, 0, 1.86, 2.3, g);
-      [-1, 1].forEach(function (sd) {
-        mesh(new THREE.BoxGeometry(0.22, 3.05, 0.22), mat(sd < 0 ? 0xd9322a : 0x1e6fd9, { roughness: 0.35 }), sd * (w / 2 - 0.25), 1.86, -2.15, g);
-      });
-      mesh(new THREE.BoxGeometry(w + 0.9, 0.46, 5.8), mat(0xf4c21b, { roughness: 0.32 }), 0, 3.58, 0, g);
-      for (var st = -2; st <= 2; st++) {
-        mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.22, 24), mat(0xf4c21b, { roughness: 0.32 }), st * 1.45, 3.92, -0.6, g);
-      }
-      // Birch exhibition counter + geometric primary relief wall
-      mesh(new THREE.BoxGeometry(span + 1.1, 0.64, 1.42), creamWall, 0, 0.66, -1.12, g);
-      mesh(new THREE.BoxGeometry(span + 1.2, 0.06, 1.5), warmOak, 0, 1.0, -1.12, g);
-      var lCols = [0xd9322a, 0xf4c21b, 0x1e6fd9, 0x4ca84c, 0xf7f3ea];
-      for (var lx = -3; lx <= 3; lx++) for (var ly = 0; ly < 3; ly++) {
-        mesh(new THREE.BoxGeometry(0.56, 0.56, 0.1), mat(lCols[(lx + 3 + ly * 2) % lCols.length], { roughness: 0.3 }), lx * 0.66, 1.25 + ly * 0.66, 2.12, g);
-      }
-      fasciaY = 3.58; fasciaZ = -2.92;
-
-    } else if (b.id === 'nike') {
-      // Sweeping Stadium Wing Canopy & Curved Terracotta Running Track
-      mesh(new THREE.BoxGeometry(w, 3.0, 0.2), mat(0xe2ddd4, { roughness: 0.8 }), 0, 1.84, 2.3, g);
-      for (var sl = 0; sl < Math.floor(w / 0.45); sl++) {
-        mesh(new THREE.BoxGeometry(0.06, 2.88, 0.09), warmOak, -w / 2 + 0.3 + sl * 0.45, 1.84, 2.16, g);
-      }
-      [-1, 1].forEach(function (sd) {
-        mesh(new THREE.CylinderGeometry(0.075, 0.095, 3.2, 16), darkSteel, sd * (w / 2 - 0.3), 1.92, -2.15, g);
-      });
-      var swoop = mesh(new THREE.BoxGeometry(w + 1.4, 0.16, 6.2), mat(0xfaf8f4, { roughness: 0.38 }), 0, 3.54, 0, g);
-      swoop.rotation.x = 0.12; swoop.rotation.z = 0.04;
-      mesh(new THREE.BoxGeometry(w + 1.42, 0.06, 0.1), mat(0xf26419, { roughness: 0.35 }), 0, 3.18, -3.05, g).rotation.z = 0.04;
-      // Terracotta athletics track lane + stepped concrete risers
-      mesh(new THREE.BoxGeometry(w + 0.2, 0.035, 1.55), mat(0xc85236, { roughness: 0.78 }), 0, 0.36, 0.35, g);
-      [-0.62, 0, 0.62].forEach(function (zo) {
-        mesh(new THREE.BoxGeometry(w + 0.2, 0.04, 0.04), mat(0xfaf8f4), 0, 0.365, 0.35 + zo, g);
-      });
-      [-1.28, 1.28].forEach(function (px, idx2) {
-        mesh(new THREE.CylinderGeometry(0.72, 0.76, idx2 ? 0.68 : 0.56, 32), warmStone, px, 0.34 + (idx2 ? 0.34 : 0.28), -1.12, g);
-      });
-      fasciaY = 3.44; fasciaZ = -3.02;
-
-    } else if (b.id === 'ikea') {
-      // Scandinavian Pitched-Gable Cobalt & Birch Timber House with Warm Living Room Interior
-      mesh(new THREE.BoxGeometry(w, 3.05, 0.2), mat(0x1f5bb5, { roughness: 0.52 }), 0, 1.86, 2.3, g);
-      [-1, 1].forEach(function (sd) {
-        mesh(new THREE.BoxGeometry(0.18, 3.05, 4.7), warmOak, sd * (w / 2 - 0.12), 1.86, 0, g);
-        // Framed Nordic side window
-        mesh(new THREE.BoxGeometry(0.24, 1.35, 1.55), creamWall, sd * (w / 2 - 0.12), 2.05, -0.3, g);
-        mesh(new THREE.BoxGeometry(0.26, 1.15, 1.35), clearGlass, sd * (w / 2 - 0.12), 2.05, -0.3, g).castShadow = false;
-      });
-      // Steep pitched Nordic gable roof in warm slate & yellow fascia accent
-      var sh = new THREE.Shape(); sh.moveTo(-3.05, 0); sh.lineTo(0, 1.65); sh.lineTo(3.05, 0); sh.closePath();
-      var gg = new THREE.ExtrudeGeometry(sh, { depth: w + 1.0, bevelEnabled: false });
-      gg.translate(0, 0, -(w + 1.0) / 2); gg.rotateY(Math.PI / 2);
-      mesh(gg, mat(0x3a4656, { roughness: 0.65 }), 0, 3.38, 0, g);
-      mesh(new THREE.BoxGeometry(w + 1.02, 0.08, 0.1), mat(0xf6c91e, { roughness: 0.4 }), 0, 3.36, -3.02, g);
-      // Cozy woven wool rug + warm glowing pendant globe
-      mesh(new THREE.BoxGeometry(w - 1.2, 0.035, 3.9), mat(0xe4dac8, { roughness: 0.95 }), 0, 0.36, -0.35, g);
-      mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 8), darkSteel, 0, 3.1, -0.5, g);
-      mesh(new THREE.SphereGeometry(0.36, 20, 14), mat(0xfff4dc, { emissive: 0xffd994, emissiveIntensity: 0.6 }), 0, 2.65, -0.5, g);
-      fasciaY = 3.65; fasciaZ = -3.02; signInk = '#ffffff';
-
-    } else if (b.id === 'nintendo') {
-      // Kyoto Cedar-Timber & Vermilion Pavilion with Overhanging Tiled Eaves & Shoji Screen
-      mesh(new THREE.BoxGeometry(w, 3.05, 0.2), creamWall, 0, 1.86, 2.3, g);
-      // Glowing round moon window / shoji backdrop + cedar lattice
-      mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.08, 36), mat(0xfff6e5, { emissive: 0xffe6b8, emissiveIntensity: 0.55 }), 0, 2.0, 2.16, g).rotation.x = Math.PI / 2;
-      [-1, 1].forEach(function (sd) {
-        mesh(new THREE.CylinderGeometry(0.1, 0.11, 3.05, 16), mat(0xc81d25, { roughness: 0.42 }), sd * (w / 2 - 0.35), 1.86, -2.1, g);
-        mesh(new THREE.CylinderGeometry(0.1, 0.11, 3.05, 16), cedar, sd * (w / 2 - 0.35), 1.86, 2.1, g);
-      });
-      // Layered overhanging Kyoto hipped eaves
-      var eave1 = mesh(new THREE.ConeGeometry(w * 0.74, 1.25, 4), mat(0x363b44, { roughness: 0.62 }), 0, 3.95, 0, g);
-      eave1.rotation.y = Math.PI / 4; eave1.scale.set(1.15, 1, 0.85);
-      mesh(new THREE.BoxGeometry(w + 1.1, 0.12, 5.9), cedar, 0, 3.35, 0, g);
-      // Lacquered console podium
-      mesh(new THREE.BoxGeometry(2.6, 0.66, 1.36), mat(0xc81d25, { roughness: 0.34 }), 0, 0.67, -1.12, g);
-      mesh(new THREE.BoxGeometry(2.72, 0.06, 1.46), warmOak, 0, 1.01, -1.12, g);
-      fasciaY = 3.42; fasciaZ = -2.96; signInk = '#ffffff';
-
-    } else {
-      // Pampers Sunlit Seaside Nursery Cottage with Sage Shingle Roof & Flower Boxes
-      mesh(new THREE.BoxGeometry(w, 3.05, 0.2), creamWall, 0, 1.86, 2.3, g);
-      [-1, 1].forEach(function (sd) {
-        mesh(new THREE.BoxGeometry(0.14, 3.05, 4.5), creamWall, sd * (w / 2 - 0.12), 1.86, 0, g);
-        // Planter flower box at front corners
-        mesh(new THREE.BoxGeometry(0.9, 0.34, 0.42), warmOak, sd * (w / 2 - 0.65), 0.52, -2.25, g);
-        mesh(new THREE.SphereGeometry(0.28, 12, 10), mat(0x6ab34c), sd * (w / 2 - 0.65), 0.78, -2.25, g).scale.set(1.4, 0.6, 0.8);
-      });
-      var cSh = new THREE.Shape(); cSh.moveTo(-3.0, 0); cSh.quadraticCurveTo(0, 1.85, 3.0, 0); cSh.closePath();
-      var cGeo = new THREE.ExtrudeGeometry(cSh, { depth: w + 0.9, bevelEnabled: false });
-      cGeo.translate(0, 0, -(w + 0.9) / 2); cGeo.rotateY(Math.PI / 2);
-      mesh(cGeo, mat(0x3ba69c, { roughness: 0.58 }), 0, 3.36, 0, g);
-      // Soft rounded nursery counter
-      mesh(new THREE.CylinderGeometry(1.22, 1.28, 0.64, 36), creamWall, 0, 0.66, -1.12, g);
-      mesh(new THREE.CylinderGeometry(1.28, 1.28, 0.06, 36), warmOak, 0, 1.0, -1.12, g);
-      fasciaY = 3.55; fasciaZ = -2.95; signInk = '#ffffff';
-    }
-
-    // Architectural fascia sign plate (subtle dark/light plaque, never a giant billboard)
-    var plateBg = signInk === '#ffffff' ? 0x22252b : 0xf6f3ec;
-    mesh(new THREE.BoxGeometry(3.4, 0.52, 0.08), mat(plateBg, { roughness: 0.42 }), 0, fasciaY, fasciaZ, g);
-    var signPlane = mesh(new THREE.PlaneGeometry(3.2, 0.56), new THREE.MeshBasicMaterial({
-      map: fasciaTexture(b.name, signInk, b.zh), transparent: true, depthWrite: false
-    }), 0, fasciaY, fasciaZ - 0.05, g);
+    // The name over the door: text on a small plate (or straight on the building), never a billboard
+    var sw = info.w || 3.2, sh2 = info.h || 0.52;
+    if (info.plate != null) mesh(new THREE.BoxGeometry(sw + 0.2, sh2, 0.08), mat(info.plate, { roughness: 0.42 }), 0, info.y, info.z, g);
+    var signPlane = mesh(new THREE.PlaneGeometry(sw, sw * 0.175), new THREE.MeshBasicMaterial({
+      map: fasciaTexture(b.name, info.ink, b.zh), transparent: true, depthWrite: false
+    }), 0, info.y, info.z - 0.05, g);
     signPlane.rotation.y = Math.PI;
     signPlane.castShadow = false;
 
-    var hit = new THREE.Mesh(new THREE.BoxGeometry((w + 0.6) * 1.48, 6.5, 8.5), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.set(h.x, groundY + 3.2, h.z);
+    var hit = new THREE.Mesh(new THREE.BoxGeometry((w + 0.6) * 1.48, 9.2, 8.5), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.set(h.x, groundY + 4.6, h.z);
     hit.rotation.y = g.rotation.y;
     hit.userData = { brand: b.id };
     world.add(hit);
@@ -1064,6 +883,7 @@
     inspect.yaw = Math.atan2(P.x - q.x, P.z - q.z) + 0.24;
     inspect.pitch = 0.22;
     inspect.dist = Math.max(2.1, want * 1.68);
+    inspect.max = 9.5;
     mode = 'inspect';
     updateViewBtn();
   }
@@ -1071,12 +891,18 @@
   function goHouse(id) {
     var h = L.houses[id];
     if (!h) return;
-    mode = 'walk';
-    updateViewBtn();
     standAt(h.x, h.z, h.a, 13.4, 0);
     P.pitch = 0.04;
+    var w = houseInfo[id].w * 1.48;
+    inspect.target.set(h.x, terrainHeight(h.x, h.z) + 4.4, h.z);
+    inspect.yaw = Math.atan2(Math.cos(h.a), Math.sin(h.a)) + 0.5;
+    inspect.pitch = 0.24;
+    inspect.dist = Math.max(24, w * 1.75);
+    inspect.max = 60;
+    mode = 'inspect';
+    updateViewBtn();
     findNear();
-    say(M.brand(id).name + ' 展馆');
+    say(M.brand(id).name + ' 展馆 · 拖动环视，W A S D 走进去');
   }
 
   function setMode(next) {
@@ -1302,7 +1128,7 @@
     overview.auto = false;
     var k = e.deltaY > 0 ? 1.08 : 0.92;
     if (mode === 'overview') overview.dist = Math.max(58, Math.min(220, overview.dist * k));
-    else if (mode === 'inspect') inspect.dist = Math.max(1.2, Math.min(9.5, inspect.dist * k));
+    else if (mode === 'inspect') inspect.dist = Math.max(1.2, Math.min(inspect.max || 9.5, inspect.dist * k));
     else if (e.deltaY > 0) { setMode('overview'); }
   }, { passive: false });
 
@@ -1413,7 +1239,7 @@
   }
 
   window.MinestMaterial = {
-    open: open, close: close, goThing: goThing, goHouse: goHouse, setMode: setMode,
+    open: open, close: close, goThing: goThing, goHouse: goHouse, setMode: setMode, _inspect: inspect,
     player: P, near: function () { return near && near.id; }, current: function () { return cur; },
     loaded: function () { return glbLoaded; },
     counts: function () {
