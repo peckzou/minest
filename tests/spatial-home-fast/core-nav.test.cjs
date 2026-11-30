@@ -97,6 +97,18 @@ function setup() {
     const { nav, exitFullscreen } = setup();
     assert.equal(exitFullscreen(), nav, 'when fullscreen ends, the shortcuts go back above Clun');
   }
+  {
+    const { frame, nav, buttons, panel, styles, closePanel } = setup();
+    frame.dispatchEvent(new Event('minest:leave-opening'));
+    nav.dispatchEvent(click(buttons.journal));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(panel.attrs.get('data-core-panel'), '', 'Journal opened by the shortcut uses the task layer');
+    const liveArcade = read('tools/web31/minest-live.js');
+    const arcadeLayers = Array.from(liveArcade.matchAll(/z-index:(214748\d+)/g), match => Number(match[1]));
+    const taskLayer = Number(styles.match(/\[data-core-panel\]\{z-index:(\d+)/)?.[1]);
+    assert.ok(arcadeLayers.length && taskLayer > Math.max(...arcadeLayers), 'the task layer must clear Live Arcade');
+    closePanel();
+  }
 
   for (const route of ['pointer', 'click', 'iframe']) {
     const { nav, frame, window, calls, closeFromDock } = setup();
