@@ -990,6 +990,377 @@
     return { y: F + 2.86, z: -4.12, ink: '#ffffff', plate: 0x2b968c, w: 2.75, h: 0.46 };
   };
 
+  /* 9. Clun House (7 South Drive, Wokingham) — Edwardian Arts & Crafts Manor:
+     Red-brick & limestone horizontal banding, twin canted front bays, 7-light central dormer, hung fishscale tiles,
+     diagonal brick chimneys with terracotta pots, white horseshoe-arch timber porch & glazed SW conservatory! */
+  H.clun = function (K, w, span) {
+    var T = K.T, brick = 0xb8523d, brick2 = 0xa44633, band = 0xdfc188, roof = 0x6b473a, roof2 = 0x5c3c30, trim = 0xf7f3e8, doorTeal = 0x244853, i, up = 3.55, uh = 2.45;
+    base(K, w + 1.4, 0xc8beac, 0xe6ded0);
+    K.box('satin', 0xb98b5c, w, 0.035, 5.2, 0, F + 0.018, 0);
+    // Alternating Edwardian red-brick & stone bands on rear & side walls
+    K.box('matte', brick, w, 3.08, 0.24, 0, F + 1.54, 2.48);
+    K.box('matte', 0xf2e6c2, w - 0.4, 3.0, 0.04, 0, F + 1.52, 2.34);
+    [-1, 1].forEach(function (sd) {
+      K.box('matte', brick, 0.24, 3.08, 5.2, sd * (w / 2 - 0.12), F + 1.54, 0);
+      // Two-storey canted bay windows flanking the central horseshoe porch!
+      var bx = sd * (w * 0.31);
+      K.box('matte', brick, 2.15, 2.55, 0.95, bx, up + 1.25, -2.55);
+      for (i = 0; i < 4; i++) K.box('matte', band, 2.2, 0.14, 1.0, bx, up + 0.25 + i * 0.68, -2.55);
+      K.push(bx, up + 0.1, -3.03, 0);
+      win(K, 0, 1.25, 1.45, 1.25, { frame: trim, t: 0.09, cols: 3, rows: 2, lit: true });
+      K.pop();
+      // Steep tile-hung twin front gables over the bays!
+      K.push(bx, up + uh, -0.4, PI / 2);
+      gable(K, 0, 4.6, 2.4, 1.75, { wall: brick2, tile: roof, tile2: roof2, trim: trim, ov: 0.28, ox: 0.26 });
+      K.pop();
+    });
+    ['left', 'right', 'back'].forEach(function (nm) {
+      K.face(nm, w, 5.2, F, function (L) {
+        courses(K, -L / 2, L / 2, 0, 3.08, 0.56, band, 'matte');
+        if (nm === 'back') {
+          door(K, 0, 0, 1.2, 2.3, { col: doorTeal, frame: trim, glass: true });
+          [-2.6, 2.6].forEach(function (x) { win(K, x, 1.65, 1.25, 1.35, { frame: trim, lintel: band, cols: 3, rows: 2 }); });
+        } else {
+          [-1.3, 1.3].forEach(function (x) { win(K, x, 1.65, 1.15, 1.35, { frame: trim, lintel: band, cols: 2, rows: 2, lit: true }); });
+        }
+      });
+    });
+    // Upper floor with stone band courses + 7-light central dormer + Steep Arts & Crafts hipped/gable roof
+    K.box('matte', band, w + 0.36, 0.2, 5.5, 0, CEIL + 0.1, 0);
+    K.box('matte', brick, w, uh, 5.2, 0, up + uh / 2, 0);
+    ['front', 'back', 'left', 'right'].forEach(function (nm) {
+      K.face(nm, w, 5.2, up, function (L) {
+        courses(K, -L / 2, L / 2, 0, uh, 0.58, band, 'matte');
+        if (nm === 'front') win(K, 0, 1.2, 2.1, 1.15, { frame: trim, t: 0.08, cols: 5, rows: 2, lit: true });
+        else [-1.4, 1.4].forEach(function (x) { win(K, x, 1.2, 1.15, 1.15, { frame: trim, cols: 2, rows: 2 }); });
+      });
+    });
+    gable(K, up + uh, w + 0.2, 5.2, 2.95, { wall: brick2, tile: roof, tile2: roof2, trim: trim, ov: 0.52, ox: 0.48 });
+    // Central 7-light dormer on main roof slope + Twin tall Arts & Crafts brick chimneys (one set at 45 deg!)
+    K.box('satin', trim, 2.6, 0.95, 1.4, 0, up + uh + 1.05, -1.65);
+    K.push(0, up + uh + 0.58, -2.36, 0); win(K, 0, 0.48, 2.25, 0.68, { frame: trim, t: 0.06, cols: 7, rows: 1, lit: true, sill: false }); K.pop();
+    K.push(-w * 0.34, up + uh + 1.4, 0.8, PI / 4); chimney(K, 0, 0, 0, 2.45, brick, band); K.pop();
+    chimney(K, w * 0.36, up + uh + 1.5, -0.4, 2.35, brick, band);
+
+    // Signature White Timber Horseshoe-Arch Porch at Front Center + Glazed SW Sunroom Wing on Right!
+    K.box('matte', 0xb85842, 2.95, 0.12, 1.75, 0, F - 0.02, -3.45);
+    [-1.32, 1.32].forEach(function (px) { K.box('satin', trim, 0.22, 2.65, 1.55, px, F + 1.32, -3.45); });
+    K.geo('satin', trim, new T.TorusGeometry(1.12, 0.22, 8, 24, PI * 1.18), 0, F + 1.65, -4.22, 0, 0, -0.28);
+    K.push(0, F + 2.65, -3.45, PI / 2); gable(K, 0, 1.85, 2.95, 1.05, { wall: trim, tile: roof, tile2: roof2, trim: trim, ov: 0.2, ox: 0.2 }); K.pop();
+
+    // Glazed SW Sunroom Conservatory attached to the right flank!
+    var sx = w / 2 + 1.55;
+    K.box('matte', brick, 2.75, 0.68, 3.6, sx, F + 0.34, -0.4);
+    K.box('glass', 0xa8d8ea, 2.65, 1.95, 3.5, sx, F + 1.65, -0.4);
+    for (i = -1; i <= 1; i++) K.box('satin', trim, 2.72, 2.0, 0.07, sx, F + 1.65, -0.4 + i * 1.15);
+    K.push(sx, F + 2.65, -0.4, PI / 2); gable(K, 0, 3.65, 2.75, 0.92, { wall: trim, tile: 0x9ec8dc, tile2: 0xb4dce8, trim: trim, cls: 'glass', ov: 0.15, ox: 0.15 }); K.pop();
+    tree(K, -w / 2 - 1.75, 0, -1.6, 1.15, 0x5ca64c, 0x74b85e);
+    return { y: F + 2.82, z: -4.38, ink: '#244853', plate: trim, w: 3.1 };
+  };
+
+  /* 10. Dream Garage — Supercar Paddock & Wind-Tunnel Concourse:
+     Cantilevered carbon-and-silver aerodynamic airfoil roof, pit-lane kerbs, checkered telemetry gantry & glass paddock! */
+  H.dreamcar = function (K, w, span) {
+    var T = K.T, dark = 0x1c1f25, carbon = 0x282c34, raceRed = 0xd6222a, silver = 0xd8dde4, yel = 0xf4c21b, i;
+    base(K, w + 1.6, 0xc8ccd2, 0x262a30);
+    // Asphalt track apron with red-and-white FIA apex kerbs along the front!
+    K.box('satin', 0x22262c, w + 1.2, 0.04, 5.8, 0, F + 0.02, -0.2);
+    for (i = -8; i <= 8; i++) K.box('gloss', i % 2 ? raceRed : 0xf8f8fa, (w + 1.2) / 17, 0.05, 0.38, i * ((w + 1.2) / 17), F + 0.028, -3.15);
+    // Illuminated circular turntables inside paddock + Pit-wall telemetry board & tire rack
+    [-w * 0.26, w * 0.26].forEach(function (tx) {
+      K.cyl('gloss', 0xe8ecf2, 1.85, 1.92, 0.07, 40, tx, F + 0.05, -1.1);
+      K.geo('glow', raceRed, new T.TorusGeometry(1.9, 0.026, 6, 40), tx, F + 0.04, -1.1, PI / 2);
+    });
+    K.box('satin', dark, w, 3.2, 1.6, 0, F + 1.6, 1.95);
+    K.box('glow', 0x162438, w - 2.4, 1.55, 0.06, 0, F + 1.95, 1.12);
+    for (i = -3; i <= 3; i++) K.box('glow', i === 0 ? yel : raceRed, 0.55, 0.09, 0.08, i * 0.95, F + 2.45, 1.1);
+    // Upper VIP Paddock Glass Lounge + Sweeping Dual-Element Rear-Wing Roof!
+    K.box('glass', 0x9cd2eb, w - 0.8, 1.85, 3.8, 0, CEIL + 1.05, 0.4);
+    for (i = -4; i <= 4; i++) K.box('metal', silver, 0.08, 1.9, 0.08, i * ((w - 0.8) / 8), CEIL + 1.05, -1.5);
+    [-1, 1].forEach(function (sd) {
+      K.cyl('metal', raceRed, 0.11, 0.14, 3.3, 14, sd * (w / 2 - 0.2), F + 1.62, -2.55, 0.16, 0, 0);
+      K.box('glass', 0xbfe4f5, 0.05, 3.05, 3.6, sd * (w / 2 - 0.12), F + 1.55, -0.7);
+    });
+    K.geo('metal', silver, new T.ExtrudeGeometry(roundRect(T, w + 2.4, 6.8, 0.6), { depth: 0.22, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }), 0, CEIL + 0.25, -0.5, PI / 2, 0, 0);
+    // Upper aerodynamic spoiler wing over VIP lounge
+    var wing = K.T;
+    K.box('gloss', raceRed, w + 1.6, 0.16, 2.4, 0, CEIL + 2.25, 0.5, -0.14, 0, 0);
+    [-w * 0.42, w * 0.42].forEach(function (wx) { K.box('metal', carbon, 0.14, 0.65, 2.6, wx, CEIL + 2.15, 0.5); });
+    // Starting-grid gantry lights at right
+    K.cyl('metal', carbon, 0.1, 0.12, 4.8, 12, w / 2 + 1.4, 2.4, -2.8);
+    K.box('satin', dark, 1.8, 0.52, 0.22, w / 2 + 0.6, 4.55, -2.8);
+    for (i = -2; i <= 2; i++) K.sph('glow', raceRed, 0.11, w / 2 + 0.6 + i * 0.32, 4.55, -2.93);
+    return { y: CEIL + 0.14, z: -3.95, ink: '#ffffff', plate: dark, w: 3.4 };
+  };
+
+  /* 11. Marina Club — Royal Yacht Club & Boathouse Pavilion:
+     Nautical navy-and-white timber boathouse, teak boardwalk deck, signal mast with nautical flags, lifebuoys & lighthouse turret! */
+  H.marina = function (K, w, span) {
+    var T = K.T, navy = 0x183862, white = 0xf8f9fb, teak = 0xc6945e, brass = 0xd6b054, red = 0xd93832, i, up = 3.55;
+    base(K, w + 1.4, 0xc8c2b4, teak);
+    for (i = -6; i <= 6; i++) K.box('satin', 0xb07e4a, 0.025, 0.04, 6.0, i * (w / 12), F + 0.02, -0.3);
+    K.box('matte', white, w, 3.08, 0.24, 0, F + 1.54, 2.48);
+    [-1, 1].forEach(function (sd) {
+      K.box('matte', navy, 0.26, 3.08, 4.8, sd * (w / 2 - 0.13), F + 1.54, 0.1);
+      // Brass porthole windows along side walls!
+      [-1.1, 0.6].forEach(function (pz) {
+        K.cyl('glow', 0xffeab8, 0.42, 0.42, 0.3, 20, sd * (w / 2 - 0.13), F + 1.75, pz, 0, 0, PI / 2);
+        K.geo('metal', brass, new T.TorusGeometry(0.45, 0.06, 8, 20), sd * (w / 2 + 0.02), F + 1.75, pz, 0, PI / 2, 0);
+      });
+      K.cyl('satin', white, 0.12, 0.14, 3.08, 14, sd * (w / 2 - 0.22), F + 1.54, -2.45);
+      // Mooring bollards & orange-white lifebuoys at front corners
+      K.cyl('metal', 0x262a30, 0.14, 0.18, 0.52, 12, sd * (w / 2 + 0.55), 0.42, -3.55);
+      K.geo('gloss', red, new T.TorusGeometry(0.34, 0.09, 8, 20), sd * (w / 2 - 0.22), F + 1.85, -2.62);
+    });
+    // Upper Quarterdeck Bridge + Nautical Barrel-Gable Roof + Tall Signal Mast with Pennants!
+    K.box('satin', white, w + 0.6, 0.2, 5.8, 0, CEIL + 0.1, -0.1);
+    railing(K, -w / 2 - 0.2, w / 2 + 0.2, up, -2.95, 0.78, white, 'satin', 0.26);
+    K.box('matte', navy, w * 0.68, 2.05, 3.4, 0, up + 1.02, 0.4);
+    K.push(0, up, -1.3, 0);
+    [-1.6, 0, 1.6].forEach(function (px) {
+      K.cyl('glow', 0xffeec4, 0.44, 0.44, 0.08, 22, px, 1.08, -0.04, PI / 2);
+      K.geo('metal', brass, new T.TorusGeometry(0.46, 0.06, 8, 22), px, 1.08, -0.06);
+    });
+    K.pop();
+    gable(K, up + 2.05, w * 0.72, 3.6, 1.45, { wall: white, tile: navy, tile2: 0x22487a, trim: white, ov: 0.35, ox: 0.35 });
+    // Tall nautical signal mast + yardarm + colorful signal flags
+    K.cyl('satin', white, 0.04, 0.08, 4.2, 10, w * 0.38, up + 2.1, -0.8);
+    K.cyl('satin', white, 0.03, 0.03, 2.2, 8, w * 0.38, up + 3.4, -0.8, 0, 0, PI / 2);
+    [red, 0xf4c21b, navy].forEach(function (fc, fi) {
+      K.box('matte', fc, 0.55, 0.34, 0.02, w * 0.38 + 0.35, up + 3.9 - fi * 0.48, -0.8);
+    });
+    awning(K, 0, CEIL - 0.02, w + 0.5, 1.45, 0.52, navy, white, -2.55);
+    K.box('satin', teak, span + 1.1, 0.58, 1.42, 0, 0.64, -1.12);
+    return { y: up + 0.42, z: -3.05, ink: '#ffffff', plate: navy, w: 3.2 };
+  };
+
+  /* 12. Leica Imaging Gallery — Bauhaus Matte-Black & Silver Rangefinder Camera Pavilion with Giant Glass Lens Oculus! */
+  H.leica = function (K, w, span) {
+    var T = K.T, black = 0x1e2024, alu = 0xd6dbe2, redDot = 0xd62428, warm = 0xf5f2ea, i, up = 3.55;
+    base(K, w + 1.0, 0xc8ccd0, 0xe4e6ea);
+    K.box('matte', warm, w, 3.08, 0.24, 0, F + 1.54, 2.48);
+    // Framed black-and-white silver-gelatin photography exhibition prints on gallery wall
+    for (i = -3; i <= 3; i++) {
+      K.box('satin', black, 0.88, 1.12, 0.05, i * 1.05, F + 1.75, 2.33);
+      K.box('matte', 0xfaf9f6, 0.76, 1.0, 0.055, i * 1.05, F + 1.75, 2.325);
+      K.box('satin', i % 2 ? 0x464a52 : 0x767b84, 0.54, 0.72, 0.06, i * 1.05, F + 1.78, 2.32);
+    }
+    [-1, 1].forEach(function (sd) {
+      K.box('satin', black, 0.28, 3.08, 5.2, sd * (w / 2 - 0.14), F + 1.54, 0);
+      K.cyl('metal', alu, 0.09, 0.09, 3.08, 14, sd * (w / 2 - 0.22), F + 1.54, -2.45);
+    });
+    // Brushed silver top-plate upper storey + Giant Optical Camera-Lens Oculus Window & Red Dot!
+    K.box('metal', alu, w + 0.4, 2.25, 5.0, 0, up + 1.12, 0.1);
+    K.cyl('satin', black, 1.15, 1.22, 0.55, 36, 0, up + 1.12, -2.55, PI / 2);
+    K.geo('metal', alu, new T.TorusGeometry(1.12, 0.08, 8, 36), 0, up + 1.12, -2.82);
+    K.cyl('glass', 0x3878c8, 0.98, 0.98, 0.08, 32, 0, up + 1.12, -2.8, PI / 2);
+    // Iconic red dot & shutter-dial cylinders on the roof!
+    K.cyl('gloss', redDot, 0.28, 0.28, 0.12, 24, -w * 0.32, up + 1.48, -2.45, PI / 2);
+    K.cyl('metal', alu, 0.62, 0.62, 0.36, 24, w * 0.32, up + 2.42, -1.2);
+    K.cyl('metal', alu, 0.38, 0.38, 0.28, 20, w * 0.14, up + 2.38, -1.2);
+    K.box('satin', black, span + 1.0, 0.62, 1.4, 0, 0.65, -1.12);
+    return { y: CEIL + 0.05, z: -2.62, ink: '#ffffff', plate: black, w: 2.9 };
+  };
+
+  /* 13. Steinway Concert Hall — Ebony & Warm Spruce Acoustic Shell, Golden Pipe-Organ Backdrop & Piano-Key Promenade! */
+  H.steinway = function (K, w, span) {
+    var T = K.T, ebony = 0x181a1f, spruce = 0xd6a464, brass = 0xdcb454, velvet = 0x7e1922, ivory = 0xf8f6f0, i;
+    base(K, w + 1.2, 0xc8c2b6, ebony);
+    // Iconic Piano-Keyboard Forecourt Steps!
+    for (i = -7; i <= 7; i++) {
+      K.box('gloss', ivory, 0.44, 0.05, 1.15, i * 0.47, F + 0.025, -3.15);
+      if (i < 7 && (i + 7) % 7 !== 2 && (i + 7) % 7 !== 6) K.box('gloss', ebony, 0.26, 0.09, 0.72, i * 0.47 + 0.235, F + 0.05, -2.92);
+    }
+    K.box('satin', ebony, w, 3.2, 0.28, 0, F + 1.6, 2.48);
+    // Curved Acoustic Spruce Shell + Golden Concert Organ Pipes on rear stage wall!
+    K.box('satin', spruce, w - 0.8, 3.05, 0.12, 0, F + 1.55, 2.28);
+    for (i = -8; i <= 8; i++) {
+      var ph = 2.45 - Math.abs(i) * 0.11;
+      K.cyl('metal', brass, 0.085, 0.085, ph, 12, i * 0.36, F + 0.45 + ph / 2, 2.14);
+    }
+    [-1, 1].forEach(function (sd) {
+      K.box('satin', ebony, 0.28, 3.2, 4.8, sd * (w / 2 - 0.14), F + 1.6, 0.1);
+      K.box('matte', velvet, 0.65, 2.95, 0.18, sd * (w / 2 - 0.48), F + 1.52, -2.35);
+      K.cyl('metal', brass, 0.09, 0.11, 3.2, 14, sd * (w / 2 - 0.2), F + 1.6, -2.45);
+    });
+    // Sweeping Curved Grand-Piano Lid Roof propped open over a Warm Clerestory!
+    var c = w + 1.6, rise = 2.15, R = (c * c / 4 + rise * rise) / (2 * rise), a0 = Math.asin(c / 2 / R), cy = CEIL + 0.25 + rise - R;
+    var arcS = new T.Shape(); arcS.absarc(0, 0, R + 0.22, PI / 2 - a0, PI / 2 + a0, false); arcS.absarc(0, 0, R, PI / 2 + a0, PI / 2 - a0, true); arcS.closePath();
+    K.geo('gloss', ebony, new T.ExtrudeGeometry(arcS, { depth: 6.2, bevelEnabled: false, curveSegments: 28 }), 0, cy, -3.2);
+    K.geo('metal', brass, new T.ExtrudeGeometry(arcS, { depth: 0.14, bevelEnabled: false, curveSegments: 28 }), 0, cy, -3.32);
+    return { y: CEIL + 0.16, z: -2.72, ink: '#f4d992', plate: ebony, w: 3.1 };
+  };
+
+  /* 14. Swiss Horology Pavilion (Rolex) — Emerald Guilloché Salon, Fluted Gold Bezel Cupola & Working-Style Clock Tower! */
+  H.rolex = function (K, w, span) {
+    var T = K.T, emerald = 0x145236, cream = 0xf6f2e8, gold = 0xdcb454, trav = 0xe4dccb, i, up = 3.55;
+    base(K, w + 1.0, 0xc8c0b0, trav);
+    K.box('matte', emerald, w, 3.08, 0.26, 0, F + 1.54, 2.48);
+    [-1, 1].forEach(function (sd) {
+      K.box('matte', trav, 0.3, 3.08, 5.2, sd * (w / 2 - 0.15), F + 1.54, 0);
+      column(K, sd * (w / 2 - 0.28), -2.45, F, 3.08, 0.14, trav, 'satin', gold);
+      column(K, sd * (w * 0.22), -2.45, F, 3.08, 0.12, trav, 'satin', gold);
+    });
+    // Classical Entablature + Geneva Clock Tower with Fluted Gold Bezel & Roman Dial!
+    K.box('satin', trav, w + 0.6, 0.32, 5.6, 0, CEIL + 0.16, 0);
+    K.box('metal', gold, w + 0.64, 0.06, 5.64, 0, CEIL + 0.34, 0);
+    gable(K, up + 0.1, w, 5.2, 1.85, { wall: trav, tile: emerald, tile2: 0x1b6644, trim: gold, ov: 0.4, ox: 0.4 });
+    // Central Horological Clock Turret
+    K.box('matte', trav, 2.35, 2.25, 2.1, 0, up + 1.45, -0.8);
+    K.cyl('satin', cream, 0.78, 0.78, 0.14, 32, 0, up + 1.65, -1.88, PI / 2);
+    K.geo('metal', gold, new T.TorusGeometry(0.82, 0.09, 10, 36), 0, up + 1.65, -1.94);
+    for (i = 0; i < 12; i++) K.box('metal', emerald, 0.04, 0.14, 0.03, Math.sin(i * PI / 6) * 0.62, up + 1.65 + Math.cos(i * PI / 6) * 0.62, -1.96, 0, 0, -i * PI / 6);
+    K.box('metal', gold, 0.05, 0.44, 0.03, -0.14, up + 1.78, -1.97, 0, 0, 0.65);
+    K.box('metal', gold, 0.04, 0.58, 0.03, 0.18, up + 1.82, -1.97, 0, 0, -0.82);
+    K.geo('matte', emerald, new T.ConeGeometry(1.65, 1.35, 4), 0, up + 3.25, -0.8, 0, PI / 4, 0);
+    K.box('satin', emerald, span + 1.0, 0.64, 1.4, 0, 0.66, -1.12);
+    K.box('metal', gold, span + 1.12, 0.06, 1.5, 0, 1.0, -1.12);
+    return { y: CEIL + 0.16, z: -2.86, ink: '#145236', plate: cream, w: 3.0 };
+  };
+
+  /* 15. Dyson Wind-Tunnel Lab — Brushed Titanium & Violet Cyclone Cones, Air-Multiplier Archway & Glass Test Lab! */
+  H.dyson = function (K, w, span) {
+    var T = K.T, ti = 0x464b54, silver = 0xcfd4dc, violet = 0x7b3fa0, magenta = 0xd63478, i;
+    base(K, w + 1.0, 0xc4c8d0, 0xe2e5ea);
+    K.box('satin', ti, w, 3.12, 0.26, 0, F + 1.56, 2.48);
+    // Row of 7 Multi-Cyclone Cones along rear engineering wall!
+    for (i = -3; i <= 3; i++) {
+      K.cyl('gloss', i % 2 ? violet : magenta, 0.34, 0.14, 1.45, 18, i * 0.88, F + 2.05, 2.12);
+      K.cyl('metal', silver, 0.22, 0.22, 0.45, 16, i * 0.88, F + 2.92, 2.12);
+    }
+    [-1, 1].forEach(function (sd) {
+      K.box('glass', 0xcfe9f5, 0.05, 3.05, 4.8, sd * (w / 2 - 0.12), F + 1.54, 0);
+      for (i = -2; i <= 2; i++) K.cyl('metal', ti, 0.055, 0.055, 3.12, 10, sd * (w / 2 - 0.14), F + 1.56, i * 1.15);
+    });
+    // Giant Bladeless Air-Multiplier Ring Portal framing the pavilion front + Aerodynamic Ribbed Roof!
+    K.geo('gloss', violet, new T.TorusGeometry(2.15, 0.22, 12, 40, PI), 0, F + 1.45, -2.75);
+    K.geo('metal', silver, new T.TorusGeometry(1.94, 0.05, 8, 40, PI), 0, F + 1.45, -2.88);
+    for (i = 0; i < 5; i++) {
+      K.box('metal', i % 2 ? silver : ti, w + 1.2, 0.24, 1.15, 0, CEIL + 0.2 + (2 - Math.abs(i - 2)) * 0.18, -2.2 + i * 1.18);
+    }
+    // Rooftop glazed Wind-Tunnel Cyclone Observation Tower!
+    K.box('glass', 0xcfe9f5, w * 0.56, 1.55, 2.8, 0, CEIL + 1.22, 0.35);
+    K.box('metal', ti, w * 0.62, 0.18, 3.1, 0, CEIL + 2.08, 0.35);
+    [-1.1, 0, 1.1].forEach(function (cx2, ci) {
+      K.cyl('gloss', ci === 1 ? magenta : violet, 0.32, 0.16, 1.35, 18, cx2, CEIL + 1.22, 0.35);
+    });
+    K.box('satin', silver, span + 1.0, 0.62, 1.4, 0, 0.65, -1.12);
+    return { y: CEIL + 0.32, z: -2.85, ink: '#ffffff', plate: violet, w: 2.9 };
+  };
+
+  /* 16. Sony Audio-Visual Studio — Tokyo Acoustic Soundstage, Glowing EQ Spectrum Wall & Brushed Aluminum Deck! */
+  H.sony = function (K, w, span) {
+    var T = K.T, dark = 0x1c2028, cobalt = 0x1f4fa8, amber = 0xf29c2b, silver = 0xd4d9e0, i, j;
+    base(K, w + 1.0, 0xc4c8d0, 0x262b34);
+    K.box('satin', dark, w, 3.15, 0.28, 0, F + 1.57, 2.48);
+    // Glowing 11-Band Audio Equalizer Spectrum Bars on studio back wall!
+    for (i = -5; i <= 5; i++) {
+      var bars = 3 + ((Math.abs(i * 3) + 2) % 5);
+      for (j = 0; j < bars; j++) {
+        K.box('glow', j > 4 ? amber : (j > 2 ? 0x38bdf8 : cobalt), 0.48, 0.22, 0.06, i * 0.62, F + 0.75 + j * 0.32, 2.28);
+      }
+    }
+    // Giant Studio Monitor Woofer Cones flanking the pavilion!
+    [-1, 1].forEach(function (sd) {
+      K.box('satin', dark, 1.35, 3.15, 4.8, sd * (w / 2 - 0.45), F + 1.57, 0);
+      [1.25, 2.45].forEach(function (wy, wi) {
+        var r0 = wi ? 0.34 : 0.48;
+        K.geo('metal', silver, new T.TorusGeometry(r0, 0.045, 8, 24), sd * (w / 2 - 0.45), F + wy, -2.42);
+        K.cyl('satin', 0x2c323d, r0 * 0.35, r0 * 0.92, 0.14, 24, sd * (w / 2 - 0.45), F + wy, -2.44, PI / 2);
+      });
+    });
+    K.box('metal', silver, w + 1.2, 0.28, 5.9, 0, CEIL + 0.18, -0.1);
+    K.box('satin', cobalt, w - 0.6, 1.45, 3.8, 0, CEIL + 1.02, 0.3);
+    K.box('satin', silver, span + 1.0, 0.62, 1.4, 0, 0.65, -1.12);
+    return { y: CEIL + 0.18, z: -3.08, ink: '#ffffff', plate: cobalt, w: 2.9 };
+  };
+
+  /* 17. MUJI Craft House — Warm Japanese Cedar Engawa Pavilion, Mujirushi Terracotta Header & Linen Louvers! */
+  H.muji = function (K, w, span) {
+    var cedar = 0xc89b68, lightOak = 0xdfbe92, linen = 0xf5f1e6, mujiRed = 0x8a2828, slate = 0x4a4e54, i;
+    base(K, w + 1.2, 0xd4cec0, lightOak);
+    K.box('matte', linen, w, 3.06, 0.24, 0, F + 1.53, 2.48);
+    // Open modular oak shelving grid across the back wall
+    for (i = -3; i <= 3; i++) K.box('satin', cedar, 0.06, 2.75, 0.36, i * 0.98, F + 1.45, 2.18);
+    [0.85, 1.65, 2.45].forEach(function (sy) { K.box('satin', cedar, 6.1, 0.05, 0.36, 0, sy, 2.18); });
+    // Vertical hinoki timber sun-louvers on both sides
+    [-1, 1].forEach(function (sd) {
+      for (i = 0; i < 10; i++) K.box('satin', cedar, 0.07, 3.06, 0.18, sd * (w / 2 - 0.15), F + 1.53, -2.25 + i * 0.48);
+    });
+    gable(K, CEIL + 0.08, w + 0.6, 5.6, 1.95, { wall: linen, tile: slate, tile2: 0x565b62, trim: cedar, ov: 0.62, ox: 0.55 });
+    K.box('satin', lightOak, span + 1.1, 0.62, 1.42, 0, 0.65, -1.12);
+    tree(K, -w / 2 - 1.35, 0, -2.2, 0.95, 0x6ba654, 0x82b868, 0xc97450);
+    return { y: CEIL + 0.18, z: -2.85, ink: '#ffffff', plate: mujiRed, w: 2.8 };
+  };
+
+  /* 18. Atelier Hermès — Parisian Haussmann Limestone Townhouse, Mansard Zinc Roof, Wrought-Iron Balconies & Orange Awning! */
+  H.hermes = function (K, w, span) {
+    var stone = 0xebe3d3, stone2 = 0xd8cebc, zinc = 0x3e4652, orange = 0xd96824, iron = 0x22252a, gold = 0xdcb454, i, up = 3.6;
+    base(K, w + 1.0, 0xcfc6b6, stone);
+    K.box('matte', stone, w, 3.12, 0.26, 0, F + 1.56, 2.48);
+    [-1, 1].forEach(function (sd) {
+      K.box('matte', stone, 0.32, 3.12, 5.2, sd * (w / 2 - 0.16), F + 1.56, 0);
+      K.box('matte', stone2, 0.62, 3.12, 0.62, sd * (w / 2 - 0.31), F + 1.56, -2.3);
+      lamp(K, sd * (w / 2 - 0.31), F + 2.35, -2.62, iron);
+    });
+    // Haussmann Second Storey with French Windows, Wrought-Iron Juliet Balconies & Mansard Slate Roof!
+    K.box('satin', stone2, w + 0.4, 0.24, 5.5, 0, CEIL + 0.12, 0);
+    K.box('matte', stone, w, 2.45, 5.0, 0, up + 1.22, 0.1);
+    K.face('front', w, 5.0, up, function () {
+      [-2.4, 0, 2.4].forEach(function (wx) {
+        win(K, wx, 1.18, 1.18, 1.65, { arch: true, frame: 0xfdfcf8, t: 0.08, cols: 2, rows: 3, lit: true });
+        railing(K, wx - 0.72, wx + 0.72, 0.18, -0.22, 0.62, iron, 'metal', 0.14);
+      });
+    });
+    pagoda(K, up + 2.45, w + 0.5, 5.4, 1.75, { top: 0.72, n: 5, tile: zinc, tile2: 0x4a5360, curve: 1.05, tip: gold });
+    awning(K, 0, CEIL - 0.04, w - 0.8, 1.35, 0.52, orange, orange, -2.55);
+    K.box('satin', orange, span + 1.0, 0.62, 1.4, 0, 0.65, -1.12);
+    K.box('satin', stone, span + 1.12, 0.07, 1.5, 0, 0.99, -1.12);
+    return { y: CEIL + 0.14, z: -2.78, ink: '#ffffff', plate: orange, w: 3.0 };
+  };
+
+  /* 19. Alpine Basecamp — Steep Cedar A-Frame Mountain Lodge, River-Stone Chimney, Pine Deck & Glowing Campfire! */
+  H.camp = function (K, w, span) {
+    var T = K.T, pine = 0xb87e48, darkPine = 0x6e4726, forest = 0x28583c, stone = 0x8e887e, ember = 0xff6e24, i;
+    base(K, w + 1.4, stone, pine);
+    // Soaring Steep A-Frame Timber Roof reaching all the way to the deck!
+    gable(K, F, w + 0.4, 6.8, 6.2, { wall: pine, tile: forest, tile2: 0x326b4a, trim: darkPine, ov: 0.45, ox: 0.55 });
+    // Recessed glazed A-frame gable wall at back + River-stone chimney on right
+    chimney(K, w * 0.36, F + 2.2, 1.2, 3.8, stone, 0x5c5850);
+    K.box('satin', pine, span + 1.0, 0.62, 1.4, 0, 0.65, -1.12);
+    // Outdoor stone campfire ring + split-log benches on left forecourt!
+    K.push(-w / 2 - 1.55, 0, -2.85, 0);
+    for (i = 0; i < 10; i++) K.sph('matte', stone, 0.18, Math.cos(i * PI / 5) * 0.62, 0.14, Math.sin(i * PI / 5) * 0.62);
+    K.geo('glow', ember, new T.ConeGeometry(0.32, 0.58, 8), 0, 0.36, 0);
+    K.cyl('satin', darkPine, 0.16, 0.16, 1.45, 10, 0, 0.18, -1.25, 0, 0, PI / 2);
+    K.pop();
+    tree(K, w / 2 + 1.65, 0, -2.2, 1.2, 0x2f6b44, 0x3f8256);
+    return { y: F + 3.65, z: -2.25, ink: '#ffffff', plate: forest, w: 3.0 };
+  };
+
+  /* 20. Starlight Observatory (NASA / Science) — White Rotunda, Slit Astronomical Dome, Radio Dish & Solar Array! */
+  H.nasa = function (K, w, span) {
+    var T = K.T, white = 0xf5f7fa, spaceBlue = 0x1d3b72, silver = 0xcfd5de, goldFoil = 0xdca832, i;
+    base(K, w + 1.2, 0xc4cad2, white);
+    // Cylindrical Observatory Rotunda + Open Front Colonnade
+    K.cyl('matte', white, w * 0.48, w * 0.5, 3.2, 36, 0, F + 1.6, 0.55);
+    [-1, 1].forEach(function (sd) {
+      column(K, sd * (w * 0.42), -2.35, F, 3.15, 0.13, silver, 'metal', spaceBlue);
+    });
+    K.box('satin', spaceBlue, w + 0.4, 0.26, 5.4, 0, CEIL + 0.14, -0.1);
+    // Giant Hemispherical Silver Observatory Dome with Open Viewing Slit & Brass Refractor Tube!
+    K.geo('metal', silver, new T.SphereGeometry(2.85, 32, 20, 0, PI * 2, 0, PI * 0.5), 0, CEIL + 0.25, 0.35);
+    K.box('satin', 0x141a28, 0.72, 2.45, 2.95, 0, CEIL + 1.65, -0.35, 0.35, 0, 0);
+    K.cyl('metal', goldFoil, 0.18, 0.22, 2.1, 16, 0, CEIL + 2.15, -1.25, 0.95, 0, 0);
+    // Deep-Space Parabolic Radio Dish Antenna on right forecourt!
+    K.push(w / 2 + 1.65, 0, -2.35, -0.45);
+    K.cyl('metal', silver, 0.16, 0.24, 1.85, 14, 0, 0.92, 0);
+    K.geo('satin', white, new T.SphereGeometry(1.15, 24, 14, 0, PI * 2, 0, 0.95), 0, 2.35, 0.25, -2.2, 0, 0);
+    K.pop();
+    K.box('satin', spaceBlue, span + 1.0, 0.62, 1.4, 0, 0.65, -1.12);
+    return { y: CEIL + 0.14, z: -2.85, ink: '#ffffff', plate: spaceBlue, w: 3.1 };
+  };
+
   root.MaterialHouses = {
     ids: Object.keys(H),
     build: function (T, id, w, span, group) { var K = Kit(T), info = H[id](K, w, span); K.finish(group); return info; }

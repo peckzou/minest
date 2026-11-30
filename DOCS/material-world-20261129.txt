@@ -84,3 +84,16 @@ Also fixed: the ground of the island was only drawn in a band across the middle 
 while the rim was being clamped), which is why some houses seemed to stand on pale water. The houses were moved apart.
 Checked: node --test tests/material-world/*.cjs (6); in headless Chrome all 50 things are reached, a brand key, its
 card and a thing in it open, no errors, about 32 frames a second in software GL. Not checked on a phone.
+
+Eighth & Ninth pass — Grand Archipelago Expansion: 20 Architectural Buildings & 500 Real .glb 3D Items:
+- Expanded island disc to R_DISC = 210, housing 20 widely separated architectural landmark buildings (>= 38m apart)
+  in two parkland/coastal rings: Apple, Tesla, Coca-Cola, LEGO, Nike, IKEA, Nintendo, Pampers + 12 new estates:
+  - Clun House (7 South Drive Edwardian Arts & Crafts Manor: red-brick & stone bands, twin canted bays, 7-light dormer,
+    diagonal brick chimneys, horseshoe-arch porch & SW glass conservatory; plus clunhouse.glb exported from spatial-home/clun/)
+  - Dream Garage (Supercar paddock with FIA apex kerbs, VIP lounge, aerodynamic rear-wing canopy, V12 supercar, 911 GT,
+    open-top Spider, Formula prototype & expedition 4x4)
+  - Marina Club (Royal Yacht & Sailboat boathouse with teak deck, brass portholes, signal mast, flybridge motor yacht,
+    keel sloop, mahogany Riva runabout & foiling catamaran)
+  - Leica, Steinway, Swiss Horology (Rolex), Dyson, Sony, MUJI, Atelier (Hermès), Alpine Basecamp, and Observatory (NASA).
+- Expanded collection to 500 curated real-world items across all 6 life stages (1,500 knowledge threads), backed by 74
+  unique binary glTF 2.0 (.glb) 3D models cached & cloned once with InstancedMesh pedestals and [🔍 500件图鉴] search.

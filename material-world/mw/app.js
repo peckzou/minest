@@ -27,23 +27,23 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(46, 1, 0.15, 1600);
+  var camera = new THREE.PerspectiveCamera(46, 1, 0.15, 2400);
 
   // Crisp sunlit Marble lighting: bright warm sun + sky bounce + warm sand bounce (no milky fog!)
   scene.add(new THREE.HemisphereLight(0xf4f9ff, 0xd8c39e, 0.72));
   var sun = new THREE.DirectionalLight(0xfff5e0, 1.28);
-  sun.position.set(105, 168, 92);
+  sun.position.set(175, 285, 155);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
   var sc = sun.shadow.camera;
-  sc.left = -124; sc.right = 124; sc.top = 124; sc.bottom = -124; sc.near = 25; sc.far = 420;
+  sc.left = -225; sc.right = 225; sc.top = 225; sc.bottom = -225; sc.near = 40; sc.far = 680;
   sc.updateProjectionMatrix();
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.025;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.035;
   scene.add(sun);
 
   var fill = new THREE.DirectionalLight(0xcce6ff, 0.32);
-  fill.position.set(-96, 76, -84);
+  fill.position.set(-165, 115, -140);
   scene.add(fill);
 
   var world = new THREE.Group();
@@ -76,83 +76,69 @@
 
   var L = M.layout();
 
-  /* ---- 1. 3x-Expanded Asymmetric Marble Archipelago Heightfield & Multi-Tone Turquoise Sea ---- */
-  var R_DISC = 114.0;
+  /* ---- 1. Grand 210m Marble Archipelago Heightfield & Multi-Tone Turquoise Sea (20 Estates + 500 Exhibits) ---- */
+  var R_DISC = 210.0;
 
-  // Precompute flat terraced pad list so houses & exhibits sit solidly on level ground with generous estate lawns
   var PADS = [];
   M.BRANDS.forEach(function (b) {
     var h = L.houses[b.id];
-    var padH = (b.id === 'apple' || b.id === 'nike') ? 2.45 : (b.id === 'ikea') ? 2.65 : 1.92;
-    var half = Math.max(7.2, h.n * 2.68 + 2.6) * 0.74;
-    PADS.push({ x: h.x, z: h.z, rIn: Math.max(9.2, half + 3.8), rOut: Math.max(15.5, half + 10.2), h: padH });
-    // Generous forecourt plaza in front of pavilion
-    PADS.push({ x: h.x + Math.cos(h.a) * 8.2, z: h.z + Math.sin(h.a) * 8.2, rIn: 5.2, rOut: 10.5, h: padH - 0.12 });
+    var padH = (b.id === 'apple' || b.id === 'nike' || b.id === 'dreamcar') ? 2.55 : (b.id === 'ikea' || b.id === 'clun' || b.id === 'nasa') ? 2.85 : 2.05;
+    var cols = Math.min(5, h.n);
+    var half = Math.max(7.2, cols * 2.68 + 2.6) * 0.74;
+    PADS.push({ x: h.x, z: h.z, rIn: Math.max(10.0, half + 4.2), rOut: Math.max(17.5, half + 11.5), h: padH });
+    PADS.push({ x: h.x + Math.cos(h.a) * 8.5, z: h.z + Math.sin(h.a) * 8.5, rIn: 6.2, rOut: 12.2, h: padH - 0.08 });
   });
-  M.THINGS.forEach(function (t) {
-    var q = L.things[t.id];
-    if (!q.house) PADS.push({ x: q.x, z: q.z, rIn: 3.0, rOut: 6.8, h: 1.60 });
-  });
-
+  // Smooth continuous ring-terrace for the 3 outer coastal promenades (r = 134..162) so terrainHeight is fast & level!
   function rawArchipelagoHeight(x, z) {
     var r = Math.hypot(x, z), ang = Math.atan2(z, x);
-    if (r > R_DISC - 1.5) return -2.1;
+    if (r > R_DISC - 1.8) return -2.2;
 
-    // Organic coastline (~79.5m base radius -> 3.1x land area of old 45.2m island!)
-    var coast = 79.5
-      + 6.2 * Math.sin(ang * 2 + 0.4)
-      + 4.1 * Math.cos(ang * 3 - 0.9)
-      + 2.6 * Math.sin(ang * 5 + 1.7)
-      + 1.4 * Math.cos(ang * 7 - 0.3);
+    var coast = 169.5
+      + 8.5 * Math.sin(ang * 2 + 0.4)
+      + 5.5 * Math.cos(ang * 3 - 0.9)
+      + 3.4 * Math.sin(ang * 5 + 1.7)
+      + 1.8 * Math.cos(ang * 7 - 0.3);
 
-    // Base island elevation
-    var h = -1.75 + smoothstep(coast + 7.2, coast - 6.8, r) * 3.4;
+    var h = -1.85 + smoothstep(coast + 9.5, coast - 8.5, r) * 3.55;
+    h += Math.max(0, 1 - r / 160) * (0.95 + 0.75 * Math.sin(x * 0.032 + 0.5) * Math.cos(z * 0.032 - 0.3));
 
-    // Rolling green interior hills & valleys between estates
-    h += Math.max(0, 1 - r / 74) * (0.85 + 0.68 * Math.sin(x * 0.052 + 0.5) * Math.cos(z * 0.052 - 0.3));
+    // Outlying Marble Islets & Lighthouse Headland
+    var dSE = Math.hypot(x - 162.0, z - 102.0);
+    h = Math.max(h, -1.6 + smoothstep(22.0, 6.0, dSE) * 3.1);
+    var dSW = Math.hypot(x + 164.0, z - 94.0);
+    h = Math.max(h, -1.6 + smoothstep(19.5, 5.5, dSW) * 2.9);
+    var dNE = Math.hypot(x - 154.0, z + 92.0);
+    h = Math.max(h, -1.5 + smoothstep(22.5, 7.0, dNE) * 5.8);
 
-    // Outlying Marble islets & sandbars in the turquoise sea!
-    // 1) SE Palm Sandbar Islet (80, 53)
-    var dSE = Math.hypot(x - 80.0, z - 53.0);
-    h = Math.max(h, -1.5 + smoothstep(15.5, 4.2, dSE) * 2.8);
-    // 2) SW Shell Islet (-81, 48)
-    var dSW = Math.hypot(x + 81.0, z - 48.0);
-    h = Math.max(h, -1.5 + smoothstep(13.8, 3.8, dSW) * 2.65);
-    // 3) NE Lighthouse Rocky Promontory (77, -47)
-    var dNE = Math.hypot(x - 77.0, z + 47.0);
-    h = Math.max(h, -1.4 + smoothstep(16.2, 5.0, dNE) * 5.2);
-
-    // Carve Central Turquoise Lagoon & Southern Harbour Channel — keeping estates high & dry
+    // Central Turquoise Lagoon (7, 6), Stream & Southern Harbour Bay (8, 174)
     var dLagoon = Math.hypot((x - 7.0) * 0.92, (z - 6.0) * 1.08);
-    var lagoonCut = smoothstep(18.5, 7.2, dLagoon) * 3.25;
-    // Stream channel from NW waterfall plunge pool (-18.5, -18.5) into central lagoon (7, 6)
-    var tStr = Math.max(0, Math.min(1, ((x + 18.5) * 25.5 + (z + 18.5) * 24.5) / (25.5 * 25.5 + 24.5 * 24.5)));
-    var sx = -18.5 + tStr * 25.5 + Math.sin(tStr * Math.PI) * 3.2;
-    var sz = -18.5 + tStr * 24.5 - Math.sin(tStr * Math.PI) * 2.4;
-    var dStream = Math.hypot(x - sx, z - sz);
-    var streamCut = smoothstep(5.4, 1.8, dStream) * 2.6;
-    // Southern Harbour Bay indentation around (6.0, 84.5)
-    var dBay = Math.hypot((x - 6.0) * 1.12, (z - 84.5) * 0.72);
-    var bayCut = smoothstep(19.5, 7.5, dBay) * 3.0;
+    var lagoonCut = smoothstep(23.5, 9.0, dLagoon) * 3.45;
+    var tStr = Math.max(0, Math.min(1, ((x + 22.0) * 29.0 + (z + 22.0) * 28.0) / (29.0 * 29.0 + 28.0 * 28.0)));
+    var sx = -22.0 + tStr * 29.0 + Math.sin(tStr * Math.PI) * 3.8;
+    var sz = -22.0 + tStr * 28.0 - Math.sin(tStr * Math.PI) * 2.8;
+    var streamCut = smoothstep(6.2, 2.2, Math.hypot(x - sx, z - sz)) * 2.75;
+    var dBay = Math.hypot((x - 8.0) * 1.1, (z - 175.0) * 0.72);
+    var bayCut = smoothstep(24.0, 9.5, dBay) * 3.25;
     h -= Math.max(lagoonCut, streamCut, bayCut);
 
-    // Soaring NW Marble Twin-Crag Mountain (-28.5, -30.5) & Secondary Peaks
+    // Soaring NW Marble Twin-Crag Mountain (-28.5, -30.5) inside the central park!
     var mx = x + 28.5, mz = z + 30.5, mr = Math.hypot(mx, mz), mang = Math.atan2(mz, mx);
-    if (mr < 24.0) {
+    if (mr < 25.0) {
       var ridge = 1 + 0.16 * Math.sin(mang * 4 + 0.6) + 0.1 * Math.cos(mang * 7 - 1.2);
-      var peak1 = Math.pow(Math.max(0, 1 - mr / (21.5 * ridge)), 1.55) * 26.5;
-      peak1 += Math.sin(peak1 * 1.2) * 0.28;
+      var peak1 = Math.pow(Math.max(0, 1 - mr / (22.0 * ridge)), 1.55) * 30.5;
+      peak1 += Math.sin(peak1 * 1.15) * 0.3;
       h += peak1;
     }
     var mr2 = Math.hypot(x + 15.0, z + 36.0);
-    if (mr2 < 15.5) {
-      h += Math.pow(Math.max(0, 1 - mr2 / 15.0), 1.6) * 16.0;
-    }
-    var mr3 = Math.hypot(x + 37.0, z + 20.0);
-    if (mr3 < 13.5) {
-      h += Math.pow(Math.max(0, 1 - mr3 / 13.0), 1.7) * 12.4;
-    }
+    if (mr2 < 16.0) h += Math.pow(Math.max(0, 1 - mr2 / 15.5), 1.6) * 18.0;
 
+    // Gently level the 3-lane coastal exhibit promenade band (r ~ 133..164, outside harbour gap)
+    var wave = Math.sin(ang * 2 + 0.4) * 4.5 + Math.cos(ang * 3 - 0.9) * 2.8;
+    var bandDist = Math.max(0, Math.max((134.5 + wave) - r, r - (160.5 + wave)));
+    if (bandDist < 7.0 && !(Math.abs(x - 8.0) < 16 && z > 130)) {
+      var wb = smoothstep(7.0, 1.5, bandDist);
+      h = h * (1 - wb) + 1.68 * wb;
+    }
     return h;
   }
 
@@ -324,28 +310,28 @@
     buildBridge(7.0, 22.5, 0, 14.5);
     buildBridge(22.5, -2.5, Math.PI / 2, 11.5);
 
-    // 3) Grand Southern Wooden Harbour Pier & Sailboats (x = 6.0, z = 69..93)
+    // 3) Grand Southern Wooden Harbour Pier & Sailboats (x = 8.0, z = 148..190)
     var pier = new THREE.Group();
     world.add(pier);
-    for (var pz = 69.0; pz <= 93.0; pz += 0.78) {
-      mesh(new THREE.BoxGeometry(4.2, 0.16, 0.64), timber, 6.0, 1.25, pz, pier);
-      if (Math.round(pz * 2) % 5 === 0) {
-        [-1.8, 1.8].forEach(function (px) {
-          mesh(new THREE.CylinderGeometry(0.16, 0.18, 2.8, 10), darkWood, 6.0 + px, 0.18, pz, pier);
+    for (var pz = 148.0; pz <= 190.0; pz += 0.85) {
+      mesh(new THREE.BoxGeometry(4.6, 0.16, 0.68), timber, 8.0, 1.32, pz, pier);
+      if (Math.round(pz * 2) % 6 === 0) {
+        [-1.95, 1.95].forEach(function (px) {
+          mesh(new THREE.CylinderGeometry(0.17, 0.19, 2.9, 10), darkWood, 8.0 + px, 0.2, pz, pier);
         });
       }
     }
-    [[4.2, 78.0], [7.8, 86.0], [4.2, 92.5]].forEach(function (lp) {
-      mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.3, 10), darkWood, lp[0], 2.35, lp[1], pier);
-      mesh(new THREE.SphereGeometry(0.24, 14, 12), mat(0xfff0c2, { emissive: 0xffcf70, emissiveIntensity: 0.75 }), lp[0], 3.55, lp[1], pier);
+    [[6.0, 160.0], [10.0, 174.0], [6.0, 189.0]].forEach(function (lp) {
+      mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.4, 10), darkWood, lp[0], 2.45, lp[1], pier);
+      mesh(new THREE.SphereGeometry(0.25, 14, 12), mat(0xfff0c2, { emissive: 0xffcf70, emissiveIntensity: 0.75 }), lp[0], 3.7, lp[1], pier);
     });
 
-    // Sailboats moored by the pier & drifting across the expanded turquoise archipelago
-    [[13.5, 88.0, 0.35, 0xd9483b], [-2.5, 90.5, -0.45, 0x2b6cb0], [91.5, -10.5, 1.85, 0xe89b2d], [-90.5, 14.0, 2.75, 0x2f8f78], [66.0, 64.0, -1.1, 0x7c4dff], [-64.0, -58.0, 0.9, 0xe65100]].forEach(function (b) {
+    // Sailboats moored by the pier & Marina Bay & drifting across the grand turquoise archipelago
+    [[16.5, 182.0, 0.35, 0xd9483b], [-1.5, 185.0, -0.45, 0x2b6cb0], [178.0, -18.0, 1.85, 0xe89b2d], [-176.0, 26.0, 2.75, 0x2f8f78], [132.0, 122.0, -1.1, 0x7c4dff], [-130.0, -112.0, 0.9, 0xe65100]].forEach(function (b) {
       var bg = new THREE.Group();
       bg.position.set(b[0], 0.08, b[1]);
       bg.rotation.y = b[2];
-      bg.scale.setScalar(1.22);
+      bg.scale.setScalar(1.38);
       world.add(bg);
       var hull = mesh(new THREE.SphereGeometry(1.45, 20, 14), mat(0xf8f5ee, { roughness: 0.35 }), 0, 0.12, 0, bg);
       hull.scale.set(1.65, 0.32, 0.55);
@@ -359,10 +345,10 @@
       boats.push({ g: bg, phase: b[0] * 0.3 + b[1] * 0.2, baseRot: b[2] });
     });
 
-    // 4) Iconic Red-and-White Striped Marble Lighthouse on NE Rocky Headland (77, -47)
+    // 4) Iconic Red-and-White Striped Marble Lighthouse on NE Rocky Headland (154, -92)
     var lh = new THREE.Group();
-    lh.position.set(77.0, terrainHeight(77.0, -47.0) - 0.12, -47.0);
-    lh.scale.setScalar(1.25);
+    lh.position.set(154.0, terrainHeight(154.0, -92.0) - 0.12, -92.0);
+    lh.scale.setScalar(1.45);
     world.add(lh);
     mesh(new THREE.CylinderGeometry(1.85, 2.15, 0.85, 28), cobble, 0, 0.42, 0, lh);
     for (var li = 0; li < 5; li++) {
@@ -406,44 +392,28 @@
     mesh(new THREE.CylinderGeometry(2.65, 2.65, 0.16, 6), mat(0xf8f5ee), 0, 3.12, 0, gz);
     mesh(new THREE.ConeGeometry(3.1, 1.45, 6), mat(0x4b8f8c, { roughness: 0.55 }), 0, 3.92, 0, gz);
 
-    // 6) Organic Winding Flagstone Promenade + Inner Estate Ring Road (InstancedMesh = 1 draw call!)
+    // 6) Organic Winding Flagstone Promenade + Estate Avenues (InstancedMesh = 1 draw call!)
     var stones = [];
-    var free = M.THINGS.filter(function (t) { return !t.brand; });
-    for (var fi = 0; fi < free.length; fi++) {
-      var p0 = L.things[free[fi].id], p1 = L.things[free[(fi + 1) % free.length].id];
-      var dist = Math.hypot(p1.x - p0.x, p1.z - p0.z);
-      if (dist > 44) continue;
-      var cnt = Math.max(4, Math.floor(dist / 1.45));
-      for (var si = 1; si < cnt; si++) {
-        var tt = si / cnt;
-        var sx = p0.x + (p1.x - p0.x) * tt, sz = p0.z + (p1.z - p0.z) * tt;
-        var sAng = Math.atan2(sz, sx);
-        sx -= Math.cos(sAng) * 2.6; sz -= Math.sin(sAng) * 2.6;
-        var sy = terrainHeight(sx, sz);
-        if (sy > 0.55) stones.push([sx, sy + 0.03, sz]);
-      }
+    for (var pa = 0; pa < 240; pa++) {
+      var pang = 1.72 + (pa / 240) * (Math.PI * 2 - 0.28);
+      var pr = 142.5 + Math.sin(pang * 2 + 0.4) * 4.5 + Math.cos(pang * 3 - 0.9) * 2.8;
+      var px0 = Math.cos(pang) * pr, pz0 = Math.sin(pang) * pr, py0 = terrainHeight(px0, pz0);
+      if (py0 > 0.55) stones.push([px0, py0 + 0.03, pz0]);
     }
-    // Scenic inner meadow loop connecting all 8 widely-spaced brand estates + branches to coastal trail!
-    var hOrder = ['pampers', 'lego', 'cocacola', 'nintendo', 'apple', 'tesla', 'nike', 'ikea'];
-    for (var hi = 0; hi < hOrder.length; hi++) {
-      var ha = L.houses[hOrder[hi]], hb = L.houses[hOrder[(hi + 1) % hOrder.length]];
-      var ax = ha.x + Math.cos(ha.a) * 9.5, az = ha.z + Math.sin(ha.a) * 9.5;
-      var bx0 = hb.x + Math.cos(hb.a) * 9.5, bz0 = hb.z + Math.sin(hb.a) * 9.5;
-      var hDist = Math.hypot(bx0 - ax, bz0 - az), hSteps = Math.floor(hDist / 1.65);
-      for (var hs = 0; hs <= hSteps; hs++) {
-        var u2 = hs / hSteps;
-        var mx2 = ax + (bx0 - ax) * u2, mz2 = az + (bz0 - az) * u2;
-        var my2 = terrainHeight(mx2, mz2);
-        if (my2 > 0.65 && my2 < 4.5) stones.push([mx2, my2 + 0.03, mz2]);
+    var innerOrder = ['apple', 'nintendo', 'cocacola', 'lego', 'pampers', 'ikea', 'steinway', 'muji'];
+    var outerOrder = ['tesla', 'leica', 'rolex', 'hermes', 'marina', 'sony', 'clun', 'dyson', 'camp', 'nike', 'nasa', 'dreamcar'];
+    [innerOrder, outerOrder].forEach(function (ring) {
+      for (var hi = 0; hi < ring.length; hi++) {
+        var ha = L.houses[ring[hi]], hb = L.houses[ring[(hi + 1) % ring.length]];
+        var ax = ha.x + Math.cos(ha.a) * 10.5, az = ha.z + Math.sin(ha.a) * 10.5;
+        var bx0 = hb.x + Math.cos(hb.a) * 10.5, bz0 = hb.z + Math.sin(hb.a) * 10.5;
+        var hDist = Math.hypot(bx0 - ax, bz0 - az), hSteps = Math.floor(hDist / 2.2);
+        for (var hs = 0; hs <= hSteps; hs++) {
+          var u2 = hs / hSteps, mx2 = ax + (bx0 - ax) * u2, mz2 = az + (bz0 - az) * u2, my2 = terrainHeight(mx2, mz2);
+          if (my2 > 0.65 && my2 < 5.2) stones.push([mx2, my2 + 0.03, mz2]);
+        }
       }
-      // Radial avenue from each pavilion forecourt out to the coastal promenade
-      for (var bi = 1; bi <= 11; bi++) {
-        var rx2 = ha.x + Math.cos(ha.a) * (5.2 + bi * 1.45);
-        var rz2 = ha.z + Math.sin(ha.a) * (5.2 + bi * 1.45);
-        var ry2 = terrainHeight(rx2, rz2);
-        if (ry2 > 0.55) stones.push([rx2, ry2 + 0.03, rz2]);
-      }
-    }
+    });
     var stDummy = new THREE.Object3D(), stRnd = rnd(103);
     var stIm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.68, 0.74, 0.08, 10), stone, stones.length);
     stIm.receiveShadow = true;
@@ -550,20 +520,20 @@
       }
     }
 
-    // Palms on the sandy islets & beaches across the 3x archipelago!
-    [[78.5, 51.5], [82.5, 55.0], [76.0, 56.5], [-79.5, 46.8], [-83.0, 50.0], [-16.5, 74.5], [25.5, 72.0], [-67.5, 36.5], [69.0, 42.5], [58.0, 62.0], [-56.0, 58.0]].forEach(function (p, i) {
-      if (clearOfExhibits(p[0], p[1], 8.5, 3.8)) addPalm(p[0], p[1], 0.94 + (i % 3) * 0.16, i * 1.3);
+    // Palms on the sandy islets & beaches across the Grand Archipelago!
+    [[159.0, 99.0], [165.0, 105.0], [156.0, 107.0], [-161.0, 91.0], [-167.0, 97.0], [-24.0, 165.0], [32.0, 162.0], [-132.0, 96.0], [134.0, 98.0]].forEach(function (p, i) {
+      if (clearOfExhibits(p[0], p[1], 11.0, 3.8)) addPalm(p[0], p[1], 1.05 + (i % 3) * 0.18, i * 1.3);
     });
 
-    // Rich forest groves across hills, estate borders, lagoon banks & cliff ledges
-    for (var ti = 0; ti < 460; ti++) {
-      var a = q() * Math.PI * 2, r = 10.5 + Math.pow(q(), 0.72) * 70.0;
+    // Rich forest groves across hills, estate borders, lagoon banks & parklands
+    for (var ti = 0; ti < 720; ti++) {
+      var a = q() * Math.PI * 2, r = 14.0 + Math.pow(q(), 0.78) * 120.0;
       var tx = Math.cos(a) * r, tz = Math.sin(a) * r;
-      if (!clearOfExhibits(tx, tz, 10.5, 4.0)) continue;
+      if (!clearOfExhibits(tx, tz, 13.5, 4.2)) continue;
       var ty = terrainHeight(tx, tz);
       if (ty < 1.2) continue;
-      var kind = ty > 5.5 ? 1 : (ti % 9 === 0 ? 3 : ti % 6 === 0 ? 2 : ti % 4 === 0 ? 1 : 0);
-      addMarbleTree(tx, tz, 0.78 + q() * 0.58, kind);
+      var kind = ty > 6.5 ? 1 : (ti % 9 === 0 ? 3 : ti % 6 === 0 ? 2 : ti % 4 === 0 ? 1 : 0);
+      addMarbleTree(tx, tz, 0.85 + q() * 0.62, kind);
     }
 
     // Lush bushes & wildflower clusters (InstancedMesh = fast & smooth)
@@ -621,16 +591,17 @@
 
   function buildPavilion(b) {
     var h = L.houses[b.id], g = new THREE.Group();
-    var w = Math.max(7.2, h.n * 2.68 + 2.6);
+    var cols = Math.min(5, h.n);
+    var w = Math.max(7.2, cols * 2.68 + 2.6);
     var groundY = terrainHeight(h.x, h.z);
 
     g.position.set(h.x, groundY, h.z);
     g.scale.setScalar(1.48);
-    g.rotation.y = -h.a - Math.PI / 2; // Open front (-z) faces outward along h.a
+    g.rotation.y = -h.a - Math.PI / 2;
     world.add(g);
     houseGroups[b.id] = g;
 
-    var span = h.n * 2.55;
+    var span = cols * 2.55;
     var info = window.MaterialHouses.build(THREE, b.id, w, span, g);
     houseInfo[b.id] = { w: w, top: groundY + 11 };
 
@@ -652,23 +623,40 @@
   }
   M.BRANDS.forEach(buildPavilion);
 
-  /* ---- 5. Landscaped Exhibit Plinths & 50 Real .glb 3D Models ---- */
-  var FLOOR_ITEMS = { stroller: 2.05, carseat: 1.5, tricycle: 1.8, bicycle: 2.35, bed: 2.55, fridge: 2.3, washer: 1.72, suitcase: 1.5 };
-  var HOUSE_FLOOR = { crib: 2.1, billy: 2.42, chair: 1.62, model3: 3.85, charger: 2.35 };
-  var TARGET_SIZE = {
+  /* ---- 5. Landscaped Exhibit Plinths & 500 Real .glb 3D Models (Cached & Tinted from 74 Unique .glb Prototypes!) ---- */
+  var FLOOR_MODELS = {
+    stroller: 2.05, carseat: 1.5, tricycle: 1.8, bicycle: 2.35, bed: 2.55, fridge: 2.3, washer: 1.72, suitcase: 1.5,
+    supercar: 3.95, gtcar: 3.85, suv: 3.95, model3: 3.85, yacht: 4.35, sailboat: 3.65, speedboat: 3.45,
+    clunhouse: 4.25, piano: 2.45, crib: 2.1, billy: 2.42, chair: 1.62, charger: 2.35, sofa: 2.15, tent: 2.35
+  };
+  var MODEL_SIZE = {
     diaper: 1.32, bottle: 1.02, blanket: 1.22, pacifier: 0.9, rattle: 1.0,
     duplo: 1.25, picturebook: 1.22, crayon: 1.1, spoon: 1.02, cup: 0.92, toothbrush: 1.02, shoes: 1.08, ball: 0.95, teddy: 1.28,
     lego: 1.2, pencil: 1.1, notebook: 1.15, schoolbag: 1.32, ruler: 1.22, watch: 0.96, switch: 1.3, basketball: 1.0, coke: 1.15, can: 0.9,
     glasses: 1.05, iphone: 1.2, airpods: 1.02, sneakers: 1.25, jeans: 1.22, guitar: 1.9, idcard: 1.0, macbook: 1.45,
-    lightbulb: 1.0, mug: 0.9, pan: 1.25, applewatch: 1.02, card: 0.95
+    lightbulb: 1.0, mug: 0.9, pan: 1.25, applewatch: 1.02, card: 0.95,
+    camera: 1.05, drone: 1.25, espresso: 1.18, telescope: 1.55, globe: 1.18, microscope: 1.15,
+    plantpot: 1.25, lamp: 1.22, handbag: 1.12, perfume: 0.98, skateboard: 1.35, dumbbell: 1.02, toolbox: 1.18, trophy: 1.12
   };
-  var TILT_ITEMS = { spoon: 0.45, idcard: 0.45, card: 0.35, picturebook: 0.22, notebook: 0.2 };
+  var TILT_MODELS = { spoon: 0.45, idcard: 0.45, card: 0.35, picturebook: 0.22, notebook: 0.2 };
+
+  function itemModel(t) { return t.model || t.id; }
+  function itemWantSize(t) { var m = itemModel(t); return FLOOR_MODELS[m] || MODEL_SIZE[m] || 1.12; }
+  function isFloorItem(t) { return !!FLOOR_MODELS[itemModel(t)]; }
 
   var mounts = {}, anchors = {}, glbLoaded = 0;
-  var plinthStone = mat(0xf2ede2, { roughness: 0.58 });
+  // Shared geometries & InstancedMesh plinths keep 500 pedestals to 3 draw calls!
   var plinthDeck = mat(0xd8c8ac, { roughness: 0.72 });
+  var plinthStone = mat(0xf2ede2, { roughness: 0.58 });
   var oakTrim = mat(0xc49563, { roughness: 0.58 });
+  var floorDeckGeo = new THREE.CylinderGeometry(1.62, 1.72, 0.14, 24);
+  var pedBaseGeo = new THREE.CylinderGeometry(1.08, 1.15, 0.08, 20);
+  var pedColGeo = new THREE.CylinderGeometry(0.50, 0.56, 0.92, 20);
+  var pedTopGeo = new THREE.CylinderGeometry(0.64, 0.60, 0.09, 20);
+  var hitSphereGeo = new THREE.SphereGeometry(1, 8, 6);
+  var hitInvisMat = new THREE.MeshBasicMaterial({ visible: false });
 
+  var freeFloorList = [], freePedList = [];
   M.THINGS.forEach(function (t) {
     var p = L.things[t.id];
     var g = new THREE.Group();
@@ -678,24 +666,16 @@
     world.add(g);
 
     var mountY = 0;
-    if (p.house) {
-      if (HOUSE_FLOOR[t.id]) {
-        mountY = t.id === 'model3' ? 0.65 : 0.56;
-      } else if (p.house === 'nike') {
-        mountY = t.id === 'basketball' ? 1.52 : 1.34;
-      } else {
-        mountY = 1.53;
-      }
-    } else if (FLOOR_ITEMS[t.id]) {
-      // Landscaped timber-and-travertine garden terrace deck for large exhibits
-      mesh(new THREE.CylinderGeometry(1.62, 1.72, 0.12, 36), plinthDeck, 0, 0.06, 0, g);
-      mesh(new THREE.CylinderGeometry(1.42, 1.46, 0.08, 36), plinthStone, 0, 0.15, 0, g);
-      mountY = 0.19;
+    var inForecourt = p.house && (Math.hypot(p.x - L.houses[p.house].x, p.z - L.houses[p.house].z) > 3.2);
+    if (p.house && !inForecourt) {
+      if (isFloorItem(t)) mountY = itemModel(t) === 'model3' || itemModel(t) === 'supercar' || itemModel(t) === 'gtcar' ? 0.65 : 0.56;
+      else if (p.house === 'nike') mountY = t.id === 'basketball' ? 1.52 : 1.34;
+      else mountY = 1.53;
+    } else if (isFloorItem(t)) {
+      freeFloorList.push([p.x, groundY, p.z]);
+      mountY = 0.16;
     } else {
-      // Sculpted warm travertine & oak museum pedestal in a stone garden alcove
-      mesh(new THREE.CylinderGeometry(1.15, 1.22, 0.08, 32), plinthDeck, 0, 0.04, 0, g);
-      mesh(new THREE.CylinderGeometry(0.52, 0.58, 0.92, 32), plinthStone, 0, 0.52, 0, g);
-      mesh(new THREE.CylinderGeometry(0.66, 0.62, 0.09, 32), oakTrim, 0, 1.02, 0, g);
+      freePedList.push([p.x, groundY, p.z]);
       mountY = 1.07;
     }
 
@@ -707,13 +687,35 @@
     var target = new THREE.Vector3(p.x, groundY + mountY + 0.55, p.z);
     anchors[t.id] = target;
 
-    var hitR = (FLOOR_ITEMS[t.id] || HOUSE_FLOOR[t.id] || 1.25) * 0.74;
-    var hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(1.1, hitR), 10, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    var hitR = Math.max(1.08, itemWantSize(t) * 0.68);
+    var hit = new THREE.Mesh(hitSphereGeo, hitInvisMat);
+    hit.scale.setScalar(hitR);
     hit.position.copy(target);
     hit.userData = { thing: t.id };
     world.add(hit);
     picks.push(hit);
   });
+
+  (function buildInstancedPlinths() {
+    var dm = new THREE.Object3D();
+    if (freeFloorList.length) {
+      var imF = new THREE.InstancedMesh(floorDeckGeo, plinthStone, freeFloorList.length);
+      imF.receiveShadow = true; imF.castShadow = true;
+      freeFloorList.forEach(function (pt, idx) { dm.position.set(pt[0], pt[1] + 0.07, pt[2]); dm.updateMatrix(); imF.setMatrixAt(idx, dm.matrix); });
+      world.add(imF);
+    }
+    if (freePedList.length) {
+      var imB = new THREE.InstancedMesh(pedBaseGeo, plinthDeck, freePedList.length);
+      var imC = new THREE.InstancedMesh(pedColGeo, plinthStone, freePedList.length);
+      var imT = new THREE.InstancedMesh(pedTopGeo, oakTrim, freePedList.length);
+      [imB, imC, imT].forEach(function (im) { im.receiveShadow = true; im.castShadow = true; world.add(im); });
+      freePedList.forEach(function (pt, idx) {
+        dm.position.set(pt[0], pt[1] + 0.04, pt[2]); dm.updateMatrix(); imB.setMatrixAt(idx, dm.matrix);
+        dm.position.set(pt[0], pt[1] + 0.52, pt[2]); dm.updateMatrix(); imC.setMatrixAt(idx, dm.matrix);
+        dm.position.set(pt[0], pt[1] + 1.02, pt[2]); dm.updateMatrix(); imT.setMatrixAt(idx, dm.matrix);
+      });
+    }
+  })();
 
   var focusHalo = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.88, 48), new THREE.MeshBasicMaterial({
     color: 0xd49b38, side: THREE.DoubleSide, transparent: true, opacity: 0.88
@@ -722,55 +724,70 @@
   focusHalo.visible = false;
   world.add(focusHalo);
 
-  // Stream all 50 .glb files via GLTFLoader (5 concurrent requests)
+  // Load each of the 74 unique .glb model files ONCE and clone/tint across all 500 exhibits instantaneously!
   (function streamModels() {
     if (!THREE.GLTFLoader) return;
     var loader = new THREE.GLTFLoader();
-    var queue = M.THINGS.slice(), active = 0, total = queue.length;
+    var byModel = {};
+    M.THINGS.forEach(function (t) {
+      var m = itemModel(t);
+      (byModel[m] = byModel[m] || []).push(t);
+    });
+    var uniqueModels = Object.keys(byModel);
+    var active = 0, totalItems = M.THINGS.length;
     var loadBadge = $('loading');
 
-    function placeGLB(t, gltf) {
-      var root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-      if (!root) return;
-      if (t.id === 'guitar') root.rotation.x = Math.PI / 2 - 0.16;
-      if (t.id === 'model3') root.rotation.y = -0.52;
-      if (t.id === 'crib') root.rotation.y = 0.25;
-      if (t.id === 'chair') root.rotation.y = -0.35;
-      if (TILT_ITEMS[t.id]) root.rotation.x = TILT_ITEMS[t.id];
+    function placeClone(t, protoScene, protoBox, protoSz, protoCtr) {
+      var m = itemModel(t);
+      var root = protoScene.clone(true);
+      if (m === 'guitar') root.rotation.x = Math.PI / 2 - 0.16;
+      if (m === 'model3' || m === 'supercar' || m === 'gtcar' || m === 'suv') root.rotation.y = -0.48;
+      if (m === 'yacht' || m === 'sailboat' || m === 'speedboat') root.rotation.y = -0.38;
+      if (m === 'crib') root.rotation.y = 0.25;
+      if (m === 'chair') root.rotation.y = -0.35;
+      if (TILT_MODELS[m]) root.rotation.x = TILT_MODELS[m];
 
+      // Apply bespoke item color tint to primary body meshes when a variant item specifies its own color!
+      var tintCol = (t.id !== m && t.color) ? new THREE.Color(t.color) : null;
+      var largestMesh = null, bestVol = -1;
       root.traverse(function (node) {
         if (!node.isMesh) return;
         node.castShadow = true;
         node.receiveShadow = true;
+        if (node.geometry) {
+          if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
+          var r0 = node.geometry.boundingSphere ? node.geometry.boundingSphere.radius : 0;
+          if (r0 > bestVol && !(node.material && node.material.transparent)) { bestVol = r0; largestMesh = node; }
+        }
         if (node.material) {
-          if (t.id === 'cup') {
+          if (m === 'cup' && t.id === 'cup') {
             node.material = node.material.clone();
             node.material.color.setHex(0x7ccae8);
             node.material.transparent = true;
             node.material.opacity = 0.72;
             node.material.roughness = 0.12;
-          } else if (t.id === 'model3' && node.material.color) {
+          } else if (m === 'model3' && node.material.color) {
             var c = node.material.color;
             if (c.r > 0.45 && c.g > 0.45 && c.b > 0.45 && Math.abs(c.r - c.b) < 0.08) {
               node.material = node.material.clone();
-              node.material.color.setHex(0xc41e2a);
+              node.material.color.set(t.color || '#c41e2a');
               node.material.metalness = 0.48;
               node.material.roughness = 0.2;
             }
           }
         }
       });
+      if (tintCol && largestMesh && largestMesh.material && m !== 'clunhouse') {
+        largestMesh.material = largestMesh.material.clone();
+        largestMesh.material.color.copy(tintCol);
+      }
 
-      root.updateMatrixWorld(true);
-      var box = new THREE.Box3().setFromObject(root);
-      var sz = new THREE.Vector3(), ctr = new THREE.Vector3();
-      box.getSize(sz); box.getCenter(ctr);
-      var maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
-      var want = FLOOR_ITEMS[t.id] || HOUSE_FLOOR[t.id] || TARGET_SIZE[t.id] || 1.1;
+      var maxDim = Math.max(protoSz.x, protoSz.y, protoSz.z) || 1;
+      var want = itemWantSize(t);
       var scale = want / maxDim;
 
       var wrap = new THREE.Group();
-      root.position.set(-ctr.x, -box.min.y, -ctr.z);
+      root.position.set(-protoCtr.x, -protoBox.min.y, -protoCtr.z);
       wrap.add(root);
       wrap.scale.setScalar(scale);
 
@@ -778,24 +795,35 @@
       if (holder) {
         holder.add(wrap);
         var p = L.things[t.id], gy = terrainHeight(p.x, p.z);
-        anchors[t.id].set(p.x, gy + holder.position.y + (sz.y * scale) * 0.52, p.z);
+        anchors[t.id].set(p.x, gy + holder.position.y + (protoSz.y * scale) * 0.52, p.z);
       }
     }
 
     function pump() {
-      while (active < 5 && queue.length) {
-        (function (t) {
+      while (active < 6 && uniqueModels.length) {
+        (function (mName) {
           active++;
-          loader.load('models/' + t.id + '.glb', function (gltf) {
-            placeGLB(t, gltf);
-            glbLoaded++; active--;
+          loader.load('models/' + mName + '.glb', function (gltf) {
+            var proto = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+            if (proto) {
+              proto.updateMatrixWorld(true);
+              var box = new THREE.Box3().setFromObject(proto);
+              var sz = new THREE.Vector3(), ctr = new THREE.Vector3();
+              box.getSize(sz); box.getCenter(ctr);
+              var items = byModel[mName] || [];
+              items.forEach(function (it) {
+                placeClone(it, proto, box, sz, ctr);
+                glbLoaded++;
+              });
+            }
+            active--;
             if (loadBadge) {
-              if (glbLoaded >= total) loadBadge.hidden = true;
-              else { loadBadge.hidden = false; loadBadge.textContent = '正在加载 3D 藏品 ' + glbLoaded + ' / ' + total; }
+              if (glbLoaded >= totalItems) loadBadge.hidden = true;
+              else { loadBadge.hidden = false; loadBadge.textContent = '正在陈列 3D 藏品 ' + glbLoaded + ' / ' + totalItems; }
             }
             pump();
           }, undefined, function () { active--; pump(); });
-        })(queue.shift());
+        })(uniqueModels.shift());
       }
     }
     pump();
@@ -803,21 +831,20 @@
 
   /* ---- 6. Camera Modes: Marble Panorama Overview + Eye-Level Stroll + 360° Model Inspect ---- */
   var EYE_Y = 1.72;
-  var P = { x: 6.0, z: 74.0, yaw: 0.08, pitch: 0.03, dist: 0 };
-  // Start in iconic Marble Panorama Overview so the user immediately sees the expansive 3x archipelago
+  var P = { x: 8.0, z: 158.0, yaw: 0.06, pitch: 0.03, dist: 0 };
   var mode = 'overview'; // 'overview' | 'walk' | 'inspect'
-  var overview = { yaw: 0.34, pitch: 0.29, dist: 186, auto: !reduced };
+  var overview = { yaw: 0.34, pitch: 0.31, dist: 325, auto: !reduced };
   var inspect = { target: new THREE.Vector3(), yaw: 0, pitch: 0.22, dist: 3.2 };
   var camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camInit = false;
   var keys = {}, joy = { x: 0, y: 0 };
 
-  var solids = [{ x: -28.5, z: -30.5, r: 16.5 }, { x: -15.0, z: -36.0, r: 10.5 }, { x: -32.0, z: 14.0, r: 2.8 }];
+  var solids = [{ x: -28.5, z: -30.5, r: 17.5 }, { x: -15.0, z: -36.0, r: 11.0 }, { x: -32.0, z: 14.0, r: 2.8 }];
   M.THINGS.forEach(function (t) {
     var q = L.things[t.id];
-    solids.push({ x: q.x, z: q.z, r: t.id === 'model3' ? 2.4 : q.house ? 1.15 : 1.15 });
+    solids.push({ x: q.x, z: q.z, r: isFloorItem(t) ? 1.85 : 0.95 });
   });
   M.BRANDS.forEach(function (b) {
-    var h = L.houses[b.id], w = Math.max(7.2, h.n * 2.68 + 2.6) * 1.48;
+    var h = L.houses[b.id], cols = Math.min(5, h.n), w = Math.max(7.2, cols * 2.68 + 2.6) * 1.48;
     for (var k = -2; k <= 2; k++) {
       solids.push({
         x: h.x - Math.cos(h.a) * 3.4 - Math.sin(h.a) * k * w / 5,
@@ -828,19 +855,18 @@
   });
 
   function walkable(x, z) {
-    // Allow 3 bridges & southern harbour pier even where water is underneath!
     if (Math.hypot(x + 7.5, z + 7.0) < 6.8) return true;
     if (Math.hypot(x - 7.0, z - 22.5) < 7.8) return true;
     if (Math.hypot(x - 22.5, z + 2.5) < 6.2) return true;
-    if (Math.abs(x - 6.0) < 2.2 && z >= 68.5 && z <= 93.0) return true;
-    return terrainHeight(x, z) > 0.35;
+    if (Math.abs(x - 8.0) < 2.5 && z >= 147.0 && z <= 190.5) return true;
+    return terrainHeight(x, z) > 0.32;
   }
 
   function surfaceY(x, z) {
     if (Math.hypot(x + 7.5, z + 7.0) < 6.5) return 2.35;
     if (Math.hypot(x - 7.0, z - 22.5) < 7.5) return 2.35;
     if (Math.hypot(x - 22.5, z + 2.5) < 6.0) return 2.35;
-    if (Math.abs(x - 6.0) < 2.2 && z >= 68.5 && z <= 93.0) return 1.35;
+    if (Math.abs(x - 8.0) < 2.5 && z >= 147.0 && z <= 190.5) return 1.40;
     return Math.max(0.4, terrainHeight(x, z));
   }
 
@@ -854,16 +880,16 @@
     if (n > 0.04) {
       if (mode === 'overview') { setMode('walk'); }
       if (mode === 'inspect') { mode = 'walk'; updateViewBtn(); closeCardOnly(); }
-      var sp = (keys.shift ? 16.0 : 9.8) * dt;
+      var sp = (keys.shift ? 20.0 : 11.5) * dt;
       var dx = (-Math.sin(P.yaw) * f + Math.cos(P.yaw) * sd) * sp;
       var dz = (-Math.cos(P.yaw) * f - Math.sin(P.yaw) * sd) * sp;
       var nx = P.x + dx, nz = P.z + dz;
       solids.forEach(function (o) {
-        var d = Math.hypot(nx - o.x, nz - o.z), r = o.r + 0.42;
+        var d = Math.hypot(nx - o.x, nz - o.z), r = o.r + 0.36;
         if (d < r && d > 0.001) { nx = o.x + (nx - o.x) / d * r; nz = o.z + (nz - o.z) / d * r; }
       });
       var rr = Math.hypot(nx, nz);
-      if (rr > 95.0) { nx *= 95.0 / rr; nz *= 95.0 / rr; }
+      if (rr > 189.5) { nx *= 189.5 / rr; nz *= 189.5 / rr; }
       if (walkable(nx, nz)) { P.x = nx; P.z = nz; }
       else if (walkable(nx, P.z)) { P.x = nx; }
       else if (walkable(P.x, nz)) { P.z = nz; }
@@ -875,7 +901,7 @@
     var tx = x + Math.cos(a) * back - Math.sin(a) * side;
     var tz = z + Math.sin(a) * back + Math.cos(a) * side;
     var r = Math.hypot(tx, tz);
-    if (r > 86.0) { tx *= 86.0 / r; tz *= 86.0 / r; }
+    if (r > 175.0) { tx *= 175.0 / r; tz *= 175.0 / r; }
     if (!walkable(tx, tz)) {
       tx = x - Math.cos(a) * back;
       tz = z - Math.sin(a) * back;
@@ -890,11 +916,12 @@
     if (!q || !t) return;
     mode = 'walk';
     updateViewBtn();
-    var baseAng = q.a, bestX = q.x + Math.cos(baseAng) * 2.45, bestZ = q.z + Math.sin(baseAng) * 2.45, bestScore = -1e9;
-    for (var k = 0; k < 8; k++) {
-      var ca = baseAng + (k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.42);
-      var cx = q.x + Math.cos(ca) * 2.45, cz = q.z + Math.sin(ca) * 2.45;
-      if (Math.hypot(cx, cz) > 86.5 || !walkable(cx, cz)) continue;
+    var stepDist = isFloorItem(t) ? 2.55 : 1.75;
+    var baseAng = q.a, bestX = q.x + Math.cos(baseAng) * stepDist, bestZ = q.z + Math.sin(baseAng) * stepDist, bestScore = -1e9;
+    for (var k = 0; k < 12; k++) {
+      var ca = baseAng + (k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.45);
+      var cx = q.x + Math.cos(ca) * stepDist, cz = q.z + Math.sin(ca) * stepDist;
+      if (Math.hypot(cx, cz) > 176.0 || !walkable(cx, cz)) continue;
       var minOther = 1e9;
       M.THINGS.forEach(function (ot) {
         if (ot.id === id) return;
@@ -902,7 +929,7 @@
         var d = Math.hypot(cx - oq.x, cz - oq.z);
         if (d < minOther) minOther = d;
       });
-      var score = minOther - k * 0.15;
+      var score = minOther - k * 0.08;
       if (score > bestScore) { bestScore = score; bestX = cx; bestZ = cz; }
     }
     P.x = bestX; P.z = bestZ;
@@ -913,14 +940,14 @@
   }
 
   function focusInspect(id) {
-    var q = L.things[id], anc = anchors[id];
-    if (!q || !anc) return;
-    var want = FLOOR_ITEMS[id] || HOUSE_FLOOR[id] || TARGET_SIZE[id] || 1.1;
+    var q = L.things[id], anc = anchors[id], t = M.thing(id);
+    if (!q || !anc || !t) return;
+    var want = itemWantSize(t);
     inspect.target.copy(anc);
-    inspect.yaw = Math.atan2(P.x - q.x, P.z - q.z) + 0.24;
-    inspect.pitch = 0.22;
-    inspect.dist = Math.max(2.1, want * 1.68);
-    inspect.max = 9.5;
+    inspect.yaw = Math.atan2(Math.cos(q.a), Math.sin(q.a)) + 0.34;
+    inspect.pitch = 0.25;
+    inspect.dist = Math.max(2.3, want * 1.85);
+    inspect.max = 16.5;
     mode = 'inspect';
     updateViewBtn();
   }
@@ -952,6 +979,9 @@
     if (!vb) return;
     vb.textContent = mode === 'overview' ? '🚶 漫步上岛' : '🏝 Marble 全景';
     vb.setAttribute('aria-pressed', mode === 'overview' ? 'true' : 'false');
+  }
+  if ($('catBtn')) {
+    $('catBtn').addEventListener('click', function () { open({ catalog: true, q: '' }); });
   }
   if ($('viewBtn')) {
     $('viewBtn').addEventListener('click', function () {
@@ -994,10 +1024,10 @@
   function paintHalo() {
     var id = cur && cur.thing ? cur.thing : near && near.id;
     if (!id) { focusHalo.visible = false; return; }
-    var q = L.things[id];
+    var q = L.things[id], t = M.thing(id);
     var gy = terrainHeight(q.x, q.z) + (q.house ? 0.28 : 0.06);
     focusHalo.position.set(q.x, gy, q.z);
-    focusHalo.scale.setScalar((FLOOR_ITEMS[id] || HOUSE_FLOOR[id]) ? 1.9 : 1.08);
+    focusHalo.scale.setScalar((t && isFloorItem(t)) ? 1.9 : 1.08);
     focusHalo.visible = true;
   }
 
@@ -1028,10 +1058,31 @@
     } else if (u.stage != null) {
       var st = M.STAGES[u.stage], ss = M.THINGS.filter(function (x) { return x.stage === st.id; });
       h = '<p class="k">LIFE STAGE · 人生阶段</p><h2>' + esc(st.name) + ' <small>' + esc(st.age) + '</small></h2><p class="k">本阶段 ' + ss.length + ' 件 · 点击走近 3D 模型</p><div class="things">' + ss.map(thingRow).join('') + '</div>';
+    } else if (u.catalog) {
+      var kw = String(u.q || '').trim().toLowerCase();
+      var matches = kw ? M.THINGS.filter(function (x) {
+        return x.name.toLowerCase().indexOf(kw) >= 0 || x.en.toLowerCase().indexOf(kw) >= 0 || (x.brand && M.brand(x.brand).name.toLowerCase().indexOf(kw) >= 0);
+      }) : M.THINGS;
+      h = '<p class="k">500 MATERIAL COLLECTION · 五百件藏品总览</p>' +
+          '<h2>全岛图鉴 <small>' + matches.length + ' / 500</small></h2>' +
+          '<input type="search" id="searchBox" placeholder="搜索 500 件物品 / Dream Car / Boat / Clun…" value="' + esc(u.q || '') + '">' +
+          '<div class="things">' + matches.slice(0, 120).map(thingRow).join('') + '</div>';
     }
     el.innerHTML = '<button type="button" class="x" data-x aria-label="关上">✕</button>' + h;
     el.hidden = false;
     document.body.classList.add('reading');
+    var sb = $('searchBox');
+    if (sb) {
+      sb.addEventListener('input', function () {
+        var val = sb.value;
+        var kw2 = val.trim().toLowerCase();
+        var ms = kw2 ? M.THINGS.filter(function (x) {
+          return x.name.toLowerCase().indexOf(kw2) >= 0 || x.en.toLowerCase().indexOf(kw2) >= 0 || (x.brand && M.brand(x.brand).name.toLowerCase().indexOf(kw2) >= 0);
+        }) : M.THINGS;
+        el.querySelector('h2 small').textContent = ms.length + ' / 500';
+        el.querySelector('.things').innerHTML = ms.slice(0, 120).map(thingRow).join('');
+      });
+    }
     paintHalo();
   }
 
@@ -1164,7 +1215,7 @@
     e.preventDefault();
     overview.auto = false;
     var k = e.deltaY > 0 ? 1.08 : 0.92;
-    if (mode === 'overview') overview.dist = Math.max(85, Math.min(340, overview.dist * k));
+    if (mode === 'overview') overview.dist = Math.max(110, Math.min(520, overview.dist * k));
     else if (mode === 'inspect') inspect.dist = Math.max(1.2, Math.min(inspect.max || 9.5, inspect.dist * k));
     else if (e.deltaY > 0) { setMode('overview'); }
   }, { passive: false });
@@ -1264,8 +1315,7 @@
   }
 
   $('boot').hidden = true;
-  // Default walk spawn on the Southern Harbour Pier looking North across the lagoon, bridges & mountain!
-  P.x = 6.0; P.z = 76.5; P.yaw = 0.08; P.pitch = 0.04;
+  P.x = 8.0; P.z = 162.0; P.yaw = 0.06; P.pitch = 0.04;
   if (/[?&]view=walk/.test(location.search)) setMode('walk');
   updateViewBtn();
   canvas.tabIndex = 0;
