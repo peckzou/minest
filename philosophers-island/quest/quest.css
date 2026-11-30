@@ -59,10 +59,10 @@ body.pi-cine .piq-key,body.pi-cine .piq-mark{display:none!important}
 @media (max-width:720px){.piw-track{top:auto;bottom:150px;right:8px;width:170px}.piw-mats{max-width:60vw;top:56px}.piw-bar{bottom:8px}}
 /* the two game screens: the backpack and the workbench */
 .piq-key:not(.piq-pack):not(.piw-make){display:none!important}.piq-key.piq-pack{top:calc(50% - 33px)}.piq-key.piw-make{top:calc(50% + 33px)}
-.piq.bag{background:radial-gradient(ellipse at 50% 40%,rgba(8,12,10,.35),rgba(4,6,5,.8))}
-.piq.bag .piq-top,.piq.bag .piq-nav{display:none}
-.piq.bag .piq-box{width:min(880px,96vw);height:auto;max-height:95vh;background:none;border:0;border-radius:24px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
-.piq.bag .piq-main{min-height:0}.piq.bag .piq-body{padding:0;overflow:visible;display:flex;min-height:0}
+.piq.game{background:radial-gradient(ellipse at 50% 40%,rgba(8,12,10,.35),rgba(4,6,5,.8))}
+.piq.game .piq-top,.piq.game .piq-nav{display:none}
+.piq.game .piq-box{width:min(880px,96vw);height:auto;max-height:95vh;background:none;border:0;border-radius:24px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
+.piq.game .piq-main{min-height:0}.piq.game .piq-body{padding:0;overflow:visible;display:flex;min-height:0}
 .bag{--brass:#e9c46a;--leather:#7a4a22;--hide:#54310f;--line:rgba(243,236,214,.18);--ease:cubic-bezier(.2,.9,.25,1.15);flex:1;display:flex;flex-direction:column;min-height:0;max-height:95vh;border-radius:24px 24px 20px 20px;overflow:hidden;
   background:radial-gradient(120% 70% at 50% 0,#3a4433,#232a20 60%,#1a1f18);box-shadow:0 0 0 2px #2a1908,0 0 0 5px var(--leather),0 0 0 6.5px rgba(243,220,170,.55),0 0 0 9px #2a1908,0 30px 90px rgba(0,0,0,.7),0 0 120px rgba(233,196,106,.12)}
 .bag.open{animation:bagIn .34s var(--ease)}@keyframes bagIn{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
@@ -119,3 +119,21 @@ body.pi-cine .piq-key,body.pi-cine .piq-mark{display:none!important}
   .bag-row{gap:7px;padding:12px 12px 0}.bag-row.gems{grid-template-columns:repeat(4,1fr)}.bag-gem{aspect-ratio:1/.8}.bag-tool{height:76px}.bag-tool img{width:48px;height:48px}.bag-tool span{font-size:10.5px}
   .shop-grid{grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px 12px}.bag-side.big>img{width:96px;height:96px}.bag-side{gap:10px}}
 @media (prefers-reduced-motion:reduce){.bag.open,.bag.open *{animation:none!important}.bag .piq-btn.go{animation:none}.bag *{transition:none!important}}
+/* the five cards, as things that float in the bag; and things that fly out when used */
+.bag-row.cards{display:flex;justify-content:center;gap:14px;padding:20px 18px 8px;perspective:700px}
+.bag-card{all:unset;cursor:pointer;position:relative;flex:0 1 74px;aspect-ratio:5/7;transform:translateY(var(--y)) rotate(var(--r));transition:transform .22s var(--ease),filter .2s}
+.bag-card .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:9px;color:#fff;
+  background:radial-gradient(120% 80% at 30% 0,rgba(255,255,255,.38),transparent 55%),linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 55%,#000));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),inset 0 0 0 4px color-mix(in srgb,var(--c) 70%,#000),0 10px 16px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--c) 60%,transparent);animation:cardFloat 4.2s ease-in-out var(--d) infinite}
+.bag-card svg{width:52%;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}.bag-card svg .f{fill:rgba(255,255,255,.9);stroke:none}
+.bag-card b{font:700 11.5px/1 "Songti SC","Noto Serif SC",serif;letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.bag-card:hover{transform:translateY(calc(var(--y) - 12px)) rotate(0) scale(1.1);z-index:2;filter:brightness(1.12)}.bag-card:active{transform:translateY(calc(var(--y) - 6px)) scale(1.02)}
+@keyframes cardFloat{0%,100%{transform:translateY(0) rotateY(-7deg)}50%{transform:translateY(-7px) rotateY(7deg)}}
+.bag.open .bag-card{animation:cardDeal .5s var(--ease) backwards;animation-delay:calc(.12s - var(--d) * .08)}@keyframes cardDeal{from{opacity:0;transform:translateY(60px) rotate(calc(var(--r) * 4)) scale(.6)}}
+.bag-tool.made img{animation:toolBob 3.6s ease-in-out infinite}@keyframes toolBob{50%{transform:translateY(-4px) rotate(3deg)}}
+.bag-side>img.pop{animation:pullOut .5s var(--ease)}@keyframes pullOut{from{opacity:0;transform:translateY(-70px) rotate(-28deg) scale(.35)}60%{transform:translateY(4px) rotate(6deg) scale(1.12)}}
+.bag-fly{position:fixed!important;margin:0!important;z-index:95;pointer-events:none;animation:none!important;transition:none!important;transform-origin:50% 50%;filter:drop-shadow(0 0 30px rgba(255,233,168,.9))}.bag-fly .face{animation:none}
+.bag-flash{position:fixed;inset:0;z-index:94;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,243,201,.95),rgba(233,196,106,.5) 30%,rgba(20,26,22,.9) 75%)}
+@media (max-width:680px){.bag-row.cards{gap:8px;padding:16px 12px 6px}.bag-card b{font-size:10px}}
+@media (prefers-reduced-motion:reduce){.bag-card .face,.bag-tool.made img,.bag-side>img.pop{animation:none}}
+@media (min-width:681px){.bag-tool{height:82px}.bag-tool img{width:54px;height:54px}.bag-gem{aspect-ratio:1/1}.bag-row{padding-top:11px}.bag-row.cards{padding-top:18px}}

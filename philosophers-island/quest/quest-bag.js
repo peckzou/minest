@@ -12,7 +12,7 @@
   var NOTES = [['question', '问', '问题'], ['observation', '察', '观察'], ['reasoning', '推', '推理'], ['framework', '架', '框架'], ['reflection', '思', '反思']];
   function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
   function tile(cls, on, onclick) { var b = el('button', cls + (on ? ' on' : '')); b.type = 'button'; b.onclick = onclick; return b; }
-  function pick(kind, id) { sel = sel && sel.kind === kind && sel.id === id ? null : { kind: kind, id: id }; fresh = false; P.render(); }
+  function pick(kind, id) { sel = sel && sel.kind === kind && sel.id === id ? null : { kind: kind, id: id }; fresh = false; popNext = !!sel; P.render(); }
   function is(kind, id) { return !!sel && sel.kind === kind && sel.id === id; }
   function row(cls) { return el('div', 'bag-row ' + cls); }
   function philName(id) { var V = P.island(), p = V && (V.world.PHILOSOPHERS || []).filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; }
@@ -22,6 +22,23 @@
   function needChips(b) { var W = G.state(), p = el('p', 'bag-need'), n = needs(b); Object.keys(n).forEach(function (k) { var mt = WD.mat(k), c = el('span', (W.mats[k] || 0) >= n[k] ? 'ok' : '', mt.name + ' ' + Math.min(W.mats[k] || 0, n[k]) + '/' + n[k]); c.style.setProperty('--c', hex(mt.color)); p.appendChild(c); }); return p; }
   function ready(b) { var W = G.state(), n = needs(b); return Object.keys(n).every(function (k) { return (W.mats[k] || 0) >= n[k]; }); }
   function flap(title, sub, extra) { var f = el('div', 'bag-flap'), x = tile('bag-ico', false, function () { P.close(); }); x.textContent = '×'; x.title = '合上'; add(f, el('i', 'bag-buckle'), add(el('div', 'bag-name'), el('b', '', title), el('span', '', sub)), extra || null, x); return f; }
+  /* the five cards of the toolkit, as things: a colour and an emblem each */
+  var CARD = {
+    compass: ['#2f6fb3', '<circle cx="24" cy="24" r="17"/><path d="M24 10l5 14-5 14-5-14z" class="f"/><path d="M24 4v4M24 40v4M4 24h4M40 24h4"/>'],
+    framework: ['#2e7d5b', '<rect x="9" y="8" width="30" height="8" rx="2" class="f"/><rect x="9" y="20" width="13" height="8" rx="2"/><rect x="26" y="20" width="13" height="8" rx="2"/><rect x="9" y="32" width="30" height="8" rx="2"/>'],
+    models: ['#b8493c', '<path d="M24 6l15.6 9v18L24 42 8.4 33V15z"/><path d="M24 15l7.8 4.5v9L24 33l-7.8-4.5v-9z" class="f"/>'],
+    lab: ['#7c3aed', '<path d="M19 6h10M21 6v12L10 38a3 3 0 0 0 2.7 4.4h22.6A3 3 0 0 0 38 38L27 18V6"/><path d="M15 31h18l4 8H11z" class="f"/><circle cx="22" cy="26" r="1.6" class="f"/>'],
+    graph: ['#d97706', '<path d="M12 14l12 8 12-9M24 22l-9 14M24 22l11 13"/><circle cx="12" cy="14" r="4.5" class="f"/><circle cx="36" cy="13" r="4.5" class="f"/><circle cx="24" cy="22" r="5.5" class="f"/><circle cx="15" cy="36" r="4.5" class="f"/><circle cx="35" cy="35" r="4.5" class="f"/>']
+  };
+  var calm = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches, ac = null, popNext = false;
+  function whoosh() { try { var AC = root.AudioContext || root.webkitAudioContext; if (!AC) return; ac = ac || new AC(); var t = ac.currentTime, n = Math.floor(ac.sampleRate * 0.32), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = buf; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(380, t); f.frequency.exponentialRampToValueAtTime(3400, t + 0.26); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.07); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.31); src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t); } catch (e) {} }
+  /* lift a thing off the page, spin it into the middle of the screen, then do what it is for */
+  function fly(src, fill, then) { if (calm || !src || !src.animate) { then(); return; } var r = src.getBoundingClientRect(), g = src.cloneNode(true), fl = el('div', 'bag-flash'); g.className += ' bag-fly'; g.style.cssText += ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+    document.body.appendChild(fl); document.body.appendChild(g); whoosh(); var sc = Math.min(root.innerWidth / r.width, root.innerHeight / r.height) * fill, dx = root.innerWidth / 2 - (r.left + r.width / 2), dy = root.innerHeight / 2 - (r.top + r.height / 2);
+    fl.animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.7 }, { opacity: 0 }], { duration: 760, easing: 'ease-out' }).onfinish = function () { fl.remove(); };
+    g.animate([{ transform: 'translate(0,0) rotateY(0) scale(1)' }, { transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - 70) + 'px) rotateY(200deg) scale(' + (1 + (sc - 1) * 0.3) + ')', offset: 0.5 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotateY(360deg) scale(' + sc + ')' }], { duration: 560, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'forwards' }).onfinish = function () {
+      then(); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' }).onfinish = function () { g.remove(); }; }; }
   function svg(html, w, h, cls) { var d = el('div', cls); d.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + html + '</svg>'; return d; }
 
   // ------------------------------------------------------------------ you
@@ -44,9 +61,10 @@
     if (!s) { t.appendChild(el('p', 'bag-hint', '点一样东西，把它拿出来看。')); return; }
     if (s.kind === 'mat') { var m = WD.mat(s.id), n = W.mats[m.id] || 0; add(t, add(el('div', 'bag-th'), el('b', '', m.name), el('span', '', '× ' + n)), el('p', '', m.what + '。常见于' + m.halls.slice(0, 3).map(philName).filter(Boolean).join('、') + '门前。'), btn('带我去找', function () { P.close(); G.findMat(m.id); }, 'gold')); return; }
     if (s.kind === 'tool') { var b = WD.bp(s.id), mine = G.made().filter(function (o) { return o.rec.bp === b.id; }), known = !!Q.tools()[b.tool], tl = D.tool(b.tool), side = el('div', 'bag-side'), body = el('div');
-      add(t, add(side, pic(b.id, mine.length ? '' : 'ghost'), body)); add(body, add(el('div', 'bag-th'), el('b', '', b.name), el('span', '', tl.name)));
-      if (mine.length) { var rec = mine[0].rec; add(body, el('p', '', rec.text ? '「' + rec.text + '」' : b.concept.def), el('p', 'bag-dim', '带着「' + rec.ctitle + '」，澄清过 ' + (rec.used || 0) + ' 团迷雾'), btn('去看它', function () { P.close(); G.goTo(rec.x, rec.y, rec.z, 3.5); }, 'gold'), btn('用它想一件事', function () { P.runTool(b.tool, { context: 'free', title: b.name, back: 'pack' }); })); }
-      else add(body, el('p', '', known ? '已经会用，还没造出来。' : b.concept.def), needChips(b), btn('去工坊', function () { mk = b.id; P.open('make'); }, 'gold'), known ? btn('用它想一件事', function () { P.runTool(b.tool, { context: 'free', title: b.name, back: 'pack' }); }) : null);
+      var big = pic(b.id, (mine.length ? '' : 'ghost') + (popNext ? ' pop' : '')), think = function () { fly(big, 0.6, function () { P.runTool(b.tool, { context: 'free', title: b.name, back: 'pack' }); }); }; popNext = false;
+      add(t, add(side, big, body)); add(body, add(el('div', 'bag-th'), el('b', '', b.name), el('span', '', tl.name)));
+      if (mine.length) { var rec = mine[0].rec; add(body, el('p', '', rec.text ? '「' + rec.text + '」' : b.concept.def), el('p', 'bag-dim', '带着「' + rec.ctitle + '」，澄清过 ' + (rec.used || 0) + ' 团迷雾'), btn('去看它', function () { P.close(); G.goTo(rec.x, rec.y, rec.z, 3.5); }, 'gold'), btn('用它想一件事', think)); }
+      else add(body, el('p', '', known ? '已经会用，还没造出来。' : b.concept.def), needChips(b), btn('去工坊', function () { mk = b.id; P.open('make'); }, 'gold'), known ? btn('用它想一件事', think) : null);
       return; }
     if (s.kind === 'concept') { var c = Q.item(s.id); if (!c) { sel = null; return tray(t); }
       add(t, add(el('div', 'bag-th'), el('b', '', c.title), el('span', '', Core.LEVELS[c.level] + (c.uses ? '，用过 ' + c.uses + ' 次' : ''))), c.def ? el('p', '', c.def) : null);
@@ -72,6 +90,8 @@
     bag.appendChild(flap('背包', '按 Z 合上', more));
     var r1 = row('gems'); WD.MATS.forEach(function (m) { var n = W.mats[m.id] || 0, b = tile('bag-gem' + (n ? '' : ' none'), is('mat', m.id), function () { pick('mat', m.id); }); b.title = m.name; b.style.setProperty('--c', hex(m.color)); add(b, el('i', 'g-' + m.shape), el('span', '', m.name), n ? el('u', '', String(n)) : null); r1.appendChild(b); }); inv.appendChild(r1);
     var r2 = row('tools'); WD.BLUEPRINTS.forEach(function (b) { var n = W.made.filter(function (m) { return m.bp === b.id; }).length, st = n ? 'made' : tools[b.tool] ? 'known' : 'none', t = tile('bag-tool ' + st, is('tool', b.id), function () { pick('tool', b.id); }); t.title = b.name; add(t, pic(b.id), el('span', '', b.name), n > 1 ? el('u', '', String(n)) : null); r2.appendChild(t); }); inv.appendChild(r2);
+    var rc = row('cards'); D.CARDS.forEach(function (c, i) { var k = CARD[c.id] || ['#6b7280', ''], b = tile('bag-card', false, function () { fly(b, 0.82, function () { P.openCard(c.id); }); }); b.title = c.zh + '：' + c.does; b.style.setProperty('--c', k[0]); b.style.setProperty('--r', ((i - 2) * 5) + 'deg'); b.style.setProperty('--d', (-i * 0.7) + 's'); b.style.setProperty('--y', (Math.abs(i - 2) * 5) + 'px');
+      var f = el('span', 'face'); f.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + k[1] + '</svg>'; add(f, el('b', '', c.zh)); b.appendChild(f); rc.appendChild(b); }); inv.appendChild(rc);
     var r3 = row('seals'); if (!concepts.length) r3.appendChild(el('p', 'bag-dim', '还没有概念。造出第一件东西，它会带来一个。'));
     concepts.forEach(function (c) { var t = tile('bag-seal' + (c.level >= 4 ? ' full' : ''), is('concept', c.id), function () { pick('concept', c.id); }); t.style.setProperty('--p', (c.level / 4 * 100) + '%'); t.title = c.title + '：' + Core.LEVELS[c.level]; add(t, el('i', '', c.title.charAt(0)), el('span', '', c.title.length > 5 ? c.title.slice(0, 4) + '…' : c.title)); r3.appendChild(t); }); inv.appendChild(r3);
     var r4 = row('notes'); NOTES.forEach(function (n) { var k = Q.items(n[0]).length, t = tile('bag-note' + (k ? '' : ' none'), is('note', n[0]), function () { pick('note', n[0]); }); t.title = n[2]; add(t, el('b', '', n[1]), el('u', '', String(k))); r4.appendChild(t); }); inv.appendChild(r4);
@@ -85,13 +105,13 @@
     if (!mk || !WD.bp(mk)) mk = (WD.BLUEPRINTS.filter(ready)[0] || WD.BLUEPRINTS[0]).id;
     WD.MATS.forEach(function (m) { var n = W.mats[m.id] || 0, g = el('span', n ? '' : 'none'); g.title = m.name + '：' + m.what; g.style.setProperty('--c', hex(m.color)); add(g, el('i', 'g-' + m.shape), el('b', '', String(n))); gems.appendChild(g); });
     bag.appendChild(flap('工坊', '选一件，在你面前的空地上造', null)); bag.appendChild(gems);
-    WD.BLUEPRINTS.forEach(function (b) { var n = W.made.filter(function (m) { return m.bp === b.id; }).length, ok = ready(b), c = tile('shop-card' + (ok ? ' ready' : '') + (n ? ' made' : ''), mk === b.id, function () { mk = b.id; fresh = false; P.render(); }), dots = el('div', 'shop-dots'), cnt = {};
+    WD.BLUEPRINTS.forEach(function (b) { var n = W.made.filter(function (m) { return m.bp === b.id; }).length, ok = ready(b), c = tile('shop-card' + (ok ? ' ready' : '') + (n ? ' made' : ''), mk === b.id, function () { mk = b.id; fresh = false; popNext = true; P.render(); }), dots = el('div', 'shop-dots'), cnt = {};
       b.slots.forEach(function (s) { cnt[s.need] = (cnt[s.need] || 0) + 1; var d = el('i', (W.mats[s.need] || 0) >= cnt[s.need] ? 'on' : ''); d.style.setProperty('--c', hex(WD.mat(s.need).color)); d.title = s.n + '：' + WD.mat(s.need).name; dots.appendChild(d); });
       add(c, pic(b.id, ok || n ? '' : 'ghost'), el('span', '', b.name), dots, n ? el('u', '', '✓') : null); grid.appendChild(c); });
     bag.appendChild(grid);
     var b = WD.bp(mk), t = el('div', 'bag-tray'), side = el('div', 'bag-side big'), body = el('div'), ok = ready(b), n = needs(b), miss = Object.keys(n).filter(function (k) { return (W.mats[k] || 0) < n[k]; })[0], giver = philName(b.giver);
     add(body, add(el('div', 'bag-th'), el('b', '', b.name), el('span', '', D.tool(b.tool).name + (giver ? '，' + giver + '想要一件' : ''))), el('p', '', b.concept.def), needChips(b),
-      ok ? btn('在这里造', function () { fresh = true; G.startBuild(b.id); }, 'gold go') : btn('带我去找' + WD.mat(miss).name, function () { P.close(); G.findMat(miss); }, 'gold'));
-    add(t, add(side, pic(b.id), body)); bag.appendChild(t); bd.appendChild(bag); fresh = false;
+      ok ? btn('在这里造', function () { fly(bigp, 0.5, function () { fresh = true; G.startBuild(b.id); }); }, 'gold go') : btn('带我去找' + WD.mat(miss).name, function () { P.close(); G.findMat(miss); }, 'gold'));
+    var bigp = pic(b.id, popNext ? 'pop' : ''); popNext = false; add(t, add(side, bigp, body)); bag.appendChild(t); bd.appendChild(bag); fresh = false;
   };
 })(window);
