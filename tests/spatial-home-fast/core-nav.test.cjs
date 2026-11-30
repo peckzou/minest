@@ -114,6 +114,16 @@ function setup() {
     assert.equal(buttons[key].focused, true);
   }
 
+  for (const key of ['study', 'journal']) {
+    const { frame, nav, buttons, calls, closePanel, routine } = setup();
+    frame.dispatchEvent(new Event('minest:leave-opening'));
+    nav.dispatchEvent(click(buttons[key]));
+    await new Promise(resolve => setImmediate(resolve));
+    closePanel();
+    assert.deepEqual(calls, ['today', key === 'study' ? 'study' : 'journal:all'], 'closing a shortcut from the board returns to Today');
+    assert.equal(routine.inert, false);
+  }
+
   const { frame, window, calls } = setup();
   window.dispatchEvent(Object.assign(new Event('message'), { source: frame.contentWindow, data: { clun: 'enter' } }));
   assert.equal(window.roomOpened, true, 'explicit entry still opens the room');

@@ -83,11 +83,8 @@ html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock{display:none!important}
     if (busy || panel) return;
     busy = true;
     try {
-      var fromOpening = !!opening;
-      if (fromOpening) opening.dispatchEvent(new Event('minest:leave-opening'));
-      if (fromOpening || name === 'today') {
-        if (!window.MinestRoutine.isOpen()) await window.MinestRoutine.open();
-      }
+      if (opening) opening.dispatchEvent(new Event('minest:leave-opening'));
+      if (!window.MinestRoutine.isOpen()) await window.MinestRoutine.open();
       if (name === 'today') focus(today);
       else present(name, button);
     } finally {
