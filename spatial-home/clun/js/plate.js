@@ -702,6 +702,8 @@
       '.clun-entry .ce-map .ce-map-x{position:static;right:auto;color:#fff6d8;background:#7a5a2e;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 18px}';
     document.head.appendChild(css);
     var doorEl = ui.querySelector('.ce-door'), skipEl = ui.querySelector('.ce-skip'), goEl = ui.querySelector('.ce-go'), exEl = ui.querySelector('.ce-explore'), outEl = ui.querySelector('.ce-out'), stickEl = ui.querySelector('.ce-stick'), viewEl = ui.querySelector('.ce-view'), actsEl = ui.querySelector('.ce-acts'), sitEl = ui.querySelector('.ce-sit'), readEl = ui.querySelector('.ce-read'), waveEl = ui.querySelector('.ce-wave'), door2El = ui.querySelector('.ce-door2'), menuEl = ui.querySelector('.ce-menu'), featsEl = ui.querySelector('.ce-feats'), barEl = ui.querySelector('.ce-bar'), ctxEl = ui.querySelector('.ce-ctx'), knobEl = ui.querySelector('.ce-knob'), helpEl = ui.querySelector('.ce-help');
+    var coreExit = ENTRY && Q.get('core') === '1' && window.parent !== window;
+    if (coreExit) barEl.querySelector('[data-a="exit"]').setAttribute('aria-label', 'Today · Return to daily tasks');
     var scopeEl = ui.querySelector('.ce-scope'), scopeTag = ui.querySelector('.ce-scope-tag'), mapEl = ui.querySelector('.ce-map'), mapImg = mapEl.querySelector('img'), mapPic = mapEl.querySelector('.ce-map-pic');
     var PINS = [['树屋 · 你在这里', 190, 640, 'here'], ['家', 868, 905, 'door'], ['前院花园', 1262, 1128, 'garden'], ['山坡', 44, 930, 'hill'], ['大树下', 345, 1175, 'tree'], ['小溪', 1440, 1290, 'creek'], ['石桌', 2235, 1235, 'table'], ['教堂', 1636, 705, ''], ['瀑布', 1965, 300, ''], ['雪山', 1150, 400, ''], ['村庄', 1905, 835, '']];
     PINS.forEach(function (q) {
@@ -728,7 +730,10 @@
     barEl.addEventListener('click', function (e) {
       var t = e.target.closest('.ce-ic'); if (!t) return; var a = t.getAttribute('data-a');
       if (a === 'menu') { var f = !barEl.classList.contains('fold'); barEl.classList.toggle('fold', f); t.classList.toggle('on', f); return; }
-      if (a === 'exit') { OUT.on = false; finish(); return; }
+      if (a === 'exit') {
+        if (coreExit) { post('close'); return; }
+        OUT.on = false; finish(); return;
+      }
       if (a === 'view') { if (walk && walk.explore) viewEl.click(); t.classList.toggle('on', !EX.third); return; }
       if (a === 'sit') { if (walk && walk.explore) { if (EX.pose) standUp(); else if (EX.near) sitDown(EX.near); else toast('走到椅子、沙发或床旁边再点'); } else toast('到屋里的椅子旁边才能坐'); return; }
       roomAction(a);

@@ -411,6 +411,12 @@
       : '<p style="opacity:.6;text-align:center;padding:24px">Nothing to suggest yet — keep collecting, and ideas will appear here.</p>');
     L.grow = gs;
   }
+  function leaveForDiscover(run) {
+    var core = window.MinestCoreNav;
+    if (core && core.handoffToDiscover(L.el, function () { closeLib(); run(); })) return;
+    closeLib();
+    setTimeout(run, 150);
+  }
   function onLib(e) {
     var t = e.target, g;
     if (t.closest('[data-x]')) return closeLib();
@@ -420,7 +426,13 @@
     if ((g = t.closest('[data-cat]'))) { L.cat = g.getAttribute('data-cat'); return draw(); }
     if ((g = t.closest('[data-open]'))) { L.pid = g.getAttribute('data-open'); try { L.ctx = JSON.parse(g.getAttribute('data-ctx') || 'null'); } catch (x) { L.ctx = null; } L.view = 'detail'; return draw(); }
     if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; answer(L.pid, tx, { inbox: ib }).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
-    if (t.closest('[data-dexplore]')) { var p = prompt(L.pid), c = L.ctx; closeLib(); log(L.pid, 'explore'); setTimeout(function () { explore(p, c); }, 150); return; }
+    if (t.closest('[data-dexplore]')) {
+      var p = prompt(L.pid), c = L.ctx;
+      log(L.pid, 'explore');
+      if (p.action && p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });
+      else { closeLib(); setTimeout(function () { explore(p, c); }, 150); }
+      return;
+    }
     if (t.closest('[data-dfav]')) return favorite(L.pid, !fav(L.pid)).then(draw, notSaved);
     if ((g = t.closest('[data-dela]'))) {
       var pid = L.pid, answerId = g.getAttribute('data-dela');
@@ -437,7 +449,7 @@
     if ((g = t.closest('[data-goff]'))) { var off = Object.assign({}, KN().get('ins:growoff') || {}); off[g.getAttribute('data-goff')] = Date.now(); KN().set('ins:growoff', off, true); return draw(); }
     if ((g = t.closest('[data-gapply]'))) {
       var item = L.grow[+g.getAttribute('data-gapply')]; if (!item) return;
-      if (item.kind === 'discover') { closeLib(); setTimeout(function () { applyGrow(item); }, 150); return; }
+      if (item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); }); return; }
       applyGrow(item).then(function (r) {
         log(item.id, 'grow'); draw();
         var el = toast('Done — ' + item.title.replace(/^Create |^Move /, '').toLowerCase(), { duration: 7000 });
@@ -510,7 +522,7 @@
     if (!list.length) return; css();
     var el = document.createElement('div'); el.className = 'ins-dv';
     el.innerHTML = '<div class="dv-h">Inspired for you</div>' + list.map(function (x, i) { return '<button type="button" class="dv-row" data-insdv="' + i + '"><div><b>' + esc(x.p.text) + '</b><small>' + esc(x.why) + '</small></div><span class="cv">›</span></button>'; }).join('');
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-insdv]'); if (!b) return; e.stopPropagation(); var x = list[+b.getAttribute('data-insdv')]; log(x.p.id, 'discover'); var a = x.p.action || {}; if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.close(); setTimeout(function () { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); }, 120); } else { var t = document.querySelector('.dv [data-tool="' + a.target + '"]') || document.querySelector('.dv [data-philo="' + a.target + '"]'); if (t) t.click(); } }, true);
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-insdv]'); if (!b) return; e.stopPropagation(); var x = list[+b.getAttribute('data-insdv')]; log(x.p.id, 'discover'); var a = x.p.action || {}; if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); } else { var t = document.querySelector('.dv [data-tool="' + a.target + '"]') || document.querySelector('.dv [data-philo="' + a.target + '"]'); if (t) t.click(); } }, true);
     sub.insertAdjacentElement('afterend', el);
   }
   var mo = new MutationObserver(function () { if (document.querySelector('.dv .dv-tools') && !document.querySelector('.dv .ins-dv')) inspiredRow(); });

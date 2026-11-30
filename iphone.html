@@ -117930,6 +117930,12 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
       : '<p style="opacity:.6;text-align:center;padding:24px">Nothing to suggest yet — keep collecting, and ideas will appear here.</p>') + (dis.length ? '<div style="font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin:18px 2px 8px">Dismissed suggestions</div>' + dis.map(function (g) { return '<div class="ins-g"><b>' + esc(g.title) + '</b><p>' + esc(g.reason) + '</p><button type="button" class="ins-go sec" data-gback="' + esc(g.id) + '">Bring back</button></div>'; }).join('') : '');
     L.grow = gs;
   }
+  function leaveForDiscover(run) {
+    var core = window.MinestCoreNav;
+    if (core && core.handoffToDiscover(L.el, function () { closeLib(); run(); })) return;
+    closeLib();
+    setTimeout(run, 150);
+  }
   function onLib(e) {
     var t = e.target, g;
     if (t.closest('[data-x]')) return closeLib();
@@ -117939,7 +117945,13 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if ((g = t.closest('[data-cat]'))) { L.cat = g.getAttribute('data-cat'); return draw(); }
     if ((g = t.closest('[data-open]'))) { L.pid = g.getAttribute('data-open'); try { L.ctx = JSON.parse(g.getAttribute('data-ctx') || 'null'); } catch (x) { L.ctx = null; } L.view = 'detail'; return draw(); }
     if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; answer(L.pid, tx, { inbox: ib }).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
-    if (t.closest('[data-dexplore]')) { var p = prompt(L.pid), c = L.ctx; closeLib(); log(L.pid, 'explore'); setTimeout(function () { explore(p, c); }, 150); return; }
+    if (t.closest('[data-dexplore]')) {
+      var p = prompt(L.pid), c = L.ctx;
+      log(L.pid, 'explore');
+      if (p.action && p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });
+      else { closeLib(); setTimeout(function () { explore(p, c); }, 150); }
+      return;
+    }
     if (t.closest('[data-dfav]')) return favorite(L.pid, !fav(L.pid)).then(draw, notSaved);
     if ((g = t.closest('[data-dela]'))) {
       var pid = L.pid, answerId = g.getAttribute('data-dela');
@@ -117957,7 +117969,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if ((g = t.closest('[data-goff]'))) { var off = Object.assign({}, KN().get('ins:growoff') || {}); off[g.getAttribute('data-goff')] = Date.now(); KN().set('ins:growoff', off, true); return draw(); }
     if ((g = t.closest('[data-gapply]'))) {
       var item = L.grow[+g.getAttribute('data-gapply')]; if (!item) return;
-      if (item.kind === 'discover') { closeLib(); setTimeout(function () { applyGrow(item); }, 150); return; }
+      if (item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); }); return; }
       applyGrow(item).then(function (r) {
         log(item.id, 'grow'); draw();
         var el = toast('Done — ' + item.title.replace(/^Create |^Move /, '').toLowerCase(), { duration: 7000 });
@@ -118030,7 +118042,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (!list.length) return; css();
     var el = document.createElement('div'); el.className = 'ins-dv';
     el.innerHTML = '<div class="dv-h">Inspired for you</div>' + list.map(function (x, i) { return '<button type="button" class="dv-row" data-insdv="' + i + '"><div><b>' + esc(x.p.text) + '</b><small>' + esc(x.why) + '</small></div><span class="cv">›</span></button>'; }).join('');
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-insdv]'); if (!b) return; e.stopPropagation(); var x = list[+b.getAttribute('data-insdv')]; log(x.p.id, 'discover'); var a = x.p.action || {}; if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.close(); setTimeout(function () { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); }, 120); } else { var t = document.querySelector('.dv [data-tool="' + a.target + '"]') || document.querySelector('.dv [data-philo="' + a.target + '"]'); if (t) t.click(); } }, true);
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-insdv]'); if (!b) return; e.stopPropagation(); var x = list[+b.getAttribute('data-insdv')]; log(x.p.id, 'discover'); var a = x.p.action || {}; if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); } else { var t = document.querySelector('.dv [data-tool="' + a.target + '"]') || document.querySelector('.dv [data-philo="' + a.target + '"]'); if (t) t.click(); } }, true);
     sub.insertAdjacentElement('afterend', el);
   }
   var mo = new MutationObserver(function () { if (document.querySelector('.dv .dv-tools') && !document.querySelector('.dv .ins-dv')) inspiredRow(); });
@@ -185275,7 +185287,7 @@ html.mn70 #minest-pet-raising-overlay .minest-pet-x.idle:active { opacity: 1; }
   };
 })();
 </script>
-<script src="spatial-home/js/start-controls.js?v=3"></script>
+<script src="spatial-home/js/start-controls.js?v=4"></script>
 
 <!-- Shared 13-level Live runtime: all teacher and student entry points. -->
 <link rel="stylesheet" href="live-games/extra-games.css?v=13-1">
@@ -200203,8 +200215,16 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   $('optMotion').addEventListener('change', function () { S.motion = this.checked; save(); });
   if ($('optPreload')) $('optPreload').addEventListener('change', function () { S.preload = this.checked; save(); if (S.preload) B.load().then(renderSettings); renderSettings(); });
   if ($('optBoot')) $('optBoot').addEventListener('change', function () { S.boot = this.checked; save(); });
-  function exitHome(force) { if (busy && force !== true) return; snapSave(); if (window.SpatialMedia) window.SpatialMedia.audio.suspend(); save(); setEl.hidden = true; closeCard(); B.release(); inFeature = null; body.hidden = true; paused = true; }
-  if ($('exitBtn')) $('exitBtn').addEventListener('click', exitHome);
+  function exitHome(force) { if (busy && force !== true) return; snapSave(); if (window.SpatialMedia) window.SpatialMedia.audio.suspend(); save(); setEl.hidden = true; if (askOut) askOut(); B.release(); inFeature = null; body.hidden = true; paused = true; }
+  function exitRoom() {
+    var core = window.MinestCoreNav;
+    exitHome(!!core);
+    if (core) core.showToday();
+  }
+  if ($('exitBtn')) {
+    if (window.MinestCoreNav) $('exitBtn').setAttribute('aria-label', 'Today · Return to daily tasks');
+    $('exitBtn').addEventListener('click', exitRoom);
+  }
   if ($('setExit')) $('setExit').addEventListener('click', exitHome);
 
   /* ------------------------------------------------------------ loop */
@@ -200358,7 +200378,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   /* 开屏：先在 Clun（劳特布龙嫩山谷里的那栋房子）门前，点房门进屋、上二楼进书房，再进房间（书房暂时接到圣托里尼）。
      Clun 是单独的页面，放在一个全屏 iframe 里；iOS 包里没有它的文件，走线上地址。?clun=0 或载入失败时直接进房间。 */
   function clunSrc(inside) {
-    var q = '?scene=valley&entry=1' + (inside ? '&inside=1' : '');
+    var q = '?scene=valley&entry=1' + (window.MinestCoreNav ? '&core=1' : '') + (inside ? '&inside=1' : '');
     return location.protocol === 'file:' ? 'https://minest-app.vercel.app/spatial-home/clun-2/' + q : 'spatial-home/clun-2/index.html' + q;
   }
   function clunFirst(done, force, inside) {
@@ -200389,6 +200409,8 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       } catch (e) {}
     }
     dockTop(true); var dockT = setInterval(function () { dockTop(true); }, 700);
+    var core = window.MinestCoreNav;
+    if (core) core.attach(f);
     function fit() {                                                         /* 按看得见的区域（visualViewport）定大小：App 里页面的布局宽度可能比屏幕宽 */
       var v = window.visualViewport, w = v ? v.width : window.innerWidth, h = v ? v.height : window.innerHeight;
       f.style.left = (v ? v.offsetLeft : 0) + 'px'; f.style.top = (v ? v.offsetTop : 0) + 'px'; f.style.right = 'auto'; f.style.bottom = 'auto';
@@ -200397,17 +200419,24 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     fit(); window.addEventListener('resize', fit); if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
     /* 9 秒还没加载好（离线等）：直接进房间。框里的页面已经到了、只是还在搭（手机慢、后台忙）就再等等，最多 30 秒 */
     var to = 0; (function wait(ms) { to = setTimeout(function () { if (ready) return; if (loaded && Date.now() - t0 < 30000) { wait(1500); return; } end(); }, ms); })(9000);
-    function room() { if (opened) return; opened = true; done(feature); }
-    function end() {
-      room(); clearTimeout(to); window.removeEventListener('message', on); window.removeEventListener('resize', fit); if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
+    function end(leaveOpening) {
+      if (opened) return;
+      opened = true;
+      clearTimeout(to); window.removeEventListener('message', on); window.removeEventListener('resize', fit); if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
       clearInterval(dockT);
-      setTimeout(function () { f.style.transition = 'opacity .7s ease'; f.style.opacity = '0'; setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); dockTop(false); }, 800); }, 250);
+      function remove() { f.remove(); dockTop(false); if (core) core.detach(f); }
+      if (leaveOpening) { remove(); return; }
+      if (core) core.detach(f);
+      done(feature);
+      setTimeout(function () { f.style.transition = 'opacity .7s ease'; f.style.opacity = '0'; setTimeout(remove, 800); }, 250);
     }
+    f.addEventListener('minest:leave-opening', function () { end(true); });
     f.addEventListener('minest:open-web', function () { feature = '@mac-web'; end(); });
     function on(e) {
       if (e.source !== f.contentWindow || !e.data || typeof e.data.clun !== 'string') return;
       if (e.data.clun === 'ready') { ready = true; clearTimeout(to); if (!window.Minest3D) prefetchRoom(); }
       else if (e.data.clun === 'web') { feature = '@mac-web'; end(); }
+      else if (e.data.clun === 'close' && core) core.closeOpening();
       else if (e.data.clun === 'enter') { feature = typeof e.data.feature === 'string' ? e.data.feature : (typeof e.data.action === 'string' && /^(pack|env|views|set)$/.test(e.data.action) ? '@' + e.data.action : null); end(); }   /* 进房间后打开某个功能，或按房间顶栏的同一个按钮（@pack 背包、@env 环境、@views 窗外、@set 设置） */   /* Clun 里点了 ≡ 的某项、或书桌上的打字机 / 羽毛笔：进房间后打开它 */
     }
     window.addEventListener('message', on);
@@ -200676,12 +200705,18 @@ html.student-mode .mn-sk-world { display: none !important; }
     b.setAttribute('data-spatial-home-dock', '');   // not an app: the room must not leave for the Minest page when it is pressed
     /* a tap is read from the finger (pointer down → up, a little drift allowed): a click was lost when the finger
        moved a hair or the Dock resized under it (2026-11-20, the user: the keys sometimes did nothing) */
-    var dn = null, done = 0;
-    function fire() { done = Date.now(); haptic(); pressFx(b, 'up'); fn(b); }
-    b.addEventListener('pointerdown', function (e) { if (e.button > 0) return; dn = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; pressFx(b, 'down'); }, true);
-    b.addEventListener('pointerup', function (e) { var d = dn; dn = null; if (!d || d.id !== e.pointerId) return; if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 28 || Date.now() - d.t > 900) { pressFx(b, 'cancel'); return; } e.stopPropagation(); fire(); }, true);
+    var dn = null, handledPointer = null;
+    function fire() { haptic(); pressFx(b, 'up'); fn(b); }
+    b.addEventListener('pointerdown', function (e) { if (e.button > 0) return; handledPointer = null; dn = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; pressFx(b, 'down'); }, true);
+    b.addEventListener('pointerup', function (e) { var d = dn; dn = null; if (!d || d.id !== e.pointerId) return; if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 28 || Date.now() - d.t > 900) { pressFx(b, 'cancel'); return; } e.stopPropagation(); handledPointer = e.pointerId; fire(); }, true);
     b.addEventListener('pointercancel', function () { if (dn) { dn = null; pressFx(b, 'cancel'); } }, true);
-    b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); if (Date.now() - done < 700) return; fire(); }, true);   // keyboard, or a click with no pointer before it
+    b.addEventListener('click', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      if (e.detail > 0 && handledPointer !== null && (e.pointerId == null || e.pointerId === handledPointer)) {
+        handledPointer = null; return;
+      }
+      fire();
+    }, true);
     return b;
   }
   /* ---- micro-motion (2026-11-20, the user: every key's own little animation; the ring stayed on screen — Web
@@ -200827,7 +200862,12 @@ html.student-mode .mn-sk-world { display: none !important; }
   function esc() { return document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true })); }
   /* another layer can take a key over (the Duo's pages: tools/system-bar/duo-pages.js): true = done */
   function hook(n, b) { try { var h = window.MinestSystemBar && MinestSystemBar.hooks && MinestSystemBar.hooks[n]; return !!(h && h(b, ctx)); } catch (e) { return false; } }
-  function close(b) { if (hook('close', b)) return; var s0 = snap(); if (ctx === 'room' && press('sh-exitBtn')) return; if (!dockKey('.mn-sys-exit')) esc(); orNothing(b, s0, '没有可关闭的'); }
+  function close(b) {
+    if (window.MinestCoreNav && window.MinestCoreNav.closeOpening()) return;
+    if (window.MinestCoreNav && inRoom() && !(window.MinestDuoPages && window.MinestDuoPages.current()) && press('sh-exitBtn')) return;
+    if (hook('close', b)) return;
+    var s0 = snap(); if (ctx === 'room' && press('sh-exitBtn')) return; if (!dockKey('.mn-sys-exit')) esc(); orNothing(b, s0, '没有可关闭的');
+  }
   /* 2026-11-24 (the user: "系统返回键要真正返回之前的页面或操作，最重要的是层级的返回"): one level per press, innermost first —
      the opening's own layers (map / telescope / treehouse / inside the house) → what is open over the board (the Dock's back, Esc) →
      the room → the opening the board was opened from → the page before this one (Mac ⇄ iPhone); only then "已经是最前一页" */
@@ -201383,7 +201423,7 @@ html.duo [role=button], html.duo [role=tab], html.duo [role=menuitem], html.duo 
     if (!toBoard) {
       toBoard = document.createElement('button'); toBoard.type = 'button'; toBoard.className = 'mn-bapp mn-ctx-key mn-ctx-board'; toBoard.dataset.ctx = 'room';
       toBoard.setAttribute('aria-label', '看板 · 进入 Minest'); toBoard.title = '看板 · 进入 Minest'; toBoard.setAttribute('data-spatial-home-dock', ''); toBoard.innerHTML = IC.board;
-      toBoard.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); var x = document.getElementById('sh-exitBtn'); if (x) x.click(); else try { MinestSpatialHome.close(); } catch (er) {} }, true);
+      toBoard.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); try { MinestSpatialHome.close(); } catch (er) {} }, true);
     }
     var first = d.querySelector('.mn-ctx-key[data-ctx="room"]');
     if (first && toBoard.parentNode !== d) d.insertBefore(toBoard, first);
@@ -209465,6 +209505,136 @@ html.mnh-tw .mn-fxs-ring{border-color:#111}
     get kind() { return kind; },
     slow: function (f) { K = f > 0 ? f : 1; if (root) root.style.setProperty('--mn-fxs-k', K); return K; }
   };
+})();
+</script>
+<script id="mn-core-nav-js">
+(function () {
+  'use strict';
+
+  var nav = document.createElement('nav'), opening = null, busy = false, panel = null;
+  var discoverSession = false;
+  var style = document.createElement('style');
+  style.textContent = `
+#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:4px;box-sizing:border-box;padding:4px;border:1px solid #ffffff48;border-radius:18px;background:#1c2938;color:#fff;box-shadow:0 6px 24px #0005;font:650 14px/1 system-ui,sans-serif}
+#mn-core-nav[hidden],html.mn-sys-reading #mn-core-nav,html.mn-start-reading #mn-core-nav,html.sh-reading #mn-core-nav,html.student-mode #mn-core-nav,html:has(#mn-sh:not([hidden])) #mn-core-nav:not([popover]){display:none}
+html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock{display:none!important}
+#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:86px;border:0;border-radius:13px;padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
+#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:#385066}
+#mn-core-nav button:focus-visible{outline:2px solid #aee5ff;outline-offset:-3px}
+#mn-core-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:400px){html[data-mn-bd="right"] #mn-core-nav{left:max(8px,env(safe-area-inset-left));transform:none}}
+.mn-routine[data-core-covered]{visibility:hidden;pointer-events:none}
+.duo-desk[data-core-panel],.ins[data-core-panel]{z-index:2147483562}
+html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
+`;
+  document.head.appendChild(style);
+  nav.id = 'mn-core-nav';
+  nav.setAttribute('aria-label', 'Daily tasks');
+  nav.innerHTML = [
+    ['today', 'Today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
+    ['study', 'Study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
+    ['journal', 'Journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
+  ].map(function (item) {
+    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[2] + '</svg>' + item[1] + '</button>';
+  }).join('');
+  document.body.prepend(nav);
+  var today = nav.querySelector('[data-core="today"]');
+
+  function attach(frame) {
+    opening = frame;
+    if (nav.showPopover) {
+      try {
+        nav.setAttribute('popover', 'manual');
+        nav.showPopover();
+        return;
+      } catch (e) { nav.removeAttribute('popover'); }
+    }
+    nav.style.zIndex = '2147483647';
+    frame.after(nav);
+  }
+  function detach(frame) {
+    if (opening !== frame) return;
+    opening = null;
+    nav.removeAttribute('popover');
+    nav.style.zIndex = '';
+    if (document.body.firstChild !== nav) document.body.prepend(nav);
+  }
+  document.addEventListener('fullscreenchange', function () {
+    if (!opening || document.fullscreenElement || !nav.matches(':popover-open')) return;
+    nav.hidePopover();
+    nav.showPopover();
+  });
+  function focus(el) { if (el) el.focus({ preventScroll: true }); }
+  function present(name, button) {
+    var routine = document.querySelector('.mn-routine:not([hidden])');
+    var isStudy = name === 'study';
+    if (isStudy) window.MinestDuo.desk();
+    else window.MinestInspire.library('all');
+    panel = document.querySelector(isStudy ? '.duo-desk' : '.ins');
+    if (!panel) return;
+    panel.setAttribute('data-core-panel', '');
+    if (routine) {
+      routine.inert = true;
+      routine.setAttribute('data-core-covered', '');
+    }
+    nav.hidden = true;
+    var exit = panel.querySelector(isStudy ? '[data-dd="close"]' : '[data-x]');
+    if (isStudy) panel.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      exit.click();
+    });
+    focus(exit);
+    var watcher = new MutationObserver(function () {
+      if (panel.isConnected || (discoverSession && window.MinestDiscover.isOpen())) return;
+      watcher.disconnect();
+      panel = null;
+      discoverSession = false;
+      if (routine) {
+        routine.inert = false;
+        routine.removeAttribute('data-core-covered');
+      }
+      nav.hidden = false;
+      focus(button);
+    });
+    watcher.observe(document.body, { childList: true });
+  }
+  function handoffToDiscover(journal, run) {
+    if (!panel || panel !== journal) return false;
+    run();
+    discoverSession = !!(window.MinestDiscover && window.MinestDiscover.isOpen());
+    return true;
+  }
+  async function open(name, button) {
+    if (busy || panel) return;
+    busy = true;
+    try {
+      if (opening) opening.dispatchEvent(new Event('minest:leave-opening'));
+      if (!window.MinestRoutine.isOpen()) await window.MinestRoutine.open();
+      if (name === 'today') focus(today);
+      else present(name, button);
+    } finally {
+      busy = false;
+    }
+  }
+  nav.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-core]');
+    if (button) open(button.dataset.core, button);
+  });
+  function closeOpening() {
+    if (!opening) return false;
+    open('today', today);
+    return true;
+  }
+  window.addEventListener('click', function (event) {
+    if (!opening || !event.target.closest || !event.target.closest('.mn-bdock .mn-sk-close, .mn-bdock .mn-sys-exit')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    closeOpening();
+  }, true);
+
+  window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover,
+    showToday: function () { return open('today', today); } };
 })();
 </script>
 </body>

@@ -76,7 +76,11 @@ html.mn-start-reading #mn-start-exit{visibility:visible!important;pointer-events
   function detach() {
     if(reading)setReading(false);restoreDock();clearTimeout(idle);unwatch.forEach(function(fn){fn();});unwatch=[];down=false;frame=null;dock=null;root.classList.remove('mn-start-active','mn-start-idle','mn-start-reading');
   }
-  document.addEventListener('click',function(e){if(frame&&e.target.closest&&e.target.closest('.mn-bdock button')&&!e.target.closest('.mn-sk-tools,.mn-sk-back,.mn-sk-full'))openWeb(false);},true);
+  document.addEventListener('click',function(e){
+    if(!frame||!e.target.closest||!e.target.closest('.mn-bdock button')||e.target.closest('.mn-sk-tools,.mn-sk-back,.mn-sk-full'))return;
+    if(window.MinestCoreNav&&e.target.closest('.mn-sk-close,.mn-sys-exit'))return;
+    openWeb(false);
+  },true);
   ['pointermove','pointerdown','wheel','keydown','focusin'].forEach(function(t){document.addEventListener(t,wake,{capture:true,passive:true});});
   /* ⛶ on the opening: the page's reading mode hides the Dock, and its exit key would sit under the opening (a top-layer frame),
      leaving no way out — so while the opening is up, the exit key goes into the top layer above it, and back down after.
