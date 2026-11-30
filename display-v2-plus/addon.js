@@ -103,5 +103,30 @@ whenStudio((studio) => {
     if (sent && (sent.list !== studio.activeList || sent.state !== studio.getState())) send();
   }, 400);
 
-  window.MinestDisplayV2Plus = { pages: PAGES, show, close, current: () => open };
+  /* held by another page (the Type Workshop's gallery door): it is asked for the scenes to open — each a V2 JSON, its
+     items with it. Each becomes a list of the studio; the last is the one shown. The ✕ key goes back to that page. */
+  function openScenes(scenes, from) {
+    let last = null;
+    for (const raw of scenes) {
+      try {
+        const stale = studio.availableLists.findIndex((l) => l.id === raw.listId);
+        if (stale >= 0) studio.availableLists.splice(stale, 1);              // the same list from an earlier visit: its items may have changed
+        const got = importV2Config(raw, studio.availableLists);
+        got.list.title = raw.listId; got.list.source = from || 'host';
+        studio.availableLists.push(got.list); last = got;
+      } catch (err) { console.warn('[display-v2-plus] a scene was not opened:', err); }
+    }
+    if (last) studio.switchList(last.list.id, last.state);
+    const x = document.getElementById('btn-close-host'); if (x) { x.hidden = false; x.title = from ? '返回 ' + from : '返回'; }
+    return !!last;
+  }
+  if (window.parent !== window) {
+    window.addEventListener('message', (e) => {
+      const m = e.data;
+      if (e.source === window.parent && m && m.type === 'minest-ve' && m.op === 'open-scenes' && m.data && Array.isArray(m.data.scenes)) openScenes(m.data.scenes, m.data.from);
+    });
+    window.parent.postMessage({ type: 'minest-ve', op: 'studio-ready' }, '*');
+  }
+
+  window.MinestDisplayV2Plus = { pages: PAGES, show, close, current: () => open, openScenes };
 });

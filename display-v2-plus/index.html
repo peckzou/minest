@@ -25,7 +25,14 @@ if (location.protocol !== 'file:' && !/\/$|\.html$/.test(location.pathname)) loc
   /* the studio asks its parent for Minest's boards (v2-bridge). This page is that parent: inside Minest the question
      and the answer are passed on; on its own it says "nobody" at once, so the studio does not wait four seconds. */
   window.addEventListener('message', function (e) {
-    var m = e.data; if (!m || m.type !== 'minest-v2') return;
+    var m = e.data;
+    /* what holds this page may hand the studio scenes to open (the Type Workshop's gallery door does): passed both ways */
+    if (m && m.type === 'minest-ve' && up && frame.contentWindow) {
+      if (e.source === frame.contentWindow && (m.op === 'studio-ready')) up.postMessage(m, '*');
+      else if (e.source === up && m.op === 'open-scenes') frame.contentWindow.postMessage(m, '*');
+      return;
+    }
+    if (!m || m.type !== 'minest-v2') return;
     if (e.source === frame.contentWindow) {
       if (up) { if (m.id) asked[m.id] = 1; up.postMessage(m, '*'); }
       else if (m.op === 'hello' && m.id) frame.contentWindow.postMessage({ type: 'minest-v2', re: m.id, data: null }, '*');

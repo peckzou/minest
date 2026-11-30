@@ -1,0 +1,75 @@
+2026-11-30 — Type Workshop: the display bay and the gallery door — the Visual Studio's pipeline, in the room
+
+Branch feat/visual-engine-into-display-v2. Not pushed, not deployed.
+Changed files that were on main: type3d/workshop.html (hooks, listed below) and .vercelignore (earlier commit).
+display-v2/ is still untouched (a test fails if it differs from origin/main).
+
+What was asked: upgrade the whole Visual Studio, put it into the Type Workshop (文字工坊, type3d/workshop.html), and
+make each step happen as it would in the real world. Chosen with the user: stations inside the workshop's room;
+workshop.html and config may be changed, display-v2 not.
+
+The pipeline, and where each step happens now
+  List              the typewriter — the order sheet is typed, torn off, carried to the station      (was there)
+  Item              the station — lever, valve, switch; the craft (14 of them) is the word's carrier
+                    and material; PACK boxes it, the conveyor takes the box to the shelf              (was there)
+  Display           NEW: the bay, right of the shelf. MOUNT: the shutter of the gallery door rolls up, an empty
+                    display is wheeled in on its rails (holo wall · modular shelf · orbit); the boxes of the list
+                    leave the shelf one after another, each opens in front of its slot, the word stands up out of
+                    it, the box folds away. The typist walks over while it happens.
+  Arrangement       each word in the next free slot, in the order of its list, scaled to the slot's width. On the
+                    orbit the two rings turn opposite ways and every word keeps facing the room.
+  Exhibition space  NEW: the gallery behind the door. ROLL OUT: shutter up, the loaded display is wheeled through
+                    into the light, shutter down; the sign over the door counts what is on show.
+                    ENTER: the typist walks to the door, it opens, and the gallery itself opens — the Visual Studio
+                    (display-v2-plus: the 3D studio with the flat views), on what was rolled out: the same words by
+                    their own ids, on the displays they were mounted on, each in the carrier and material its craft
+                    stands for (neon → borderless letters of light, carve → oak plaque, orb → crystal sphere,
+                    cardstock → card, stone → stele … the table is CRAFT_LOOK in type3d/gallery.js).
+  And back          BRING BACK wheels a display in again; BACK TO THE SHELF boxes every word and flies it home;
+                    Inventory's "Recall to workshop" takes a single word off a display.
+  A tap on the door or on the display in the room opens the Gallery panel (third tab, beside Lists and Inventory).
+
+How it is kept
+  Nothing new is stored. A mounted word says where it is in its own record:
+    loc = { kind: 'gallery', display, type, slot, shipped }, use 'displayed', pack 'open'
+  so the displays are read back from the items — after a reload, and inside Minest on the other devices the items
+  sync to (the host's saveItem carries the record as it is). A workshop without the new files leaves such records
+  alone (its repair pass only touches 'stored' and 'out'); they show as "on display elsewhere" there.
+
+Files
+  type3d/gallery.js        no DOM, no three.js: display kinds and slots, the mount plan, displays read from items,
+                           craft → look, the scenes the studio is given
+  type3d/gallery-bay.js    the door, the three displays, the jobs (in the workshop's own generator style), the
+                           Gallery panel, the overlay that holds the Visual Studio
+  type3d/workshop.html     one import; the Gallery tab and panel; installGallery({...}) with the room's own parts;
+                           gallery.sync() from syncShelf, gallery.update() in the frame, gallery.render() with the
+                           other panels; the door and display added to what a tap can land on; 'gallery' as a place
+                           an item can be (state text, shelf tag, repair pass); a 'gallery' phase for the typist's walk
+  display-v2-plus/         index.html passes "open these scenes" from the page that holds it to the studio;
+                           addon.js opens them as lists of the studio and shows the studio's own ✕ to go back
+
+Checked
+  node tools/release/check.mjs — all suites, tests/type-workshop/gallery.test.cjs among them: every craft has a look
+    the studio knows; slots do not crowd; mount / roll out / bring back as data; the scenes go through display-v2's
+    own importV2Config; the workshop's repair pass (its PURE block, run in node) leaves mounted words alone.
+  tools/visual-engine/browser-workshop.cjs (headless Chrome 1440 × 860), with ten words seeded as boxed on the shelf:
+    mount on a holo wall (shutter, typist at the bay, ten standing, records right) · recall one word · roll out ·
+    reload: still in the gallery · bring back · back to the shelf: ten boxed, ten slots, words unchanged · orbit,
+    rolled out · enter: the studio shows the same ten ids on one orbit in its museum, DREAM borderless, OCEAN a
+    plaque, LIGHT a sphere, MAGIC a card, WONDER a stele · its ✕ comes back · the typewriter still types.
+    No page errors.
+  Looked at: screenshots of all three displays loaded, the roll-out through the lit door, the studio on the
+    workshop's words, and 390 × 844.
+Not checked
+  - Making the ten words by hand first (they were seeded as boxed; that part of the workshop is unchanged).
+  - A real phone, Safari, the iOS app. Inside Minest (the workshop as an overlay, items through the host): the
+    record shape is the only thing that crosses, but it was not run there.
+  - Frame rate with ten live word sculptures on a display on a slow device (each is a live object, as on the bench).
+Known
+  - One display stands in the bay at a time, and it holds one list (or free typing). 12 / 10 / 10 words.
+  - Gallery → workshop is one way: a look changed in the Visual Studio does not re-make the word here.
+  - The Gallery panel uses the workshop's own small text buttons (as Lists and Inventory do): 19 px high on a phone.
+  - On a narrow screen the open panel covers the bay; close it to watch.
+  - The studio shows what was rolled out, not what still stands in the bay.
+
+Run it:  node tools/visual-engine/serve.cjs 3981 /type3d/workshop.html
