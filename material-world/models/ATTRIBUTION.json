@@ -1,0 +1,33 @@
+{
+  "license": "CC0 1.0 Universal (Public Domain Dedication)",
+  "note": "All 50 .glb 3D models in material-world/models/ are CC0 1.0 Public Domain: 19 from Poly Pizza CC0 creators and 31 built by tools/material-world/build_models.cjs.",
+  "polyPizzaCC0": {
+    "bed.glb": "CreativeTrio (Poly Pizza rXo5Rkl5LC, CC0)",
+    "bottle.glb": "MiniPoly (Poly Pizza JfV0hnRyAt, CC0)",
+    "card.glb": "Quaternius (Poly Pizza EDvCEBvs8k, CC0)",
+    "chair.glb": "Quaternius (Poly Pizza iMNqRzPwwe, CC0)",
+    "cup.glb": "MilkAndBanana (Poly Pizza 3v7i0dz7Vg, CC0)",
+    "fridge.glb": "Quaternius (Poly Pizza 8sjRm8fnHh, CC0)",
+    "guitar.glb": "Quaternius (Poly Pizza 5Fp8gpomrb, CC0)",
+    "idcard.glb": "Quaternius (Poly Pizza bg6e1lfNsO, CC0)",
+    "model3.glb": "Quaternius (Poly Pizza 1mkmFkAz5v, CC0)",
+    "mug.glb": "MilkAndBanana (Poly Pizza 54cOZNS04L, CC0)",
+    "pan.glb": "CreativeTrio (Poly Pizza JeVqTzcwUT, CC0)",
+    "picturebook.glb": "Quaternius (Poly Pizza FsCIGEfTEs, CC0)",
+    "schoolbag.glb": "Quaternius (Poly Pizza vF7TuXCPDH, CC0)",
+    "shoes.glb": "Isa Lousberg (Poly Pizza XV1WqNYen3, CC0)",
+    "spoon.glb": "Quaternius (Poly Pizza eqvrf6TrB6, CC0)",
+    "suitcase.glb": "smallbigsquare (Poly Pizza 7DsKpns9FM, CC0)",
+    "teddy.glb": "Quaternius (Poly Pizza mKev485XTR, CC0)",
+    "toothbrush.glb": "Isa Lousberg (Poly Pizza KAs0bvg3w6, CC0)",
+    "washer.glb": "Quaternius (Poly Pizza UFxsKNSl8W, CC0)"
+  },
+  "sculptedCAD_CC0": [
+    "airpods.glb", "applewatch.glb", "ball.glb", "basketball.glb", "bicycle.glb",
+    "billy.glb", "blanket.glb", "can.glb", "carseat.glb", "charger.glb", "coke.glb",
+    "crayon.glb", "crib.glb", "diaper.glb", "duplo.glb", "glasses.glb", "iphone.glb",
+    "jeans.glb", "lego.glb", "lightbulb.glb", "macbook.glb", "notebook.glb",
+    "pacifier.glb", "pencil.glb", "rattle.glb", "ruler.glb", "sneakers.glb",
+    "stroller.glb", "switch.glb", "tricycle.glb", "watch.glb"
+  ]
+}

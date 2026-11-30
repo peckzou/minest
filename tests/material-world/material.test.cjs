@@ -1,6 +1,7 @@
 /* 我的物质世界: the fifty things, the houses, the threads.  node --test tests/material-world/*.cjs */
-const { test } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
-const M = require(path.resolve(__dirname, '../../material-world/mw/data.js'));
+const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const ROOT = path.resolve(__dirname, '../..');
+const M = require(path.join(ROOT, 'material-world/mw/data.js'));
 test('fifty things, each in a stage of life, each with a sentence and three ideas that exist', () => {
   assert.equal(M.THINGS.length, 50); assert.equal(new Set(M.THINGS.map((t) => t.id)).size, 50);
   for (const t of M.THINGS) { for (const k of ['icon', 'name', 'en', 'about', 'shape', 'color']) assert.ok(t[k], t.id + ' ' + k); assert.ok(M.STAGES[t.stage], t.id); assert.equal(t.ideas.length, 3, t.id); assert.equal(new Set(t.ideas).size, 3); t.ideas.forEach((i) => assert.ok(M.node(i), t.id + ' → ' + i)); if (t.brand) assert.ok(M.brand(t.brand), t.id); }
@@ -20,4 +21,18 @@ test('where things stand: on the island, apart from each other, ideas under it',
   const L = M.layout(), ids = Object.keys(L.things); assert.equal(ids.length, 50);
   for (const id of ids) assert.ok(Math.hypot(L.things[id].x, L.things[id].z) < 50, id + ' is on the land');
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(Math.hypot(L.things[ids[i]].x - L.things[ids[j]].x, L.things[ids[i]].z - L.things[ids[j]].z) > 2, ids[i] + ' / ' + ids[j]);
+});
+test('all 50 items have real binary glTF 2.0 (.glb) 3D models and CC0 attribution', () => {
+  const attr = JSON.parse(fs.readFileSync(path.join(ROOT, 'material-world/models/ATTRIBUTION.json'), 'utf8'));
+  const documented = new Set([...Object.keys(attr.polyPizzaCC0 || {}), ...(attr.sculptedCAD_CC0 || [])]);
+  for (const t of M.THINGS) {
+    const file = t.id + '.glb';
+    const fp = path.join(ROOT, 'material-world/models', file);
+    assert.ok(fs.existsSync(fp), file + ' exists');
+    const buf = fs.readFileSync(fp);
+    assert.equal(buf.toString('ascii', 0, 4), 'glTF', file + ' has glTF magic');
+    assert.equal(buf.readUInt32LE(4), 2, file + ' is glTF 2.0');
+    assert.ok(buf.length > 2000, file + ' has geometry');
+    assert.ok(documented.has(file), file + ' is in ATTRIBUTION.json');
+  }
 });
