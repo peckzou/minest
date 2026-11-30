@@ -1,0 +1,24 @@
+.lr-root :is(.rt-close, .rail-button, .icon-button, .primary-button, .date-button, .lr-dock > button) {
+  min-inline-size: var(--mn-target);
+  min-block-size: var(--mn-target);
+}
+
+.lr-root :is(.add-button, .date-button, .details-button) {
+  font-size: var(--mn-text-small);
+}
+
+.lr-root :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  font-size: var(--mn-text-body);
+}
+
+.lr-root :is(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+  outline: var(--mn-focus-width) solid var(--mn-design-focus-color) !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 4px var(--mn-focus-edge) !important;
+}
+
+@media (forced-colors: active) {
+  .lr-root :is(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+    outline-color: Highlight !important;
+  }
+}

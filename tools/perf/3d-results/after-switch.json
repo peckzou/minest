@@ -1,0 +1,150 @@
+{
+  "chromium": "156.0.8078.47",
+  "quality": "high",
+  "requestedDpr": 1,
+  "sampleMs": 2500,
+  "views": {
+    "room:santorini": {
+      "loadMs": 4237.4,
+      "samples": 10,
+      "avgFrameMs": 228.52,
+      "p95FrameMs": 304.2,
+      "peakJsHeapBytes": 83988976,
+      "renderer": {
+        "geometries": 379,
+        "textures": 19,
+        "frame": 49,
+        "calls": 331,
+        "triangles": 141656,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "santorini",
+            "dpr": 1,
+            "running": true,
+            "frames": 27,
+            "geometries": 379,
+            "textures": 19,
+            "calls": 331,
+            "released": {
+              "geometries": 242,
+              "materials": 79,
+              "textures": 8,
+              "shadowMaps": 1
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:train": {
+      "loadMs": 3985.2,
+      "samples": 4,
+      "avgFrameMs": 534.38,
+      "p95FrameMs": 664.5,
+      "peakJsHeapBytes": 150656820,
+      "renderer": {
+        "geometries": 169,
+        "textures": 13,
+        "frame": 39,
+        "calls": 107,
+        "triangles": 347676,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "train",
+            "dpr": 1,
+            "running": true,
+            "frames": 22,
+            "geometries": 169,
+            "textures": 13,
+            "calls": 107,
+            "released": {
+              "geometries": 242,
+              "materials": 79,
+              "textures": 8,
+              "shadowMaps": 1
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    },
+    "room:study": {
+      "loadMs": 5924.2,
+      "samples": 6,
+      "avgFrameMs": 361.5,
+      "p95FrameMs": 498.7,
+      "peakJsHeapBytes": 61375401,
+      "renderer": {
+        "geometries": 409,
+        "textures": 28,
+        "frame": 43,
+        "calls": 322,
+        "triangles": 163330,
+        "points": 108,
+        "lines": 8
+      },
+      "dpr": 1,
+      "debug": {
+        "quality": "high",
+        "views": {
+          "room": {
+            "id": "study",
+            "dpr": 1,
+            "running": true,
+            "frames": 24,
+            "geometries": 409,
+            "textures": 28,
+            "calls": 322,
+            "released": {
+              "geometries": 242,
+              "materials": 79,
+              "textures": 8,
+              "shadowMaps": 1
+            },
+            "models": {
+              "hits": 0,
+              "misses": 0,
+              "loads": 0,
+              "evicted": 0,
+              "entries": 0,
+              "pending": 0,
+              "bytes": 0,
+              "budget": 16777216
+            }
+          }
+        }
+      }
+    }
+  },
+  "roomFrom": "manhattan"
+}

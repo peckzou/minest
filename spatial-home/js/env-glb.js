@@ -23,21 +23,22 @@
     return loaderP;
   }
   /* 2026-11-26 打开快：模型的字节在房间一搭就开始下（或更早：开屏时 SpatialGLB.prefetch），不再等房间搭完、解码脚本 onload 之后 */
-  var GLB_BYTES = {}, GLB_DEFS = {};
+  var GLB_BYTES = root.MinestRenderRuntime.byteCache(root.MinestRenderRuntime.tier.modelCacheBytes), GLB_DEFS = {};
   function glbUrl(def) { return siteBase() + (def.lite && TEXCAP && TEXCAP <= 1024 ? def.lite : def.glb); }   // phones: the same model with its textures already at 1024² (a third of the bytes)
   function glbBytes(def) {
-    var u = glbUrl(def); if (GLB_BYTES[u]) return GLB_BYTES[u];
-    var p = GLB_BYTES[u] = new Promise(function (res, rej) {
-      var x = new XMLHttpRequest(); x.open('GET', u, true); x.responseType = 'arraybuffer';
-      x.onload = function () { if ((x.status === 200 || x.status === 0) && x.response && x.response.byteLength) res(x.response); else rej(new Error('glb ' + x.status)); };
-      x.onerror = function () { rej(new Error('glb network')); }; x.send();
+    var u = glbUrl(def);
+    return GLB_BYTES.load(u, function () {
+      return new Promise(function (res, rej) {
+        var x = new XMLHttpRequest(); x.open('GET', u, true); x.responseType = 'arraybuffer';
+        x.onload = function () { if ((x.status === 200 || x.status === 0) && x.response && x.response.byteLength) res(x.response); else rej(new Error('glb ' + x.status)); };
+        x.onerror = function () { rej(new Error('glb network')); }; x.send();
+      });
     });
-    p.catch(function () { if (GLB_BYTES[u] === p) delete GLB_BYTES[u]; });
-    return p;
   }
   var GLB_PENDING = 0;
   root.SpatialGLB = { prefetch: function (id) { var d = GLB_DEFS[id]; if (!d) return false; gltfLoader().catch(function () {}); glbBytes(d).catch(function () {}); return true; },
-    warm: function () { gltfLoader().catch(function () {}); }, has: function (id) { return !!GLB_DEFS[id]; }, pending: function () { return GLB_PENDING > 0; } };
+    warm: function () { gltfLoader().catch(function () {}); }, has: function (id) { return !!GLB_DEFS[id]; }, pending: function () { return GLB_PENDING > 0; },
+    stats: GLB_BYTES.stats };
   function raw(attr, i, c) {
     var a = attr.isInterleavedBufferAttribute ? attr.data.array : attr.array, v = c === 0 ? attr.getX(i) : c === 1 ? attr.getY(i) : attr.getZ(i);
     if (!attr.normalized) return v;
@@ -367,6 +368,7 @@
       box.setFromObject(n); box.getCenter(c); c.y = box.min.y; var size = box.getSize(new THREE.Vector3());
       var t = n.clone(true); n.matrixWorld.decompose(P, Q, S); t.position.copy(P).sub(c); t.quaternion.copy(Q); t.scale.copy(S);
       var g = new THREE.Group(); g.add(t); t.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      SR.retainTree(g);
       TPL[k] = { group: g, node: mv.node, hb: [size.x, size.y, size.z], place: c.y > 0.08 ? 'surface' : (mv.place || 'floor') };
       n.parent.remove(n);
       items.push({ kind: k, title: mv.name, p: [+c.x.toFixed(3), +c.y.toFixed(3), +c.z.toFixed(3)], ry: 0, uid: 9500 + i });
@@ -381,8 +383,7 @@
      after loading is drawn down on a canvas. Desktops keep the full textures. ?texcap=N forces a cap (0 = off). */
   var TEXCAP = (function () {
     var q = /[?&]texcap=(\d+)/.exec(location.search || ''); if (q) return +q[1];
-    var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
-    return ios ? 1024 : 0;
+    return root.MinestRenderRuntime.tier.textures;
   })();
   function capDecode(GL) {
     if (!TEXCAP || !GL.register) return;
@@ -1268,14 +1269,16 @@
       if (def.chandelier) chandelier(g, def.chandelier[0], def.chandelier[1], def.chandelier[2]);                                   // the whole hall can be walked; the model's own obstacles stop you
 
       var envObj = null, bytes = glbBytes(def), pend = true; GLB_PENDING++;   // the download starts now, while the room is still being built
-      function ready(ok) { if (pend) { pend = false; GLB_PENDING--; } if (!envObj || envObj.ready) return; envObj.ready = true; envObj.failed = !ok; try { root.dispatchEvent(new CustomEvent('spatialhome:envready', { detail: { env: def.id, ok: !!ok } })); } catch (er) {} }
+      function settle() { if (pend) { pend = false; GLB_PENDING--; } }
+      function ready(ok) { settle(); if (!holder.parent || !envObj || envObj.ready) return; envObj.ready = true; envObj.failed = !ok; try { root.dispatchEvent(new CustomEvent('spatialhome:envready', { detail: { env: def.id, ok: !!ok } })); } catch (er) {} }
       function failed(e) { ready(false); if (root.console) console.warn('Spatial Home: ' + def.id + ' model could not load', e); }
       Promise.all([gltfLoader(), bytes]).then(function (got) {
+        if (!holder.parent) return;
         var GL = new THREE.GLTFLoader(); if (root.MeshoptDecoder && GL.setMeshoptDecoder) GL.setMeshoptDecoder(root.MeshoptDecoder);
         capDecode(GL);                                                  // phones: decode every texture at most 1024²
-        var url = glbUrl(def); if (GLB_BYTES[url] === bytes) delete GLB_BYTES[url];   // parsed once: let the 8 MB go
+        var url = glbUrl(def);
         GL.parse(got[1], url.replace(/[^/]*$/, ''), function (gl) {
-          if (!holder.parent) return;                                   // the room was switched away while loading
+          if (!holder.parent) { SR.disposeTree(gl.scene); return; }
           var m = gl.scene; capLoaded(m); m.position.fromArray(def.offset); m.rotation.y = def.ry || 0;
           m.traverse(function (o) { if (o.isMesh && o.material) { o.material.side = THREE.DoubleSide; o.receiveShadow = !!def.lit; if (o.material.map) o.material.map.anisotropy = 4; } });
           holder.add(m); cut(m, def.cut); if (def.niches) carveNiches(m, def.niches); if (def.glass) cutGlass(m, def.glass, def.glassThr != null ? def.glassThr : 232);
@@ -1294,7 +1297,7 @@
         surfaces: surfaces, dress: def.dress || null, view: def.view || null, realistic: !!def.realistic, upgrade: def.upgrade || null, movable: !!def.movable,
         defaultLayout: def.layout ? function () { return JSON.parse(JSON.stringify(def.layout)); } : null,
         setTime: function (m) { tmode = m || 'auto'; if (fin && fin.setTime) fin.setTime(tmode); }, tick: function (t) { if (fin && fin.tick) fin.tick(t); },
-        dispose: function () { if (fin && fin.dispose) fin.dispose(); SR.disposeTree(holder); scene.background = null; }
+        dispose: function () { settle(); if (fin && fin.dispose) fin.dispose(); SR.disposeTree(holder); scene.background = null; }
       });
     };
   }

@@ -5,7 +5,8 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: q.has('shot') });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var runtime = window.MinestRenderRuntime;
+  renderer.setPixelRatio(runtime.dpr());
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   $('stage').appendChild(renderer.domElement);
@@ -175,11 +176,11 @@
   if (q.get('ui') === '0') document.body.classList.add('noui');
   sync();
 
-  var st = C.stats(house), frames = 0, t0 = performance.now(), fps = 0, prev = t0;
+  var st = C.stats(house), frames = 0, t0 = performance.now(), fps = 0;
   $('stat').textContent = st.meshes + ' 网格 · ' + Math.round(st.tris) + ' 三角面';
   var lastW = 0, lastH = 0;
-  function loop(now) {
-    var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  function loop(now, delta) {
+    var dt = delta / 1000;
     if (fly) { fly.t = Math.min(1, fly.t + dt / 0.9); var k = fly.t * fly.t * (3 - 2 * fly.t);
       O.az = fly.a0 + (fly.a1 - fly.a0) * k; O.el = fly.e0 + (fly.e1 - fly.e0) * k; O.d = fly.d0 + (fly.d1 - fly.d0) * k; if (fly.t >= 1) fly = null; }
     if (O.auto) { if (VAL) VO.az = Math.sin(now / 1000 * 0.35) * VAL.limits(camera.aspect, VO.zoom).azMax; else O.az += dt * 0.25; }
@@ -187,9 +188,13 @@
     if (VAL && VAL.tick) VAL.tick(now / 1000);
     place(); renderer.render(scene, camera);
     frames++; if (now - t0 > 1000) { fps = Math.round(frames * 1000 / (now - t0)); frames = 0; t0 = now; $('fps').textContent = fps + ' fps'; }
-    requestAnimationFrame(loop);
   }
-  requestAnimationFrame(loop);
+  var clunLoop = runtime.visibleLoop(loop, $('stage'));
+  runtime.observe('clun', function () {
+    return { running: clunLoop.running(), dpr: renderer.getPixelRatio(), frames: renderer.info.render.frame,
+      geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls };
+  });
+  clunLoop.sync();
 
   C.app = { setView: setView, setCut: setCut, setSection: setSection, setMode: function (m) { C.setMode(house, m); sync(); }, setLayer: setLayer, orbit: O, stats: st, fps: function () { return fps; }, renderer: renderer, scene: scene, camera: camera, house: house,
     shot: function () { place(); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.9); } };

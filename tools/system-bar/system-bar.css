@@ -30,8 +30,7 @@ html.mn-dock-h .mn-sys-sep { width: 1.5px; height: 22px; margin: 0 3px; }
 
 /* "=" → "||": Apple's two bars; folding the tools turns them upright */
 .mn-eq { position: relative; display: block; width: 18px; height: 18px; pointer-events: none; }
-.mn-eq i { position: absolute; left: 50%; top: 50%; width: 16px; height: 2.2px; margin: -1.1px 0 0 -8px; border-radius: 2px; background: currentColor;
-  transition: transform .42s cubic-bezier(.22,1,.36,1); }
+.mn-eq i { position: absolute; left: 50%; top: 50%; width: 16px; height: 2.2px; margin: -1.1px 0 0 -8px; border-radius: 2px; background: currentColor; }
 .mn-eq i:first-child { transform: translateY(-3.6px); }
 .mn-eq i:last-child { transform: translateY(3.6px); }
 html.mn-sys-tools-off .mn-eq i:first-child { transform: translateX(-3.6px) rotate(90deg) scaleX(.82); }
@@ -94,7 +93,7 @@ html.mn-sys-reading #mn-sys-exit { display: grid !important; visibility: visible
 /* full screen like a video: the exit key fades out after 2.5s without a touch, back on the next touch (system-bar.js) */
 html.mn-sys-reading #mn-sys-exit { transition: opacity .2s cubic-bezier(.23,1,.32,1), scale .2s cubic-bezier(.23,1,.32,1); }
 html.mn-sys-reading #mn-sys-exit.mn-exit-idle { opacity: 0 !important; scale: .92; pointer-events: none !important; }
-@media (prefers-reduced-motion: reduce) { html.mn-sys-reading #mn-sys-exit { transition: opacity .12s linear; } html.mn-sys-reading #mn-sys-exit.mn-exit-idle { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { html.mn-sys-reading #mn-sys-exit { transition: none; } html.mn-sys-reading #mn-sys-exit.mn-exit-idle { scale: 1; } }
 
 /* reading: every tool is hidden; only the exit stays */
 html.mn-sys-reading body button:not(#mn-sys-exit),
@@ -113,7 +112,6 @@ html.mn-sys-reading body .mn-bdock.mn-bdock, html.mn-sys-reading body .mn-bdock.
 html.mn-sys-reading #cm-bar, html.mn-sys-reading #cm-hbar, html.mn-sys-reading .cm-gbar, html.mn-sys-reading .cm-hctl, html.mn-sys-reading .cm-hback,
 html.mn-sys-reading #cm-pills, html.mn-sys-reading #cm-head, html.mn-sys-reading #cm-det, html.mn-sys-reading #xl .xl-bar, html.mn-sys-reading #xl .xl-x,
 html.mn-sys-reading #minest-mini-pet-p0, html.mn-sys-reading body input[type=range], html.mn-sys-reading body select, html.mn-sys-reading #cs-modal { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .mn-eq i { transition: none; } }
 /* the room's look: the slot in use keeps the slot's size (the pill Dock's tall lens does not apply) */
 html.mn-dock-pill[data-mn-ctx=room] body .mn-bdock .mn-bapp.mn-pill-active, html.mn-dock-pill[data-mn-ctx=room] body .mn-bdock .mn-bapp.on,
 html.mn-dock-pill[data-mn-ctx=world] body .mn-bdock .mn-bapp.mn-pill-active, html.mn-dock-pill[data-mn-ctx=world] body .mn-bdock .mn-bapp.on {
@@ -152,7 +150,7 @@ html[data-mn-ctx=room] .mn-sk-ring, html[data-mn-ctx=world] .mn-sk-ring { border
 .mn-sk-spark { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; pointer-events: none; opacity: 0; background: #fff; box-shadow: 0 0 6px rgba(190,225,255,.9); }
 .mn-bdock .mn-bapp svg.mn-sk-ghost { position: absolute; left: 50%; top: 50%; margin: 0 !important; translate: -50% -50%; pointer-events: none; opacity: 0; }
 .mn-eq i { transition: none !important; }
-.mn-bdock.mn-dock-anim { overflow: hidden !important; }
+.mn-bdock.mn-dock-anim { overflow: hidden !important; transition: none !important; }
 .mn-bdock.mn-dock-anim > * { flex-shrink: 0 !important; }
 #mn-sk-toast { position: fixed; z-index: 2147483646; transform: translate(-50%, -100%); padding: 6px 12px; border-radius: 10px; pointer-events: none; opacity: 0; white-space: nowrap;
   background: rgba(20,22,30,.86); color: #f1f5f9; font: 600 12px -apple-system, system-ui, sans-serif; letter-spacing: .03em; border: 1px solid rgba(255,255,255,.12);

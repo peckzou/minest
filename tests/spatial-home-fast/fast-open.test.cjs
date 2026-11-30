@@ -35,6 +35,7 @@ for (const f of SRC) new Function(fs.readFileSync(path.join(R, f), 'utf8'));   /
     addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); }, removeEventListener() {}, dispatchEvent: (e) => { (listeners[e.type] || []).forEach(f => f(e)); }, CustomEvent: function (t, o) { this.type = t; this.detail = o && o.detail; } };
   const envs = [];
   win.SpatialRoom = { register: (e) => envs.push(e), parts: {}, timeOfDay: () => ({}), disposeTree() {} };
+  new Function('window', fs.readFileSync(path.join(R, 'spatial-home/js/runtime.js'), 'utf8'))(win);
   win.THREE = new Proxy({}, { get: () => function () { return new Proxy({}, { get: () => function () {} }); } });
   try { new Function('window', 'XMLHttpRequest', 'navigator', 'location', 'document', 'CustomEvent', src)(win, XHR, win.navigator, win.location, win.document, win.CustomEvent); } catch (e) { /* the scene helpers need a real THREE; registering is what we read */ }
   assert.ok(win.SpatialGLB && typeof win.SpatialGLB.prefetch === 'function', 'SpatialGLB exposed');

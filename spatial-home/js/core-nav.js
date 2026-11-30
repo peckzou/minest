@@ -2,30 +2,40 @@
   'use strict';
 
   var nav = document.createElement('nav'), opening = null, busy = false, panel = null;
+  var terms = window.MinestDesignTerms;
   var discoverSession = false;
   var style = document.createElement('style');
   style.textContent = `
-#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:4px;box-sizing:border-box;padding:4px;border:1px solid #ffffff48;border-radius:18px;background:#1c2938;color:#fff;box-shadow:0 6px 24px #0005;font:650 14px/1 system-ui,sans-serif}
+#mn-core-nav{position:fixed;inset:auto;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;z-index:2147483561;display:flex;gap:var(--mn-space-1);box-sizing:border-box;padding:var(--mn-space-1);border:1px solid var(--mn-material-edge);border-radius:var(--mn-radius-panel);background:var(--mn-material-surface);color:var(--mn-ink);box-shadow:var(--mn-material-shadow);font:650 var(--mn-text-small)/var(--mn-leading) system-ui,sans-serif}
 #mn-core-nav[hidden],html.mn-sys-reading #mn-core-nav,html.mn-start-reading #mn-core-nav,html.sh-reading #mn-core-nav,html.student-mode #mn-core-nav,html:has(#mn-sh:not([hidden])) #mn-core-nav:not([popover]){display:none}
 html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock{display:none!important}
-#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:86px;border:0;border-radius:13px;padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
-#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:#385066}
-#mn-core-nav button:focus-visible{outline:2px solid #aee5ff;outline-offset:-3px}
-#mn-core-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mn-core-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-block-size:var(--mn-target);min-inline-size:5.375rem;border:0;border-radius:var(--mn-radius-control);padding:0 9px;background:none;color:inherit;font:inherit;cursor:pointer}
+#mn-core-nav button:hover,html.mn-routine-on #mn-core-nav [data-core="today"]{background:var(--mn-active);color:var(--mn-on-active)}
+#mn-core-nav button span span{display:block}
+#mn-core-nav svg{inline-size:1.0625rem;block-size:1.0625rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:400px){html[data-mn-bd="right"] #mn-core-nav{left:max(8px,env(safe-area-inset-left));transform:none}}
+@media(max-width:22rem){
+  #mn-core-nav{display:grid;grid-template-columns:repeat(3,minmax(var(--mn-target),1fr));inline-size:max-content;max-inline-size:calc(100% - 16px)}
+  #mn-core-nav button{min-inline-size:var(--mn-target);padding-inline:var(--mn-space-1)}
+  #mn-core-nav svg{display:none}
+  html:is([data-mn-bd="right"],[data-mn-bd="left"]) #mn-core-nav{grid-template-columns:repeat(2,minmax(var(--mn-target),1fr));max-inline-size:calc(100% - 68px)}
+  html[data-mn-bd="left"] #mn-core-nav{left:auto;right:max(8px,env(safe-area-inset-right));transform:none}
+}
 .mn-routine[data-core-covered]{visibility:hidden;pointer-events:none}
 .duo-desk[data-core-panel],.ins[data-core-panel]{z-index:2147483562}
 html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
 `;
   document.head.appendChild(style);
   nav.id = 'mn-core-nav';
-  nav.setAttribute('aria-label', 'Daily tasks');
+  nav.setAttribute('aria-label', terms.dailyTasks.zh + ' · ' + terms.dailyTasks.en);
   nav.innerHTML = [
-    ['today', 'Today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
-    ['study', 'Study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
-    ['journal', 'Journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
+    ['today', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
+    ['study', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
+    ['journal', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
   ].map(function (item) {
-    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[2] + '</svg>' + item[1] + '</button>';
+    var term = terms[item[0]];
+    return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[1] +
+      '</svg><span><span lang="zh-CN">' + term.zh + '</span> <span lang="en">' + term.en + '</span></span></button>';
   }).join('');
   document.body.prepend(nav);
   var today = nav.querySelector('[data-core="today"]');

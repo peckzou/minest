@@ -180,13 +180,14 @@ function mount(el: HTMLElement, id: string, variant = 'classic') {
   const pivot = new THREE.Group(); pivot.add(obj); scene.add(pivot); fit(cam, obj, 1.18);
   const aspect = w / h; cam.left *= aspect; cam.right *= aspect; cam.updateProjectionMatrix();
   let rotY = 0, vel = 0.004, drag: any = null;
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = (window as any).MinestMotion, gesture = motion.gesture;
   const cv = renderer.domElement; cv.style.touchAction = 'none';
-  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, r: rotY }; vel = 0; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', (e) => { if (!drag) return; const d = (e.clientX - drag.x) / 120; vel = d - (rotY - drag.r); rotY = drag.r + d; });
-  cv.addEventListener('pointerup', () => { drag = null; vel = Math.max(-0.05, Math.min(0.05, vel * 0.2)); });
+  cv.addEventListener('pointerdown', (e) => { const p = gesture.start(e); if (!p || drag) return; drag = { ...p, r: rotY }; vel = 0; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => { if (!gesture.owns(drag, e)) return; const d = (e.clientX - drag.x) / 120; vel = d - (rotY - drag.r); rotY = drag.r + d; });
+  cv.addEventListener('pointerup', (e) => { if (!gesture.owns(drag, e)) return; drag = null; vel = Math.max(-0.05, Math.min(0.05, vel * 0.2)); });
+  cv.addEventListener('lostpointercapture', (e) => { if (gesture.owns(drag, e)) { drag = null; vel = 0; } });
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { visible = es[0].isIntersecting; }) : null; if (io) io.observe(el);
-  const tick = () => { if (stop) return; raf = requestAnimationFrame(tick); if (!visible || document.hidden) return; if (!drag) { rotY += reduce ? 0 : vel || 0; if (!reduce && Math.abs(vel) < 0.004) vel += (0.004 - vel) * 0.02; } pivot.rotation.y = rotY; renderer.render(scene, cam); };
+  const tick = () => { if (stop) return; raf = requestAnimationFrame(tick); if (!visible || document.hidden) return; if (!drag && !motion.reduced()) { rotY += vel || 0; if (Math.abs(vel) < 0.004) vel += (0.004 - vel) * 0.02; } pivot.rotation.y = rotY; renderer.render(scene, cam); };
   tick();
   return { dispose() { stop = true; cancelAnimationFrame(raf); if (io) io.disconnect(); scene.remove(pivot); dispose(obj); renderer.dispose(); cv.remove(); } };
 }
@@ -216,30 +217,48 @@ function archipelago(el: HTMLElement, spec: any, onPick: (key: string) => void) 
   (spec.islands || []).forEach((i: any) => add(i.id, i.key, i.x * UNIT, i.y * UNIT, 1, i.label));
   const cam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 400);
   fit(cam, world, 1.12); const aspect = w / h; cam.left *= aspect; cam.right *= aspect; cam.updateProjectionMatrix();
-  let rotY = 0, zoom = 1, drag: any = null, moved = 0;
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let rotY = 0, zoomTarget = 1, stopZoom: (() => void) | undefined, drag: any = null, moved = false;
+  const motion = (window as any).MinestMotion, gesture = motion.gesture;
   const cv = renderer.domElement; cv.style.touchAction = 'none';
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, r: rotY }; moved = 0; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', (e) => { if (!drag) return; moved = Math.max(moved, Math.abs(e.clientX - drag.x)); rotY = drag.r + (e.clientX - drag.x) / 160; });
+  cv.addEventListener('pointerdown', (e) => { const p = gesture.start(e); if (!p || drag) return; drag = { ...p, r: rotY }; moved = false; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => {
+    if (!gesture.owns(drag, e)) return;
+    moved = moved || gesture.distance(drag, e) > gesture.dragSlop;
+    if (moved) rotY = drag.r + (e.clientX - drag.x) / 160;
+  });
+  cv.addEventListener('lostpointercapture', (e) => { if (gesture.owns(drag, e)) drag = null; });
   cv.addEventListener('pointerup', (e) => {
-    const wasDrag = moved > 6; drag = null; if (wasDrag) return;
+    if (!gesture.owns(drag, e)) return;
+    const tap = !moved && gesture.tap(drag, e, gesture.dragSlop); drag = null; if (!tap) return;
     const r = cv.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, cam); const hit = ray.intersectObjects(world.children, true)[0]; if (!hit) return;
     let o: any = hit.object; while (o && !o.userData.key) o = o.parent; if (o) onPick(o.userData.key);
   });
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(.6, Math.min(2.4, zoom * (e.deltaY > 0 ? .92 : 1.08))); cam.zoom = zoom; cam.updateProjectionMatrix(); }, { passive: false });
+  function zoom(direction: number, step = 1.25) {
+    const target = Math.max(.6, Math.min(2.4, zoomTarget * Math.pow(step, direction)));
+    if (target === zoomTarget) return;
+    stopZoom?.();
+    zoomTarget = target;
+    const from = cam.zoom;
+    stopZoom = motion.tween(motion.time.transition, (k: number) => {
+      cam.zoom = from + (target - from) * motion.ease.out(k); cam.updateProjectionMatrix();
+    });
+  }
+  cv.addEventListener('wheel', (e) => { if (!e.deltaY) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1, 1.08); }, { passive: false });
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { visible = es[0].isIntersecting; }) : null; if (io) io.observe(el);
   const v = new THREE.Vector3(), t0 = performance.now();
   const tick = () => {
     if (stop) return; raf = requestAnimationFrame(tick); if (!visible || document.hidden) return;
     const t = (performance.now() - t0) / 1000;
-    world.rotation.y = rotY; if (!reduce) world.children.forEach((g: any) => { g.position.y = Math.sin(t * .8 + g.userData.bob) * .25; });
+    world.rotation.y = rotY;
+    const still = motion.reduced();
+    world.children.forEach((g: any) => { g.position.y = still ? 0 : Math.sin(t * .8 + g.userData.bob) * .25; });
     renderer.render(scene, cam);
     labels.forEach((l) => { l.obj.getWorldPosition(v); v.y -= 2.6; v.project(cam); l.el.style.transform = 'translate(-50%,0) translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * h).toFixed(1) + 'px)'; });
   };
   tick();
-  return { dispose() { stop = true; cancelAnimationFrame(raf); if (io) io.disconnect(); built.forEach(dispose); labels.forEach((l) => l.el.remove()); renderer.dispose(); cv.remove(); } };
+  return { zoom, dispose() { stop = true; stopZoom?.(); cancelAnimationFrame(raf); if (io) io.disconnect(); built.forEach(dispose); labels.forEach((l) => l.el.remove()); renderer.dispose(); cv.remove(); } };
 }
 
 // ---------------------------------------------------------------- 3D models from a library (GLB): the same cached isometric picture
