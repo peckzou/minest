@@ -15,12 +15,20 @@
   var world = LW.create(D.WORKS), houseOf = {}; world.houses.forEach(function (h) { houseOf[h.id] = h; });
   var canvas = $('gl'), renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); } catch (e) { $('boot').textContent = '这台设备打不开 3D 画面。可以在下面的名单里读每一部作品。'; document.body.classList.add('no-gl'); buildCompass(); toggleCompass(true); return; }
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  var scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9d8ff); scene.fog = new THREE.Fog(0xa9d8ff, 70, 210);
-  var camera = new THREE.PerspectiveCamera(70, 1, 0.1, 400);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 0.92));
-  var sun = new THREE.DirectionalLight(0xfff2d6, 0.75); sun.position.set(60, 120, 40); scene.add(sun);
-  var sea = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshLambertMaterial({ color: 0x3f8fd0, transparent: true, opacity: 0.86 })); sea.rotation.x = -Math.PI / 2; sea.position.set(LW.W / 2, LW.WATER_Y, LW.D / 2); scene.add(sea);
+  var isTouch = false; try { isTouch = matchMedia('(pointer: coarse)').matches; } catch (e) {}
+  renderer.setPixelRatio(Math.min(isTouch ? 1.5 : 2, window.devicePixelRatio || 1));
+  var shadows = !isTouch && !/[?&]q=low/.test(location.search);
+  renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  var scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0xcfe6f7, 0.0052);
+  var camera = new THREE.PerspectiveCamera(70, 1, 0.1, 900);
+  // the sky: a dome that goes from a pale horizon to blue, and a soft sun
+  var skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256; var sk = skyC.getContext('2d'), sg0 = sk.createLinearGradient(0, 0, 0, 256);
+  sg0.addColorStop(0, '#3f86d8'); sg0.addColorStop(0.45, '#8fc3ee'); sg0.addColorStop(0.62, '#e6f1f8'); sg0.addColorStop(1, '#e6f1f8'); sk.fillStyle = sg0; sk.fillRect(0, 0, 4, 256);
+  var dome = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false, depthWrite: false })); scene.add(dome);
+  scene.add(new THREE.HemisphereLight(0xd6e8ff, 0x7a6a55, 0.66));
+  var sun = new THREE.DirectionalLight(0xfff0d2, 0.9); sun.position.set(LW.W / 2 + 70, 120, LW.D / 2 + 95); sun.target.position.set(LW.W / 2, 12, LW.D / 2); scene.add(sun, sun.target);
+  if (shadows) { sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); var SH = 96; sun.shadow.camera.left = -SH; sun.shadow.camera.right = SH; sun.shadow.camera.top = SH; sun.shadow.camera.bottom = -SH; sun.shadow.camera.near = 1; sun.shadow.camera.far = 420; sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; }
+  var sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshPhongMaterial({ color: 0x2f86c8, specular: 0xbfe6ff, shininess: 70, transparent: true, opacity: 0.88 })); sea.rotation.x = -Math.PI / 2; sea.position.set(LW.W / 2, LW.WATER_Y, LW.D / 2); scene.add(sea);
 
   // ---- the island's blocks
   var atlas = new THREE.CanvasTexture(PITex.buildCanvas()); atlas.magFilter = THREE.NearestFilter; atlas.minFilter = THREE.NearestFilter; atlas.generateMipmaps = false;
@@ -28,26 +36,88 @@
   var CH = 16;
   for (var cz = 0; cz < Math.ceil(LW.D / CH); cz++) for (var cx = 0; cx < Math.ceil(LW.W / CH); cx++) {
     var g = PIMesher.buildChunk(world, cx, cz, CH);
-    if (g.opaque) scene.add(new THREE.Mesh(g.opaque, matWorld)); if (g.glow) scene.add(new THREE.Mesh(g.glow, matGlow)); if (g.lit) scene.add(new THREE.Mesh(g.lit, matGlow));
+    if (g.opaque) { var mo = new THREE.Mesh(g.opaque, matWorld); mo.castShadow = mo.receiveShadow = shadows; scene.add(mo); } if (g.glow) scene.add(new THREE.Mesh(g.glow, matGlow)); if (g.lit) scene.add(new THREE.Mesh(g.lit, matGlow));
   }
 
+  // the smooth roofs, chimney pots, grass and flowers: the Philosophers' Island's own props builder
+  var props = null; try { props = PIProps.build(world, THREE, scene, { isTouch: isTouch }); } catch (e) { if (window.console) console.warn('props', e); }
+
   // ---- a name over every house, a ring over every door
-  function labelTex(w) {
-    var c = document.createElement('canvas'); c.width = 512; c.height = 160; var x = c.getContext('2d'), d = D.district(w.district), col = 'rgb(' + d.color.map(function (v) { return Math.round(v * 255); }).join(',') + ')';
-    x.fillStyle = 'rgba(16,24,40,.82)'; rr(x, 4, 4, 504, 152, 28); x.fill(); x.strokeStyle = col; x.lineWidth = 8; rr(x, 4, 4, 504, 152, 28); x.stroke();
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; var t = w.icon + ' ' + w.name, fs = 68; x.font = '800 ' + fs + 'px system-ui,"PingFang SC",sans-serif';
-    while (x.measureText(t).width > 470 && fs > 30) { fs -= 4; x.font = '800 ' + fs + 'px system-ui,"PingFang SC",sans-serif'; }
-    x.fillText(t, 256, 66); x.fillStyle = '#cfd8e6'; fs = 30; x.font = '600 ' + fs + 'px system-ui,sans-serif'; while (x.measureText(w.en).width > 470 && fs > 16) { fs -= 2; x.font = '600 ' + fs + 'px system-ui,sans-serif'; } x.fillText(w.en, 256, 122);
+  function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  var FONT = 'system-ui,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif', SERIF = '"Songti SC","Noto Serif CJK SC",Georgia,serif';
+  function css(c, k) { k = k == null ? 1 : k; return 'rgb(' + c.map(function (v) { return Math.round(Math.min(1, v * k) * 255); }).join(',') + ')'; }
+  function fitText(x, t, max, fs, font, min) { x.font = font.replace('%', fs); while (x.measureText(t).width > max && fs > (min || 14)) { fs -= 2; x.font = font.replace('%', fs); } return fs; }
+  /* the sign over the door, in the district's own material: carved stone · a lit marquee · a wooden board · a painted board */
+  function signTex(w) {
+    var c = document.createElement('canvas'); c.width = 640; c.height = 144; var x = c.getContext('2d'), d = w.district;
+    if (d === 'film') { x.fillStyle = '#16110f'; x.fillRect(0, 0, 640, 144); x.fillStyle = '#fff3c4'; for (var i = 0; i < 22; i++) { x.beginPath(); x.arc(16 + i * 29, 12, 5, 0, 7); x.arc(16 + i * 29, 132, 5, 0, 7); x.fill(); } x.fillStyle = '#fff8e6'; x.fillRect(22, 24, 596, 96); x.fillStyle = '#1b1414'; }
+    else if (d === 'classics') { x.fillStyle = '#d9cdb0'; x.fillRect(0, 0, 640, 144); x.strokeStyle = '#8b7b58'; x.lineWidth = 6; x.strokeRect(9, 9, 622, 126); x.strokeStyle = '#f2ead6'; x.lineWidth = 2; x.strokeRect(16, 16, 608, 112); x.fillStyle = '#3d3222'; }
+    else if (d === 'animation') { x.fillStyle = '#7a5433'; x.fillRect(0, 0, 640, 144); x.strokeStyle = 'rgba(40,24,10,.35)'; x.lineWidth = 2; for (var k = 0; k < 9; k++) { x.beginPath(); x.moveTo(0, 10 + k * 16); x.bezierCurveTo(200, 4 + k * 16, 420, 18 + k * 16, 640, 9 + k * 16); x.stroke(); } x.fillStyle = '#fff4dc'; }
+    else { x.fillStyle = css(w.color, 0.92); rr(x, 4, 4, 632, 136, 34); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 8; rr(x, 12, 12, 616, 120, 28); x.stroke(); x.fillStyle = '#fff'; }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; var f = d === 'classics' ? SERIF : FONT, fs = fitText(x, w.name, 560, 62, '800 %px ' + f, 30); x.fillText(w.name, 320, 60);
+    x.globalAlpha = 0.78; fitText(x, w.en, 560, 26, (d === 'classics' ? 'italic ' : '') + '600 %px ' + (d === 'classics' ? 'Georgia,serif' : FONT), 14); x.fillText(w.en, 320, 108); x.globalAlpha = 1;
     return new THREE.CanvasTexture(c);
   }
-  function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
-  var rings = [], tick = [];
+  /* the poster on the back wall: drawn here for every work (its colour, its sign, its name) — not a real cover */
+  function posterTex(w) {
+    var c = document.createElement('canvas'); c.width = 384; c.height = 512; var x = c.getContext('2d'), d = w.district, g = x.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0, css(w.color, 1.12)); g.addColorStop(1, css(w.color, 0.55)); x.fillStyle = g; x.fillRect(0, 0, 384, 512);
+    if (d === 'film') { x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 0, 384, 40); x.fillRect(0, 472, 384, 40); x.fillStyle = '#f6efdc'; for (var i = 0; i < 9; i++) { x.fillRect(14 + i * 42, 11, 22, 18); x.fillRect(14 + i * 42, 483, 22, 18); } }
+    else if (d === 'classics') { x.strokeStyle = 'rgba(255,240,200,.85)'; x.lineWidth = 5; x.strokeRect(20, 20, 344, 472); x.lineWidth = 1.5; x.strokeRect(30, 30, 324, 452); }
+    else if (d === 'animation') { x.fillStyle = 'rgba(255,255,255,.16)'; for (var k = 0; k < 14; k++) { x.beginPath(); x.arc((k * 97) % 384, (k * 151) % 512, 8 + (k % 4) * 9, 0, 7); x.fill(); } }
+    else { x.fillStyle = 'rgba(255,255,255,.9)'; rr(x, 22, 22, 340, 468, 30); x.fill(); x.fillStyle = css(w.color, 0.9); rr(x, 34, 34, 316, 300, 22); x.fill(); }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '170px ' + FONT; x.fillText(w.icon, 192, d === 'picture' ? 188 : 200);
+    var light = d !== 'picture'; x.fillStyle = light ? '#fff' : '#22283a'; x.shadowColor = light ? 'rgba(0,0,0,.45)' : 'transparent'; x.shadowBlur = 8;
+    fitText(x, w.name, 320, 58, '900 %px ' + (d === 'classics' ? SERIF : FONT), 28); x.fillText(w.name, 192, d === 'picture' ? 380 : 352);
+    x.shadowBlur = 0; x.globalAlpha = 0.86; fitText(x, w.en, 320, 24, 'italic 600 %px Georgia,serif', 13); x.fillText(w.en, 192, d === 'picture' ? 424 : 400);
+    fitText(x, w.by.split(' · ')[0], 320, 22, '700 %px ' + FONT, 12); x.fillText(w.by.split(' · ')[0], 192, d === 'picture' ? 456 : 438); x.globalAlpha = 1;
+    return new THREE.CanvasTexture(c);
+  }
+  function labelTex(w) {   // seen from far: which house is which
+    var c = document.createElement('canvas'); c.width = 512; c.height = 112; var x = c.getContext('2d'), d = D.district(w.district);
+    x.fillStyle = 'rgba(16,24,40,.78)'; rr(x, 4, 4, 504, 104, 52); x.fill(); x.strokeStyle = css(d.color); x.lineWidth = 6; rr(x, 4, 4, 504, 104, 52); x.stroke();
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; var t = w.icon + ' ' + w.name; fitText(x, t, 460, 60, '800 %px ' + FONT, 28); x.fillText(t, 256, 58);
+    return new THREE.CanvasTexture(c);
+  }
+  var rings = [], tick = [], labels = [], books = [];
+  (function lamps() {   // slim street lamps: a stone foot, an iron post, a small lantern that glows
+    var iron = new THREE.MeshLambertMaterial({ color: 0x2a2d33 }), stone = new THREE.MeshLambertMaterial({ color: 0xcfc8b6 }), glass = new THREE.MeshBasicMaterial({ color: 0xffe2a0 });
+    var post = new THREE.CylinderGeometry(0.06, 0.08, 2.5, 8), foot = new THREE.BoxGeometry(0.36, 0.3, 0.36), lant = new THREE.BoxGeometry(0.3, 0.36, 0.3), cap = new THREE.ConeGeometry(0.3, 0.2, 4);
+    (world.lampPosts || []).forEach(function (q) {
+      var g = new THREE.Group(); g.position.set(q[0], q[1], q[2]);
+      var a = new THREE.Mesh(foot, stone); a.position.y = 0.15; var b = new THREE.Mesh(post, iron); b.position.y = 1.5; b.castShadow = shadows; var c = new THREE.Mesh(lant, glass); c.position.y = 2.9; var d = new THREE.Mesh(cap, iron); d.position.y = 3.18; d.rotation.y = Math.PI / 4;
+      g.add(a, b, c, d); scene.add(g);
+    });
+  })();
+  (function title() {   // over the open book on the square
+    var c = document.createElement('canvas'); c.width = 768; c.height = 224; var x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#10182b'; x.font = '900 104px ' + SERIF; x.fillText('文学世界', 384, 84); x.fillStyle = '#5b4a2a'; x.font = 'italic 600 34px Georgia,serif'; x.fillText('Literature World  ·  ' + D.WORKS.length + ' 部作品', 384, 178);
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.position.set(world.centre.x + 0.5, world.spawn.y + 5.4, world.centre.z + 0.5); scene.add(m);
+  })();
+  var frameMat = { classics: new THREE.MeshLambertMaterial({ color: 0x5b3c22 }), film: new THREE.MeshLambertMaterial({ color: 0xc9a353 }), animation: new THREE.MeshLambertMaterial({ color: 0x4c3522 }), picture: new THREE.MeshLambertMaterial({ color: 0xffffff }) };
+  var pageMat = new THREE.MeshLambertMaterial({ color: 0xfbf6e6 });
   world.houses.forEach(function (h) {
-    var w = D.byId(h.id), d = D.district(w.district), col = new THREE.Color(d.color[0], d.color[1], d.color[2]);
-    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(w), depthTest: true, transparent: true })); sp.scale.set(9.6, 3, 1); sp.position.set(h.x, h.top + 1.5, h.z); scene.add(sp);
-    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 10, 36), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95 })); ring.position.set(h.door.x + (h.entry.x - h.door.x) * 0.34, h.g + 3.9, h.door.z + (h.entry.z - h.door.z) * 0.34); ring.rotation.x = Math.PI / 2; ring.userData.id = h.id; scene.add(ring); rings.push(ring);
-    var mark = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd84a })); mark.position.copy(ring.position); mark.visible = !!seen[h.id]; scene.add(mark); h.mark = mark;
-    var hit = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(ring.position); hit.userData.id = h.id; scene.add(hit); tick.push(hit);
+    var w = D.byId(h.id), d = D.district(w.district), col = new THREE.Color(d.color[0], d.color[1], d.color[2]), ry = Math.atan2(h.F[0], h.F[1]);
+    // the sign over the door
+    var sign = new THREE.Group(); sign.position.set(h.sign.x, h.sign.y + (w.district === 'film' ? 1.35 : 0), h.sign.z); sign.rotation.y = ry; scene.add(sign);
+    var sw = 4.2, sh = 0.94, board = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.16, sh + 0.16, 0.1), frameMat[w.district]); board.castShadow = shadows; sign.add(board);
+    var face = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: signTex(w) })); face.position.z = 0.056; sign.add(face);
+    // the poster on the back wall, in a frame
+    var po = new THREE.Group(); po.position.set(h.poster.x, h.poster.y, h.poster.z); po.rotation.y = ry; scene.add(po);
+    po.add(new THREE.Mesh(new THREE.BoxGeometry(2.14, 2.82, 0.08), frameMat[w.district]));
+    var pf = new THREE.Mesh(new THREE.PlaneGeometry(1.98, 2.64), new THREE.MeshBasicMaterial({ map: posterTex(w) })); pf.position.z = 0.045; po.add(pf);
+    // the book lying open on the lectern (it turns slowly towards whoever comes in)
+    var bk = new THREE.Group(); bk.position.set(h.stand.x, h.stand.y + 0.12, h.stand.z); bk.rotation.y = ry; scene.add(bk); books.push(bk);
+    var cover = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.05, 0.62), new THREE.MeshLambertMaterial({ color: new THREE.Color(w.color[0] * 0.7, w.color[1] * 0.7, w.color[2] * 0.7) })); bk.add(cover);
+    [-1, 1].forEach(function (sd) { var pg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.56), pageMat); pg.position.set(sd * 0.22, 0.06, 0); pg.rotation.z = -sd * 0.16; bk.add(pg); });
+    var glow = new THREE.PointLight(0xffe6b0, 0.55, 7); glow.position.set(h.stand.x, h.stand.y + 1.4, h.stand.z); scene.add(glow);
+    // far away: a small name floating over the roof; it fades as you come near
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(w), transparent: true, depthWrite: false })); sp.scale.set(5.5, 1.2, 1); sp.position.set(h.x, h.top + 1.2, h.z); scene.add(sp); labels.push(sp);
+    // the ring over the path to the door
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.06, 8, 44), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 })); ring.position.set(h.door.x + h.F[0] * 2.2, h.g + 0.14, h.door.z + h.F[1] * 2.2); ring.rotation.x = Math.PI / 2;   // a ring of light on the path, not in front of the sign ring.userData.id = h.id; scene.add(ring); rings.push(ring);
+    var mark = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd84a })); mark.position.copy(ring.position); mark.visible = !!seen[h.id]; scene.add(mark); h.mark = mark;
+    var hit = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(ring.position); hit.userData.id = h.id; scene.add(hit); tick.push(hit);
+    var hit2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.4), new THREE.MeshBasicMaterial({ visible: false })); hit2.position.copy(po.position); hit2.rotation.y = ry; hit2.userData.id = h.id; scene.add(hit2); tick.push(hit2);   // the poster can be tapped too
   });
 
   // ---- walking
@@ -71,7 +141,7 @@
   }
   function goTo(id) {
     var h = houseOf[id]; if (!h) return;
-    P.x = h.entry.x; P.z = h.entry.z; P.y = h.entry.y + 0.05; P.vy = 0; P.yaw = Math.atan2(h.entry.x - h.door.x, h.entry.z - h.door.z); P.pitch = 0.16;
+    P.x = h.entry.x; P.z = h.entry.z; P.y = h.entry.y + 0.05; P.vy = 0; P.yaw = Math.atan2(h.entry.x - h.door.x, h.entry.z - h.door.z); P.pitch = 0.1;
     var w = D.byId(id); say(w.icon + ' ' + w.name + ' · ' + D.district(w.district).name);
   }
 
@@ -159,7 +229,8 @@
     findNear();
     camera.position.set(P.x, P.y + 1.62, P.z); camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ');
     var k = reduced ? 1 : 1 + Math.sin(now / 520) * 0.12;
-    for (var i = 0; i < rings.length; i++) { rings[i].scale.set(k, k, 1); if (!reduced) rings[i].rotation.z = now / 2400; }
+    for (var i = 0; i < rings.length; i++) { rings[i].scale.set(k, k, 1); var dl = Math.hypot(P.x - labels[i].position.x, P.z - labels[i].position.z); labels[i].material.opacity = Math.max(0, Math.min(1, (dl - 14) / 10, (64 - dl) / 12)); labels[i].visible = dl > 14 && dl < 64; }   // names float over roofs at middle distance only: near, the sign says it; far, they would pile up
+    dome.position.set(P.x, 0, P.z); if (props) try { props.update(dt, now / 1000, camera.position, 0); } catch (e) { props = null; }
     renderer.render(scene, camera); requestAnimationFrame(frame);
   }
   $('boot').hidden = true; canvas.tabIndex = 0; requestAnimationFrame(frame);

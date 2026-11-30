@@ -92,16 +92,16 @@
   def(B.RUG, 'rug', T.rug, T.oak, T.beams, false, 0.02);
 
   /* ---- the island ---------------------------------------------------------------------------------------------- */
-  var W = 160, D = 160, H = 48, CX = 80, CZ = 80, RADIUS = 70, BASE = 12, WATER_Y = 10.6;
+  var W = 160, D = 160, H = 48, CX = 80, CZ = 80, RADIUS = 74, BASE = 12, WATER_Y = 10.6;
   function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function hash3(x, y, z) { var h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   /* where each district's houses stand: [x, z] in order, and which way their doors face (towards their street) */
   var PLAN = {
-    classics: { street: 'ns', sites: [[66, 60], [94, 60], [66, 50], [94, 50], [66, 40], [94, 40], [66, 30], [94, 30], [66, 20], [94, 20]] },
-    film: { street: 'ew', sites: [[102, 70], [102, 90], [114, 70], [114, 90], [126, 70], [126, 90]] },
-    animation: { street: 'ew', sites: [[58, 70], [58, 90], [46, 70], [46, 90], [34, 70], [34, 90]] },
-    picture: { street: 'ns', sites: [[70, 102], [90, 102], [70, 114], [90, 114], [70, 126], [90, 126]] }
+    classics: { street: 'ns', sites: [[68, 61], [92, 61], [68, 50], [92, 50], [68, 39], [92, 39], [68, 28], [92, 28], [68, 17], [92, 17]] },
+    film: { street: 'ew', sites: [[104, 68], [104, 92], [116, 68], [116, 92], [128, 68], [128, 92]] },
+    animation: { street: 'ew', sites: [[56, 68], [56, 92], [44, 68], [44, 92], [32, 68], [32, 92]] },
+    picture: { street: 'ns', sites: [[68, 102], [92, 102], [68, 114], [92, 114], [68, 126], [92, 126]] }
   };
   function districtAt(x, z) { var dx = x - CX, dz = z - CZ; if (Math.abs(dx) >= Math.abs(dz)) return dx > 0 ? 'film' : 'animation'; return dz < 0 ? 'classics' : 'picture'; }
   /* the classics stand on a hill: the street climbs one block every nine */
@@ -133,78 +133,107 @@
     function pave(x, z, id) { var g = G(x, z); if (g > 0) { set(x, g - 1, z, id); taken[x + W * z] = 1; } }
 
     // ---- the square and the four streets
-    for (var pz = CZ - 13; pz <= CZ + 13; pz++) for (var px = CX - 13; px <= CX + 13; px++) { var pr = Math.hypot(px - CX, pz - CZ); if (pr <= 13) pave(px, pz, pr > 11.5 ? B.PATH : (px + pz) % 2 ? B.FLAGS : B.LIMES); }
+    for (var pz = CZ - 13; pz <= CZ + 13; pz++) for (var px = CX - 13; px <= CX + 13; px++) { var pr = Math.hypot(px - CX, pz - CZ); if (pr <= 13) pave(px, pz, pr > 11.5 ? B.PATH : pr > 9.5 && pr <= 10.5 ? B.BATH : pr > 6.5 && pr <= 7.5 ? B.PATH : B.FLAGS); }
+    [[-8, -8], [8, -8], [-8, 8], [8, 8]].forEach(function (q) { var qg = G(CX + q[0], CZ + q[1]); set(CX + q[0], qg, CZ + q[1], B.HEDGE); set(CX + q[0], qg + 1, CZ + q[1], B.FLOWER); set(CX + q[0] + (q[0] > 0 ? -1 : 1), qg, CZ + q[1], B.BENCH); });   // four planters with a bench each
     for (var s = 12; s <= 62; s++) for (var o = -1; o <= 1; o++) { pave(CX + o, CZ - s, B.PATH); pave(CX + o, CZ + Math.min(s, 54), B.GRAVEL); pave(CX + Math.min(s, 54), CZ + o, B.LANE); pave(CX - Math.min(s, 54), CZ + o, B.PLANKS); }
-    // the open book in the middle of the square
+    // the open book in the middle of the square: a stone plinth, two leaning pages, a gold spine, flowers round it
     var g0 = G(CX, CZ);
-    box(CX - 4, g0, CZ - 2, CX + 4, g0, CZ + 2, B.LIMES);
-    for (var bx = 1; bx <= 4; bx++) { var by = g0 + 1 + Math.floor(bx / 2); box(CX - bx, g0 + 1, CZ - 2, CX - bx, by, CZ + 2, B.MARBLE); box(CX + bx, g0 + 1, CZ - 2, CX + bx, by, CZ + 2, B.MARBLE); }
-    box(CX, g0 + 1, CZ - 2, CX, g0 + 1, CZ + 2, B.GOLD);
-    reserve(CX - 5, CZ - 3, CX + 5, CZ + 3);
+    box(CX - 5, g0, CZ - 2, CX + 5, g0, CZ + 2, B.LIMES); box(CX - 4, g0 + 1, CZ - 1, CX + 4, g0 + 1, CZ + 1, B.OAKC);
+    for (var bx = 1; bx <= 4; bx++) { var by = g0 + 2 + (bx > 2 ? 1 : 0); box(CX - bx, g0 + 2, CZ - 1, CX - bx, by, CZ + 1, B.MARBLE); box(CX + bx, g0 + 2, CZ - 1, CX + bx, by, CZ + 1, B.MARBLE); }
+    box(CX, g0 + 2, CZ - 1, CX, g0 + 2, CZ + 1, B.GOLD);
+    for (var fb = -6; fb <= 6; fb++) [-3, 3].forEach(function (q) { if (Math.abs(fb) > 1) set(CX + fb, g0, CZ + q, fb % 2 ? B.FLOWER : B.HEDGE); });
+    reserve(CX - 6, CZ - 3, CX + 6, CZ + 3);
 
-    // ---- a house for every work
-    var houses = [], count = {};
-    function lampPost(x, z) { var g = G(x, z); if (g < 0) return; box(x, g, z, x, g + 2, z, B.IRON); set(x, g + 3, z, B.LAMP); taken[x + W * z] = 1; }
+    // ---- a house for every work: nine long, seven deep, the door in the middle of the long side that faces the street.
+    // Local cells: u along the house (−4 … 4), v from the back wall (−3) to the front (3). What the blocks cannot say
+    // (a smooth pitched roof, chimney pots, grass and flowers) goes to props, drawn by the Philosophers' Island's PIProps.
+    var houses = [], count = {}, props = { roofs: [], pots: [], tufts: [] }, lampPosts = [];
+    function lampPost(x, z) { var g = G(x, z); if (g < 0 || taken[x + W * z] === 2 || get(x, g, z)) return; lampPosts.push([x + 0.5, g, z + 0.5]); taken[x + W * z] = 2; }   // a slim post, drawn by the page (a block is too fat for a lamp)
+    function leafBall(x, y, z, r, id, c) { for (var dy = -r; dy <= r; dy++) for (var dz = -r; dz <= r; dz++) for (var dx = -r; dx <= r; dx++) { var d = Math.sqrt(dx * dx + dy * dy * 1.5 + dz * dz); if (d <= r + (hash3(x + dx, y + dy, z + dz) - 0.6) * 1.1 && !get(x + dx, y + dy, z + dz)) set(x + dx, y + dy, z + dz, id, c); } }
     function tree(x, z, kind) {
-      var g = G(x, z); if (g < 0) return; var h = 4 + Math.floor(rnd() * 3), leaf = kind === 'pine' ? B.PINE : B.BEECH;
-      box(x, g, z, x, g + h - 1, z, B.BARK);
-      for (var dy = -1; dy <= 2; dy++) { var r = dy === 2 ? 1 : 2; for (var dz2 = -r; dz2 <= r; dz2++) for (var dx2 = -r; dx2 <= r; dx2++) if (Math.abs(dx2) + Math.abs(dz2) < r * 2 && !get(x + dx2, g + h + dy, z + dz2)) set(x + dx2, g + h + dy, z + dz2, leaf); }
+      var g = G(x, z); if (g < 0) return; var h, k;
+      if (kind === 'pine') { h = 7 + Math.floor(rnd() * 4); box(x, g, z, x, g + h - 2, z, B.BARK); for (k = 2; k < h; k++) { var r = Math.max(0, Math.round((h - k) * 0.42 - (k % 2 ? 0.5 : 0))); for (var dz = -r; dz <= r; dz++) for (var dx = -r; dx <= r; dx++) if (Math.abs(dx) + Math.abs(dz) <= r + (r > 1 ? 1 : 0) && !get(x + dx, g + k, z + dz)) set(x + dx, g + k, z + dz, B.PINE); } set(x, g + h, z, B.PINE); }
+      else if (kind === 'cypress') { h = 6 + Math.floor(rnd() * 3); set(x, g, z, B.BARK); for (k = 1; k <= h; k++) { var rr = k === 1 || k >= h - 1 ? 0 : 1; for (var dz2 = -rr; dz2 <= rr; dz2++) for (var dx2 = -rr; dx2 <= rr; dx2++) if (Math.abs(dx2) + Math.abs(dz2) <= 1 && !get(x + dx2, g + k, z + dz2)) set(x + dx2, g + k, z + dz2, B.YEW); } }
+      else { h = 4 + Math.floor(rnd() * 2); box(x, g, z, x, g + h, z, B.BARK); var lc = kind === 'blossom' ? pal([1, 0.72, 0.8]) : 0; leafBall(x, g + h + 1, z, 3, B.BEECH, lc); leafBall(x + (rnd() < 0.5 ? 2 : -2), g + h, z + (rnd() < 0.5 ? 1 : -1), 2, B.BEECH, lc); }
     }
-    function house(w, cx, cz, face) {
-      var g = G(cx, cz), x0 = cx - 3, x1 = cx + 3, z0 = cz - 3, z1 = cz + 3, tint = pal(w.color), dst = w.district, y, i;
-      var wall = dst === 'classics' ? B.BATH : dst === 'film' ? B.BRICK : dst === 'animation' ? B.PLANKS : B.PLASTER;
-      var floor = dst === 'classics' ? B.PARQ : dst === 'film' ? B.CARPET : dst === 'animation' ? B.OAK : B.RUG;
-      box(x0 - 1, g - 4, z0 - 1, x1 + 1, g - 1, z1 + 1, B.RUBBLE);   // footing: level ground on the hill
-      box(x0, g - 1, z0, x1, g - 1, z1, floor, dst === 'film' || dst === 'picture' ? tint : 0);
-      for (y = g; y <= g + 3; y++) for (var zz = z0; zz <= z1; zz++) for (var xx = x0; xx <= x1; xx++) {
-        var onEdge = xx === x0 || xx === x1 || zz === z0 || zz === z1; if (!onEdge) { set(xx, y, zz, 0); continue; }
-        var corner = (xx === x0 || xx === x1) && (zz === z0 || zz === z1);
-        set(xx, y, zz, corner && dst !== 'picture' ? (dst === 'animation' ? B.BARK : B.LIMES) : wall, dst === 'picture' ? tint : 0);
+    function house(w, cx, cz, F) {
+      var g = G(cx, cz), dst = w.district, tint = pal(w.color), U = [F[1] ? 1 : 0, F[0] ? 1 : 0], u, v, y;
+      function X(u, v) { return cx + U[0] * u + F[0] * v; } function Z(u, v) { return cz + U[1] * u + F[1] * v; }
+      function put(u, v, y, id, c) { set(X(u, v), y, Z(u, v), id, c); }
+      var wall = dst === 'classics' ? B.BATH : dst === 'film' ? B.BRICK : dst === 'animation' ? B.PLANKS : B.PLASTER, wc = dst === 'picture' ? pal([0.55 + w.color[0] * 0.45, 0.55 + w.color[1] * 0.45, 0.55 + w.color[2] * 0.45]) : 0;
+      var foot = dst === 'classics' ? B.RUBBLE : dst === 'film' ? B.LIMES : dst === 'animation' ? B.BARK : B.LIME, quoin = dst === 'classics' ? B.LIMES : dst === 'film' ? B.LIMES : dst === 'animation' ? B.BARK : B.LIMES;
+      var floor = dst === 'classics' ? B.PARQ : dst === 'film' ? B.CARPET : dst === 'animation' ? B.PLANKS : B.RUG, top = g + (dst === 'film' ? 5 : 4);
+      var x0 = Math.min(X(-4, -3), X(4, 3)), x1 = Math.max(X(-4, -3), X(4, 3)), z0 = Math.min(Z(-4, -3), Z(4, 3)), z1 = Math.max(Z(-4, -3), Z(4, 3));
+      box(x0 - 1, g - 5, z0 - 1, x1 + 1, g - 2, z1 + 1, B.RUBBLE); box(x0 - 1, g - 1, z0 - 1, x1 + 1, g - 1, z1 + 1, dst === 'film' ? B.FLAGS : B.LIMES);   // footing and a step all round: level ground on the hill
+      box(x0, g, z0, x1, g + 12, z1, 0);
+      for (u = -4; u <= 4; u++) for (v = -3; v <= 3; v++) {
+        put(u, v, g - 1, floor, dst === 'film' ? pal([0.5, 0.1, 0.12]) : dst === 'picture' ? tint : 0);
+        var edge = Math.abs(u) === 4 || Math.abs(v) === 3, corner = Math.abs(u) === 4 && Math.abs(v) === 3; if (!edge) continue;
+        for (y = g; y < top; y++) put(u, v, y, corner ? quoin : y === g ? foot : wall, corner || y === g ? 0 : wc);
       }
-      // the doorway (open, two high) and windows either side of it and on the side walls
-      var dxF = face[0], dzF = face[1], doorX = cx + dxF * 3, doorZ = cz + dzF * 3, sx = dzF ? 1 : 0, sz = dxF ? 1 : 0;
-      set(doorX, g, doorZ, 0); set(doorX, g + 1, doorZ, 0); set(doorX, g + 2, doorZ, dst === 'film' ? B.GOLD : B.OAKC);
-      [-2, 2].forEach(function (k) { set(doorX + sx * k, g + 1, doorZ + sz * k, B.GLASS); set(doorX + sx * k, g + 2, doorZ + sz * k, B.GLASS); });
-      [-1, 0, 1].forEach(function (k) { var ax = cx + sx * 3 + dxF * k, az = cz + sz * 3 + dzF * k, bx2 = cx - sx * 3 + dxF * k, bz2 = cz - sz * 3 + dzF * k; if (k) { set(ax, g + 1, az, B.CASE); set(bx2, g + 1, bz2, B.CASE); } });
-      // inside: the back wall says what kind of place this is; a lit stand in the middle holds the work
-      var backX = cx - dxF * 2, backZ = cz - dzF * 2;
-      for (i = -2; i <= 2; i++) for (y = g; y <= g + 2; y++) set(backX + sx * i, y, backZ + sz * i, dst === 'classics' ? B.BOOKS : dst === 'film' ? B.CURTAIN : dst === 'animation' ? B.DRESSER : B.BOOKS, dst === 'film' ? tint : 0);
-      var stX = cx - dxF, stZ = cz - dzF;   // the stand: towards the back, so the room is seen from the door
-      set(stX, g, stZ, B.TABLE); set(stX, g + 1, stZ, B.PORTAL, tint); set(cx, g + 3, cz, B.LAMP);
+      // the doorway, two windows either side of it with a drip mould over each, windows in the ends and the back
+      put(0, 3, g, 0); put(0, 3, g + 1, 0); put(0, 3, g + 2, dst === 'film' ? B.GOLD : B.HOOD); put(-1, 3, g, quoin); put(1, 3, g, quoin); put(-1, 3, g + 1, quoin); put(1, 3, g + 1, quoin);
+      [-3, -2, 2, 3].forEach(function (a) { put(a, 3, g + 1, B.CASE); put(a, 3, g + 2, B.CASE); if (dst !== 'film') put(a, 3, g + 3, B.HOOD); });
+      [-1, 1].forEach(function (a) { put(-4, a, g + 1, B.CASE); put(-4, a, g + 2, B.CASE); put(4, a, g + 1, B.CASE); put(4, a, g + 2, B.CASE); });
+      [-3, 3].forEach(function (a) { put(a, -3, g + 2, B.GLASS); });
+      // inside: shelves either side of the poster on the back wall, the lectern before it, and the room's own things
+      [-3, -2, 2, 3].forEach(function (a) { put(a, -2, g, dst === 'film' ? B.DRESSER : B.BOOKS); put(a, -2, g + 1, dst === 'film' ? B.CURTAIN : B.BOOKS, dst === 'film' ? tint : 0); if (dst === 'classics') put(a, -2, g + 2, B.BOOKS); });
+      put(0, -1, g, B.OAKC);
+      if (dst === 'classics') { put(-3, 1, g, B.TABLE); put(-3, 0, g, B.CHAIR, pal([0.5, 0.16, 0.16])); put(-2, 1, g, B.CHAIR, pal([0.5, 0.16, 0.16])); put(3, 0, g, B.STOVE); put(3, 0, g + 1, B.FIRE); put(3, 1, g, B.BENCH); put(0, 1, g - 1, B.RUG); put(0, 0, g - 1, B.RUG); }
+      else if (dst === 'film') { for (u = -3; u <= 3; u++) if (u) { put(u, 1, g, B.CHAIR, pal([0.6, 0.1, 0.12])); if (Math.abs(u) > 1) put(u, 0, g, B.CHAIR, pal([0.6, 0.1, 0.12])); } }
+      else if (dst === 'animation') { put(-3, 0, g, B.TABLE); put(-3, 1, g, B.TABLE); put(-2, 1, g, B.BENCH); put(3, 1, g, B.DRESSER); put(3, 0, g, B.STOVE); put(3, 0, g + 1, B.FIRE); put(-3, 0, g + 1, B.LAMP); }
+      else { put(-3, 1, g, B.SOFA, tint); put(-3, 0, g, B.SOFA, tint); put(3, 1, g, B.BED, 0); put(2, 1, g, B.TABLE); put(3, -1, g, B.FLOWER); }
+      put(-2, 0, top - 1, B.LAMP); put(2, 0, top - 1, B.LAMP);
       // the roof
-      if (dst === 'film') {   // a flat roof, a lit marquee over the door, a tall sign in the work's colour
-        box(x0 - 1, g + 4, z0 - 1, x1 + 1, g + 4, z1 + 1, B.LEAD);
-        for (i = -2; i <= 2; i++) { set(doorX + dxF + sx * i, g + 3, doorZ + dzF + sz * i, B.GOLD); set(doorX + dxF + sx * i, g + 4, doorZ + dzF + sz * i, i % 2 ? B.LAMP : B.GOLD); }
-        box(cx - sx, g + 5, cz - sz, cx + sx, g + 8, cz + sz, B.CURTAIN, tint); set(cx, g + 9, cz, B.LAMP);
+      var long = U[0] ? 'x' : 'z';
+      if (dst === 'film') {   // a flat roof behind a parapet, a canopy of lights over the door, a tall blade sign in the work's colour
+        box(x0, top, z0, x1, top, z1, B.LEAD);
+        for (u = -4; u <= 4; u++) for (v = -3; v <= 3; v++) if (Math.abs(u) === 4 || Math.abs(v) === 3) put(u, v, top + 1, v === 3 ? B.LIMES : B.BRICK);
+        for (u = -3; u <= 3; u++) { put(u, 4, g + 3, B.GOLD); put(u, 4, g + 4, Math.abs(u) % 2 ? B.LAMP : B.CURTAIN, tint); put(u, 5, g + 3, B.GOLD); }
+        for (y = top + 2; y <= top + 5; y++) { put(-4, 3, y, B.CURTAIN, tint); put(-4, 4, y, B.CURTAIN, tint); } put(-4, 3, top + 6, B.LAMP); put(-4, 4, top + 6, B.LAMP);
       } else {
-        var roof = dst === 'classics' ? B.SLATE : B.CURTAIN, step = dst === 'animation' ? 2 : 1, top = 0;
-        for (i = 0; i <= 4; i++) for (var hh = 0; hh < step; hh++) { if (x0 - 1 + i > x1 + 1 - i) break; box(x0 - 1 + i, g + 4 + top, z0 - 1 + i, x1 + 1 - i, g + 4 + top, z1 + 1 - i, roof, dst === 'classics' ? 0 : tint); top++; }
-        if (dst === 'classics') { box(x1 - 1, g + 5, z0 + 1, x1 - 1, g + 8, z0 + 1, B.BRICK); }   // a chimney
+        var slope = dst === 'animation' ? 1.25 : dst === 'picture' ? 0.9 : 0.75, rc = dst === 'classics' ? [0.42, 0.44, 0.5] : [0.3 + w.color[0] * 0.6, 0.3 + w.color[1] * 0.6, 0.3 + w.color[2] * 0.6];
+        for (u = -4; u <= 4; u++) for (v = -3; v <= 3; v++) { var dd = Math.min(v + 3, 3 - v), th = Math.floor(slope * dd + 1e-6); for (y = top; y < top + th; y++) put(u, v, y, Math.abs(u) === 4 ? wall : B.ROOF, Math.abs(u) === 4 ? wc : 0); }
+        props.roofs.push({ x0: x0, z0: z0, x1: x1, z1: z1, axis: long, y0: top, s: slope, ov: 0.5, og: 0.35, e0: 0, e1: 0, g0: true, g1: true, c: rc, gc: dst === 'picture' ? palette[wc] : dst === 'classics' ? [0.86, 0.76, 0.56] : [0.62, 0.48, 0.34], gt: 'rubble' });
+        if (dst !== 'animation') { var chy = top + Math.ceil(slope * 3) + 2; for (y = top; y < chy; y++) put(3, -1, y, dst === 'classics' ? B.RUBBLE : B.BRICK); put(3, -1, chy, B.LIMES); props.pots.push([X(3, -1) + 0.5, chy + 1, Z(3, -1) + 0.5]); }
       }
-      // the path from the door to the street, and a lamp beside it
-      for (i = 1; i <= 9; i++) { var qx = doorX + dxF * i, qz = doorZ + dzF * i; if (taken[qx + W * qz] && i > 1) break; pave(qx, qz, dst === 'picture' ? B.GRAVEL : B.FLAGS); if (get(qx, G(qx, qz), qz)) set(qx, G(qx, qz), qz, 0); }
-      reserve(x0 - 2, z0 - 2, x1 + 2, z1 + 2);
-      lampPost(doorX + dxF * 2 + sx * 3, doorZ + dzF * 2 + sz * 3);
-      if (dst === 'picture') for (i = -3; i <= 3; i++) if (Math.abs(i) > 1) { var hx = doorX + dxF * 2 + sx * i, hz = doorZ + dzF * 2 + sz * i; if (!get(hx, G(hx, hz), hz)) set(hx, G(hx, hz), hz, B.HEDGE); taken[hx + W * hz] = 1; }
-      houses.push({ id: w.id, district: dst, x: cx + 0.5, z: cz + 0.5, g: g, top: g + (dst === 'film' ? 11 : dst === 'animation' ? 14 : 10), door: { x: doorX + 0.5, z: doorZ + 0.5 }, entry: { x: doorX + dxF * 6 + 0.5, z: doorZ + dzF * 6 + 0.5, y: G(doorX + dxF * 6, doorZ + dzF * 6), yaw: Math.atan2(dxF, dzF) }, stand: { x: stX + 0.5, y: g + 1.5, z: stZ + 0.5 } });
+      // the front garden: a path from the door to the street, and what each district grows or builds beside it
+      var reach = 0;
+      for (v = 4; v <= 12; v++) { var qx = X(0, v), qz = Z(0, v); if (taken[qx + W * qz] === 1 && v > 4) break; reach = v; pave(qx, qz, dst === 'film' ? B.CARPET : dst === 'picture' ? B.GRAVEL : dst === 'animation' ? B.PLANKS : B.FLAGS); if (dst === 'film') cols[idx(qx, G(qx, qz) - 1, qz)] = pal([0.6, 0.1, 0.12]); }
+      reserve(x0 - 2, z0 - 2, x1 + 2, z1 + 2); for (v = 4; v <= reach; v++) for (u = -4; u <= 4; u++) taken[X(u, v) + W * Z(u, v)] = taken[X(u, v) + W * Z(u, v)] || 3;
+      function atG(u, v, id, c, up) { var ax = X(u, v), az = Z(u, v), ag = G(ax, az); if (ag < 0 || get(ax, ag, az)) return; set(ax, ag + (up || 0), az, id, c); taken[ax + W * az] = 2; }
+      if (dst === 'classics') { for (u = -4; u <= 4; u++) if (Math.abs(u) > 1) atG(u, 6, B.DRYW); [-3, 3].forEach(function (a) { atG(a, 4, B.FLOWER); atG(a, 5, B.HEDGE); }); }
+      else if (dst === 'picture') { for (u = -4; u <= 4; u++) if (Math.abs(u) > 1) atG(u, 6, B.HEDGE); [-3, -2, 2, 3].forEach(function (a) { atG(a, 4, B.FLOWER, pal(w.color)); atG(a, 5, B.FLOWER); }); }
+      else if (dst === 'animation') { atG(-3, 5, B.BARK); atG(-2, 5, B.BARK); atG(3, 4, B.MOSS); atG(3, 5, B.FLOWER); }
+      else { [-3, 3].forEach(function (a) { atG(a, 5, B.LIMES); atG(a, 5, B.LAMP, 0, 1); }); }
+      lampPost(X(5, 5), Z(5, 5));
+      var ex = X(0, 10), ez = Z(0, 10);   // arrive on the street side of the garden, far enough back to see the whole front
+      houses.push({ id: w.id, district: dst, x: cx + 0.5, z: cz + 0.5, g: g, top: top + (dst === 'film' ? 7 : Math.ceil(slope * 3.5) + 1), F: F, U: U, door: { x: X(0, 3) + 0.5, z: Z(0, 3) + 0.5 }, entry: { x: ex + 0.5, z: ez + 0.5, y: G(ex, ez) }, stand: { x: X(0, -1) + 0.5, y: g + 1, z: Z(0, -1) + 0.5 },
+        poster: { x: cx + 0.5 - F[0] * 2.46, y: g + 2.05, z: cz + 0.5 - F[1] * 2.46 }, sign: dst === 'film' ? { x: cx + 0.5 + F[0] * 5.56, y: g + 2.6, z: cz + 0.5 + F[1] * 5.56 } : { x: cx + 0.5 + F[0] * 3.56, y: g + 3.45, z: cz + 0.5 + F[1] * 3.56 } });   // a cinema's name is on the front of its canopy
     }
     (works || []).forEach(function (w) {
       var p = PLAN[w.district]; if (!p) return; var n = count[w.district] || 0, site = p.sites[n]; count[w.district] = n + 1; if (!site) return;
-      var face = p.street === 'ns' ? [site[0] < CX ? 1 : -1, 0] : [0, site[1] < CZ ? 1 : -1];
-      house(w, site[0], site[1], face);
+      house(w, site[0], site[1], p.street === 'ns' ? [site[0] < CX ? 1 : -1, 0] : [0, site[1] < CZ ? 1 : -1]);
     });
 
-    // ---- what grows: a forest round the cabins, a few trees elsewhere, lamps along the streets
-    for (var t = 0; t < 420; t++) {
+    // ---- what grows: cypresses up the classics' street, a forest round the cabins, blossom in the garden, grass and flowers everywhere
+    for (var cy = 22; cy <= 60; cy += 11) { [[CX - 4, CZ - cy - 5], [CX + 4, CZ - cy - 5]].forEach(function (q) { if (!taken[q[0] + W * q[1]]) { tree(q[0], q[1], 'cypress'); reserve(q[0], q[1], q[0], q[1]); } }); }
+    for (var t = 0; t < 900; t++) {
       var tx = 6 + Math.floor(rnd() * (W - 12)), tz = 6 + Math.floor(rnd() * (D - 12)), tg = G(tx, tz); if (tg < 0 || get(tx, tg - 1, tz) === B.BATH) continue;
-      var dd = districtAt(tx, tz), want = dd === 'animation' ? 1 : dd === 'classics' ? 0.22 : dd === 'picture' ? 0.16 : 0.05; if (rnd() > want) continue;
-      var free = true; for (var a = -2; a <= 2 && free; a++) for (var b2 = -2; b2 <= 2; b2++) if (taken[clamp(tx + a, 0, W - 1) + W * clamp(tz + b2, 0, D - 1)]) { free = false; break; }
-      if (!free) continue; tree(tx, tz, dd === 'animation' && rnd() < 0.5 ? 'pine' : 'leaf'); reserve(tx - 1, tz - 1, tx + 1, tz + 1);
+      var dd = districtAt(tx, tz), want = dd === 'animation' ? 1 : dd === 'classics' ? 0.3 : dd === 'picture' ? 0.3 : 0.1; if (rnd() > want) continue;
+      var free = true, gap = dd === 'animation' ? 2 : 3; for (var a = -gap; a <= gap && free; a++) for (var b2 = -gap; b2 <= gap; b2++) if (taken[clamp(tx + a, 0, W - 1) + W * clamp(tz + b2, 0, D - 1)]) { free = false; break; }
+      if (!free) continue; tree(tx, tz, dd === 'animation' ? (rnd() < 0.65 ? 'pine' : 'oak') : dd === 'picture' ? (rnd() < 0.6 ? 'blossom' : 'oak') : 'oak'); reserve(tx - 2, tz - 2, tx + 2, tz + 2);
     }
     for (var L = 20; L <= 56; L += 12) { lampPost(CX + 3, CZ - L); lampPost(CX - 3, CZ + L); lampPost(CX + L, CZ + 3); lampPost(CX - L, CZ - 3); }
+    for (var gz = 4; gz < D - 4; gz++) for (var gx = 4; gx < W - 4; gx++) {
+      var gg = hm[gx + W * gz]; if (gg < 0 || taken[gx + W * gz] === 1 || taken[gx + W * gz] === 2 || get(gx, gg, gz)) continue; var tb = get(gx, gg - 1, gz); if (tb !== B.GRASS && tb !== B.MEADOW && tb !== B.MOSS) continue;
+      var hv = hash3(gx, 5, gz), gd = districtAt(gx, gz), dens = gd === 'film' ? 0 : gd === 'animation' ? 0.2 : 0.16; if (hv > dens) continue;
+      var kind = gd === 'picture' ? (hash3(gx, 6, gz) < 0.5 ? 2 : 0) : gd === 'animation' ? (hash3(gx, 6, gz) < 0.3 ? 3 : 0) : (hash3(gx, 6, gz) < 0.22 ? 2 : 0);
+      props.tufts.push([gx + 0.2 + rnd() * 0.6, gg, gz + 0.2 + rnd() * 0.6, kind, 0.75 + rnd() * 0.5]);
+    }
 
     var sg = G(CX, CZ + 10);
-    return { W: W, D: D, H: H, BASE: BASE, WATER_Y: WATER_Y, blocks: blocks, cols: cols, palette: palette, B: B, BI: BI, T: T, hm: hm, get: get, inb: inb, idx: idx, houses: houses, ground: G,
+    return { W: W, D: D, H: H, BASE: BASE, WATER_Y: WATER_Y, blocks: blocks, cols: cols, palette: palette, B: B, BI: BI, T: T, hm: hm, get: get, inb: inb, idx: idx, houses: houses, lampPosts: lampPosts, ground: G, props: props, PHILOSOPHERS: [], topH: new Int16Array(W * D),
       spawn: { x: CX + 0.5, y: sg, z: CZ + 10.5, yaw: 0 }   /* on the square, looking over the open book up the classics' hill */, centre: { x: CX, z: CZ } };
   }
 
