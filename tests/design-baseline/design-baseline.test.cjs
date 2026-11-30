@@ -52,6 +52,12 @@ for (const css of [tokens, routine]) {
   assert.match(css, /min-block-size: var\(--mn-target\)/);
 }
 
+const compact = tokens.split('@media (max-width: 24rem) {')[1];
+assert.ok(compact, 'compact panel styles must stay out of the 390px layout');
+assert.match(compact, /\.duo-desk\[data-core-panel\] \.dd-card\s*\{\s*flex-shrink: 0;/);
+assert.match(compact, /\.duo-desk\[data-core-panel\] \.dd-word\s*\{\s*font-size: clamp\(/);
+assert.match(compact, /\.ins\[data-core-panel\] \.ins-head h2\s*\{\s*min-inline-size: 0;\s*overflow-wrap: anywhere;/);
+
 function luminance(hex) {
   const rgb = hex.length === 3 ? [...hex].map(c => c + c) : hex.match(/../g);
   return rgb.map(c => parseInt(c, 16) / 255)

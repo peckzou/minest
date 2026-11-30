@@ -985,9 +985,20 @@ html body #mn-sys-exit:focus-visible {
     flex: 1 1 100%;
     white-space: normal;
   }
+  html body .duo-desk[data-core-panel] .dd-card {
+    flex-shrink: 0;
+  }
+  html body .duo-desk[data-core-panel] .dd-word {
+    font-size: clamp(1.5rem, 8vw, 3.5rem);
+  }
   html body .duo-desk[data-core-panel] .dd-acts {
     grid-template-columns: repeat(2, minmax(var(--mn-target), 1fr));
     gap: var(--mn-space-2);
+  }
+  html body .ins[data-core-panel] .ins-head h2 {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-size: clamp(1rem, 10vw, 1.5rem);
   }
 }
 </style>
