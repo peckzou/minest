@@ -37,8 +37,12 @@ function setup() {
     button.closest = () => button;
   }
   nav.querySelector = () => buttons.today;
-  nav.showPopover = () => {};
-  frame.showPopover = () => {};
+  const topLayer = [];
+  for (const el of [nav, frame]) {
+    el.showPopover = () => topLayer.push(el);
+    el.hidePopover = () => topLayer.splice(topLayer.indexOf(el), 1);
+    el.matches = sel => sel === ':popover-open' && topLayer.includes(el);
+  }
   frame.contentWindow = {};
   body.prepend = el => { body.firstChild = el; };
   body.appendChild = () => {};
@@ -54,12 +58,12 @@ function setup() {
   };
   window.MinestDuo = { desk: () => calls.push('study') };
   window.MinestInspire = { library: tab => calls.push('journal:' + tab) };
-  const document = {
+  const document = Object.assign(new EventTarget(), {
     body, head: { appendChild(el) { this.style = el.textContent; } },
     createElement: tag => ({ nav, iframe: frame })[tag] || new Element(),
     querySelector: selector => selector.startsWith('.mn-routine') && window.MinestRoutine.isOpen() ? routine :
       ['.duo-desk', '.ins'].includes(selector) ? panel : null
-  };
+  });
   const context = vm.createContext({
     window, document, Event, navigator: {}, location: { protocol: 'https:', search: '' },
     setTimeout() { return 1; }, clearTimeout() {}, setInterval() { return 1; }, clearInterval() {},
@@ -71,6 +75,12 @@ function setup() {
   });
   vm.runInContext(source + '\n' + launch + systemClose + "\nclunFirst(function () { window.roomOpened = true; });", context);
   return { nav, frame, buttons, window, calls, panel, routine, exit, styles: document.head.style, closePanel() { panel.remove(); watcher(); },
+    exitFullscreen() {
+      frame.hidePopover();
+      frame.showPopover();
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return topLayer.at(-1);
+    },
     closeFromDock() { vm.runInContext('close({});', context); } };
 }
 
@@ -83,6 +93,10 @@ function setup() {
   assert.ok(!read('iPhoneDuo.html').includes('<script id="mn-core-nav-js">'));
   assert.match(setup().styles, /html:has\(\.dv:not\(\[hidden\]\)\) \.mn-routine\{visibility:hidden;pointer-events:none\}/,
     'Discover must not be covered when Journal closes and restores Today');
+  {
+    const { nav, exitFullscreen } = setup();
+    assert.equal(exitFullscreen(), nav, 'when fullscreen ends, the shortcuts go back above Clun');
+  }
 
   for (const route of ['pointer', 'click', 'iframe']) {
     const { nav, frame, window, calls, closeFromDock } = setup();

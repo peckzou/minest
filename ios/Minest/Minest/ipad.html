@@ -208347,6 +208347,11 @@ html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock,html.mn-routine-on:has(.d
     nav.style.zIndex = '';
     if (document.body.firstChild !== nav) document.body.prepend(nav);
   }
+  document.addEventListener('fullscreenchange', function () {
+    if (!opening || document.fullscreenElement || !nav.matches(':popover-open')) return;
+    nav.hidePopover();
+    nav.showPopover();
+  });
   function focus(el) { if (el) el.focus({ preventScroll: true }); }
   function present(name, button) {
     var routine = document.querySelector('.mn-routine:not([hidden])');
