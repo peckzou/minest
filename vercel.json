@@ -53,6 +53,30 @@
       "destination": "/material-world/index.html"
     },
     {
+      "source": "/expo",
+      "destination": "/material-world/index.html"
+    },
+    {
+      "source": "/magic",
+      "destination": "/magic-platform/index.html"
+    },
+    {
+      "source": "/platform",
+      "destination": "/magic-platform/index.html"
+    },
+    {
+      "source": "/stairs",
+      "destination": "/magic-stairs/index.html"
+    },
+    {
+      "source": "/hall",
+      "destination": "/magic-hall/index.html"
+    },
+    {
+      "source": "/potions",
+      "destination": "/magic-potions/index.html"
+    },
+    {
       "source": "/literature",
       "destination": "/literature-world/index.html"
     },
