@@ -31,3 +31,7 @@ body.pi-cine .piq-key,body.pi-cine .piq-mark{display:none!important}
 .piq-frame{position:fixed;inset:0;z-index:80;display:none;background:#f6f3ee}.piq-frame.on{display:block}.piq-frame iframe{position:absolute;left:0;top:44px;width:100%;height:calc(100% - 44px);border:0}.piq-frame header{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#141a16;color:#f3ecd6;font:14px sans-serif}.piq-frame header span{flex:1}
 .piq-toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:90;background:rgba(18,24,20,.9);border:1px solid rgba(243,236,214,.4);color:#f3ecd6;padding:8px 16px;border-radius:999px;font:14px sans-serif;display:none;max-width:90vw}
 @media (prefers-reduced-motion:reduce){.piq-mark i{animation:none}}
+/* the knowledge backpack: its own key under the journey key, with how much is in it */
+.piq-key.piq-pack{top:calc(50% + 66px);flex-direction:column;font:600 10px/1 -apple-system,"PingFang SC",sans-serif;gap:2px}
+.piq-key.piq-pack svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.piq-key.piq-pack i{display:none;right:-4px;top:-4px}

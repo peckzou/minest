@@ -258,12 +258,16 @@
   // ------------------------------------------------------------------ start
   function build() {
     ui.key = el('button', 'piq-key', '思'); ui.key.type = 'button'; ui.key.title = '思想之旅（Q）'; ui.key.appendChild(el('i', '', '!')); ui.key.onclick = function () { isOpen() ? close() : open(Q.items().length ? 'modes' : 'modes'); }; document.body.appendChild(ui.key);
+    ui.pack = el('button', 'piq-key piq-pack'); ui.pack.type = 'button'; ui.pack.title = '知识背包（Z）'; ui.pack.setAttribute('aria-label', '知识背包');
+    ui.pack.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6"/><path d="M6 9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v9.5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 18.5z"/><path d="M9 14h6v3.5H9zM6 11h12"/></svg><span>背包</span><i></i>';
+    ui.pack.onclick = function () { if (isOpen() && view === 'pack') close(); else open('pack'); }; document.body.appendChild(ui.pack);
+    var badge = function () { var n = Q.items('concept').length + Object.keys(Q.tools()).length, b = ui.pack.lastChild; b.textContent = n; b.style.display = n ? 'block' : 'none'; }; badge(); Q.on(badge);
     ui.root = el('div', 'piq'); var box = el('div', 'piq-box'), top = el('div', 'piq-top'), h = el('h2'); ui.title = el('span'); ui.sub = el('small'); add(h, ui.title, ui.sub); var x = el('button', 'piq-x', '✕'); x.type = 'button'; x.onclick = close; add(top, h, x);
     var main = el('div', 'piq-main'); ui.nav = el('div', 'piq-nav'); ui.body = el('div', 'piq-body'); add(main, ui.nav, ui.body); add(box, top, main); ui.root.appendChild(box); document.body.appendChild(ui.root);
     ui.root.addEventListener('mousedown', function (e) { if (e.target === ui.root && !sideMode) close(); });
     ui.frame = el('div', 'piq-frame'); var hd = el('header'); ui.frameTitle = el('span'); ui.frameDone = btn('✓ 用完了，回到小岛', function () {}, 'gold'); ui.frameDone.style.margin = '0'; add(hd, ui.frameTitle, ui.frameDone); ui.frame.appendChild(hd); document.body.appendChild(ui.frame);
     ui.toast = el('div', 'piq-toast'); document.body.appendChild(ui.toast);
-    root.addEventListener('keydown', function (e) { if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'KeyQ' && V && !V.S.cine) { if (isOpen()) close(); else if (!V.S.ui) open('modes'); e.preventDefault(); } if (e.code === 'Escape' && isOpen() && !ui.frame.classList.contains('on')) { close(); e.stopPropagation(); } }, true);
+    root.addEventListener('keydown', function (e) { if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'KeyZ' && V && !V.S.cine) { if (isOpen() && view === 'pack') close(); else if (isOpen() || !V.S.ui) open('pack'); e.preventDefault(); } if (e.code === 'KeyQ' && V && !V.S.cine) { if (isOpen()) close(); else if (!V.S.ui) open('modes'); e.preventDefault(); } if (e.code === 'Escape' && isOpen() && !ui.frame.classList.contains('on')) { close(); e.stopPropagation(); } }, true);
     if (!Q.state().events.length) ui.key.classList.add('new');
   }
   var api = root.PIQuest = { Q: Q, D: D, open: open, close: close, isOpen: isOpen, go: go, render: render, openCard: openCard, mirror: mirror, runTool: runTool, toast: toast, el: el, btn: btn, add: add, say: say, pips: pips, ui: ui, startLevel1: function () { toast('第一关还没有加载'); }, island: function () { return V; }, onClose: null, toolkitState: tk };
