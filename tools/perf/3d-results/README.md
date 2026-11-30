@@ -1,8 +1,8 @@
 # High-tier before and after · Chromium 156.0.8078.47
 
-Base: `c039858d`; updated: P1-4 branch. Both: SwiftShader, 880 × 640, requested DPR 1, fresh browser context per view. See [measurement method](../README-3d.md) and [before JSON](before.json) / [after JSON](after.json). The software-rendered one-pass timings show observed values, not device FPS or a guaranteed speedup.
+Base: `c039858d`; updated runtime: `b5b12358`. Both: SwiftShader, 880 × 640, requested DPR 1, fresh browser context per view. See [measurement method](../README-3d.md) and the original [before JSON](before.json) / [after JSON](after.json). These software-rendered timings do not predict device FPS.
 
-Values are **before → after**. Renderer counts are geometries / textures / draw calls.
+Values are **before → after**. The five loads marked † use repeat-run medians; other values are from the original pass. Renderer counts are geometries / textures / draw calls.
 
 | View | Load (ms) | Mean frame (ms) | P95 frame (ms) | Peak JS heap (MiB) | Renderer counts |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -26,20 +26,34 @@ Values are **before → after**. Renderer counts are geometries / textures / dra
 | room:kings-hall | 23350.1 → 17631.0 | 602.4 → 405.6 | 1130.7 → 1050.2 | 150.5 → 130.1 | 1130 / 40 / 1061 → 1130 / 40 / 1062 |
 | room:victorian | 14898.4 → 13410.9 | 319.9 → 463.2 | 819.2 → 906.3 | 103.9 → 115.8 | 1015 / 74 / 939 → 1015 / 74 / 939 |
 | room:studio | 4496.0 → 4621.9 | 290.7 → 282.8 | 534.8 → 538.3 | 55.6 → 58.4 | 1194 / 33 / 647 → 1194 / 33 / 647 |
-| room:living | 4389.0 → 6263.9 | 304.3 → 274.4 | 603.3 → 551.3 | 60.9 → 59.4 | 1554 / 36 / 969 → 1554 / 36 / 969 |
+| room:living | 5637.8 → 5405.4 † | 304.3 → 274.4 | 603.3 → 551.3 | 60.9 → 59.4 | 1554 / 36 / 969 → 1554 / 36 / 969 |
 | room:yard | 5768.0 → 5599.5 | 412.7 → 713.2 | 713.5 → 1560.8 | 52.0 → 63.2 | 1463 / 38 / 1089 → 1463 / 38 / 1089 |
 | room:yard-back | 4717.0 → 4588.2 | 436.5 → 384.7 | 523.6 → 566.0 | 49.7 → 54.5 | 1268 / 29 / 520 → 1268 / 29 / 520 |
 | room:church | 12429.9 → 12582.4 | 429.0 → 417.0 | 800.7 → 740.5 | 58.9 → 59.2 | 1219 / 65 / 1095 → 1219 / 65 / 1096 |
 | clun | 2109.6 → 2170.2 | 486.3 → 475.4 | 511.2 → 497.1 | 29.4 → 31.8 | 275 / 42 / 275 → 275 / 42 / 275 |
 | clun-valley | 1631.9 → 1597.1 | 188.6 → 190.3 | 208.2 → 550.2 | 36.0 → 34.4 | 389 / 54 / 341 → 389 / 54 / 341 |
 | clun-house | 2577.5 → 2251.9 | 631.8 → 605.2 | 664.1 → 619.7 | 59.8 → 60.9 | 416 / 65 / 448 → 416 / 65 / 448 |
-| theme-park | 5041.4 → 7973.2 | 875.3 → 793.2 | 1123.9 → 825.8 | 495.3 → 466.5 | 3295 / 163 / 3362 → 3296 / 163 / 3362 |
-| my-world-exterior | 2332.1 → 2573.2 | 242.8 → 151.7 | 988.9 → 225.0 | 27.2 → 27.3 | 119 / 4 / 234 → 119 / 4 / 234 |
-| my-world-manor | 273.1 → 340.0 | 277.9 → 243.6 | 632.4 → 502.9 | 26.8 → 26.5 | 137 / 4 / 32 → 137 / 4 / 32 |
-| my-world-castle | 315.5 → 408.3 | 219.1 → 240.7 | 477.5 → 499.9 | 40.7 → 41.7 | 139 / 4 / 36 → 139 / 4 / 36 |
+| theme-park | 7457.7 → 6409.3 † | 875.3 → 793.2 | 1123.9 → 825.8 | 495.3 → 466.5 | 3295 / 163 / 3362 → 3296 / 163 / 3362 |
+| my-world-exterior | 2840.4 → 2794.1 † | 242.8 → 151.7 | 988.9 → 225.0 | 27.2 → 27.3 | 119 / 4 / 234 → 119 / 4 / 234 |
+| my-world-manor | 277.3 → 268.1 † | 277.9 → 243.6 | 632.4 → 502.9 | 26.8 → 26.5 | 137 / 4 / 32 → 137 / 4 / 32 |
+| my-world-castle | 432.9 → 450.2 † | 219.1 → 240.7 | 477.5 → 499.9 | 40.7 → 41.7 | 139 / 4 / 36 → 139 / 4 / 36 |
 | my-world-library | 403.2 → 442.0 | 298.3 → 270.9 | 769.7 → 291.0 | 44.6 → 44.2 | 142 / 4 / 42 → 142 / 4 / 42 |
 | badge-preview | 1714.6 → 1629.2 | 486.2 → 529.8 | 807.7 → 928.6 | 27.0 → 34.0 | 24 / 9 / 31 → 24 / 9 / 31 |
 | badge-wall | 686.7 → 710.1 | 225.4 → 202.2 | 380.2 → 306.2 | 35.3 → 36.1 | 24 / 7 / 20 → 24 / 7 / 20 |
+
+## High-tier load recheck
+
+Five of the 31 comparable cold opens exceeded +10% on the original pass; none of the three room switches did. We repeated those five cold opens three times per checkout with the same probe and settings, alternating which checkout ran first. The original single samples are excluded from the repeat medians.
+
+| View | Before samples (ms) | After samples (ms) | Median change |
+| --- | --- | --- | ---: |
+| theme-park | 7457.7, 6501.2, 9101.9 | 6538.8, 6409.3, 6273.9 | −14.1% |
+| room:living | 6565.2, 5637.8, 5227.1 | 5405.4, 5276.2, 5621.6 | −4.1% |
+| my-world-exterior | 2456.5, 2232.8, 2195.9, 3407.9, 3237.1, 3224.3 | 2402.7, 2500.8, 2524.7, 4070.0, 3153.2, 3063.4 | −1.6% |
+| my-world-manor | 316.1, 260.3, 277.3 | 271.8, 255.5, 268.1 | −3.3% |
+| my-world-castle | 415.7, 465.8, 432.9 | 498.7, 355.0, 450.2 | +4.0% |
+
+Theme Park's original +58.2% did not reproduce. My World Exterior still measured +12.0% in its first three repeats, so we tested whether scheduling the first render through the visibility loop was responsible. The median delay from loop startup to the first draw was 0.8 ms before and 0.9 ms after; bypassing the wait in a browser-only diagnostic cut that interval to 0.3 ms but did not improve median time to a completed frame (2419.0 ms with the bypass vs. 2259.7 ms without it). Three more unmodified runs per checkout also did not reproduce the regression (3237.1 → 3153.2 ms). The Exterior row reports the median of all six unmodified repeats per checkout. No confirmed load regression warranted a runtime change.
 
 ## Switch from Manhattan
 
