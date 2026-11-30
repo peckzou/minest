@@ -133,7 +133,7 @@ export function installGallery(ctx) {
   /* the register of all works, on the left wall */
   const regC = document.createElement('canvas'); regC.width = 2048; regC.height = 1024;
   const regTex = new THREE.CanvasTexture(regC); regTex.colorSpace = THREE.SRGBColorSpace; regTex.anisotropy = 8;
-  const reg = mesh(new THREE.PlaneGeometry(5.6, 2.8), std({ map: regTex, roughness: 0.85, envMapIntensity: 0.1 }), scene, HALL.x0 + 0.045, 1.75, HCZ - 0.6); reg.rotation.y = Math.PI / 2;
+  const reg = mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: regTex, color: new THREE.Color(0.8, 0.8, 0.8) }),     /* unlit: the lamp beside it washed the writing out */ scene, HALL.x0 + 0.045, 1.75, HCZ - 0.6); reg.rotation.y = Math.PI / 2;
   mesh(B(0.05, 2.92, 5.72), M.walnut, scene, HALL.x0 + 0.0, 1.75, HCZ - 0.6);
   let regKey = '';
   function drawRegister() {
@@ -146,12 +146,13 @@ export function installGallery(ctx) {
     const shown = items.filter(it => it.loc && it.loc.kind === 'gallery' && it.loc.shipped).length;
     x.fillText(items.length ? `${items.length} made · ${shown} standing in this hall · the rest in the workshop` : 'Nothing made yet — the typewriter is through the door', 70, 138);
     x.fillStyle = '#2a1d10'; x.fillRect(70, 170, W2 - 140, 3);
-    const cols = 4, rows = 20, cw = (W2 - 140) / cols;
-    items.slice(0, cols * rows).forEach((it, i) => { const c = Math.floor(i / rows), r = i % rows, px = 70 + c * cw, py = 208 + r * 40, k = it.loc && it.loc.kind;
+    /* written across the whole board, as large as the number of works allows */
+    const [cols, rows] = [[3, 6], [4, 10], [4, 20], [6, 30]].find(([c, r]) => c * r >= items.length) || [6, 30], cw = (W2 - 140) / cols, rh = 800 / rows, fs = Math.min(54, rh * 0.5);
+    items.slice(0, cols * rows).forEach((it, i) => { const c = i % cols, r = Math.floor(i / cols), px = 70 + c * cw, py = 196 + (r + 0.5) * rh, k = it.loc && it.loc.kind;
       const where = k === 'gallery' ? (it.loc.shipped ? 'here' : 'display bay') : k === 'shelf' ? 'shelf ' + (it.loc.slot + 1) : k === 'room' ? 'room' : k === 'city' ? 'city' : 'bench';
-      x.font = '700 27px ui-monospace, Menlo, monospace'; x.fillStyle = k === 'gallery' && it.loc.shipped ? '#1f6a3a' : '#2a1d10'; x.fillText(it.word.slice(0, 14), px, py);
-      x.font = '500 20px ui-monospace, Menlo, monospace'; x.fillStyle = '#7a654a'; x.fillText(`${(it.mode || 'neon')} · ${where}`.toUpperCase(), px + 250, py + 1); });
-    if (items.length > cols * rows) { x.font = '500 24px ui-monospace, Menlo, monospace'; x.fillStyle = '#7a654a'; x.fillText(`… and ${items.length - cols * rows} more`, 70, H2 - 26); }
+      x.font = `700 ${fs}px ui-monospace, Menlo, monospace`; x.fillStyle = k === 'gallery' && it.loc.shipped ? '#1f6a3a' : '#2a1d10'; x.fillText(it.word.slice(0, 14), px, py - fs * 0.22);
+      x.font = `500 ${fs * 0.5}px ui-monospace, Menlo, monospace`; x.fillStyle = '#7a654a'; x.fillText(`${(it.mode || 'neon')} · ${where}`.toUpperCase(), px, py + fs * 0.5); });
+    if (items.length > cols * rows) { x.font = '500 24px ui-monospace, Menlo, monospace'; x.fillStyle = '#7a654a'; x.fillText(`… and ${items.length - cols * rows} more`, 70, H2 - 14); }
     regTex.needsUpdate = true;
   }
   /* the displays that were rolled out, standing in rows facing the door */
