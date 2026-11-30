@@ -200532,12 +200532,18 @@ html.student-mode .mn-sk-world { display: none !important; }
     b.setAttribute('data-spatial-home-dock', '');   // not an app: the room must not leave for the Minest page when it is pressed
     /* a tap is read from the finger (pointer down → up, a little drift allowed): a click was lost when the finger
        moved a hair or the Dock resized under it (2026-11-20, the user: the keys sometimes did nothing) */
-    var dn = null, done = 0;
-    function fire() { done = Date.now(); haptic(); pressFx(b, 'up'); fn(b); }
-    b.addEventListener('pointerdown', function (e) { if (e.button > 0) return; dn = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; pressFx(b, 'down'); }, true);
-    b.addEventListener('pointerup', function (e) { var d = dn; dn = null; if (!d || d.id !== e.pointerId) return; if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 28 || Date.now() - d.t > 900) { pressFx(b, 'cancel'); return; } e.stopPropagation(); fire(); }, true);
+    var dn = null, handledPointer = null;
+    function fire() { haptic(); pressFx(b, 'up'); fn(b); }
+    b.addEventListener('pointerdown', function (e) { if (e.button > 0) return; handledPointer = null; dn = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; pressFx(b, 'down'); }, true);
+    b.addEventListener('pointerup', function (e) { var d = dn; dn = null; if (!d || d.id !== e.pointerId) return; if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 28 || Date.now() - d.t > 900) { pressFx(b, 'cancel'); return; } e.stopPropagation(); handledPointer = e.pointerId; fire(); }, true);
     b.addEventListener('pointercancel', function () { if (dn) { dn = null; pressFx(b, 'cancel'); } }, true);
-    b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); if (Date.now() - done < 700) return; fire(); }, true);   // keyboard, or a click with no pointer before it
+    b.addEventListener('click', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      if (e.detail > 0 && handledPointer !== null && (e.pointerId == null || e.pointerId === handledPointer)) {
+        handledPointer = null; return;
+      }
+      fire();
+    }, true);
     return b;
   }
   /* ---- micro-motion (2026-11-20, the user: every key's own little animation; the ring stayed on screen — Web

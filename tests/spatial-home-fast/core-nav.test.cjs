@@ -9,7 +9,9 @@ const source = read('spatial-home/js/core-nav.js');
 const app = read('spatial-home/js/app.js');
 const start = app.indexOf('  function clunSrc(inside)');
 const launch = app.slice(start, app.indexOf('  /* 开屏放着的时候', start));
-const systemClose = read('tools/system-bar/system-bar.js').match(/  function close\(b\) \{[\s\S]*?\n  \}/)[0];
+const systemBar = read('tools/system-bar/system-bar.js');
+const systemClose = systemBar.match(/  function close\(b\) \{[\s\S]*?\n  \}/)[0];
+const systemKey = systemBar.match(/  function key\(cls, label, inner, fn\) \{[\s\S]*?\n  \}\n/)[0];
 const leaveForDiscover = read('tools/discovery/discovery.js').match(/  function leaveForDiscover\(run\) \{[\s\S]*?\n  \}/)?.[0];
 const click = target => Object.defineProperty(new Event('click', { cancelable: true }), 'target', { value: target });
 
@@ -57,10 +59,10 @@ function setup() {
   const exit = new Element();
   panel.querySelector = () => exit;
   const calls = [];
-  let watcher;
+  let watcher, now = 1000, todayOpen = false;
   window.MinestRoutine = {
-    isOpen: () => calls.includes('today'),
-    open: async () => { calls.push('today'); }
+    isOpen: () => todayOpen,
+    open: async () => { todayOpen = true; calls.push('today'); }
   };
   window.MinestDuo = { desk: () => calls.push('study') };
   window.MinestInspire = { library: tab => calls.push('journal:' + tab) };
@@ -73,6 +75,9 @@ function setup() {
   });
   const context = vm.createContext({
     window, document, Event, navigator: {}, location: { protocol: 'https:', search: '' },
+    Date: { now: () => now },
+    haptic() {}, pressFx() {},
+    hook() { todayOpen = false; calls.push('close'); return true; },
     setTimeout() { return 1; }, clearTimeout() {}, setInterval() { return 1; }, clearInterval() {},
     prefetchRoom() {}, MutationObserver: class {
       constructor(cb) { watcher = cb; }
@@ -80,11 +85,13 @@ function setup() {
       disconnect() {}
     }
   });
-  vm.runInContext(source + '\n' + launch + systemClose + "\nclunFirst(function () { window.roomOpened = true; });", context);
+  vm.runInContext(source + '\n' + launch + systemClose + '\n' + systemKey + "\nclunFirst(function () { window.roomOpened = true; });", context);
   context.L = { el: panel };
   context.closeLib = () => panel.remove();
   context.openDiscover = () => { discover.isConnected = true; };
   return { nav, frame, buttons, window, calls, panel, routine, exit, discover, styles: document.head.style,
+    dockClose: vm.runInContext("key('mn-sk-close', 'Close', '', close)", context),
+    advanceTime(ms) { now += ms; },
     closePanel() { panel.remove(); watcher(); },
     exploreDiscover() { vm.runInContext(leaveForDiscover + '\nleaveForDiscover(openDiscover);', context); watcher(); },
     replaceDiscover() {
@@ -107,6 +114,7 @@ function setup() {
   for (const page of ['index.html', 'iphone.html', 'ipad.html', ...['iphone.html', 'iphone18.0.html', 'ipad.html'].map(file => 'ios/Minest/Minest/' + file)]) {
     const html = read(page);
     assert.ok(html.includes('<script id="mn-core-nav-js">\n' + source + '</script>'), page + ': core nav bundle');
+    assert.ok(html.includes(systemKey), page + ': system dock key handlers');
     assert.ok(html.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
     assert.ok(html.includes(leaveForDiscover), page + ': Journal–Discover handoff helper');
     assert.ok(html.includes("p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });"), page + ': Discover prompt handoff');
@@ -182,6 +190,27 @@ function setup() {
     assert.deepEqual(calls, ['today']);
     assert.equal(frame.isConnected, false);
     assert.equal(window.roomOpened, undefined, '× must not enter the room');
+  }
+
+  {
+    const { dockClose, advanceTime, frame, window, calls } = setup();
+    const pointer = { pointerId: 2, button: 0, clientX: 362, clientY: 702 };
+    const dispatch = (type, props) => dockClose.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
+    dispatch('pointerdown', pointer);
+    dispatch('pointerup', pointer);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(frame.isConnected, false);
+    assert.equal(window.MinestRoutine.isOpen(), true);
+    advanceTime(1500);
+    dispatch('click', { detail: 1, pointerId: pointer.pointerId });
+    assert.equal(window.MinestRoutine.isOpen(), true, 'the browser click from the same tap must not close Today even if delayed');
+    assert.deepEqual(calls, ['today']);
+    dispatch('click', { detail: 0, pointerId: -1 });
+    assert.deepEqual(calls, ['today', 'close'], 'a keyboard activation still closes Today');
+    dispatch('pointerdown', pointer);
+    dispatch('pointercancel', pointer);
+    dispatch('click', { detail: 1, pointerId: pointer.pointerId });
+    assert.deepEqual(calls, ['today', 'close', 'close'], 'click still works when pointerup did not activate the key');
   }
 
   for (const key of ['study', 'journal']) {
