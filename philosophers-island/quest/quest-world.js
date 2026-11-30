@@ -139,7 +139,8 @@
   P.titles.attach = ['造好了', '把一个想法附在它上面'];
   P.views.attach = function (bd) {
     if (!pending) { P.close(); return; } var rec = pending.rec, b = WD.bp(rec.bp), cid = rec.cid, done = false;
-    add(bd, el('h3', '', '你造出了「' + b.name + '」'), pending.tries ? el('p', 'dim', '试了 ' + (pending.tries + 1) + ' 次才立住。掉下来的那几次，记在了你的成长回放里。') : el('p', 'dim', '一次就立住了。'));
+    if (root.PIBag) bd = root.PIBag.frame(bd, '造好了', b.name, b.id, true); else add(bd, el('h3', '', '你造出了「' + b.name + '」'));
+    add(bd, pending.tries ? el('p', 'dim', '试了 ' + (pending.tries + 1) + ' 次才立住。掉下来的那几次，记在了你的成长回放里。') : el('p', 'dim', '一次就立住了。'));
     add(bd, say(b.concept.title + '：' + b.concept.def, 'good'), el('h4', '', '每一块为什么在那里'));
     b.slots.forEach(function (s) { var p = el('p', ''); var dot = el('span', '', '● '); dot.style.color = hex(WD.mat(s.need).color); add(p, dot, s.n + '（' + WD.mat(s.need).name + '）：' + s.because); bd.appendChild(p); });
     add(bd, el('h4', '', '它带着哪个想法'));
@@ -206,7 +207,8 @@
   var cur = null;
   P.titles.thing = ['你造的东西', '它带着一个想法'];
   P.views.thing = function (bd) { var o = cur; if (!o) { P.close(); return; } var rec = o.rec, b = WD.bp(rec.bp), c = Q.item(rec.cid) || b.concept;
-    add(bd, el('h3', '', b.name), say((c.title || rec.ctitle) + '：' + (c.mine || c.def || b.concept.def), 'good'), el('p', 'dim', '用它澄清过 ' + (rec.used || 0) + ' 团迷雾。' + (rec.text ? '上面刻着：「' + rec.text + '」' : '上面还没有刻字。')));
+    if (root.PIBag) bd = root.PIBag.frame(bd, b.name, '你造的', b.id, false); else add(bd, el('h3', '', b.name));
+    add(bd, say((c.title || rec.ctitle) + '：' + (c.mine || c.def || b.concept.def), 'good'), el('p', 'dim', '用它澄清过 ' + (rec.used || 0) + ' 团迷雾。' + (rec.text ? '上面刻着：「' + rec.text + '」' : '上面还没有刻字。')));
     var inp = el('input', 'piq-in'), fb = el('div'); inp.value = rec.text || ''; inp.maxLength = 40; inp.placeholder = '刻一句你自己的话'; inp.addEventListener('keydown', function (e) { e.stopPropagation(); });
     add(bd, inp, fb, btn('重新刻字', function () { var t = inp.value.trim(), ev = Q.evalDefinition(t, c); fb.innerHTML = ''; if (t && !ev.ok) { fb.appendChild(say(ev.feedback, 'bad')); return; } rec.text = t; if (t && Q.item(rec.cid)) Q.addItem('concept', { id: rec.cid, mine: t }); relabel(o); save(); checkQuests(); P.render(); }, 'gold'));
     var left = wisps.filter(function (w) { return w.w.tool === rec.bp && !W.solved[w.w.id]; });
@@ -238,24 +240,6 @@
     else if (s.t === 'clear') { var w = wisps.filter(function (x) { return x.w.tool === q.bp && !W.solved[x.w.id]; })[0]; if (w) { go(w.x, w.y, w.z, 4); toast('迷雾就在前面。走近按 E。'); } else toast('这件工具对付得了的迷雾都澄清了。'); } }
 
   P.titles.journal = ['任务', '岛上的人有事相求；你也可以给自己定一个'];
-  P.views.journal = function (bd) {
-    var act = W.active && quest(W.active); if (!W.quests.length) add(bd, say('你还没有任务。下面是岛上的人想请你帮的忙，接一个；或者给自己定一个。'));
-    W.quests.slice().reverse().forEach(function (q) { var c = el('div', 'piq-card'), ss = steps(q); add(c, el('b', '', (q.done ? '✓ ' : q === act ? '▶ ' : '') + q.title), q.ask ? el('p', '', '我想弄明白：' + q.ask) : (q.pitch ? el('p', 'dim', '"' + q.pitch + '"') : null));
-      ss.forEach(function (s) { var p = el('p', s.done ? 'dim' : '', (s.done ? '✓ ' : '○ ') + s.text); c.appendChild(p); });
-      if (!q.done) { var nx = ss.filter(function (s) { return !s.done; })[0]; add(c, nx ? btn('带我去做：' + nx.text, function () { P.close(); goStep(q, nx); }, 'gold') : null, q !== act ? btn('设为当前任务', function () { W.active = q.id; save(); P.render(); }) : null, btn('放弃', function () { W.quests.splice(W.quests.indexOf(q), 1); if (W.active === q.id) W.active = (W.quests.filter(function (x) { return !x.done; })[0] || {}).id || null; save(); P.render(); })); }
-      bd.appendChild(c); });
-    var likes = (W.me && W.me.likes) || [], rank = function (b) { return WD.INTERESTS.some(function (i) { return likes.indexOf(i.id) >= 0 && i.bps.indexOf(b.id) >= 0; }) ? 0 : 1; };
-    var off = WD.BLUEPRINTS.filter(function (b) { return !quest('o:' + b.id); }).sort(function (a, b) { return rank(a) - rank(b); });
-    if (off.length) add(bd, el('h4', '', '岛上的人想请你帮忙'));
-    off.forEach(function (b) { var q = offered(b), c = el('div', 'piq-card'); add(c, el('b', '', q.title), rank(b) === 0 ? el('span', 'dim', '　合你的兴趣') : null, el('p', '', '"' + q.pitch + '"'), btn('接下', function () { accept(q); P.render(); }, 'gold'), btn('去见见他', function () { var d = door(b.giver); if (d) { P.close(); go(d.x, ground(d.x, d.z), d.z, 2.5); } })); bd.appendChild(c); });
-    add(bd, el('h4', '', '给自己定一个任务'), el('p', 'dim', '写下你想弄明白的事，选一件要造的东西，再选一位想请教的人。'));
-    var ask = el('input', 'piq-in'), fb = el('div'), pickB = null, rowB = el('div'), who = el('select', 'piq-in'); ask.placeholder = '我想弄明白……（写成一个问题）'; ask.addEventListener('keydown', function (e) { e.stopPropagation(); });
-    WD.BLUEPRINTS.forEach(function (b) { var x = btn(b.glyph + ' ' + b.name, function () { pickB = b.id; [].forEach.call(rowB.children, function (y) { y.classList.toggle('picked', y === x); }); }); rowB.appendChild(x); });
-    (V.world.PHILOSOPHERS || []).forEach(function (p) { who.appendChild(new Option(p.name, p.id)); });
-    add(bd, ask, fb, rowB, who, btn('定下这个任务', function () { var t = ask.value.trim(), ev = Q.evalQuestion(t); fb.innerHTML = ''; if (!ev.ok) { fb.appendChild(say(ev.feedback, 'bad')); return; } if (!pickB) { fb.appendChild(say('选一件要造的东西。', 'bad')); return; }
-      var q = { id: 'my:' + (++W.seq), bp: pickB, who: who.value, ask: t, own: true, title: '我的任务：' + t.slice(0, 16) }; accept(q); W.active = q.id; Q.log('question.ask', { text: t, short: t.slice(0, 12), own: true, philosophical: ev.philosophical }); Q.addItem('question', { title: t, own: true }); save(); P.render(); }, 'gold'));
-  };
-
   // ------------------------------------------------------------------ building list, and who you are
   P.titles.make = ['造东西', '每一件都是一件思想工具；造的时候要想清楚每一处放什么'];
   /* a picture of every finished thing, drawn once from the same shapes that stand on the island */
@@ -266,18 +250,6 @@
       r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); } catch (e) {} return PV; }
   function applyLook() { if (W.me && V.setExplorerLook) V.setExplorerLook({ robe: W.me.robe, hair: W.me.hair, skin: W.me.skin }); }
   P.titles.me = ['你是谁', '给岛上的人一个认识你的办法'];
-  P.views.me = function (bd) {
-    var me = W.me || { name: '', robe: ROBES[0], hair: HAIRS[0], skin: SKINS[0], likes: [] }, first = !W.me;
-    add(bd, el('p', '', first ? '船靠岸了。岛上的人还不认识你。' : '随时可以改。'));
-    var name = el('input', 'piq-in'); name.placeholder = '你的名字'; name.maxLength = 12; name.value = me.name; name.addEventListener('keydown', function (e) { e.stopPropagation(); }); add(bd, el('label', '', '名字'), name);
-    var sw = function (title, list, key) { var row = el('div', 'piw-sw'); list.forEach(function (c) { var x = el('button', me[key] === c ? 'on' : ''); x.type = 'button'; x.style.background = hex(c); x.onclick = function () { me[key] = c; [].forEach.call(row.children, function (y) { y.classList.toggle('on', y === x); }); if (V.setExplorerLook) V.setExplorerLook({ robe: me.robe, hair: me.hair, skin: me.skin }); }; row.appendChild(x); }); add(bd, el('label', '', title), row); };
-    sw('衣服', ROBES, 'robe'); sw('头发', HAIRS, 'hair'); sw('肤色', SKINS, 'skin');
-    add(bd, el('label', '', '你对什么好奇？（选三样，岛上的人会按这个来找你）'));
-    var row = el('div'); WD.INTERESTS.forEach(function (i) { var x = btn(i.name, function () { var k = me.likes.indexOf(i.id); if (k >= 0) me.likes.splice(k, 1); else if (me.likes.length < 3) me.likes.push(i.id); else { toast('先去掉一样，再选别的。'); return; } x.classList.toggle('picked', me.likes.indexOf(i.id) >= 0); }); if (me.likes.indexOf(i.id) >= 0) x.classList.add('picked'); row.appendChild(x); }); bd.appendChild(row);
-    add(bd, el('p', 'dim', V.S.tp ? '' : '按 V 切到第三人称，可以看到自己。'), btn(first ? '上岛' : '保存', function () { me.name = name.value.trim() || '探索者'; if (!me.likes.length) { toast('至少选一样你好奇的事。'); return; } W.me = me; applyLook();
-      if (first) { var got = {}; me.likes.forEach(function (id) { WD.INTERESTS.filter(function (i) { return i.id === id; })[0].bps.forEach(function (b) { if (!got[b] && Object.keys(got).length < 3) { got[b] = 1; accept(offered(WD.bp(b))); } }); }); gain('q', 1, '上岛时带着的'); gain('ob', 1, '上岛时带着的'); Q.log('explorer.set', { name: me.name, likes: me.likes }); }
-      save(); P.go('journal'); if (first) toast(me.name + '，岛上有 ' + W.quests.length + ' 个人想找你。'); }, 'gold'));
-  };
   P.nav.unshift(['me', '我是谁'], ['journal', '任务'], ['make', '造东西'], null);
 
   // ------------------------------------------------------------------ what is on screen
@@ -317,5 +289,5 @@
   function attach(v) { if (V) return; V = v; T = root.THREE; v3 = new T.Vector3(); load(); build(); buildSpawns(); buildWisps(); W.made.forEach(spawnMade); applyLook(); hud(); requestAnimationFrame(tick); }
   var prev = P.onIsland; P.onIsland = function (v) { if (prev) prev(v); attach(v); };
   if (P.island()) attach(P.island());
-  root.PIWorldGame = { state: function () { return W; }, spawns: function () { return spawns; }, wisps: function () { return wisps; }, made: function () { return made; }, build: function () { return B; }, arena: function () { return A; }, startBuild: startBuild, openWisp: openWisp, clickSlot: clickSlot, clickMat: clickMat, testBuild: testBuild, pickTool: pickTool, pickTile: pickTile, give: function (k, n) { gain(k, n); save(); }, previews: previews, goTo: go, findMat: function (k) { goStep({}, { t: 'collect', k: k }); }, reset: function () { root.localStorage.removeItem(KEY); } };
+  root.PIWorldGame = { state: function () { return W; }, spawns: function () { return spawns; }, wisps: function () { return wisps; }, made: function () { return made; }, build: function () { return B; }, arena: function () { return A; }, startBuild: startBuild, openWisp: openWisp, clickSlot: clickSlot, clickMat: clickMat, testBuild: testBuild, pickTool: pickTool, pickTile: pickTile, give: function (k, n) { gain(k, n); save(); }, previews: previews, _: { accept: accept, offered: offered, steps: steps, quest: quest, goStep: goStep, save: save, check: checkQuests, look: applyLook, gain: gain, door: door, ground: ground, ROBES: ROBES, HAIRS: HAIRS, SKINS: SKINS }, goTo: go, findMat: function (k) { goStep({}, { t: 'collect', k: k }); }, reset: function () { root.localStorage.removeItem(KEY); } };
 })(window);

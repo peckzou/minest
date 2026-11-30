@@ -29,7 +29,7 @@
   var NAV = [['modes', '四种模式'], ['story', '· 故事'], ['challenge', '· 挑战'], ['explore', '· 自由探索'], ['builder', '· 知识构建'], null, ['pack', '知识背包'], ['tools', '思想工具箱'], ['cards', '五张卡片'], ['pkb', '个人知识库 5.0'], ['replay', '成长回放'], ['ability', '思考能力']];
   function render() {
     ui.nav.innerHTML = ''; NAV.forEach(function (n) { if (!n) { ui.nav.appendChild(el('hr')); return; } var b = el('button', view === n[0] ? 'on' : '', n[1]); b.onclick = function () { go(n[0]); }; ui.nav.appendChild(b); });
-    ui.body.innerHTML = ''; ui.body.scrollTop = 0; stopReplay(); ui.root.classList.toggle('game', view === 'pack' || view === 'make');
+    ui.body.innerHTML = ''; ui.body.scrollTop = 0; stopReplay(); ui.root.classList.toggle('game', !!api.game[view]);
     var T = { modes: ['思想之旅', '从一无所知开始：发现问题，学会概念，用工具解决问题'], story: ['故事模式', '沿着岛上已有的地方，一关一关地学（共七关）'], challenge: ['哲学挑战', '用已经解锁的工具，解决独立的问题'], explore: ['自由探索', '岛上的每个地方都藏着一个问题'], builder: ['知识构建', '整理、连接、扩展你自己的知识体系'], pack: ['知识背包', '你的个人知识库：不看收了多少，看懂了多少'], tools: ['思想工具箱', '十件哲学与行动工具，解锁之后可以反复用、自由组合'], cards: ['五张卡片', 'Minest 的五张卡片，在岛上当工具用'], pkb: ['个人知识库 5.0', '三步大脑 · 概念工具箱 · 知识页与决策直通'], replay: ['知识成长回放', '你的知识网络是怎样从空白长出来的'], ability: ['思考能力', '只看你在任务里实际做了什么'] }[view] || api.titles[view] || ['', ''];
     ui.title.textContent = T[0]; ui.sub.textContent = T[1];
     (VIEWS[view] || VIEWS.modes)(ui.body);
@@ -270,6 +270,6 @@
     root.addEventListener('keydown', function (e) { if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'KeyZ' && V && !V.S.cine) { if (isOpen() && view === 'pack') close(); else if (isOpen() || !V.S.ui) open('pack'); e.preventDefault(); } if (e.code === 'KeyQ' && V && !V.S.cine) { if (isOpen()) close(); else if (!V.S.ui) open('modes'); e.preventDefault(); } if (e.code === 'Escape' && isOpen() && !ui.frame.classList.contains('on')) { close(); e.stopPropagation(); } }, true);
     if (!Q.state().events.length) ui.key.classList.add('new');
   }
-  var api = root.PIQuest = { Q: Q, D: D, open: open, close: close, isOpen: isOpen, go: go, render: render, openCard: openCard, mirror: mirror, runTool: runTool, toast: toast, el: el, btn: btn, add: add, say: say, pips: pips, ui: ui, views: VIEWS, nav: NAV, titles: {}, view: function () { return view; }, startLevel1: function () { toast('第一关还没有加载'); }, island: function () { return V; }, onClose: null, toolkitState: tk };
+  var api = root.PIQuest = { Q: Q, D: D, open: open, close: close, isOpen: isOpen, go: go, render: render, openCard: openCard, mirror: mirror, runTool: runTool, toast: toast, el: el, btn: btn, add: add, say: say, pips: pips, ui: ui, game: { pack: 1, make: 1 }, views: VIEWS, nav: NAV, titles: {}, view: function () { return view; }, startLevel1: function () { toast('第一关还没有加载'); }, island: function () { return V; }, onClose: null, toolkitState: tk };
   (function wait() { V = root.__philosophersIsland; if (!V || !V.world || !document.body) return setTimeout(wait, 300); build(); if (api.onIsland) api.onIsland(V); })();
 })(window);
