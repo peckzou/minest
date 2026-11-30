@@ -1,0 +1,4 @@
+carrier,material,layout,motion,support
+plaque,wood-engraved,grid,fade,candidate
+card,paper,list,none,candidate
+sphere,glass,cover-flow,flip,needs-validation

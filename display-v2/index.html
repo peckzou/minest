@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Minest Visual Studio · V2</title>
+  <link rel="stylesheet" href="./studio.css?v=10p7" />
+  <script src="../v2-bridge/bridge.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../voxel-factory/vendor/three.module.js",
+        "three/orbit": "../voxel-factory/vendor/OrbitControls.js",
+        "three/env": "../type3d/vendor/jsm/environments/RoomEnvironment.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="v2-app" class="v2-immersive-shell">
+    <!-- Full-Bleed 100vw × 100vh Visual Stage -->
+    <main class="v2-stage-wrap" id="stage-wrap">
+      <div id="stage-body" class="v2-stage-body">
+        <!-- Paradigm 08: Curated Multi-Fixture 3D Museum -->
+        <div id="webgl-viewport" class="v2-viewport" hidden></div>
+
+        <!-- Dedicated Host Containers for 3D Spatial Workbenches (02, 03/04, 05/06/10, 07/09) -->
+        <div id="holo-console-host" class="v2-paradigm-host" hidden></div>
+        <div id="sandtable-palace-host" class="v2-paradigm-host" hidden></div>
+        <div id="spatial3d-host" class="v2-paradigm-host" hidden></div>
+        <div id="machinery-matrix-host" class="v2-paradigm-host" hidden></div>
+
+        <!-- Compact Icon Toolbar (Used only in Paradigm 08 Curated Museum) -->
+        <div id="floating-3d-tools" class="v2-floating-tools" role="toolbar" aria-label="三维工具" hidden>
+          <button type="button" class="v2-tool-btn is-active" data-tool="interact" title="点击聚焦 / 拨转">👆</button>
+          <button type="button" class="v2-tool-btn" data-tool="drag-item" title="拖移展品换槽">✋</button>
+          <button type="button" class="v2-tool-btn" data-tool="move-display" title="地面移动装置">✥</button>
+          <span class="v2-divider"></span>
+          <button type="button" id="btn-nav-orbit" class="v2-tool-btn is-active" title="环绕相机">🌐</button>
+          <button type="button" id="btn-nav-walk" class="v2-tool-btn" title="WASD 漫步">🚶</button>
+          <button type="button" id="btn-fit-all" class="v2-tool-btn" title="全景归位">⟲</button>
+          <span class="v2-divider"></span>
+          <button type="button" id="btn-museum-trio-quick" class="v2-tool-btn is-active" title="三装置联展">🏛×3</button>
+          <button type="button" id="btn-museum-single-quick" class="v2-tool-btn" title="单装置全量">🔮×1</button>
+        </div>
+
+        <!-- Minimal Floating Focus Pill (Museum Mode only) -->
+        <section id="focus-card" class="v2-focus-card" hidden aria-live="polite"></section>
+
+        <!-- Live Native Host Subsystem Bridge Pod (ec6-board-2 / holo-lab-2) -->
+        <div id="native-host-pod" class="v2-native-pod" hidden>
+          <iframe id="native-host-iframe" title="Minest Native Host"></iframe>
+          <button type="button" id="btn-exit-native-host" class="v2-exit-native-btn" title="返回">↩</button>
+        </div>
+
+        <!-- Hidden telemetry hook kept lightweight for diagnostics -->
+        <div id="telemetry-pill" class="v2-telemetry" hidden></div>
+        <div id="warnings-banner" class="v2-warnings-banner" hidden></div>
+      </div>
+
+      <!-- Top-Left Minimal Floating Island: Brand + Visual Dataset Chip + Quick "+" Generator -->
+      <div class="v2-island v2-island-tl">
+        <span class="v2-logo-dot" title="Minest Visual Engine V2"></span>
+        <button type="button" id="btn-list-popover" class="v2-glass-pill" title="切换词单数据集">
+          <span class="v2-pill-icon">🗂</span>
+          <b id="lbl-active-list">EC-6 30</b>
+          <em id="lbl-active-count">30</em>
+        </button>
+        <button type="button" id="btn-quick-gen" class="v2-glass-icon" title="新建 / 生成词条">＋</button>
+      </div>
+
+      <!-- Popover: Visual Dataset Cards -->
+      <div id="list-popover" class="v2-popover v2-popover-tl" hidden></div>
+
+      <!-- Top-Right Minimal Floating Island: Craft Palette Toggle + 2D/3D + Undo/Redo + Export -->
+      <div class="v2-island v2-island-tr">
+        <button type="button" id="btn-toggle-palette" class="v2-glass-pill is-accent" title="载体与材质图形调色盘">
+          <span>🎨</span>
+          <i id="active-mat-orb" class="v2-mini-orb"></i>
+        </button>
+        <button type="button" id="btn-engine-toggle" class="v2-glass-icon" title="切换无障碍 2D 网格">⊞</button>
+        <button type="button" id="btn-undo" class="v2-glass-icon" title="撤销 (Cmd+Z)" disabled>↶</button>
+        <button type="button" id="btn-redo" class="v2-glass-icon" title="重做 (Cmd+Shift+Z)" disabled>↷</button>
+        <button type="button" id="btn-json-io" class="v2-glass-icon" title="导入 / 导出离线包">⤓</button>
+        <button type="button" id="btn-close-host" class="v2-glass-icon" hidden title="返回">✕</button>
+      </div>
+
+      <!-- Floating Visual Craft Palette (7 Carrier Silhouettes × 16 3D Material Orbs × 6 Aa Crafts) -->
+      <aside id="visual-palette" class="v2-visual-palette" hidden aria-label="载体与材质图形面板"></aside>
+
+      <!-- Bottom-Center VisionOS-Style Graphic Dock: 10 Underlying Paradigms -->
+      <nav id="paradigm-dock" class="v2-graphic-dock" aria-label="10大底层范式图形坞"></nav>
+    </main>
+
+    <!-- JSON Config & Offline Bundle Modal -->
+    <dialog id="json-modal" class="v2-modal">
+      <div class="v2-modal-box">
+        <header class="v2-modal-head">
+          <h3>📦 数据包</h3>
+          <button type="button" id="btn-json-close" class="v2-glass-icon">✕</button>
+        </header>
+        <div class="v2-focus-actions">
+          <button type="button" id="btn-show-v2-json" class="v2-btn v2-btn-sm">V2 JSON</button>
+          <button type="button" id="btn-show-preset-json" class="v2-btn v2-btn-sm">Preset</button>
+          <button type="button" id="btn-show-offline-bundle" class="v2-btn v2-btn-sm">离线包</button>
+          <button type="button" id="btn-load-blueprint-json" class="v2-btn v2-btn-sm">示例</button>
+        </div>
+        <textarea id="json-textarea" spellcheck="false"></textarea>
+        <footer class="v2-modal-foot">
+          <button type="button" id="btn-download-bundle" class="v2-btn">⬇ 下载 .json</button>
+          <div style="flex:1"></div>
+          <button type="button" id="btn-copy-json" class="v2-btn">复制</button>
+          <button type="button" id="btn-apply-json" class="v2-btn v2-btn-primary">应用</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <!-- Item Generator Modal -->
+    <dialog id="item-gen-modal" class="v2-modal">
+      <div class="v2-modal-box">
+        <header class="v2-modal-head">
+          <h3>✨ 批量生成词条</h3>
+          <button type="button" id="btn-item-gen-close" class="v2-glass-icon">✕</button>
+        </header>
+        <div class="v2-field" style="margin-bottom:4px">
+          <input type="text" id="inp-gen-list-title" value="Custom List" placeholder="词单名称" />
+        </div>
+        <textarea id="item-gen-textarea" spellcheck="false" placeholder="关键词 | 释义 | 分组 | mastered"></textarea>
+        <div id="item-gen-validation" class="v2-contract-box"></div>
+        <footer class="v2-modal-foot">
+          <button type="button" id="btn-gen-sample-v01" class="v2-btn">示例 JSON</button>
+          <div style="flex:1"></div>
+          <button type="button" id="btn-gen-commit" class="v2-btn v2-btn-primary">✨ 生成</button>
+        </footer>
+      </div>
+    </dialog>
+  </div>
+
+  <script type="module" src="./studio/app.js?v=10p7"></script>
+</body>
+</html>
