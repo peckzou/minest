@@ -395,7 +395,7 @@
   function renderBrain() {
     // 4.0: Console (智能整理台) is the primary look; 纸面图解 and 自由画布 remain available in the switcher
     var lk0 = lsGet(LOOK_KEY), look = lk0 === 'paper' && window.MinestLKPaper ? 'paper' : lk0 === 'engines' ? 'engines' : 'console';
-    var sw = '<div class="bk-switch" role="group" aria-label="大脑视图">' + [['console', '智能整理台 4.0'], ['paper', '纸面图解'], ['engines', '自由画布']].map(function (x) {
+    var sw = '<div class="bk-switch" role="group" aria-label="大脑视图">' + [['console', '智能整理台 4.0'], ['paper', '纸面图解 4.0'], ['engines', '自由画布']].map(function (x) {
       return '<button type="button" data-act="look" data-v="' + x[0] + '" aria-pressed="' + (look === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (look === 'engines') { document.body.classList.remove('lk-on-brain'); document.body.classList.add('lk-on-home'); return Promise.resolve(renderHome()).then(function () { if (ui.tab === 'brain' && !main.querySelector('.bk-switch')) main.insertAdjacentHTML('afterbegin', sw); }); }
     main.innerHTML = sw + '<div id="lk-brain"></div>';
