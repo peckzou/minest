@@ -105,7 +105,7 @@ function setup() {
     assert.equal(panel.attrs.get('data-core-panel'), '', 'Journal opened by the shortcut uses the task layer');
     const liveArcade = read('tools/web31/minest-live.js');
     const arcadeLayers = Array.from(liveArcade.matchAll(/z-index:(214748\d+)/g), match => Number(match[1]));
-    const taskLayer = Number(styles.match(/\[data-core-panel\]\{z-index:(\d+)/)?.[1]);
+    const taskLayer = Number(styles.match(/\.ins\[data-core-panel\]\{z-index:(\d+)/)?.[1]);
     assert.ok(arcadeLayers.length && taskLayer > Math.max(...arcadeLayers), 'the task layer must clear Live Arcade');
     closePanel();
   }

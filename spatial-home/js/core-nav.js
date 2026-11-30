@@ -14,7 +14,7 @@ html:has(#mn-core-nav[hidden]) body .mn-bdock.mn-bdock,html.mn-routine-on:has(.d
 #mn-core-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:400px){html[data-mn-bd="right"] #mn-core-nav{left:max(8px,env(safe-area-inset-left));transform:none}}
 .mn-routine[data-core-covered],html:has(.dv:not([hidden])) .mn-routine{visibility:hidden;pointer-events:none}
-[data-core-panel]{z-index:2147483562}
+.duo-desk[data-core-panel],.ins[data-core-panel]{z-index:2147483562}
 `;
   document.head.appendChild(style);
   nav.id = 'mn-core-nav';
