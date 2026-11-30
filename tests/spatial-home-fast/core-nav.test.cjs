@@ -105,8 +105,17 @@ function setup() {
     assert.ok(html.includes("item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); });"), page + ': Discover Grow handoff');
   }
   assert.ok(!read('iPhoneDuo.html').includes('<script id="mn-core-nav-js">'));
-  assert.match(setup().styles, /html:has\(\.dv:not\(\[hidden\]\)\) \.mn-routine\{visibility:hidden;pointer-events:none\}/,
-    'Discover must not be covered when Journal closes and restores Today');
+  {
+    const { window, frame, nav, buttons, calls, discover, styles } = setup();
+    frame.dispatchEvent(new Event('minest:leave-opening'));
+    discover.isConnected = true;
+    nav.dispatchEvent(click(buttons.today));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(window.MinestRoutine.isOpen(), true);
+    assert.deepEqual(calls, ['today']);
+    assert.equal(discover.isConnected, true, 'opening Today keeps standalone Discover available underneath');
+    assert.doesNotMatch(styles, /:has\(\.dv/, 'standalone Discover must not suppress the Today timeline or shortcuts');
+  }
   {
     const { nav, buttons, routine, discover, exploreDiscover, flush } = setup();
     nav.dispatchEvent(click(buttons.journal));
