@@ -61,14 +61,14 @@
 
     root.innerHTML =
       '<article class="pp pp4">' +
-        '<header class="pp-head"><span>第二大脑工程 · 个人知识库 4.0</span><span>LLM WIKI · MINEST · 八引擎本机架构</span><span>卷 04</span></header>' +
+        '<header class="pp-head"><span>第二大脑工程 · 个人知识库 5.0</span><span>LLM WIKI · MINEST · 八引擎真写入架构</span><span>卷 05</span></header>' +
         '<h1>会<mark>自己写</mark>的 Wiki</h1>' +
         '<p class="pp-sub">Karpathy 的 LLM Wiki 模式 · 丢进原始资料，八引擎本机自动成库与动态演进图谱</p>' +
         '<div class="pp4-bar">' +
           '<nav class="pp-steps" aria-label="核心三步">' +
             '<button type="button" data-step="ingest" aria-pressed="true"><i>01</i>摄入资料</button>' +
             '<button type="button" data-step="organize" aria-pressed="false"><i>02</i>一键整理</button>' +
-            '<button type="button" data-step="lint" aria-pressed="false"><i>03</i>巡检体检</button>' +
+            '<button type="button" data-step="lint" aria-pressed="false"><i>03</i>巡检自愈</button>' +
           '</nav>' +
           '<div class="pp4-opts">' +
             (host.runEC ? '<button type="button" class="pp4-tour" data-tour>▶ 用 EC-6 大纲跑一遍全流程</button>' : '') +
@@ -725,14 +725,17 @@
       }
       if (s.lens === 'conflicts') {
         var cfs = c.conflicts || [];
-        pside.innerHTML = '<h4>矛盾核对 · ' + cfs.length + ' 处</h4>' + (cfs.length ? '<ul class="pp4-list">' + cfs.slice(0, 5).map(function (cf) {
-          return '<li data-id="' + esc(cf.a.pageId) + '"><b class="rd">⚡ ' + esc(cf.why) + '</b><small>' + esc(short(cf.a.text, 48)) + ' / ' + esc(short(cf.b.text, 48)) + '</small></li>';
+        pside.innerHTML = '<h4>矛盾裁决 · ' + cfs.length + ' 处</h4>' + (cfs.length ? '<ul class="pp4-list">' + cfs.slice(0, 5).map(function (cf, ci) {
+          return '<li><b class="rd">⚡ ' + esc(cf.why) + '</b><small>' + esc(short(cf.a.text, 44)) + ' / ' + esc(short(cf.b.text, 44)) + '</small>' +
+            '<div class="pp4-acts" style="margin-top:4px"><button type="button" class="pp4-mini" data-res-cf="' + ci + '" data-how="keep-a">存左</button><button type="button" class="pp4-mini" data-res-cf="' + ci + '" data-how="keep-b">存右</button><button type="button" class="pp4-mini" data-res-cf="' + ci + '" data-how="coexist">并存</button></div></li>';
         }).join('') + '</ul>' : '<p>未发现数值或正反冲突。</p>');
         return;
       }
       if (s.lens === 'coverage' && c.coverage.source) {
         var gaps = c.coverage.items.filter(function (i) { return i.level === 'none'; });
-        pside.innerHTML = '<h4>待补齐考点 (' + gaps.length + ')</h4><ul class="pp4-list">' + gaps.slice(0, 5).map(function (g) {
+        pside.innerHTML = '<h4>待补齐考点 (' + gaps.length + ')</h4>' +
+          (gaps.length && host.scaffoldGaps ? '<button type="button" class="pp4-btn pri" data-pact="scaffold">＋ 一键生成前 5 个脚手架</button>' : '') +
+          '<ul class="pp4-list">' + gaps.slice(0, 5).map(function (g) {
           return '<li><b>' + esc(g.keyTerm) + '</b><button type="button" class="pp4-mini" data-new-stub="' + esc(g.keyTerm) + '" data-stub-md="' + esc('大纲考点：' + g.text) + '">＋ 建页</button></li>';
         }).join('') + '</ul>';
         return;
@@ -845,7 +848,16 @@
             return '<li class="' + it.level + '"><b>' + esc(LINT[it.kind] || it.kind) + '</b> ' +
               (it.ids[0] ? '<button type="button" data-id="' + esc(it.ids[0]) + '">' + esc(short(it.title, 20)) + '</button>' : esc(short(it.title, 20))) +
               '<span>' + esc(short(it.text, 54)) + '</span></li>';
-          }).join('') + '</ul>' : '<p>检查了 ' + rep.checked.pages + ' 页，未发现异常。</p>'));
+          }).join('') + '</ul>' + (host.heal ? '<p class="acts"><button type="button" data-pact="heal">🩹 一键自愈修复可自动处理项</button></p>' : '') : '<p>检查了 ' + rep.checked.pages + ' 页，未发现异常。</p>'));
+        return load();
+      }, function () { s.busy = false; flow('idle'); return load(); });
+    }
+    function runHeal() {
+      if (s.busy || !host.heal) return Promise.resolve();
+      s.busy = true; flow('lint'); say('<h3>03 巡检自愈</h3><p class="run">正在自动补建缺失双链页、连接孤立页并确认实证关联…</p>');
+      return host.heal().then(function (rep) {
+        s.busy = false; s.op = 'lint-done'; flow('idle');
+        say('<h3>03 巡检自愈 <em>健康 ' + rep.beforeScore + ' → ' + rep.afterScore + ' / 100</em></h3><p>已自动修复 <b>' + rep.fixedTotal + '</b> 项（补建缺页 ' + rep.createdMissing + ' · 挂载孤页 ' + rep.linkedOrphans + ' · 确认实证关联 ' + rep.confirmedLinks + '）。</p>');
         return load();
       }, function () { s.busy = false; flow('idle'); return load(); });
     }
@@ -859,8 +871,8 @@
         .then(function () { return runIngest([{ text: ec.notes.text, title: ec.notes.title }], ec.notes.title, true); })
         .then(function () { return wait(600); })
         .then(function () { return runOrganize(); })
-        .then(function () { return wait(850); })
-        .then(function () { return runLint(); })
+        .then(function () { return wait(750); })
+        .then(function () { return host.heal ? runHeal() : runLint(); })
         .then(function () {
           s.touring = false; root.classList.remove('touring');
           s.lens = 'clusters'; computePlateTargets(); paintLensStrip(); paintMargin(); requestPaint();
@@ -919,6 +931,10 @@
         if (act === 'zoom-out') { s.cam.tz = Math.max(0.45, s.cam.tz / 1.2); return requestPaint(); }
         if (act === 'zoom-reset') { s.cam.tx = 0; s.cam.ty = 0; s.cam.tz = 1; return requestPaint(); }
         if (act === 'clear-sel') { s.sel = null; paintMargin(); return requestPaint(); }
+        if (act === 'heal') return runHeal();
+        if (act === 'scaffold' && host.scaffoldGaps) {
+          return host.scaffoldGaps(5).then(function (rep) { if (rep && rep.created) { host.toast('已生成 ' + rep.created + ' 个薄弱考点脚手架'); load(); } });
+        }
         if (act === 'time-play') { if (s.timeT >= 0.995) s.timeT = 0; s.timePlay = !s.timePlay; syncTimeHud(); return requestPaint(); }
         if (act === 'synth-picked' && s.synthPicks.length >= 2 && host.synthNodes) {
           s.busy = true;
@@ -939,6 +955,11 @@
       }
       if ((b = t.closest('[data-ins-st]'))) {
         if (host.setInsight) host.setInsight(b.getAttribute('data-id'), b.getAttribute('data-ins-st')).then(load);
+        return;
+      }
+      if ((b = t.closest('[data-res-cf]'))) {
+        var cf = s.computed.conflicts[+b.getAttribute('data-res-cf')];
+        if (cf && host.resolveConflict) host.resolveConflict(cf, b.getAttribute('data-how')).then(function (w) { if (w && w.ok) { host.toast('已裁决该冲突'); load(); } });
         return;
       }
       if ((b = t.closest('[data-merge-idx]'))) {

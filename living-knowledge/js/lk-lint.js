@@ -66,6 +66,7 @@
       add('missing', title, who.length + ' 页写了 [[' + title + ']]，这一页还没有。', who.filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 6));
     });
     if (pages.length > 1) pages.forEach(function (p) {
+      if (p.state === 'Superseded') return;
       var out = (p.links || []).filter(function (id) { return byId[id]; }).length;
       if (!out && !inbound[p.id] && !tied[p.id]) add('orphan', p.title, '没有任何页连到它，它也没有连到别的页。', [p.id]);
     });

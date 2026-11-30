@@ -295,5 +295,476 @@
     return { totalEvents: events.length, multiSource: multiSource, multiRev: multiRev, events: events };
   }
 
-  return { clusters: clusters, conflicts: conflicts, temporal: temporal, mergeDuplicate: mergeDuplicate, outline: outline, points: points, coverage: coverage, glossary: glossary, cards: cards, grade: grade, due: due, duplicates: duplicates, STEPS: STEPS };
+  function escRe(s) { return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function canAutoWrite(p) { return p && p.lockedBy !== 'user' && p.state !== 'Confirmed'; }
+  function isAutoBody(p) {
+    if (!p) return false;
+    if (p.autoCompiled) return true;
+    var md = String(p.markdown || '').trim();
+    if (!md) return true;
+    if (/^agent:/.test(p.updatedBy || '')) return true;
+    // a single short summary line generated at ingest
+    return md.indexOf('\n') < 0 && md.length <= 420 && (p.claims || []).length > 0;
+  }
+
+  // ------------------------------------------------------------------ 5.0 引擎 1 · 双向正文织链 (weavePages)
+  /* Compiles structured Markdown from accepted claims on auto-managed pages and weaves [[wiki links]] to other pages. */
+  function weavePages(store) {
+    var CJK_RE = /[\u3400-\u9fff]/;
+    return store.list('page').then(function (pages) {
+      var names = pages.map(function (p) { return { id: p.id, title: String(p.title || '').trim() }; })
+        .filter(function (x) { return x.title.length >= 2; })
+        .sort(function (a, b) { return b.title.length - a.title.length; });
+      var woven = 0, addedLinks = 0;
+      return pages.reduce(function (chain, p) {
+        return chain.then(function () {
+          if (!canAutoWrite(p) || !isAutoBody(p) || !(p.claims || []).length) return;
+          var linked = {};
+          var linkLine = function (line) {
+            var holds = [];
+            var clean = String(line || '').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_, target, alias) { return alias || target; });
+            names.forEach(function (nm) {
+              if (nm.id === p.id || linked[nm.title]) return;
+              var re = CJK_RE.test(nm.title) ? new RegExp(escRe(nm.title)) : new RegExp('\\b' + escRe(nm.title).replace(/\s+/g, '\\s+') + '(?:s|es)?\\b', 'i');
+              clean = clean.replace(re, function (m) {
+                linked[nm.title] = 1;
+                holds.push(m === nm.title ? '[[' + nm.title + ']]' : '[[' + nm.title + '|' + m + ']]');
+                return '\u0000' + (holds.length - 1) + '\u0000';
+              });
+            });
+            return clean.replace(/\u0000(\d+)\u0000/g, function (_, i) { return holds[+i]; });
+          };
+          var cs = p.claims || [];
+          var defs = cs.filter(function (c) { return c.kind === 'definition' && !(c.conflictsWith || []).length; });
+          var facts = cs.filter(function (c) { return c.kind !== 'definition' && c.kind !== 'opinion' && !(c.conflictsWith || []).length; });
+          var ops = cs.filter(function (c) { return c.kind === 'opinion' && !(c.conflictsWith || []).length; });
+          var disp = cs.filter(function (c) { return (c.conflictsWith || []).length > 0; });
+          var lead = defs[0] || facts[0] || ops[0] || cs[0];
+          var lines = [linkLine(lead.text)];
+          var restDefs = defs.filter(function (c) { return c !== lead; });
+          var restFacts = facts.filter(function (c) { return c !== lead; });
+          var restOps = ops.filter(function (c) { return c !== lead; });
+          if (restDefs.length) { lines.push('', '## 定义'); restDefs.forEach(function (c) { lines.push('- ' + linkLine(c.text)); }); }
+          if (restFacts.length) { lines.push('', '## 核心要点'); restFacts.forEach(function (c) { lines.push('- ' + linkLine(c.text)); }); }
+          if (restOps.length) { lines.push('', '## 观点与方法'); restOps.forEach(function (c) { lines.push('- ' + linkLine(c.text)); }); }
+          if (disp.length) { lines.push('', '## 待核对冲突'); disp.forEach(function (c) { lines.push('- ⚠️ ' + linkLine(c.text)); }); }
+          // preserve existing compiled sub-directory block if present
+          var dirMatch = /\n## 下属目录[\s\S]*$/.exec(String(p.markdown || ''));
+          var nextMd = lines.join('\n').trim() + (dirMatch ? '\n' + dirMatch[0].trim() : '');
+          var prevLinks = (p.links || []).length;
+          var nextDoc = M.clone(p);
+          nextDoc.markdown = nextMd;
+          nextDoc.autoCompiled = true;
+          var newLinksCount = M.parseLinks(nextMd).length;
+          if (nextDoc.markdown === p.markdown) return;
+          return store.put('page', nextDoc, { actor: { type: 'agent', id: 'weave' }, baseRev: p.rev, reason: '自动织链与正文排版', source: 'organize:weave' }).then(function (w) {
+            if (w && w.ok && !w.noop) { woven++; addedLinks += Math.max(0, newLinksCount - prevLinks); }
+          });
+        });
+      }, Promise.resolve()).then(function () { return { wovenPages: woven, addedLinks: addedLinks }; });
+    });
+  }
+
+  // ------------------------------------------------------------------ 5.0 引擎 2 · 主题归类自动打标 (applyClusterTags)
+  function applyClusterTags(store) {
+    return Promise.all([store.list('page'), store.list('relation'), store.list('source')]).then(function (r) {
+      var pages = r[0], byId = {}; pages.forEach(function (p) { byId[p.id] = p; });
+      var cl = clusters({ pages: pages, relations: r[1], sources: r[2] });
+      var wantTag = {};
+      cl.groups.forEach(function (g) { g.ids.forEach(function (id) { wantTag[id] = '主题:' + g.name; }); });
+      (cl.umbrellas || []).forEach(function (u) { wantTag[u.id] = '总纲'; });
+      var tagged = 0;
+      return Object.keys(wantTag).reduce(function (chain, id) {
+        return chain.then(function () {
+          var p = byId[id]; if (!canAutoWrite(p)) return;
+          var kept = (p.tags || []).filter(function (t) { return !/^主题:/.test(t) && t !== '总纲'; });
+          kept.push(wantTag[id]);
+          if (JSON.stringify(kept) === JSON.stringify(p.tags || [])) return;
+          var next = M.clone(p); next.tags = kept;
+          return store.put('page', next, { actor: { type: 'agent', id: 'cluster' }, baseRev: p.rev, reason: '自动归类打标：' + wantTag[id], source: 'organize:cluster' }).then(function (w) {
+            if (w && w.ok && !w.noop) tagged++;
+          });
+        });
+      }, Promise.resolve()).then(function () { return { groups: cl.groups.length, alone: cl.alone.length, tagged: tagged }; });
+    });
+  }
+
+  // ------------------------------------------------------------------ 5.0 引擎 3 · 提纲挂载与目录编译 (compileOutlines)
+  function compileOutlines(store, autoConfirmStructural) {
+    return Promise.all([store.list('page'), store.list('relation'), store.list('source')]).then(function (r) {
+      var pages = r[0], rels = r[1], srcs = r[2], byId = {};
+      pages.forEach(function (p) { byId[p.id] = p; });
+      var ol = outline({ pages: pages, relations: rels, sources: srcs });
+      var pairs = [], hubs = [];
+      var walk = function (node) {
+        if (node.children && node.children.length) {
+          hubs.push(node);
+          node.children.forEach(function (ch) { pairs.push([ch.id, node.id]); walk(ch); });
+        }
+      };
+      ol.roots.forEach(walk);
+      var linked = 0, compiledHubs = 0;
+      return pairs.slice(0, 40).reduce(function (chain, pr) {
+        return chain.then(function () {
+          var id = M.relationId(pr[0], 'part_of', pr[1]);
+          return store.get('relation', id).then(function (cur) {
+            if (cur) return;
+            var fp = byId[pr[0]], tp = byId[pr[1]]; if (!fp || !tp) return;
+            return store.put('relation', { id: id, from: pr[0], to: pr[1], type: 'part_of', origin: 'ai_inferred', status: 'suggested', engine: 'local', confidence: 0.76,
+              explanation: '提纲结构中“' + fp.title + '”归属在“' + tp.title + '”之下。', evidence: [], seen: { from: fp.rev, to: tp.rev } },
+              { actor: { type: 'agent', id: 'outline' }, baseRev: 0, reason: '提纲层级挂载', source: 'organize:outline' }).then(function (w) {
+                if (w && w.ok && autoConfirmStructural) {
+                  return store.put('relation', Object.assign({}, w.doc, { status: 'confirmed', decidedAt: Date.now() }), { baseRev: w.doc.rev, reason: '自动确认提纲层级' }).then(function () { linked++; });
+                }
+              });
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        return hubs.reduce(function (chain, hb) {
+          return chain.then(function () {
+            return store.get('page', hb.id).then(function (p) {
+              if (!canAutoWrite(p) || !isAutoBody(p) || hb.children.length < 2) return;
+              var baseMd = String(p.markdown || '').replace(/\n*## 下属目录[\s\S]*$/, '').trim();
+              var dirLines = ['', '## 下属目录', ''].concat(hb.children.map(function (ch) { return '- [[' + ch.title + ']]' + (ch.children.length ? '（含 ' + ch.children.length + ' 项）' : ''); }));
+              var nextMd = (baseMd + '\n' + dirLines.join('\n')).trim();
+              if (nextMd === String(p.markdown || '').trim()) return;
+              var next = M.clone(p); next.markdown = nextMd; next.autoCompiled = true;
+              return store.put('page', next, { actor: { type: 'agent', id: 'outline' }, baseRev: p.rev, reason: '编译章节下属目录', source: 'organize:outline' }).then(function (w) {
+                if (w && w.ok && !w.noop) compiledHubs++;
+              });
+            });
+          });
+        }, Promise.resolve());
+      }).then(function () { return { placed: ol.placed, count: ol.count, maxDepth: ol.maxDepth, compiledHubs: compiledHubs, linked: linked }; });
+    });
+  }
+
+  // ------------------------------------------------------------------ 5.0 引擎 4 · 时间演进与多源印证标记 (enrichTemporal)
+  function enrichTemporal(store) {
+    return Promise.all([store.list('page'), store.list('source'), store.history ? store.history() : Promise.resolve({})]).then(function (r) {
+      var pages = r[0], srcs = r[1], hist = r[2] || {};
+      var tm = temporal({ pages: pages }, hist);
+      var newer = {}; srcs.forEach(function (s) { if (s.supersedes) newer[s.supersedes] = s.id; });
+      var corroborated = 0, staleMarked = 0;
+      return pages.reduce(function (chain, p) {
+        return chain.then(function () {
+          if (!canAutoWrite(p)) return;
+          var sids = p.sourceIds || [], tags = (p.tags || []).filter(function (t) { return t !== '多源印证' && t !== '来源有新版'; });
+          if (sids.length >= 2) { tags.push('多源印证'); corroborated++; }
+          var hasStale = sids.some(function (id) { return newer[id] && sids.indexOf(newer[id]) < 0; });
+          if (hasStale) { tags.push('来源有新版'); staleMarked++; }
+          if (JSON.stringify(tags) === JSON.stringify(p.tags || [])) return;
+          var next = M.clone(p); next.tags = tags;
+          return store.put('page', next, { actor: { type: 'agent', id: 'time' }, baseRev: p.rev, reason: '时间演进与多源印证标记', source: 'organize:time' });
+        });
+      }, Promise.resolve()).then(function () { return { totalEvents: tm.totalEvents, multiSource: tm.multiSource.length, corroborated: corroborated, staleMarked: staleMarked }; });
+    });
+  }
+
+  // ------------------------------------------------------------------ 5.0 引擎 5 · 洞察转正归档为专题页 (promoteInsight)
+  function promoteInsight(store, insightId) {
+    return Promise.all([store.get('insight', insightId), store.list('page')]).then(function (r) {
+      var ins = r[0], pages = r[1];
+      if (!ins) return { ok: false, error: '找不到这张洞察卡' };
+      var byId = {}; pages.forEach(function (p) { byId[p.id] = p; });
+      var title = '专题综述：' + String(ins.title || '').slice(0, 60), pid = M.pageId(title);
+      var sups = (ins.supportingNodeIds || []).map(function (id) { return byId[id] ? '[[' + byId[id].title + ']]' : ''; }).filter(Boolean);
+      var md = [
+        ins.insight || '',
+        '',
+        '## 核心脉络要点',
+        ''
+      ].concat((ins.points || []).map(function (pt) {
+        var refs = (pt.nodeIds || []).map(function (id) { return byId[id] ? '[[' + byId[id].title + ']]' : ''; }).filter(Boolean);
+        return '- ' + pt.text + (refs.length ? '（关联：' + refs.join('、') + '）' : '');
+      })).concat(sups.length ? ['', '## 依据页面', '', sups.join(' · ')] : []).join('\n').trim();
+      return store.get('page', pid).then(function (cur) {
+        var doc = Object.assign({}, cur || {}, { id: pid, title: title, type: 'topic', tags: ['专题综述'], markdown: md });
+        return store.put('page', doc, { baseRev: cur ? cur.rev : 0, reason: '由洞察卡转存专题综述' });
+      }).then(function (w) {
+        if (!w || !w.ok) return w;
+        if (ins.status !== 'Confirmed') {
+          var nextIns = M.clone(ins); nextIns.status = 'Confirmed';
+          return store.put('insight', nextIns, { baseRev: ins.rev, reason: '确认并转存为专题综述页' }).then(function () { return { ok: true, pageId: pid, title: title }; });
+        }
+        return { ok: true, pageId: pid, title: title };
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------ 5.0 引擎 6 · 薄弱考点脚手架生成 (scaffoldGaps)
+  function scaffoldGaps(store, maxCount) {
+    maxCount = Math.max(1, Math.min(12, maxCount || 5));
+    return Promise.all([store.list('page'), store.list('source')]).then(function (r) {
+      var pages = r[0], srcs = r[1], byTitle = {};
+      pages.forEach(function (p) { byTitle[flat(p.title).toLowerCase()] = p; });
+      var cov = coverage({ pages: pages, sources: srcs });
+      if (!cov.source) return { ok: false, created: 0, titles: [], error: '尚未导入大纲类来源' };
+      // prioritise gaps in sections where the learner already has some progress, then the rest
+      var groupProg = {}; cov.groups.forEach(function (g) { groupProg[g.head] = g.full * 2 + g.part; });
+      var gaps = cov.items.filter(function (it) { return it.level === 'none'; })
+        .sort(function (a, b) { return (groupProg[b.head] || 0) - (groupProg[a.head] || 0); });
+      var created = [];
+      return gaps.slice(0, maxCount).reduce(function (chain, g) {
+        return chain.then(function () {
+          var title = String(g.keyTerm || '').trim().slice(0, 40);
+          if (!title) return;
+          var pid = M.pageId(title);
+          return store.get('page', pid).then(function (cur) {
+            var hub = g.head && byTitle[g.head.toLowerCase()];
+            var md = '## 大纲考点要求\n\n- ' + g.text + (hub ? '\n\n所属科目：[[' + hub.title + ']]' : '') + '\n\n## 我的学习笔记\n\n- （待补充核心定义、例题与易错点）';
+            if (cur) {
+              if (!canAutoWrite(cur) || (cur.claims || []).length > 1) return;
+              var next = M.clone(cur);
+              if ((next.tags || []).indexOf('待补齐考点') < 0) next.tags = (next.tags || []).concat(['待补齐考点']);
+              if (!String(next.markdown || '').trim()) next.markdown = md;
+              return store.put('page', next, { baseRev: cur.rev, reason: '补充考点脚手架' }).then(function (w) { if (w && w.ok) created.push(title); });
+            }
+            var doc = { id: pid, title: title, type: 'concept', tags: ['待补齐考点'].concat(g.head ? ['主题:' + g.head] : []), sourceIds: [cov.source.id],
+              markdown: md, claims: [{ id: 'cl_' + M.hash(pid + '|' + g.text), text: g.text, kind: 'definition', origin: 'verified', confidence: 0.75, sources: [{ sourceId: cov.source.id, quote: g.text.slice(0, 180) }] }] };
+            return store.put('page', doc, { baseRev: 0, reason: '一键生成薄弱考点脚手架' }).then(function (w) {
+              if (!w || !w.ok) return;
+              created.push(title);
+              if (!hub) return;
+              var rid = M.relationId(pid, 'part_of', hub.id);
+              return store.put('relation', { id: rid, from: pid, to: hub.id, type: 'part_of', origin: 'user', status: 'confirmed', decidedAt: Date.now(), explanation: '大纲考点归属科目' }, { baseRev: 0, reason: '挂载考点脚手架至所属科目' });
+            });
+          });
+        });
+      }, Promise.resolve()).then(function () { return { ok: true, created: created.length, titles: created }; });
+    });
+  }
+
+  // ------------------------------------------------------------------ 5.0 引擎 7 · 矛盾持久化标记与一键裁决 (markConflicts / resolveConflict)
+  function markConflicts(store) {
+    return Promise.all([store.list('page'), store.list('relation')]).then(function (r) {
+      var pages = r[0], byId = {}; pages.forEach(function (p) { byId[p.id] = p; });
+      var cfs = conflicts({ pages: pages, relations: r[1] }), marked = 0;
+      return cfs.reduce(function (chain, cf) {
+        return chain.then(function () {
+          if (!cf.a.claimId || !cf.b.claimId) return;
+          return store.get('page', cf.a.pageId).then(function (pa) {
+            if (!canAutoWrite(pa)) return;
+            var ca = (pa.claims || []).filter(function (c) { return c.id === cf.a.claimId; })[0];
+            if (!ca || (ca.conflictsWith || []).indexOf(cf.b.claimId) >= 0) return;
+            var nextA = M.clone(pa);
+            var ta = nextA.claims.filter(function (c) { return c.id === cf.a.claimId; })[0];
+            ta.conflictsWith = (ta.conflictsWith || []).concat([cf.b.claimId]);
+            return store.put('page', nextA, { actor: { type: 'agent', id: 'conflict' }, baseRev: pa.rev, reason: '标记矛盾说法：' + cf.why, source: 'organize:conflict' }).then(function (w) {
+              if (w && w.ok && !w.noop) marked++;
+            });
+          }).then(function () {
+            if (cf.b.pageId === cf.a.pageId) {
+              return store.get('page', cf.b.pageId).then(function (pb) {
+                if (!canAutoWrite(pb)) return;
+                var cb = (pb.claims || []).filter(function (c) { return c.id === cf.b.claimId; })[0];
+                if (!cb || (cb.conflictsWith || []).indexOf(cf.a.claimId) >= 0) return;
+                var nextB = M.clone(pb);
+                var tb = nextB.claims.filter(function (c) { return c.id === cf.b.claimId; })[0];
+                tb.conflictsWith = (tb.conflictsWith || []).concat([cf.a.claimId]);
+                return store.put('page', nextB, { actor: { type: 'agent', id: 'conflict' }, baseRev: pb.rev, reason: '标记矛盾说法：' + cf.why, source: 'organize:conflict' });
+              });
+            }
+          });
+        });
+      }, Promise.resolve()).then(function () { return { total: cfs.length, newlyMarked: marked }; });
+    });
+  }
+  /* action: 'keep-a' | 'keep-b' | 'coexist' */
+  function resolveConflict(store, cf, action) {
+    if (!cf || !cf.a || !cf.b) return Promise.resolve({ ok: false, error: '无效的冲突项' });
+    if (cf.kind === 'link') {
+      var relsP = store.list('relation');
+      return relsP.then(function (rels) {
+        var hit = rels.filter(function (r) { return r.type === 'contradicts' && ((r.from === cf.a.pageId && r.to === cf.b.pageId) || (r.from === cf.b.pageId && r.to === cf.a.pageId)); })[0];
+        if (!hit) return { ok: false, error: '未找到该矛盾关联' };
+        var nextR = M.clone(hit); nextR.status = action === 'coexist' ? 'confirmed' : 'rejected'; nextR.type = action === 'coexist' ? 'related' : hit.type;
+        return store.put('relation', nextR, { baseRev: hit.rev, reason: '裁决矛盾关联' });
+      });
+    }
+    var keep = action === 'keep-b' ? cf.b : cf.a, drop = action === 'keep-b' ? cf.a : cf.b;
+    if (cf.a.pageId === cf.b.pageId) {
+      return store.get('page', cf.a.pageId).then(function (p) {
+        if (!p) return { ok: false, error: '找不到页面' };
+        var next = M.clone(p);
+        if (action === 'coexist') {
+          next.claims = (next.claims || []).map(function (c) {
+            if (c.id === cf.a.claimId || c.id === cf.b.claimId) {
+              c.conflictsWith = (c.conflictsWith || []).filter(function (id) { return id !== cf.a.claimId && id !== cf.b.claimId; });
+              if (c.text.indexOf('（不同版本/语境并存）') < 0) c.text = c.text.replace(/[。.]?$/, '（不同版本/语境并存）。');
+            }
+            return c;
+          });
+        } else {
+          next.claims = (next.claims || []).filter(function (c) { return c.id !== drop.claimId; }).map(function (c) {
+            if (c.id === keep.claimId) c.conflictsWith = (c.conflictsWith || []).filter(function (id) { return id !== drop.claimId; });
+            return c;
+          });
+        }
+        return store.put('page', next, { baseRev: p.rev, reason: action === 'coexist' ? '矛盾裁决：标为不同语境并存' : '矛盾裁决：保留准确说法，剔除冲突项' });
+      });
+    }
+    return Promise.all([store.get('page', keep.pageId), store.get('page', drop.pageId)]).then(function (r) {
+      var pk = r[0], pd = r[1]; if (!pk || !pd) return { ok: false, error: '找不到对应页面' };
+      var nk = M.clone(pk), nd = M.clone(pd);
+      nk.claims = (nk.claims || []).map(function (c) {
+        if (c.id === keep.claimId) {
+          c.conflictsWith = (c.conflictsWith || []).filter(function (id) { return id !== drop.claimId; });
+          if (action === 'coexist' && c.text.indexOf('（并存）') < 0) c.text = c.text.replace(/[。.]?$/, '（特定语境并存）。');
+        }
+        return c;
+      });
+      if (action === 'coexist') {
+        nd.claims = (nd.claims || []).map(function (c) {
+          if (c.id === drop.claimId) c.conflictsWith = (c.conflictsWith || []).filter(function (id) { return id !== keep.claimId; });
+          return c;
+        });
+      } else {
+        nd.claims = (nd.claims || []).filter(function (c) { return c.id !== drop.claimId; });
+      }
+      return store.put('page', nk, { baseRev: pk.rev, reason: '矛盾裁决：确认采用此说法' }).then(function (w1) {
+        if (!w1 || !w1.ok) return w1;
+        return store.put('page', nd, { baseRev: pd.rev, reason: action === 'coexist' ? '矛盾裁决：标为并存' : '矛盾裁决：移除冲突旧说法' });
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------ 5.0 引擎 8 · 同义自动归并与同名页合并 (autoMergeDuplicates / mergePages)
+  function mergePages(store, keepId, dropId) {
+    if (!keepId || !dropId || keepId === dropId) return Promise.resolve({ ok: false, error: '需要两个不同的页面' });
+    return Promise.all([store.get('page', keepId), store.get('page', dropId)]).then(function (r) {
+      var pk = r[0], pd = r[1]; if (!pk || !pd) return { ok: false, error: '找不到页面' };
+      var nk = M.clone(pk);
+      var aliases = (nk.aliases || []).slice();
+      [pd.title].concat(pd.aliases || []).forEach(function (al) { if (al && al !== nk.title && aliases.indexOf(al) < 0) aliases.push(al); });
+      nk.aliases = aliases;
+      var tags = (nk.tags || []).slice();
+      (pd.tags || []).forEach(function (tg) { if (tg && tags.indexOf(tg) < 0) tags.push(tg); });
+      nk.tags = tags;
+      var sids = (nk.sourceIds || []).slice();
+      (pd.sourceIds || []).forEach(function (sid) { if (sid && sids.indexOf(sid) < 0) sids.push(sid); });
+      nk.sourceIds = sids;
+      var existingTexts = {}; (nk.claims || []).forEach(function (c) { existingTexts[flat(c.text)] = 1; });
+      (pd.claims || []).forEach(function (c) { if (!existingTexts[flat(c.text)]) (nk.claims = nk.claims || []).push(c); });
+      return store.put('page', nk, { baseRev: pk.rev, reason: '合并同名页面“' + pd.title + '”' }).then(function (w1) {
+        if (!w1 || !w1.ok) return w1;
+        var nd = M.clone(pd);
+        nd.state = 'Superseded'; nd.aliases = []; nd.claims = [];
+        nd.markdown = '本页已归并至 [[' + nk.title + ']]。';
+        return store.put('page', nd, { baseRev: pd.rev, reason: '归并至“' + nk.title + '”' });
+      });
+    });
+  }
+  function autoMergeDuplicates(store, minScore) {
+    minScore = minScore || 0.82;
+    return store.list('page').then(function (pages) {
+      var dups = duplicates({ pages: pages.filter(function (p) { return p.state !== 'Superseded'; }) }, minScore);
+      var claimDups = dups.filter(function (d) { return d.kind === 'claim'; }).slice(0, 6);
+      var merged = 0;
+      return claimDups.reduce(function (chain, dp) {
+        return chain.then(function () {
+          return mergeDuplicate(store, dp).then(function (w) { if (w && w.ok) merged++; });
+        });
+      }, Promise.resolve()).then(function () {
+        return store.list('page').then(function (afterPages) {
+          var remaining = duplicates({ pages: afterPages.filter(function (p) { return p.state !== 'Superseded'; }) }, 0.6);
+          return { autoMerged: merged, remaining: remaining.length };
+        });
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------ 5.0 Step 03 · 巡检与一键自愈 (healLibrary)
+  function healLibrary(store, opts) {
+    opts = opts || {};
+    var lintMod = typeof window !== 'undefined' && window.MinestLKLint ? window.MinestLKLint : (typeof require === 'function' ? require('./lk-lint.js') : null);
+    var snapshot = function () {
+      return Promise.all([store.list('page'), store.list('decision'), store.list('source'), store.list('relation'), store.list('insight')]).then(function (r) {
+        return { pages: r[0], decisions: r[1], sources: r[2], relations: r[3], insights: r[4] };
+      });
+    };
+    var report = { beforeScore: 100, afterScore: 100, createdMissing: 0, linkedOrphans: 0, mergedPages: 0, confirmedLinks: 0, fixedTotal: 0 };
+    return snapshot().then(function (d0) {
+      var l0 = lintMod ? lintMod.lint(d0) : { score: 100, items: [] };
+      report.beforeScore = l0.score;
+      // 1. Create missing [[referenced]] pages
+      var missing = l0.items.filter(function (it) { return it.kind === 'missing'; }).slice(0, 6);
+      return missing.reduce(function (chain, it) {
+        return chain.then(function () {
+          var title = String(it.title || '').trim(); if (!title) return;
+          var pid = M.pageId(title);
+          return store.get('page', pid).then(function (cur) {
+            if (cur) return;
+            var backRefs = (it.ids || []).map(function (id) { var p = d0.pages.filter(function (x) { return x.id === id; })[0]; return p ? '[[' + p.title + ']]' : ''; }).filter(Boolean);
+            return store.put('page', { id: pid, title: title, type: 'concept', tags: ['自动补全'], markdown: '由巡检自愈自动补建的概念页。' + (backRefs.length ? '\n\n引用来源页：' + backRefs.join('、') : ''), claims: [] },
+              { baseRev: 0, reason: '巡检自愈：补建缺失双链页面' }).then(function (w) { if (w && w.ok) report.createdMissing++; });
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        // 2. Connect orphan pages to their closest topic/hub
+        return snapshot().then(function (d1) {
+          var l1 = lintMod ? lintMod.lint(d1) : { items: [] };
+          var orphans = l1.items.filter(function (it) { return it.kind === 'orphan' && it.ids[0]; }).slice(0, 8);
+          var hubs = d1.pages.filter(function (p) { return p.type === 'topic' || p.type === 'project'; });
+          if (!hubs.length) hubs = d1.pages.slice().sort(function (a, b) { return (b.claims || []).length - (a.claims || []).length; }).slice(0, 3);
+          return orphans.reduce(function (chain, it) {
+            return chain.then(function () {
+              var op = d1.pages.filter(function (x) { return x.id === it.ids[0]; })[0];
+              if (!op) return;
+              var opTerms = A.terms(op.title + ' ' + (op.markdown || '') + ' ' + (op.claims || []).map(function (c) { return c.text; }).join(' '));
+              var bestHub = null, bestSc = -1;
+              d1.pages.forEach(function (cand) {
+                if (cand.id === op.id || orphans.some(function (o) { return o.ids[0] === cand.id; })) return;
+                var ct = A.terms(cand.title + ' ' + (cand.markdown || '')), set = {}, hit = 0;
+                ct.forEach(function (w) { set[w] = 1; }); opTerms.forEach(function (w) { if (set[w]) hit++; });
+                var sc = hit + (cand.type === 'topic' ? 0.5 : 0);
+                if (sc > bestSc) { bestSc = sc; bestHub = cand; }
+              });
+              if (!bestHub && hubs[0] && hubs[0].id !== op.id) bestHub = hubs[0];
+              if (!bestHub) return;
+              var rid = M.relationId(op.id < bestHub.id ? op.id : bestHub.id, 'related', op.id < bestHub.id ? bestHub.id : op.id);
+              return store.put('relation', { id: rid, from: op.id < bestHub.id ? op.id : bestHub.id, to: op.id < bestHub.id ? bestHub.id : op.id, type: 'related', origin: 'user', status: 'confirmed', decidedAt: Date.now(),
+                explanation: '巡检自愈：将孤立页连入最相近的主题“' + bestHub.title + '”。' }, { baseRev: 0, reason: '巡检自愈：消除孤立页' }).then(function (w) { if (w && w.ok && !w.noop) report.linkedOrphans++; });
+            });
+          }, Promise.resolve());
+        });
+      }).then(function () {
+        // 3. Merge duplicate title/alias pages
+        return snapshot().then(function (d2) {
+          var l2 = lintMod ? lintMod.lint(d2) : { items: [] };
+          var dupPages = l2.items.filter(function (it) { return it.kind === 'duplicate' && it.ids.length >= 2; }).slice(0, 4);
+          return dupPages.reduce(function (chain, it) {
+            return chain.then(function () { return mergePages(store, it.ids[0], it.ids[1]).then(function (w) { if (w && w.ok) report.mergedPages++; }); });
+          }, Promise.resolve());
+        });
+      }).then(function () {
+        // 4. Confirm grounded high-confidence pending relations if allowed
+        if (opts.confirmGrounded === false) return;
+        return store.list('relation').then(function (rels) {
+          var hi = rels.filter(function (r) { return M.relationStatus(r) === 'suggested' && (r.confidence || 0) >= 0.6 && ((r.evidence || []).length > 0 || r.type === 'part_of'); });
+          return hi.reduce(function (chain, r) {
+            return chain.then(function () {
+              var nr = M.clone(r); nr.status = 'confirmed'; nr.decidedAt = Date.now();
+              return store.put('relation', nr, { baseRev: r.rev, reason: '巡检自愈：确认实证关联' }).then(function (w) { if (w && w.ok && !w.noop) report.confirmedLinks++; });
+            });
+          }, Promise.resolve());
+        });
+      }).then(snapshot).then(function (dEnd) {
+        var lEnd = lintMod ? lintMod.lint(dEnd) : { score: 100 };
+        report.afterScore = lEnd.score;
+        report.fixedTotal = report.createdMissing + report.linkedOrphans + report.mergedPages + report.confirmedLinks;
+        return report;
+      });
+    });
+  }
+
+  return {
+    clusters: clusters, conflicts: conflicts, temporal: temporal,
+    weavePages: weavePages, applyClusterTags: applyClusterTags, compileOutlines: compileOutlines,
+    enrichTemporal: enrichTemporal, promoteInsight: promoteInsight, scaffoldGaps: scaffoldGaps,
+    markConflicts: markConflicts, resolveConflict: resolveConflict,
+    mergeDuplicate: mergeDuplicate, mergePages: mergePages, autoMergeDuplicates: autoMergeDuplicates,
+    healLibrary: healLibrary,
+    outline: outline, points: points, coverage: coverage, glossary: glossary, cards: cards, grade: grade, due: due, duplicates: duplicates, STEPS: STEPS
+  };
 });

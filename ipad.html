@@ -112313,7 +112313,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       '<h4>个人知识库<a href="' + lkUrl + '" target="_blank" rel="noopener">单独打开 ↗</a></h4>' +
       (apart ? '' : '<div class="kh-stats">' + [['pages', '知识页'], ['sources', '来源'], ['decisions', '决策'], ['review', '待审核']].map(function (x) { return '<button type="button" class="kh-st" data-lk="' + x[0] + '"><b>–</b><span>' + x[1] + '</span></button>'; }).join('') + '</div>') +
       '<p class="kh-note" data-lknote>' + (apart ? '在单独的页面里打开，✕ 返回 Minest。' : '正在打开…') + '</p>' +
-      '<div class="kh-row" style="margin-top:10px"><button type="button" class="pri" data-lk="home">总览</button><button type="button" data-lk="graph">知识图谱</button><button type="button" data-lk="perms">AI 权限</button></div>' +
+      '<div class="kh-row" style="margin-top:10px"><button type="button" class="pri" data-lk="brain">智能整理台</button><button type="button" data-lk="forge">概念工具箱</button><button type="button" data-lk="graph">知识图谱</button><button type="button" data-search5>Search 5 卡 ↗</button></div>' +
       '<h4>外观 Appearance</h4><div class="kh-row">' + [['auto', '◐ Auto'], ['light', '☀︎ Light'], ['dark', '☾ Dark']].map(function (x) { var cur = window.MinestKnowledge ? MinestKnowledge.look() : 'auto'; return '<button type="button" data-look="' + x[0] + '"' + (cur === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' +
       '<h4>导入 Import</h4><div class="kh-row"><button type="button" class="pri" data-file>Import JSON…</button>' + (undo.length ? '<button type="button" data-undo>Undo “' + esc(undo[0].title) + '”</button>' : '') + '</div>' +
       // (the samples stay in MinestKJ.samples(); the page does not list them)
@@ -112360,6 +112360,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       var pn = e.target.closest('.kh-seg [data-pane]'); if (pn) { if (pn.getAttribute('data-pane') === 'lk' && openApart('')) return; return pane(pn.getAttribute('data-pane')); }
       var go = e.target.closest('[data-lk]');
       if (go) { if (openApart(go.getAttribute('data-lk'))) return; var api = lk(); if (api && api.go && api.go(go.getAttribute('data-lk')) === false) return; pane('lk'); return; }
+      if (e.target.closest('[data-search5]')) { close(); if (window.MinestToolkitHost && MinestToolkitHost.open) setTimeout(function () { MinestToolkitHost.open({}); }, 160); else window.open((SITE || '/') + 'toolkit.html', '_blank', 'noopener'); return; }
       var m = e.target.closest('[data-mode]');
       if (m) { var mod = MODES.filter(function (x) { return x[0] === m.getAttribute('data-mode'); })[0], api = mod && mod[4](); close(); if (api && api.open) setTimeout(function () { api.open(); }, 120); return; }
       if (e.target.closest('[data-myworld]')) { close(); setTimeout(function () { MinestMyWorld.open(); }, 160); return; }

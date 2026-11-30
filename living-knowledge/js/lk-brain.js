@@ -68,7 +68,7 @@
     root.innerHTML =
       '<div class="br br4">' +
         '<header class="br4-top">' +
-          '<div class="br4-brand"><span class="br-tag">4.0</span><div class="br-h"><b>个人知识库 · 智能整理台</b><small>丢进原始资料，八引擎本机自动成库 · 60fps 动态星图</small></div></div>' +
+          '<div class="br4-brand"><span class="br-tag">5.0</span><div class="br-h"><b>个人知识库 · 智能整理台</b><small>八引擎真写入整理 · 巡检一键自愈 · 与 Search 5 卡及概念工具箱互通</small></div></div>' +
           '<dl class="br-stats">' +
             '<div><dt>知识页</dt><dd data-k="pages">0</dd></div>' +
             '<div><dt>来源</dt><dd data-k="sources">0</dd></div>' +
@@ -83,7 +83,7 @@
             '<span class="br4-arr" aria-hidden="true">→</span>' +
             '<button type="button" class="br4-step pri" data-act4="organize"><i>02</i><b>一键整理</b><small>八引擎全自动</small></button>' +
             '<span class="br4-arr" aria-hidden="true">→</span>' +
-            '<button type="button" class="br4-step" data-act4="lint"><i>03</i><b>巡检体检</b><small>查缺口与冲突</small></button>' +
+            '<button type="button" class="br4-step" data-act4="lint"><i>03</i><b>巡检自愈</b><small>查缺口并自动修复</small></button>' +
           '</div>' +
           '<div class="br4-toggles">' +
             (host.runEC ? '<button type="button" class="br-tour" data-tour>▶ 用 EC-6 大纲跑一遍全流程</button>' : '') +
@@ -1002,6 +1002,7 @@
               (pts ? '<ul class="br4-list">' + pts + '</ul>' : '') +
               '<div class="br4-btns">' +
                 (doc.status !== 'Confirmed' ? '<button type="button" class="br4-cta" data-ins-st="Confirmed" data-id="' + esc(doc.id) + '">✓ 确认洞察</button>' : '') +
+                (host.promoteInsight ? '<button type="button" class="br4-ghost" data-act4="promote-ins" data-id="' + esc(doc.id) + '">✦ 转存专题页</button>' : '') +
                 '<button type="button" class="br4-ghost" data-open="' + esc(doc.id) + '">↗ 完整卡片</button>' +
               '</div></div>';
             return;
@@ -1014,7 +1015,8 @@
             '<h3>' + esc(nd.title) + '</h3>' +
             '<p class="sub">' + nd.claimsCount + ' 条说法 · ' + relCount + ' 条关联' + (nd.sourcesCount ? ' · ' + nd.sourcesCount + ' 份来源' : '') + '</p>' +
             (claims ? '<ul class="br4-list">' + claims + '</ul>' : '<p class="sub">' + esc(short(doc.markdown || doc.decision || '', 120)) + '</p>') +
-            '<div class="br4-btns"><button type="button" class="br4-cta" data-open="' + esc(nd.id) + '">↗ 打开完整页面</button></div></div>';
+            '<div class="br4-btns"><button type="button" class="br4-cta" data-open="' + esc(nd.id) + '">↗ 打开完整页面</button>' +
+            (host.openForge ? '<button type="button" class="br4-ghost" data-act4="to-forge" data-title="' + esc(nd.title) + '">⚙ 送入概念工具箱</button>' : '') + '</div></div>';
           return;
         }
         if (s.sel.kind === 'edge') {
@@ -1075,7 +1077,8 @@
       if (s.lens === 'coverage') {
         var cov = c.coverage, gaps = (cov.items || []).filter(function (i) { return i.level === 'none'; });
         side.innerHTML = '<div class="br4-card"><h3>考点覆盖与薄弱缺口</h3>' +
-          (cov.source ? '<p class="sub">对照《' + esc(short(cov.source.title, 16)) + '》：已掌握 <b>' + cov.full + '</b>，部分 <b>' + cov.part + '</b>，缺口 <b>' + cov.none + '</b>。点击圆环段或下方缺口一键建页：</p>' +
+          (cov.source ? '<p class="sub">对照《' + esc(short(cov.source.title, 16)) + '》：已掌握 <b>' + cov.full + '</b>，部分 <b>' + cov.part + '</b>，缺口 <b>' + cov.none + '</b>。</p>' +
+            (gaps.length && host.scaffoldGaps ? '<button type="button" class="br4-cta" data-act4="scaffold">＋ 一键生成前 5 个薄弱考点脚手架</button>' : '') +
             '<ul class="br4-actions-list">' + gaps.slice(0, 5).map(function (g) {
               return '<li><div><b>' + esc(g.keyTerm) + '</b><small>' + esc(short(g.text, 38)) + '</small></div>' +
                 '<button type="button" data-new-stub="' + esc(g.keyTerm) + '" data-stub-md="' + esc('大纲考点：' + g.text) + '">＋建页</button></li>';
@@ -1084,9 +1087,10 @@
       }
       if (s.lens === 'conflicts') {
         var cfs = c.conflicts || [];
-        side.innerHTML = '<div class="br4-card"><h3>矛盾检测 · ' + cfs.length + ' 处</h3><p class="sub">自动比对同一主题下的数值出入与正反冲突：</p>' +
-          (cfs.length ? '<ul class="br4-list">' + cfs.slice(0, 5).map(function (cf) {
-            return '<li data-open="' + esc(cf.a.pageId) + '"><span class="tag bad">' + esc(cf.why) + '</span><b>' + esc(cf.a.title) + '</b><small>“' + esc(short(cf.a.text, 44)) + '” vs “' + esc(short(cf.b.text, 44)) + '”</small></li>';
+        side.innerHTML = '<div class="br4-card"><h3>矛盾裁决 · ' + cfs.length + ' 处</h3><p class="sub">同一主题下的数值出入与正反冲突，一键定夺：</p>' +
+          (cfs.length ? '<ul class="br4-list">' + cfs.slice(0, 5).map(function (cf, ci) {
+            return '<li><span class="tag bad">' + esc(cf.why) + '</span><b>' + esc(cf.a.title) + '</b><small>左：“' + esc(short(cf.a.text, 44)) + '”<br>右：“' + esc(short(cf.b.text, 44)) + '”</small>' +
+              '<div class="br4-btns" style="margin-top:6px"><button type="button" class="br4-ghost" data-res-cf="' + ci + '" data-how="keep-a">存左</button><button type="button" class="br4-ghost" data-res-cf="' + ci + '" data-how="keep-b">存右</button><button type="button" class="br4-ghost" data-res-cf="' + ci + '" data-how="coexist">并存</button></div></li>';
           }).join('') + '</ul>' : '<p class="ok">未发现数值或正反冲突。</p>') + '</div>';
         return;
       }
@@ -1120,7 +1124,7 @@
         '</ul>' +
         (lt && lt.items.length ? '<h4 class="br4-sh">体检提醒 (' + lt.score + '分)</h4><ul class="br4-list">' + lt.items.slice(0, 3).map(function (it) {
           return '<li' + (it.ids[0] ? ' data-open="' + esc(it.ids[0]) + '"' : '') + '><span class="tag ' + (it.level === 'high' ? 'bad' : 'warn') + '">' + esc(LINT_NAME[it.kind] || it.kind) + '</span> ' + esc(short(it.title, 18)) + '</li>';
-        }).join('') + '</ul>' : '') + '</div>';
+        }).join('') + '</ul>' + (host.heal ? '<button type="button" class="br4-cta" data-act4="heal">🩹 一键巡检自愈修复</button>' : '') : '') + '</div>';
     }
 
     function paintPanels() {
@@ -1222,17 +1226,29 @@
       }, function () { s.busy = false; return load(); });
     }
 
+    function runHeal() {
+      if (s.busy || !host.heal) return Promise.resolve();
+      s.busy = true; s.pipeText = '03 自愈：正在补建缺失双链页、连接孤立页并确认实证关联…';
+      setStatus('HEALING', 'run'); paintChrome();
+      return host.heal().then(function (rep) {
+        s.busy = false;
+        s.pipeText = '自愈完成 · 健康度 ' + rep.beforeScore + ' → ' + rep.afterScore + ' / 100（修复 ' + rep.fixedTotal + ' 项）';
+        setStatus('HEALTH ' + rep.afterScore, 'done');
+        spawnBurst(0, 0, '#34d399', 150);
+        return load();
+      }, function () { s.busy = false; return load(); });
+    }
     function tour(ec) {
       if (s.touring || !ec) return Promise.resolve();
       s.touring = true; root.classList.add('touring');
       var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, reduce ? 60 : ms); }); };
       return runIngest([{ text: ec.outline.text, title: ec.outline.title }], ec.outline.title, true)
-        .then(function () { return wait(550); })
+        .then(function () { return wait(500); })
         .then(function () { return runIngest([{ text: ec.notes.text, title: ec.notes.title }], ec.notes.title, true); })
-        .then(function () { return wait(650); })
+        .then(function () { return wait(600); })
         .then(function () { return runOrganize(); })
-        .then(function () { return wait(900); })
-        .then(function () { return runLint(); })
+        .then(function () { return wait(700); })
+        .then(function () { return host.heal ? runHeal() : runLint(); })
         .then(function () {
           s.touring = false; root.classList.remove('touring');
           s.lens = 'clusters'; computeTargets(); paintChrome(); paintSide(); requestPaint();
@@ -1285,6 +1301,18 @@
         if (act === 'ingest-pick') return $('#br-file').click();
         if (act === 'organize') return runOrganize();
         if (act === 'lint') return runLint();
+        if (act === 'heal') return runHeal();
+        if (act === 'scaffold' && host.scaffoldGaps) {
+          return host.scaffoldGaps(5).then(function (rep) {
+            if (rep && rep.created) { host.toast('已自动生成 ' + rep.created + ' 个薄弱考点脚手架'); spawnBurst(0, 0, '#38bdf8', 120); load(); }
+          });
+        }
+        if (act === 'promote-ins' && host.promoteInsight) {
+          return host.promoteInsight(b.getAttribute('data-id')).then(function (rep) {
+            if (rep && rep.ok) { host.toast('已转存为专题页《' + rep.title + '》'); load(); }
+          });
+        }
+        if (act === 'to-forge' && host.openForge) return host.openForge(b.getAttribute('data-title'));
         if (act === 'zoom-in') { s.cam.tz = Math.min(2.6, s.cam.tz * 1.2); return requestPaint(); }
         if (act === 'zoom-out') { s.cam.tz = Math.max(0.45, s.cam.tz / 1.2); return requestPaint(); }
         if (act === 'zoom-reset') { s.cam.tx = 0; s.cam.ty = 0; s.cam.tz = 1; return requestPaint(); }
@@ -1319,6 +1347,13 @@
       }
       if ((b = t.closest('[data-ins-st]'))) {
         if (host.setInsight) host.setInsight(b.getAttribute('data-id'), b.getAttribute('data-ins-st')).then(load);
+        return;
+      }
+      if ((b = t.closest('[data-res-cf]'))) {
+        var cf = s.computed.conflicts[+b.getAttribute('data-res-cf')];
+        if (cf && host.resolveConflict) host.resolveConflict(cf, b.getAttribute('data-how')).then(function (w) {
+          if (w && w.ok) { host.toast('已裁决该冲突并同步更新页面'); spawnBurst(0, 0, '#34d399', 110); load(); }
+        });
         return;
       }
       if ((b = t.closest('[data-merge-idx]'))) {

@@ -38,7 +38,7 @@
     var RH = 40, CW = 200, H = Math.max(80, y * RH + 10), W = (maxD + 1) * CW + 40;
     rows.sort(function (a, b) { return a.depth - b.depth || a.y - b.y; });
     var px = function (r) { return 14 + r.depth * CW; }, py = function (r) { return 24 + r.y * RH; };
-    return '<p class="sc-sum"><b>' + o.count + '</b> 页，<b>' + o.placed + '</b> 页有了归属。点圆圈里的数字收起或展开一支。</p>' +
+    return '<p class="sc-sum"><b>' + o.count + '</b> 页，<b>' + o.placed + '</b> 页有了归属。点圆圈里的数字收起或展开一支。 <button type="button" class="lk-btn ghost" data-run-eng="outline" style="padding:3px 10px;font-size:12px;margin-left:6px">⚡ 编译章节目录与层级关系</button></p>' +
       (held.length ? '<div class="ol-scroll"><svg class="ol" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + W + 'px;height:' + H + 'px" role="img" aria-label="知识的提纲">' +
         rows.map(function (r) { r.w = Math.round(tw(short(r.n.title, 11))) + 34 + (r.kids ? 26 : 0); return ''; }).join('') +
         links.map(function (l, i) { var a = l[0], b = l[1], x1 = px(a) + a.w, x2 = px(b), y1 = py(a), y2 = py(b), m = (x1 + x2) / 2; return '<path class="ol-l" pathLength="1" style="--i:' + (b.depth * 3 + i % 6) + '" d="M' + x1 + ' ' + y1 + 'C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + x2 + ' ' + y2 + '"/>'; }).join('') +
@@ -62,7 +62,7 @@
     var it = st.sel != null ? c.items[st.sel] : null;
     return '<div class="cv"><svg class="cv-ring" viewBox="-60 -10 460 360" role="group" aria-label="大纲的覆盖">' + segs + labs +
       '<text class="cv-n" x="170" y="168" text-anchor="middle" data-count="' + Math.round(c.full / n * 100) + '">' + (reduce ? Math.round(c.full / n * 100) : 0) + '%</text><text class="cv-t" x="170" y="194" text-anchor="middle">讲到了 ' + c.full + ' / ' + n + '</text></svg>' +
-      '<div class="cv-side"><p class="sc-sum">大纲 <b>' + esc(c.source.title) + '</b>：讲到 <b>' + c.full + '</b>，提到一点 <b>' + c.part + '</b>，还没有 <b>' + c.none + '</b>。点环上的一段看那个要点。</p>' +
+      '<div class="cv-side"><p class="sc-sum">大纲 <b>' + esc(c.source.title) + '</b>：讲到 <b>' + c.full + '</b>，提到一点 <b>' + c.part + '</b>，还没有 <b>' + c.none + '</b>。点环上的一段看那个要点。' + (c.none ? ' <button type="button" class="lk-btn" data-run-eng="scaffold" style="padding:3px 10px;font-size:12px;margin-left:6px">＋ 一键生成薄弱考点脚手架</button>' : '') + '</p>' +
       (it ? '<div class="cv-card ' + it.level + '"><small>' + esc(it.head) + '</small><b>' + esc(it.text) + '</b><span class="lv">' + LV[it.level] + (it.by ? ' · 在“' + esc(it.by) + '”里' : '') + '</span>' +
         (it.pageId ? '<button type="button" class="lk-btn" data-open="' + esc(it.pageId) + '">打开那一页</button>' : '<button type="button" class="lk-btn" data-new="' + esc(it.text.split(/[:：]/)[0].slice(0, 30)) + '">写这一页</button>') + '</div>'
         : '<ul class="cv-groups">' + c.groups.map(function (g, gi) { var k = g.full + g.part + g.none; return '<li style="--i:' + gi + '"><span>' + esc(g.head) + '</span><i><u class="full" style="width:' + g.full / k * 100 + '%"></u><u class="part" style="width:' + g.part / k * 100 + '%"></u></i><em>' + g.full + '/' + k + '</em></li>'; }).join('') + '</ul>') +
@@ -100,20 +100,24 @@
   function clusters(el, d) {
     var c = E.clusters(d); if (!c.groups.length && !c.alone.length) return none('还没有知识页。');
     if (!c.groups.length) return none('还没有连在一起的页。先整理一次，这里就会分出组来。');
-    return '<p class="sc-sum">分成 <b>' + c.groups.length + '</b> 组，另有 <b>' + c.alone.length + '</b> 页还没有和谁连上。每一组以连得最多的那一页命名。</p><div class="cl">' + c.groups.map(function (g, gi) {
+    return '<p class="sc-sum">分成 <b>' + c.groups.length + '</b> 组，另有 <b>' + c.alone.length + '</b> 页还没有和谁连上。每一组以连得最多的那一页命名。 <button type="button" class="lk-btn ghost" data-run-eng="clusters" style="padding:3px 10px;font-size:12px;margin-left:6px">⚡ 自动写入主题分组标签</button></p><div class="cl">' + c.groups.map(function (g, gi) {
       var n = g.pages.length, R = 54 + Math.min(40, n * 5), S = (R + 46) * 2;
       return '<svg class="cl-g" style="--i:' + gi + '" viewBox="0 0 ' + S + ' ' + S + '" width="' + S + '" height="' + S + '" role="group" aria-label="' + esc(g.name) + ' 组，' + n + ' 页"><circle class="cl-b" cx="' + S / 2 + '" cy="' + S / 2 + '" r="' + (R + 22) + '"/>' +
         g.pages.slice(1, 13).map(function (p, i, a) { var an = -Math.PI / 2 + i * 2 * Math.PI / a.length, x = S / 2 + Math.cos(an) * R, y = S / 2 + Math.sin(an) * R; return '<line class="cl-l" pathLength="1" style="--j:' + i + '" x1="' + S / 2 + '" y1="' + S / 2 + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><g class="cl-n" style="--j:' + i + ';--nc:' + (COLOR[p.kind] || COLOR.note) + '" data-open="' + esc(p.id) + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><circle r="9"/><text y="22" text-anchor="middle">' + esc(short(p.title, 6)) + '</text></g>'; }).join('') +
         '<g class="cl-n hub" style="--nc:' + (COLOR[g.pages[0].kind] || COLOR.note) + '" data-open="' + esc(g.pages[0].id) + '" transform="translate(' + S / 2 + ',' + S / 2 + ')"><circle r="17"/><text y="34" text-anchor="middle">' + esc(short(g.name, 8)) + '</text></g></svg>'; }).join('') + '</div>' +
       (c.alone.length ? '<p class="sc-h">还没有连上的</p><div class="ol-loose">' + c.alone.map(function (n, i) { return '<button type="button" data-open="' + esc(n.id) + '" style="--i:' + (i % 12) + ';--nc:' + (COLOR[n.kind] || COLOR.note) + '"><i></i>' + esc(n.title) + '</button>'; }).join('') + '</div>' : '');
   }
-  // ---------------------------------------------------------------- 矛盾: two blocks pushed apart
+  // ---------------------------------------------------------------- 矛盾: two blocks pushed apart + 1-click resolver
   function conflicts(el, d) {
     var x = E.conflicts(d); if (!x.length) return none('没有发现互相打架的说法。');
+    el.__cfs = x;
     var tag = { marked: '已标为矛盾', link: '确认的矛盾', number: '数字不一致', maybe: '可能矛盾' };
-    return '<p class="sc-sum">找到 <b>' + x.length + '</b> 处互相冲突或数字不一致的说法，需要你核对。</p><ul class="dp cf">' + x.slice(0, 12).map(function (p, i) {
+    return '<p class="sc-sum">找到 <b>' + x.length + '</b> 处互相冲突或数字不一致的说法，可直接在中间一键裁决：</p><ul class="dp cf">' + x.slice(0, 12).map(function (p, i) {
       var side = function (s, k) { return '<button type="button" class="' + k + '" data-open="' + esc(s.pageId) + '"><small>' + esc(s.title) + '</small><span>' + esc(short(s.text, 70)) + '</span></button>'; };
-      return '<li style="--i:' + i + ';--s:.2">' + side(p.a, 'a') + '<i><b>⚡</b>' + esc(p.why || tag[p.kind] || '可能矛盾') + '</i>' + side(p.b, 'b') + '</li>'; }).join('') + '</ul>';
+      return '<li style="--i:' + i + ';--s:.2">' + side(p.a, 'a') +
+        '<i><b>⚡</b>' + esc(p.why || tag[p.kind] || '可能矛盾') +
+          '<span style="display:flex;gap:4px;justify-content:center;margin-top:5px"><u data-res-cf="' + i + '" data-how="keep-a" role="button" tabindex="0" style="padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--ink);cursor:pointer;text-decoration:none">存左</u><u data-res-cf="' + i + '" data-how="keep-b" role="button" tabindex="0" style="padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--ink);cursor:pointer;text-decoration:none">存右</u><u data-res-cf="' + i + '" data-how="coexist" role="button" tabindex="0" style="padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--mute);cursor:pointer;text-decoration:none">并存</u></span>' +
+        '</i>' + side(p.b, 'b') + '</li>'; }).join('') + '</ul>';
   }
 
   var VIEW = { clusters: clusters, conflicts: conflicts, outline: outline, coverage: coverage, glossary: glossary, review: review, dups: dups };
@@ -137,6 +141,8 @@
       if ((b = t.closest('[data-new]'))) return c.newPage(b.getAttribute('data-new'));
       if ((b = t.closest('[data-seg]'))) { var i = +b.getAttribute('data-seg'); s.sel = s.sel === i ? null : i; return again(); }
       if ((b = t.closest('[data-term]'))) { var k = b.getAttribute('data-term'); s.open[k] = !s.open[k]; return b.classList.toggle('flip', s.open[k]); }
+      if ((b = t.closest('[data-run-eng]'))) { e.stopPropagation(); if (c.runEng) c.runEng(b.getAttribute('data-run-eng')); return; }
+      if ((b = t.closest('[data-res-cf]'))) { e.stopPropagation(); var cf = el.__cfs && el.__cfs[+b.getAttribute('data-res-cf')]; if (cf && c.resolveCf) c.resolveCf(cf, b.getAttribute('data-how')); return; }
       if ((b = t.closest('[data-merge]'))) { e.stopPropagation(); var pair = el.__dups && el.__dups[+b.getAttribute('data-merge')]; if (pair && c.merge) c.merge(pair); return; }
       if ((b = t.closest('[data-grade]'))) return grade(el, b.getAttribute('data-grade') === '1');
     });
