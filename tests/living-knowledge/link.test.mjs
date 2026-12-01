@@ -10,7 +10,7 @@ const M = require(join(root, 'living-knowledge/js/lk-model.js'));
 const S = require(join(root, 'living-knowledge/js/lk-store.js'));
 const A = require(join(root, 'living-knowledge/js/lk-agent.js'));
 const K = require(join(root, 'living-knowledge/js/lk-link.js'));
-const { lkLink, validateLink } = await import(join(root, 'api/_minest/living-knowledge.mjs'));
+const { lkLink, lkTerms, validateLink } = await import(join(root, 'api/_minest/living-knowledge.mjs'));
 const { handle } = await import(join(root, 'api/_minest/core.mjs'));
 
 let clock = 1795300000000;
@@ -39,7 +39,9 @@ const fakeModel = (answer, seen) => async (messages) => {
   if (seen) seen.push(messages[1].content);
   return reply({ links: keys.map((key, i) => (i === 0 ? { key, ...answer } : { key, type: 'none', from: 'A', explanation: '', confidence: 0, quoteA: '', quoteB: '' })) });
 };
-const viaServer = (model) => (op, body) => lkLink(body, model);
+// key terms are asked for first (lk-terms); unless a test says otherwise the model has none to give
+const noTerms = async () => reply({ nodes: [] });
+const viaServer = (model, termModel) => (op, body) => (op === 'lk-terms' ? lkTerms(body, termModel || noTerms) : lkLink(body, model));
 
 await test('model: relations are suggested, confirmed or rejected; AI can only suggest and cannot change a decision', async () => {
   assert.ok(M.RELATION_TYPES.includes('applied_to') && M.RELATION_TYPES.includes('evolved_from'));
@@ -119,7 +121,7 @@ await test('suggest: needs permission; saves suggested links with their reason; 
   const sent = [];
   const answer = { type: 'applied_to', from: 'A', explanation: '交互模型的面板按十二范畴的四组划分。', confidence: 0.8, quoteA: '', quoteB: '四个面板对应康德十二范畴的四组' };
   const rep = await K.suggest(st, { transport: viaServer(fakeModel(answer, sent)), now });
-  assert.equal(rep.status, 'review'); assert.equal(rep.calls, 1); assert.equal(rep.suggested.length, 1);
+  assert.equal(rep.status, 'review'); assert.equal(rep.termCalls, 1); assert.equal(rep.calls - rep.termCalls, 1); assert.equal(rep.suggested.length, 1);
   assert.ok(!sent[0].includes('Flour'), 'pages that are not candidates are not sent');
   const r = rep.suggested[0];
   assert.equal(r.status, 'suggested'); assert.equal(r.type, 'applied_to'); assert.equal(r.origin, 'ai_inferred'); assert.equal(r.createdBy, 'agent:link');
@@ -186,10 +188,11 @@ await test('budget and stopping: at most maxCallsPerRun calls; a stopped run kee
   let calls = 0;
   const none = async (m) => { calls++; return reply({ links: [] }); };
   const rep = await K.suggest(st, { transport: viaServer(none), now });
-  assert.equal(calls, 2); assert.equal(rep.candidates, 2 * K.BATCH); assert.equal(rep.none, 2 * K.BATCH);
+  // the budget is for everything that is sent: one call for key terms, so one is left for judging pairs
+  assert.equal(rep.calls, 2); assert.equal(rep.termCalls, 1); assert.equal(calls, 1); assert.equal(rep.candidates, K.BATCH); assert.equal(rep.none, K.BATCH);
   const ctl = new AbortController(); ctl.abort();
   const stopped = await K.suggest(st, { transport: viaServer(none), signal: ctl.signal, now });
-  assert.equal(stopped.status, 'stopped'); assert.equal(calls, 2);
+  assert.equal(stopped.status, 'stopped'); assert.equal(calls, 1);
 });
 
 console.log('living-knowledge semantic linking: ' + results.length + ' tests passed\n - ' + results.join('\n - '));

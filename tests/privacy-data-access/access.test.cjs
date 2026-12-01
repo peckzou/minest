@@ -82,7 +82,7 @@ test('host actions use the existing controls and reject unrelated messages', () 
   }
 });
 
-test('My World detects an Inbox copy after My answers closes even with the voxel stage mounted', () => {
+test('My World shows only the local Inbox copy after My answers closes even with the voxel stage mounted', async () => {
   const source = read('tools/myworld3/universe.js');
   const between = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
   const inbox = { id: 'inbox', title: 'My Inbox', stack: [] };
@@ -94,7 +94,8 @@ test('My World detects an Inbox copy after My answers closes even with the voxel
   let nextTimer = 0;
   const receipts = [];
   const tabs = [];
-  const MinestInspire = { library: tab => tabs.push(tab) };
+  let trackSave;
+  const MinestInspire = { library(tab, track) { tabs.push(tab); trackSave = track; } };
   const context = vm.createContext({
     window: { MinestInspire }, MinestInspire,
     document: { querySelector: selector => overlays.find(el => selector.split(',').some(part => el.has(part))) },
@@ -103,7 +104,7 @@ test('My World detects an Inbox copy after My answers closes even with the voxel
     clearTimeout(id) { timers.delete(id); },
     closeSheet() {},
     render() { context.ui.body.scrollTop = 0; },
-    worlds: () => [{ b: { columns: [{ cards: [inbox] }] } }],
+    worlds: () => [{ bid: 'world', b: { columns: [{ cards: [inbox] }] } }],
     saved: (text, actions) => receipts.push([text, ...actions.map(action => action[0])]),
   });
   vm.runInContext(
@@ -114,9 +115,12 @@ test('My World detects an Inbox copy after My answers closes even with the voxel
   );
   assert.deepEqual(tabs, ['answered']);
   inbox.stack.push({ id: 'copy', title: 'Journal answer' });
+  inbox.stack.push({ id: 'synced', title: 'Synced answer' });
+  trackSave(Promise.resolve({ log: { id: 'save', stacks: [{ bid: 'world', id: 'copy' }] } }));
   overlays.pop();
   for (const [id, fn] of [...timers]) { timers.delete(id); fn(); }
   for (const [id, fn] of [...timers]) { timers.delete(id); fn(); }
+  await new Promise(setImmediate);
   assert.deepEqual(receipts, [['Saved “Journal answer” → My Inbox', 'Open', 'Change', 'Undo']]);
   assert.equal(context.ui.body.scrollTop, 27);
 });

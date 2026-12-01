@@ -5,7 +5,11 @@
              lk_meta (permissions, schema); every revision also as  …/<id>/versions/<rev, 8 digits>.
              (The project's rules already allow users/{uid}/{document=**} to that signed-in user only — nothing to change.)
      local   IndexedDB 'minest.lk.v1:<account>' (key → value): d|kind|id the current document, v|kind|id|rev its versions,
-             o|seq the changes not yet in the cloud (the outbox), c|kind|id an unresolved conflict.
+             o|seq the changes not yet in the cloud (the outbox), c|kind|id an unresolved conflict,
+             h|kind|id the revision up to which the cloud was asked for this thing's versions (history backfill).
+   History across devices: every document carries its own short history index (hist, see lk-model.js), so what a pull
+   brings is enough for the time slider. Things written before that index existed are filled in from the cloud's versions,
+   a few at a time (backfillHistory). Nothing is ever made up: a moment nobody recorded is not shown.
    Every write goes through MinestLKModel.planWrite (revisions, versions, guards), is kept here first, and goes up from the
    outbox in order. In the cloud each change is a transaction that only lands if the cloud is still at the revision the
    change started from; otherwise it becomes a conflict: the cloud's copy is shown, yours is kept beside it, and you choose.
@@ -32,6 +36,7 @@
       set: function (k, v) { m.set(k, M.clone(v)); return Promise.resolve(); },
       del: function (k) { m.delete(k); return Promise.resolve(); },
       keys: function (prefix) { return Promise.resolve(Array.from(m.keys()).filter(function (k) { return k.indexOf(prefix) === 0; }).sort()); },
+      all: function (prefix) { return Promise.resolve(Array.from(m.keys()).filter(function (k) { return k.indexOf(prefix) === 0; }).sort().map(function (k) { return { k: k, v: M.clone(m.get(k)) }; })); },
       _map: m
     };
   }
@@ -69,6 +74,13 @@
         return tx('readonly', function (s, out) {
           var q = s.getAllKeys(IDBKeyRange.bound(prefix, prefix + '￿'));
           q.onsuccess = function () { out((q.result || []).map(String).sort()); };
+        });
+      },
+      // every key and value under a prefix in one transaction (a list of pages is one read, not one per page)
+      all: function (prefix) {
+        return tx('readonly', function (s, out) {
+          var range = IDBKeyRange.bound(prefix, prefix + '\uffff'), ks = s.getAllKeys(range), vs = s.getAll(range);
+          vs.onsuccess = function () { var k = ks.result || [], v = vs.result || []; out(k.map(function (key, i) { return { k: String(key), v: v[i] }; })); };
         });
       }
     };
@@ -158,10 +170,12 @@
     }
 
     function get(kind, id) { return local.get(dkey(kind, id)); }
-    function list(kind) {
-      return local.keys('d|' + kind + '|').then(function (ks) { return Promise.all(ks.map(function (k) { return local.get(k); })); })
-        .then(function (a) { return a.filter(Boolean); });
+    // everything under a prefix: [{ k, v }] — in one read where the adapter can
+    function all(prefix) {
+      if (local.all) return local.all(prefix);
+      return local.keys(prefix).then(function (ks) { return Promise.all(ks.map(function (k) { return local.get(k).then(function (v) { return { k: k, v: v }; }); })); });
     }
+    function list(kind) { return all('d|' + kind + '|').then(function (a) { return a.map(function (x) { return x.v; }).filter(Boolean); }); }
     function commitPlan(kind, current, plan) {
       var op = { kind: kind, id: plan.doc.id, baseRev: current ? current.rev : 0, doc: plan.doc, version: plan.version };
       return local.set(dkey(kind, plan.doc.id), plan.doc)
@@ -185,20 +199,75 @@
         });
       });
     }
-    /* what happened to everything, from the versions kept on this device only (no cloud reads): for the time slider of the
-       graph. → { page | decision | relation | insight: { id: [{ rev, at, by, state }] } }, oldest first.
-       state: a decision's state, a relation's status, an insight's status. */
+    /* what happened to everything, for the time slider of the graph:
+       → { page | decision | relation | insight: { id: [{ rev, at, by, state }] } }, oldest first.
+       state: a page's or a decision's state, a relation's status, an insight's status.
+       Read from three records, all of them real: the history index each document carries (it comes with every pull, so
+       it is the same on every device), the versions kept on this device, and — for a document older than the index —
+       its own creation and last change. No cloud reads here; backfillHistory() fetches what is still missing. */
+    var HKINDS = ['page', 'decision', 'relation', 'insight'];
     function history() {
-      return local.keys('v|').then(function (ks) { return Promise.all(ks.map(function (k) { return local.get(k).then(function (v) { return { k: k, v: v }; }); })); }).then(function (all) {
-        var out = { page: {}, decision: {}, relation: {}, insight: {} };
-        all.forEach(function (x) {
+      return Promise.all([all('v|')].concat(HKINDS.map(list))).then(function (r) {
+        var out = { page: {}, decision: {}, relation: {}, insight: {} }, byRev = {};
+        var add = function (kind, id, e) {
+          var k = kind + '|' + id, m = byRev[k] || (byRev[k] = {});
+          if (!e || !(e.rev > 0) || !(e.at > 0)) return;
+          var c = { rev: e.rev, at: e.at, by: e.by || '' }; if (e.state) c.state = e.state;
+          if (!m[e.rev] || m[e.rev].weak) m[e.rev] = c;
+        };
+        r[0].forEach(function (x) {
           var kind = x.k.split('|')[1], v = x.v, s = v && v.snapshot;
           if (!out[kind] || !s || !s.id) return;
-          (out[kind][s.id] = out[kind][s.id] || []).push({ rev: v.rev, at: v.at, by: v.by,
-            state: kind === 'decision' ? s.state : kind === 'relation' ? M.relationStatus(s) : kind === 'insight' ? s.status : undefined });
+          add(kind, s.id, { rev: v.rev, at: v.at, by: v.by, state: M.stateOf(kind, s) });
         });
-        Object.keys(out).forEach(function (kind) { Object.keys(out[kind]).forEach(function (id) { out[kind][id].sort(function (a, b) { return a.rev - b.rev; }); }); });
+        HKINDS.forEach(function (kind, i) {
+          r[i + 1].forEach(function (d) {
+            if (Array.isArray(d.hist)) d.hist.forEach(function (e) { add(kind, d.id, e); });
+            var m = byRev[kind + '|' + d.id] || (byRev[kind + '|' + d.id] = {});
+            // what the document says about itself: when it was created, and its last change
+            if (!m[1] && d.createdAt) m[1] = { rev: 1, at: d.createdAt, by: d.createdBy || '', weak: true };
+            if (!m[d.rev] && d.updatedAt) { m[d.rev] = { rev: d.rev, at: d.updatedAt, by: d.updatedBy || '' }; var st = M.stateOf(kind, d); if (st) m[d.rev].state = st; }
+          });
+        });
+        Object.keys(byRev).forEach(function (k) {
+          var i = k.indexOf('|'), kind = k.slice(0, i), id = k.slice(i + 1);
+          out[kind][id] = Object.keys(byRev[k]).map(function (rev) { var e = byRev[k][rev]; delete e.weak; return e; }).sort(function (a, b) { return a.rev - b.rev; });
+        });
         return out;
+      });
+    }
+    /* Things whose history is not all here (written before the index existed, or on another device): their versions are
+       read from the cloud and kept on this device — at most opts.max things per call (default 30), each asked once per
+       revision. → { fetched: versions brought in, asked: things asked about, left: things still to ask about } */
+    function backfillHistory(opts) {
+      opts = opts || {};
+      var max = opts.max || 30;
+      if (!cloud) return Promise.resolve({ fetched: 0, asked: 0, left: 0 });
+      return Promise.all([all('v|'), all('h|')].concat(HKINDS.map(list))).then(function (r) {
+        var have = {}, asked = {};
+        r[0].forEach(function (x) { var p = x.k.split('|'); (have[p[1] + '|' + p[2]] = have[p[1] + '|' + p[2]] || {})[+p[3]] = 1; });
+        r[1].forEach(function (x) { asked[x.k.slice(2)] = +x.v || 0; });
+        var todo = [];
+        HKINDS.forEach(function (kind, i) {
+          r[i + 2].forEach(function (d) {
+            var k = kind + '|' + d.id, known = Object.assign({}, have[k] || {});
+            (Array.isArray(d.hist) ? d.hist : []).forEach(function (e) { known[e.rev] = 1; });
+            known[d.rev] = 1; if (d.createdAt) known[1] = 1;
+            if (Object.keys(known).length < (d.rev || 0) && (asked[k] || 0) < d.rev) todo.push({ kind: kind, id: d.id, rev: d.rev, at: d.updatedAt || 0 });
+          });
+        });
+        todo.sort(function (a, b) { return b.at - a.at; });
+        var now0 = todo.slice(0, max), fetched = 0;
+        return now0.reduce(function (p, t) {
+          return p.then(function () { return cloud.versions(t.kind, t.id); }).then(function (vs) {
+            vs = (vs || []).filter(function (v) { return v && v.rev > 0 && v.snapshot; });
+            fetched += vs.filter(function (v) { return !(have[t.kind + '|' + t.id] || {})[v.rev]; }).length;
+            return Promise.all(vs.map(function (v) { return local.set(vkey(t.kind, t.id, v.rev), v); })).then(function () { return local.set('h|' + t.kind + '|' + t.id, t.rev); });
+          });
+        }, Promise.resolve()).then(function () {
+          if (fetched) emit({ history: fetched });
+          return { fetched: fetched, asked: now0.length, left: todo.length - now0.length };
+        }, function () { return { fetched: fetched, asked: 0, left: todo.length, offline: true }; });
       });
     }
     function versions(kind, id) {
@@ -246,6 +315,11 @@
         return Promise.all(ks.filter(function (key) { return +key.slice(key.lastIndexOf('|') + 1) > op.baseRev; }).map(function (key) { return local.del(key); }));
       }).then(function () { return remote ? local.set(dkey(op.kind, op.id), remote) : null; });
     }
+    function takeRemote(op, remote) {
+      return local.keys('v|' + op.kind + '|' + op.id + '|').then(function (ks) {
+        return Promise.all(ks.filter(function (key) { return +key.slice(key.lastIndexOf('|') + 1) > op.baseRev; }).map(function (key) { return local.del(key); }));
+      }).then(function () { return remote ? local.set(dkey(op.kind, op.id), remote) : local.del(dkey(op.kind, op.id)); });
+    }
     function flush() {
       if (!cloud) return Promise.resolve(status());
       if (flushing) return flushing;
@@ -262,6 +336,8 @@
                 if (c) return parkConflict(op, c.theirs).then(function () { return local.del(k); }).then(step);   // later edits join the conflict
                 return cloud.commit(op).then(function (r) {
                   if (r && r.ok) return local.del(k).then(step);
+                  // a memory of work done (judged pairs, key terms): the cloud's copy is taken, nothing is asked
+                  if (op.kind === 'meta' && M.CACHE_META[op.id]) return takeRemote(op, r && r.remote).then(function () { return local.del(k); }).then(step);
                   return parkConflict(op, r && r.remote).then(function () { return local.del(k); }).then(function () { emit({ kind: op.kind, id: op.id, conflict: true }); return step(); });
                 });
               });
@@ -332,8 +408,8 @@
 
     // ---------------------------------------------------------------- Markdown export
     function exportData() {
-      return Promise.all([list('page'), list('decision'), list('source'), list('relation'), local.keys('v|'), list('insight')]).then(function (r) {
-        return Promise.all(r[4].map(function (k) { return local.get(k); })).then(function (vs) {
+      return Promise.all([list('page'), list('decision'), list('source'), list('relation'), all('v|'), list('insight')]).then(function (r) {
+        return Promise.resolve(r[4].map(function (x) { return x.v; })).then(function (vs) {
           var log = vs.filter(Boolean).map(function (v) { var s = v.snapshot || {}; return { at: v.at, kind: s.kind, id: s.id, title: s.title, rev: v.rev, by: v.by, reason: v.reason }; });
           return { pages: r[0], decisions: r[1], sources: r[2], relations: r[3], insights: r[5], log: log };
         });
@@ -342,7 +418,7 @@
     function exportZip() { return exportData().then(function (d) { var t = now(); return M.zip(M.exportFiles(d, t), t); }); }
 
     var api = {
-      get: get, list: list, put: put, versions: versions, restore: restore, history: history,
+      get: get, list: list, put: put, versions: versions, restore: restore, history: history, backfillHistory: backfillHistory,
       flush: flush, pull: pull, conflicts: conflicts, resolve: resolve,
       permissions: permissions, savePermissions: savePermissions, access: access,
       exportData: exportData, exportZip: exportZip,
