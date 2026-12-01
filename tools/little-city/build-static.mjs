@@ -8,16 +8,25 @@
 //   - replaces import.meta.env.* with literals (values from little-city/.env.production)
 //   - turns `import './x.css'` into a <link> added at run time, and .json into an ES module
 //   - maps 'three' (and the unused-at-runtime 'posthog-js') through an import map
-// Output is plain ES modules: serve the folder with any static server. No timestamps, sorted walks,
-// so a rebuild of unchanged sources gives identical bytes.
+// That gives over 1200 plain ES modules (--modules stops there: the tests run those in Node). The site gets
+// them bundled and minified by esbuild into school-city/assets/: one start script, the rest on demand.
+// No timestamps, sorted walks, so a rebuild of unchanged sources gives identical bytes. build-stamp.json
+// holds a hash of the modules, so a test without esbuild can tell whether the committed bundle is stale.
 //
-// Usage: node tools/little-city/build-static.mjs [--out <dir>] [--src <dir>] [--base <url-prefix>]
+// esbuild: the ESBUILD environment variable (path of its binary), else esbuild on PATH, else
+// little-city/node_modules/.bin/esbuild (npm install there).
+//
+// Usage: node tools/little-city/build-static.mjs [--modules] [--out <dir>] [--src <dir>] [--base <url-prefix>]
+//   --modules  the unbundled modules (pass --out too; school-city/ is only ever the bundle)
 //   --out   default: <repo>/school-city
 //   --src   default: <repo>/little-city
 //   --base  value of import.meta.env.BASE_URL, default './'
 
 import { stripTypeScriptTypes } from 'node:module';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +39,10 @@ function arg(name, fallback) {
 }
 const OUT = path.resolve(arg('out', path.join(repo, 'school-city')));
 const SRC = path.resolve(arg('src', path.join(repo, 'little-city')));
+const MODULES = process.argv.includes('--modules');
+/** Where the modules go: the output itself, or a folder the bundle is made from. */
+const WORK = MODULES ? OUT : fs.mkdtempSync(path.join(os.tmpdir(), 'lc-modules-'));
+process.on('exit', () => MODULES || fs.rmSync(WORK, { recursive: true, force: true }));
 const BASE = arg('base', './');
 const THREE_DIR = path.join(repo, 'voxel-factory', 'vendor');
 
@@ -39,6 +52,7 @@ const fail = (msg) => {
 };
 if (!fs.existsSync(path.join(SRC, 'src'))) fail(`no src/ in ${SRC}`);
 if (typeof stripTypeScriptTypes !== 'function') fail('needs Node >= 22.13 (module.stripTypeScriptTypes)');
+if (MODULES && OUT === path.join(repo, 'school-city')) fail('--modules needs its own --out: school-city/ holds the bundle');
 if (OUT === SRC || OUT === repo || SRC.startsWith(OUT + path.sep)) fail(`refusing to write to ${OUT}`);
 
 // ---------- files
@@ -77,6 +91,9 @@ function readEnv() {
   return env;
 }
 const env = readEnv();
+/* unset keys are the same as empty ones: .env.production is not in git, and the build must not depend on it */
+for (const k of ['VITE_POSTHOG_KEY', 'VITE_FORUM_URL']) env[k] ??= '';
+env.VITE_POSTHOG_HOST ??= 'https://us.i.posthog.com';
 const ENV_LITERALS = { BASE_URL: JSON.stringify(BASE), PROD: 'true', DEV: 'false', SSR: 'false', MODE: '"production"' };
 
 // ---------- globs
@@ -181,11 +198,11 @@ function transpile(file) {
   });
   if (/import\.meta\.env\b/.test(code)) fail(`${file}: bare import.meta.env is not supported`);
 
-  // side-effect CSS imports become a <link> added when the module runs
+  // side-effect CSS imports
   code = code.replace(/^[ \t]*import\s*(['"])(\.[^'"\n]+\.css)\1\s*;?/gm, (all, q, spec) => {
     const hit = path.posix.join(path.posix.dirname(file), spec);
     if (!fileSet.has(hit)) fail(`${file}: missing stylesheet '${spec}'`);
-    return `if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(${JSON.stringify(spec)}, import.meta.url).href }));`;
+    return `import ${JSON.stringify(spec)};`; // esbuild gathers it into assets/main.css; --modules: see below
   });
 
   code = rewriteImports(code, file).code;
@@ -218,30 +235,22 @@ function transpile(file) {
 
 // ---------- output
 
-function write(rel, data) {
-  const p = path.join(OUT, rel);
+function write(rel, data, dir = WORK) {
+  const p = path.join(dir, rel);
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, data);
 }
 
 // The output folder is rebuilt from scratch (only this builder writes there).
-fs.rmSync(OUT, { recursive: true, force: true });
-fs.mkdirSync(OUT, { recursive: true });
+if (MODULES) {
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+}
 
 for (const f of sources) write(outName(f), transpile(f));
 for (const f of files) {
   if (f.endsWith('.json')) write(outName(f), `export default ${fs.readFileSync(path.join(SRC, f), 'utf8').trim()};\n`);
   else if (f.endsWith('.css')) write(f, fs.readFileSync(path.join(SRC, f)));
-}
-
-// public/ (the marketing video is left out: it is 7 MB and only the link previews use it)
-const PUBLIC_SKIP = new Set(['preview.mp4']);
-if (fs.existsSync(path.join(SRC, 'public'))) {
-  for (const f of walk(SRC, 'public')) {
-    const rel = f.slice('public/'.length);
-    if (PUBLIC_SKIP.has(rel)) continue;
-    write(rel, fs.readFileSync(path.join(SRC, f)));
-  }
 }
 
 // three r187 (vendored once for the whole repo) and the analytics stub
@@ -251,19 +260,83 @@ write(
   `// posthog-js is not shipped: analytics is off in this copy (VITE_POSTHOG_KEY is empty). Anything that did load it gets this.\nconst noop = () => {};\nexport default new Proxy({}, { get: () => noop });\n`,
 );
 
+// ---------- the bundle
+
+const stamp = createHash('sha256');
+for (const f of walk(WORK)) stamp.update(`${f}\0`).update(fs.readFileSync(path.join(WORK, f))).update('\0');
+for (const f of ['index.html', 'LICENSE']) stamp.update(`${f}\0`).update(fs.readFileSync(path.join(SRC, f))).update('\0');
+if (MODULES) {
+  // a browser (or Node) cannot import a stylesheet: a <link> added when the module runs
+  for (const f of walk(WORK)) {
+    if (!f.endsWith('.js') || f.startsWith('vendor/')) continue;
+    const code = fs.readFileSync(path.join(WORK, f), 'utf8');
+    const linked = code.replace(/^import ("\.[^"\n]+\.css");$/gm, (all, spec) => `if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(${spec}, import.meta.url).href }));`);
+    if (linked !== code) write(f, linked);
+  }
+}
+let entry = { js: './src/app/main.js', css: ['./src/ui/ui.css'] };
+if (!MODULES) {
+  const local = path.join(SRC, 'node_modules', '.bin', 'esbuild');
+  const bin = process.env.ESBUILD || (fs.existsSync(local) ? local : 'esbuild');
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), 'lc-bundle-'));
+  const run = spawnSync(bin, [
+    'src/app/main.js', 'src/ui/ui.css', '--bundle', '--splitting', '--format=esm', '--minify', '--target=es2022', '--charset=utf8',
+    '--outbase=src', `--outdir=${made}`, '--entry-names=[name]', '--chunk-names=[name]-[hash]', '--legal-comments=inline', '--log-level=warning',
+    '--alias:three=./vendor/three/three.module.js', '--alias:posthog-js=./vendor/posthog-stub.js',
+  ], { cwd: WORK, encoding: 'utf8' });
+  if (run.error) fail(`no esbuild (${run.error.code}): npm install in little-city/, or ESBUILD=/path/to/esbuild`);
+  if (run.status !== 0) fail(`esbuild: ${run.stderr}`);
+  if (run.stderr) console.warn(run.stderr);
+  fs.rmSync(OUT, { recursive: true, force: true });
+  for (const f of walk(made)) write(`assets/${f}`, fs.readFileSync(path.join(made, f)), OUT);
+  fs.rmSync(made, { recursive: true, force: true });
+  // main.js and the styles keep their names, so a page cached with old chunk names cannot pair with new ones: ?v= says which build
+  const v = stamp.copy().digest('hex').slice(0, 10);
+  entry = { js: `./assets/main.js?v=${v}`, css: [`./assets/ui.css?v=${v}`, `./assets/main.css?v=${v}`] };
+}
+write('build-stamp.json', JSON.stringify({ modules: stamp.digest('hex') }) + '\n', OUT);
+
+// public/ (the marketing video is left out: it is 7 MB and only the link previews use it)
+const PUBLIC_SKIP = new Set(['preview.mp4']);
+if (fs.existsSync(path.join(SRC, 'public'))) {
+  for (const f of walk(SRC, 'public')) {
+    const rel = f.slice('public/'.length);
+    if (PUBLIC_SKIP.has(rel)) continue;
+    write(rel, fs.readFileSync(path.join(SRC, f)), OUT);
+  }
+}
+
+// LICENSE.txt: MIT asks for the copyright and permission notice in every copy, and little-city/ itself is not served
+write(
+  'LICENSE.txt',
+  `学校之城 (School City) is a modified copy of Little City, with school rules, a school town and a skills panel added by Minest.
+It is not an official version of Little City and is not endorsed by its authors.
+Original: https://littlecity.io   Source: https://github.com/yaoderek/littlecity.io
+
+================ Little City ================
+
+${fs.readFileSync(path.join(SRC, 'LICENSE'), 'utf8').trim()}
+
+================ three.js ================
+
+${fs.readFileSync(path.join(THREE_DIR, 'three.LICENSE.txt'), 'utf8').trim()}
+`,
+  OUT,
+);
+
 // index.html
 {
   let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
   const map = { imports: { three: './vendor/three/three.module.js', 'posthog-js': './vendor/posthog-stub.js' } };
-  const importmap = `<script type="importmap">${JSON.stringify(map)}</script>`;
+  const mapTag = MODULES ? `<script type="importmap">${JSON.stringify(map)}</script>\n    ` : '';
   html = html
-    .replace(/href="\/src\/ui\/ui\.css"/, 'href="./src/ui/ui.css"')
-    .replace(/<script type="module" src="\/src\/app\/main\.ts"><\/script>/, `${importmap}\n    <script type="module" src="./src/app/main.js"></script>`)
+    .replace(/href="\/src\/ui\/ui\.css"/, entry.css.map((h) => `href="${h}"`).join(' />\n    <link rel="stylesheet" '))
+    .replace(/<script type="module" src="\/src\/app\/main\.ts"><\/script>/, `${mapTag}<script type="module" src="${entry.js}"></script>`)
     .replace(/(<link rel="(?:icon|shortcut icon|apple-touch-icon|manifest)"[^>]*? href=)"\/([^"]+)"/g, '$1"./$2"')
     .replace(/<a href="\/about\/"/, '<a href="https://littlecity.io/about/"')
     .replace(/<a href="\/guide\/"/, '<a href="https://littlecity.io/guide/"');
-  if (!html.includes('type="importmap"') || html.includes('/src/app/main.ts')) fail('index.html: could not rewrite the entry script');
-  write('index.html', html);
+  if (!html.includes(entry.js) || html.includes('/src/app/main.ts')) fail('index.html: could not rewrite the entry script');
+  write('index.html', html, OUT);
 }
 
-console.log(`build-static: ${sources.length} modules -> ${path.relative(process.cwd(), OUT) || '.'}`);
+console.log(`build-static: ${sources.length} modules${MODULES ? '' : ' bundled'} -> ${path.relative(process.cwd(), OUT) || '.'}`);

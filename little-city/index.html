@@ -91,7 +91,7 @@
     </div>
     <script>
       // The loading line in the player's language, before the game's code arrives. Picks the language the
-      // way src/i18n pickLang() does (?lang=, the menu's choice, the browser's languages); keep the two in step.
+      // way src/app/main.ts does (?lang=, the player's choice, else English); keep the two in step.
       var lcWords = (function () {
         var words = {
           zh: ['正在画你的小镇…', '这个浏览器画不出小镇。请刷新页面，或者换个浏览器试试。', 'zh-Hans'],
@@ -105,7 +105,6 @@
         };
         var tags = [];
         try { tags.push(new URLSearchParams(location.search).get('lang') || '', localStorage.getItem('little-city.lang') || ''); } catch (e) {}
-        tags = tags.concat(navigator.languages || [navigator.language || ''], location.pathname.split('/')[1] || '');
         for (var i = 0; i < tags.length; i++) {
           var base = String(tags[i]).toLowerCase().split(/[-_]/)[0];
           if (base === 'en') return null;

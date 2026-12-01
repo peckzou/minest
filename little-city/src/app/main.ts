@@ -80,8 +80,9 @@ const townOf = (world: World): GameStart => ({ world, terrain: terrainOf(world) 
 const newSeed = (): number => hash(Date.now() | 0, 'island', Math.floor(Math.random() * 0x7fffffff)) | 0;
 
 // ── which language (src/i18n) ────────────────────────────────────────────
-// Before anything says a word: ?lang= (a preview), the player's choice in the menu, the browser's languages.
-await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: navigator.languages ?? [navigator.language], path: location.pathname }));
+// Before anything says a word: ?lang= (a preview), then the player's choice, else English.
+// minest: the browser's languages are not asked; the 中文 / EN button on the page switches.
+await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY) }));
 // The festival the winter brings follows the language: the Spring Festival for Chinese speakers.
 setFestivalStyle(festivalStyleFor(currentLang()));
 // The tab's name in the player's language (a link shared in another opens with that language's title).
@@ -129,7 +130,8 @@ if (shared?.ok) {
 } else if (seedParam === null && params.get('gen') === null) {
   // minest: a first visit opens the School City (scenarios/school-city), as a town of the player's own
   // (saved and editable, unlike ?scenario=). ?seed= still makes a random island, and so does New island.
-  const built = buildScenario((await import('@/scenario/discover')).findScenario('school-city')!);
+  // This scenario alone, not '@/scenario/discover': that one loads every scenario (see above).
+  const built = buildScenario((await import('../../scenarios/school-city/school-city.scenario')).default);
   start = townOf(built.world);
   scenarioCamera = built.cameras[0];
 } else {
@@ -403,29 +405,28 @@ function render(): void {
   view.render(signals);
 }
 
+// The town is saved, the choice remembered, and the page opened again in the new language (the
+// interface is built once, in one language). A ?lang= in the address would win, so it goes.
+function chooseLanguage(lang: Lang): void {
+  try {
+    storage()?.setItem(LANG_KEY, lang);
+  } catch {
+    // not remembered: this page still changes
+  }
+  autosave.flush();
+  const url = new URL(location.href);
+  url.searchParams.set('lang', lang);
+  if (storage()?.getItem(LANG_KEY) === lang) url.searchParams.delete('lang');
+  // The same address with a #town in it would only move to the anchor: reload it.
+  if (url.toString() === location.href) location.reload();
+  else location.replace(url.toString());
+}
+
 ui = createInterface({
   view,
   game,
   visiting: () => visiting,
-  language: {
-    current: currentLang,
-    // The town is saved, the choice remembered, and the page opened again in the new language (the
-    // interface is built once, in one language). A ?lang= in the address would win, so it goes.
-    choose(lang: Lang) {
-      try {
-        storage()?.setItem(LANG_KEY, lang);
-      } catch {
-        // not remembered: this page still changes
-      }
-      autosave.flush();
-      const url = new URL(location.href);
-      url.searchParams.set('lang', lang);
-      if (storage()?.getItem(LANG_KEY) === lang) url.searchParams.delete('lang');
-      // The same address with a #town in it would only move to the anchor: reload it.
-      if (url.toString() === location.href) location.reload();
-      else location.replace(url.toString());
-    },
-  },
+  language: { current: currentLang, choose: chooseLanguage },
   stats: {
     get on() {
       return statsOn;
@@ -538,7 +539,7 @@ ui = createInterface({
     },
   },
 });
-mountSchoolPanel(ui.el); // minest
+mountSchoolPanel(ui.el, { chooseLanguage }); // minest
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 
 // ── analytics (src/app/analytics.ts) ─────────────────────────────────────

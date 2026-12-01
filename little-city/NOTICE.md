@@ -12,7 +12,7 @@ This folder is a copy of **Little City** by Derek Yao and contributors.
 - `index.html`: a small visible link back to littlecity.io, as the upstream README asks of self-hosters.
 - `public/preview.mp4` (7 MB link-preview video) is not copied.
 - `.github/`, `spike/`, `fly.toml` and most of `docs/` are not copied.
-- `tools/little-city/build-static.mjs` (in the minest repo root) builds `little-city/` into `school-city/` without npm or Vite, because minest is deployed as static files. Run `node tools/little-city/build-static.mjs` after editing anything in `little-city/src`, `scenarios` or `public`, and commit the result.
+- `tools/little-city/build-static.mjs` (in the minest repo root) builds `little-city/` into `school-city/` without Vite (it bundles with esbuild), because minest is deployed as static files. It also writes `school-city/LICENSE.txt` (this folder's `LICENSE`, unchanged, and three.js's), because `little-city/` itself is not served; the skills panel links to it. Run `node tools/little-city/build-static.mjs` after editing anything in `little-city/src`, `scenarios` or `public`, and commit the result.
 
 ## What minest added (School City)
 
@@ -20,7 +20,7 @@ New files, none of them upstream's: `src/rules/roles/R-S01.university`, `R-S02.h
 
 Upstream files edited, each by a few lines:
 
-- `src/app/main.ts`: imports and mounts the skills panel (`mountSchoolPanel(ui.el)`), and a first visit with no saved town, no `?seed=` and no `?gen=` opens the `school-city` scenario as the player's own editable town instead of a random island. New island and `?seed=` still make random islands.
+- `src/app/main.ts`: English unless the player chose another language (the browser's languages are not asked; `index.html`'s loading line likewise); imports and mounts the skills panel (`mountSchoolPanel`), and a first visit with no saved town, no `?seed=` and no `?gen=` opens the `school-city` scenario as the player's own editable town instead of a random island. New island and `?seed=` still make random islands.
 
 Upstream browser tests (`tests/e2e`) that expect a random island on a first visit were not run or changed here (no vitest in the sandbox).
 

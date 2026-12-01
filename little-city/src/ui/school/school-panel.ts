@@ -3,11 +3,11 @@
 // shows its lesson and two questions with right or wrong feedback. Answers are kept in localStorage
 // (./progress.ts). Nothing here touches a town. Mounted by one line in src/app/main.ts.
 //
-// The lessons are Chinese (src/school/schools.ts); the labels here follow the player's language: Chinese,
-// or English for any other.
+// The words follow the player's language: Chinese (src/school/schools.ts), or English for any other
+// (src/school/schools.en.ts over it). The 中文 / EN button beside the schools button switches between the two.
 
-import { currentLang } from '@/i18n';
-import { SCHOOLS, type School, type Skill } from '@/school/schools';
+import { currentLang, type Lang } from '@/i18n';
+import { schoolsIn, type School, type Skill } from '@/school/schools.en';
 import { el } from '../dom';
 import { answer, isRight, learned, readAnswers, schoolProgress, totalProgress, writeAnswers, type Answers } from './progress';
 import './school-panel.css';
@@ -23,9 +23,12 @@ const LABELS = {
   wrong: { zh: '不对，再想想。', en: 'Not quite. Try again.' },
   learned: { zh: '已学会', en: 'Learned' },
   skills: { zh: '个技能', en: 'skills' },
+  basedOn: { zh: '改编自 Little City（Derek Yao 与贡献者），非官方版', en: 'Adapted from Little City by Derek Yao and contributors; not an official version' },
+  licence: { zh: 'MIT 许可声明', en: 'MIT licence' },
 } as const;
 type Label = keyof typeof LABELS;
-const label = (k: Label): string => LABELS[k][currentLang() === 'zh' ? 'zh' : 'en'];
+const zh = (): boolean => currentLang() === 'zh';
+const label = (k: Label): string => LABELS[k][zh() ? 'zh' : 'en'];
 
 export interface SchoolPanel {
   readonly el: HTMLElement;
@@ -43,8 +46,15 @@ function storage(): Storage | null {
   }
 }
 
-/** Makes the button and the sheet and puts both in `parent`. */
-export function mountSchoolPanel(parent: HTMLElement, store: Storage | null = storage()): SchoolPanel {
+export interface SchoolPanelOptions {
+  store?: Storage | null;
+  /** Opens the page again in this language; without it there is no 中文 / EN button. */
+  chooseLanguage?: (lang: Lang) => void;
+}
+
+/** Makes the buttons and the sheet and puts both in `parent`. */
+export function mountSchoolPanel(parent: HTMLElement, { store = storage(), chooseLanguage }: SchoolPanelOptions = {}): SchoolPanel {
+  const SCHOOLS = schoolsIn(currentLang());
   const answers: Answers = readAnswers(store);
   const body = el('div', { class: 'lc-school-body', attrs: { 'data-ui': 'school-body' } });
   const heading = el('h2');
@@ -83,20 +93,25 @@ export function mountSchoolPanel(parent: HTMLElement, store: Storage | null = st
         }, [
           el('span', { class: 'lc-school-icon', text: s.icon }),
           el('span', { class: 'lc-school-name', text: s.name }),
-          el('span', { class: 'lc-school-sub', text: s.en }),
+          zh() ? el('span', { class: 'lc-school-sub', text: s.en }) : null,
           el('span', { class: 'lc-school-sub', text: `${p.done}/${p.total} ${label('skills')}` }),
           bar(p.done, p.total),
         ]);
       })),
+      el('p', { class: 'lc-school-licence' }, [
+        el('a', { text: label('basedOn'), attrs: { href: 'https://littlecity.io', target: '_blank', rel: 'noopener' } }),
+        ' · ',
+        el('a', { text: label('licence'), attrs: { href: './LICENSE.txt', target: '_blank', rel: 'license noopener' } }),
+      ]),
     );
   }
 
   function showSchool(s: School): void {
     heading.textContent = `${s.icon} ${s.name}`;
-    sub.textContent = `${s.en} · ${s.motto}`;
+    sub.textContent = zh() ? `${s.en} · ${s.motto}` : s.motto;
     upBtn.removeAttribute('hidden');
     body.replaceChildren(
-      el('p', { class: 'lc-school-build', text: `${label('build')}：${s.build}` }),
+      el('p', { class: 'lc-school-build', text: `${label('build')}${zh() ? '：' : ': '}${s.build}` }),
       ...s.skills.map((k) => skillCard(s, k)),
     );
     body.scrollTop = 0;
@@ -145,7 +160,17 @@ export function mountSchoolPanel(parent: HTMLElement, store: Storage | null = st
     attrs: { type: 'button', 'aria-label': label('title'), 'data-ui': 'school-open' },
     on: { click: () => api.open() },
   }, [el('span', { text: '🏫' }), el('span', { class: 'lc-school-btn-label', text: label('open') })]);
-  const pill = el('div', { class: 'lc-card lc-school-pill', attrs: { 'data-ui': 'school-card' } }, [button]);
+  // Named in the language it leads to, so it can be read by someone who cannot read this page.
+  const langBtn = chooseLanguage
+    ? el('button', {
+        class: 'lc-btn lc-school-btn lc-school-lang',
+        title: zh() ? 'Switch to English' : '切换到中文',
+        text: zh() ? 'EN' : '中文',
+        attrs: { type: 'button', 'aria-label': zh() ? 'Switch to English' : '切换到中文', lang: zh() ? 'en' : 'zh-Hans', 'data-ui': 'school-lang' },
+        on: { click: () => chooseLanguage(zh() ? 'en' : 'zh') },
+      })
+    : null;
+  const pill = el('div', { class: 'lc-card lc-school-pill', attrs: { 'data-ui': 'school-card' } }, [button, langBtn]);
   closeBtn.textContent = label('close');
   upBtn.textContent = label('back');
 

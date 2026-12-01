@@ -191,6 +191,25 @@
     display: none;
   }
   .lc-school-btn {
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
     padding: 0 8px;
   }
+}
+.lc-school-licence {
+  margin: 14px 0 2px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  opacity: 0.75;
+}
+.lc-school-licence a {
+  color: inherit;
+  display: inline-block;
+  padding: 6px 2px;
+}
+.lc-school-lang {
+  border-left: 1.4px solid color-mix(in srgb, var(--lc-ink) 25%, transparent);
+  border-radius: 0;
 }

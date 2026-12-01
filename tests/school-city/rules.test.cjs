@@ -1,14 +1,23 @@
 'use strict';
 // The School City on Little City: the school rules, the data, the preset town, the panel, the portal entry.
-// Runs the built modules in school-city/ (node tools/little-city/build-static.mjs first).
+// Runs the unbundled modules (build-static.mjs --modules) from a temporary folder.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 const repo = path.resolve(__dirname, '..', '..');
-const built = (p) => import(pathToFileURL(path.join(repo, 'school-city', p)).href);
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'lc-rules-'));
+test.after(() => fs.rmSync(out, { recursive: true, force: true }));
+test.before(() => {
+  const res = spawnSync(process.execPath, ['--no-warnings', path.join(repo, 'tools/little-city/build-static.mjs'), '--modules', '--out', out], { encoding: 'utf8' });
+  assert.strictEqual(res.status, 0, res.stderr);
+  fs.writeFileSync(path.join(out, 'package.json'), '{"type":"module"}\n');
+});
+const built = (p) => import(pathToFileURL(path.join(out, p)).href);
 
 test('the school rules exist, are unique and have the rule shape', async () => {
   const { allRules } = await built('src/resolve/engine/discover.js');
@@ -46,6 +55,36 @@ test('the data has 12 schools and 36 skills with 2 questions each', async () => 
   assert.ok(first < 72, 'right answers are not all the first option');
 });
 
+test('every school has English words: same skills, same options, no Chinese left but quoted characters', async () => {
+  const { SCHOOLS } = await built('src/school/schools.js');
+  const { EN, schoolsIn } = await built('src/school/schools.en.js');
+  assert.strictEqual(schoolsIn('zh'), SCHOOLS);
+  assert.deepStrictEqual(Object.keys(EN), SCHOOLS.map((s) => s.id));
+  const en = schoolsIn('en');
+  SCHOOLS.forEach((s, i) => {
+    assert.deepStrictEqual(Object.keys(EN[s.id].skills), s.skills.map((k) => k.id), s.id);
+    s.skills.forEach((k, j) => {
+      const e = en[i].skills[j];
+      assert.strictEqual(EN[s.id].skills[k.id].quiz.length, 2, k.id);
+      e.quiz.forEach((q, n) => {
+        assert.strictEqual(q.a, k.quiz[n].a, k.id);
+        assert.strictEqual(new Set(q.options).size, 4, k.id);
+        // answers that are numbers or symbols must be the same ones, in the same order
+        k.quiz[n].options.forEach((o, m) => { if (/^[\d:−A-Z]+$/.test(o)) assert.strictEqual(q.options[m], o, `${k.id} ${m}`); });
+        assert.ok(!/[\u4e00-\u9fff]/.test(q.options.join('')), k.id);
+      });
+      assert.ok(!/[\u4e00-\u9fff]/.test(e.name), k.id);
+    });
+    assert.ok(!/[\u4e00-\u9fff]/.test(en[i].name + en[i].motto + en[i].build), s.id);
+  });
+});
+
+test('English unless the player chose: the browser languages are not asked', () => {
+  const main = fs.readFileSync(path.join(repo, 'little-city/src/app/main.ts'), 'utf8');
+  assert.ok(!/navigator\.languages?/.test(main));
+  assert.ok(!/navigator\.languages?/.test(fs.readFileSync(path.join(repo, 'little-city/index.html'), 'utf8')));
+});
+
 test('the school-city scenario is discovered and its town has every school role', async () => {
   const { findScenario } = await built('src/scenario/discover.js');
   const { resolveScenario } = await built('src/scenario/scenario.js');
@@ -78,10 +117,10 @@ test('progress: answers are kept and scored', async () => {
 });
 
 test('the panel and the default town are wired into the built page', () => {
-  const main = fs.readFileSync(path.join(repo, 'school-city/src/app/main.js'), 'utf8');
-  assert.match(main, /mountSchoolPanel\(ui\.el\)/);
-  assert.match(main, /findScenario\('school-city'\)/);
-  assert.ok(fs.existsSync(path.join(repo, 'school-city/src/ui/school/school-panel.css')));
+  const main = fs.readFileSync(path.join(out, 'src/app/main.js'), 'utf8');
+  assert.match(main, /mountSchoolPanel\(ui\.el, \{\s*chooseLanguage\s*\}\)/);
+  assert.match(main, /school-city\.scenario/);
+  assert.ok(fs.existsSync(path.join(out, 'src/ui/school/school-panel.css')));
 });
 
 test('Spatial Home portal lists the school city', () => {
