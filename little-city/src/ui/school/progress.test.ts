@@ -17,7 +17,7 @@ test('a right and a wrong answer', () => {
   expect(answer(a, k, 1, k.quiz[1]!.a)).toBe(true);
   expect(learned(a, k)).toBe(true);
   expect(schoolProgress(a, SCHOOLS[0]!)).toEqual({ done: 1, total: 3 });
-  expect(totalProgress(a)).toEqual({ done: 1, total: 36 });
+  expect(totalProgress(a)).toEqual({ done: 1, total: 156 });
 });
 
 test('answers survive a reload, and a damaged store reads as empty', () => {

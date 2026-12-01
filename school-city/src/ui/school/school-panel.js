@@ -43,9 +43,43 @@ const LABELS = {
     skills: {
         zh: '个技能',
         en: 'skills'
+    },
+    gUni: {
+        zh: '大学',
+        en: 'Universities'
+    },
+    gHigh: {
+        zh: '中学',
+        en: 'High schools'
+    },
+    gPrimary: {
+        zh: '小学',
+        en: 'Primary schools'
+    },
+    gOther: {
+        zh: '其他',
+        en: 'Others'
     }
 };
 const label = (k)=>LABELS[k][currentLang() === 'zh' ? 'zh' : 'en'];
+const GROUPS = [
+    {
+        label: 'gUni',
+        has: (s)=>s.kind === 'university'
+    },
+    {
+        label: 'gHigh',
+        has: (s)=>s.kind === 'high-school'
+    },
+    {
+        label: 'gPrimary',
+        has: (s)=>s.kind === 'primary-school'
+    },
+    {
+        label: 'gOther',
+        has: (s)=>s.kind !== 'university' && s.kind !== 'high-school' && s.kind !== 'primary-school'
+    }
+];
 function storage() {
     try {
         return window.localStorage;
@@ -138,40 +172,57 @@ export function mountSchoolPanel(parent, store = storage()) {
         heading.textContent = `${label('title')}  ${all.done}/${all.total}`;
         sub.textContent = label('hint');
         upBtn.setAttribute('hidden', '');
-        body.replaceChildren(el('div', {
-            class: 'lc-school-grid'
-        }, SCHOOLS.map((s)=>{
-            const p = schoolProgress(answers, s);
-            return el('button', {
-                class: 'lc-school-card',
-                attrs: {
-                    type: 'button',
-                    'data-school': s.id,
-                    style: `--school-color:${s.color}`
-                },
-                on: {
-                    click: ()=>showSchool(s)
-                }
-            }, [
-                el('span', {
-                    class: 'lc-school-icon',
-                    text: s.icon
+        body.scrollTop = 0;
+        body.replaceChildren(...GROUPS.flatMap((g)=>{
+            const list = SCHOOLS.filter(g.has);
+            if (!list.length) return [];
+            const done = list.reduce((n, s)=>n + schoolProgress(answers, s).done, 0);
+            const total = list.reduce((n, s)=>n + schoolProgress(answers, s).total, 0);
+            return [
+                el('h3', {
+                    class: 'lc-school-group',
+                    attrs: {
+                        'data-group': g.label
+                    },
+                    text: `${label(g.label)} · ${list.length}  ${done}/${total}`
                 }),
-                el('span', {
-                    class: 'lc-school-name',
-                    text: s.name
-                }),
-                el('span', {
-                    class: 'lc-school-sub',
-                    text: s.en
-                }),
-                el('span', {
-                    class: 'lc-school-sub',
-                    text: `${p.done}/${p.total} ${label('skills')}`
-                }),
-                bar(p.done, p.total)
-            ]);
-        })));
+                el('div', {
+                    class: 'lc-school-grid'
+                }, list.map(schoolCard))
+            ];
+        }));
+    }
+    function schoolCard(s) {
+        const p = schoolProgress(answers, s);
+        return el('button', {
+            class: 'lc-school-card',
+            attrs: {
+                type: 'button',
+                'data-school': s.id,
+                style: `--school-color:${s.color}`
+            },
+            on: {
+                click: ()=>showSchool(s)
+            }
+        }, [
+            el('span', {
+                class: 'lc-school-icon',
+                text: s.icon
+            }),
+            el('span', {
+                class: 'lc-school-name',
+                text: s.name
+            }),
+            el('span', {
+                class: 'lc-school-sub',
+                text: s.en
+            }),
+            el('span', {
+                class: 'lc-school-sub',
+                text: `${p.done}/${p.total} ${label('skills')}`
+            }),
+            bar(p.done, p.total)
+        ]);
     }
     function showSchool(s) {
         heading.textContent = `${s.icon} ${s.name}`;

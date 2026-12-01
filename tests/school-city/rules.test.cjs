@@ -25,12 +25,18 @@ test('the school rules exist, are unique and have the rule shape', async () => {
   }
 });
 
-test('the data has 12 schools and 36 skills with 2 questions each', async () => {
+test('the data has 73 schools and 156 skills with 2 questions each', async () => {
   const { SCHOOLS } = await built('src/school/schools.js');
-  assert.strictEqual(SCHOOLS.length, 12);
+  assert.strictEqual(SCHOOLS.length, 73);
+  const ofKind = (k) => SCHOOLS.filter((s) => s.kind === k).length;
+  assert.strictEqual(ofKind('university'), 40);
+  assert.strictEqual(ofKind('high-school'), 15);
+  assert.strictEqual(ofKind('primary-school'), 15);
+  assert.strictEqual(new Set(SCHOOLS.map((s) => s.id)).size, 73);
+  for (const s of SCHOOLS) assert.strictEqual(s.skills.length, ['kinder', 'music', 'sea', 'mit', 'harvard', 'oxford', 'cambridge', 'stanford', 'tsinghua', 'pku'].includes(s.id) ? 3 : 2, s.id);
   const skills = SCHOOLS.flatMap((s) => s.skills);
-  assert.strictEqual(skills.length, 36);
-  assert.strictEqual(new Set(skills.map((k) => k.id)).size, 36);
+  assert.strictEqual(skills.length, 156);
+  assert.strictEqual(new Set(skills.map((k) => k.id)).size, 156);
   for (const k of skills) {
     assert.strictEqual(k.quiz.length, 2, k.id);
     for (const q of k.quiz) {
@@ -43,7 +49,7 @@ test('the data has 12 schools and 36 skills with 2 questions each', async () => 
   for (const k of ['university', 'high-school', 'primary-school', 'kindergarten', 'chapel', 'lighthouse']) assert.ok(kinds.has(k), k);
   for (const id of ['mit', 'harvard', 'oxford', 'cambridge', 'stanford', 'tsinghua', 'pku']) assert.ok(SCHOOLS.some((s) => s.id === id && s.kind === 'university'), id);
   const first = skills.flatMap((k) => k.quiz).filter((q) => q.a === 0).length;
-  assert.ok(first < 72, 'right answers are not all the first option');
+  assert.ok(first < 156, 'right answers are not all the first option');
 });
 
 test('the school-city scenario is discovered and its town has every school role', async () => {
@@ -74,7 +80,7 @@ test('progress: answers are kept and scored', async () => {
   assert.strictEqual(p.answer(a, k, 1, k.quiz[1].a), true);
   p.writeAnswers(store, a);
   assert.strictEqual(p.learned(p.readAnswers(store), k), true);
-  assert.deepStrictEqual(p.totalProgress(p.readAnswers(store)), { done: 1, total: 36 });
+  assert.deepStrictEqual(p.totalProgress(p.readAnswers(store)), { done: 1, total: 156 });
 });
 
 test('the panel and the default town are wired into the built page', () => {

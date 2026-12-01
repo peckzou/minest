@@ -16,7 +16,7 @@ This folder is a copy of **Little City** by Derek Yao and contributors.
 
 ## What minest added (School City)
 
-New files, none of them upstream's: `src/rules/roles/R-S01.university`, `R-S02.high-school`, `R-S03.primary-school`, `R-S04.kindergarten` (+ `school.lib.ts`, `school-rules.test.ts`), `src/rules/joinery/S10.school-fronts.rule.ts`, `src/vocab/school.vocab.ts`, `src/school/` (12 schools, 36 skills), `src/ui/school/` (skills panel, progress, CSS), `scenarios/school-city/school-city.scenario.ts`.
+New files, none of them upstream's: `src/rules/roles/R-S01.university`, `R-S02.high-school`, `R-S03.primary-school`, `R-S04.kindergarten` (+ `school.lib.ts`, `school-rules.test.ts`), `src/rules/joinery/S10.school-fronts.rule.ts`, `src/vocab/school.vocab.ts`, `src/school/` (73 schools, 156 skills: 40 universities, 15 high schools, 15 primary schools, kindergarten, music school, sea school), `src/ui/school/` (skills panel, progress, CSS), `scenarios/school-city/school-city.scenario.ts`.
 
 Upstream files edited, each by a few lines:
 

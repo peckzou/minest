@@ -1,40 +1,17 @@
-// The schools of the School City and the skills taught in them (minest; not part of upstream Little City).
-// 12 schools, 3 skills each (36 skills), each skill a short lesson and two questions. `kind` is the Little City
-// building role that stands for the school in the town (src/vocab/school.vocab.ts and the rules R-S01 … R-S04,
-// or an upstream role: chapel, lighthouse); `build` says how to build it.
+// The first schools of the School City and the skills taught in them (minest; not part of upstream Little City).
+// 40 universities (the first seven here, the rest in ./schools-uni.ts), 15 high schools and 15 primary schools
+// (./schools-k12.ts), and three extras (kindergarten, music school, sea school) here. The seven first universities
+// and the extras have 3 skills, every other school 2; each skill has a short lesson and two questions.
+// `kind` is the Little City building role that stands for the school in the town (src/vocab/school.vocab.ts and the
+// rules R-S01 … R-S04, or an upstream role: chapel, lighthouse); `build` says how to build it.
 
-export interface Question {
-  q: string;
-  options: readonly string[];
-  /** Index into options of the right answer. */
-  a: number;
-}
+import { HIGH_SCHOOLS, PRIMARY_SCHOOLS } from './schools-k12';
+import type { School } from './schools-kit';
+import { MORE_UNIVERSITIES } from './schools-uni';
 
-export interface Skill {
-  id: string;
-  name: string;
-  icon: string;
-  lesson: string;
-  quiz: readonly Question[];
-}
+export type { Question, School, Skill } from './schools-kit';
 
-export interface School {
-  id: string;
-  name: string;
-  short: string;
-  en: string;
-  icon: string;
-  uni: boolean;
-  motto: string;
-  color: string;
-  /** The Little City building role that stands for this school. */
-  kind: 'university' | 'high-school' | 'primary-school' | 'kindergarten' | 'chapel' | 'lighthouse';
-  /** How to build it, in Chinese. */
-  build: string;
-  skills: readonly Skill[];
-}
-
-export const SCHOOLS: readonly School[] = [
+const FIRST_UNIVERSITIES: readonly School[] = [
   {
     id: "mit", name: "麻省理工学院", short: "MIT", en: "Massachusetts Institute of Technology", icon: "⚙️", uni: true,
     motto: "Mens et Manus · 手脑并用", color: "#9b1b30",
@@ -259,70 +236,9 @@ export const SCHOOLS: readonly School[] = [
       },
     ],
   },
-  {
-    id: "middle", name: "中学", short: "中学", en: "Middle & High School", icon: "🏫", uni: false,
-    motto: "博学 · 审问 · 慎思", color: "#2f6fb3",
-    kind: "high-school",
-    build: "搭一栋 2～3 层、占 4～16 格的楼，紧挨着路，旁边留 6 格以上空草地，并用栅栏围起来：它会成为中学。",
-    skills: [
-      {
-        id: "mid-eq", name: "一元一次方程", icon: "➗",
-        lesson: "解 2x + 3 = 11：两边同时减 3 得 2x = 8，两边同时除以 2 得 x = 4。规则：等式两边同时加、减、乘同一个数，或同时除以同一个不为 0 的数，等式仍然成立。",
-        quiz: [
-          { q: "3x − 5 = 10，x 等于？", options: ["3", "15", "−5", "5"], a: 3 },
-          { q: "解方程时，等式两边可以同时……", options: ["各加不同的数", "除以 0", "除以同一个不为 0 的数", "只改左边"], a: 2 },
-        ],
-      },
-      {
-        id: "mid-photo", name: "生物：光合作用", icon: "🌿",
-        lesson: "绿色植物在叶绿体里，借助光能，把二氧化碳和水变成有机物（如葡萄糖），并放出氧气。所以森林被叫作“地球之肺”。",
-        quiz: [
-          { q: "光合作用会放出哪种气体？", options: ["氢气", "氧气", "二氧化碳", "氮气"], a: 1 },
-          { q: "光合作用主要在细胞的哪里进行？", options: ["叶绿体", "细胞核", "线粒体", "细胞壁"], a: 0 },
-        ],
-      },
-      {
-        id: "mid-english", name: "英语：现在进行时", icon: "🔤",
-        lesson: "现在进行时表示“正在做”：am / is / are + 动词 -ing。I am reading. She is running. They are playing football now. 以一个元音加一个辅音结尾的短词，要双写末尾辅音：run → running，swim → swimming。",
-        quiz: [
-          { q: "They ___ playing football now.", options: ["is", "am", "be", "are"], a: 3 },
-          { q: "run 的 -ing 形式是？", options: ["runninng", "runs", "running", "runing"], a: 2 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "primary", name: "小学", short: "小学", en: "Primary School", icon: "🎒", uni: false,
-    motto: "好好学习，天天向上", color: "#e0a21b",
-    kind: "primary-school",
-    build: "搭一栋只有一层、占 3～9 格的楼，紧挨着路，旁边留 4 格以上空草地，并用栅栏围起来：它会成为小学。",
-    skills: [
-      {
-        id: "pri-pinyin", name: "汉语拼音", icon: "🅰️",
-        lesson: "汉语拼音有 23 个声母、24 个韵母、16 个整体认读音节。声调有四个：一声 ā 平，二声 á 扬，三声 ǎ 拐弯，四声 à 降。“妈 mā、麻 má、马 mǎ、骂 mà”。",
-        quiz: [
-          { q: "“妈 mā”是第几声？", options: ["四声", "一声", "二声", "三声"], a: 1 },
-          { q: "汉语拼音有多少个声母？", options: ["23 个", "26 个", "10 个", "24 个"], a: 0 },
-        ],
-      },
-      {
-        id: "pri-times", name: "九九乘法口诀", icon: "✖️",
-        lesson: "乘法口诀把 1×1 到 9×9 编成好记的句子：“三七二十一”“七八五十六”“九九八十一”。记住一句，就能反过来算：6 × 9 和 9 × 6 都是“六九五十四”。",
-        quiz: [
-          { q: "7 × 8 = ?", options: ["54", "63", "48", "56"], a: 3 },
-          { q: "9 × 6 = ?", options: ["45", "63", "54", "56"], a: 2 },
-        ],
-      },
-      {
-        id: "pri-clock", name: "认识钟表", icon: "🕒",
-        lesson: "钟面上短的是时针，长的是分针。分针走一圈是 60 分钟，也就是 1 小时；这时时针走一大格。分针指着 12、时针指着 3，就是 3 点整。",
-        quiz: [
-          { q: "分针指 12，时针指 3，是几点？", options: ["3:12", "3:00", "12:15", "12:03"], a: 1 },
-          { q: "1 小时等于多少分钟？", options: ["60", "100", "24", "30"], a: 0 },
-        ],
-      },
-    ],
-  },
+];
+
+const EXTRAS: readonly School[] = [
   {
     id: "kinder", name: "幼儿园", short: "幼儿园", en: "Kindergarten", icon: "🧸", uni: false,
     motto: "在玩中学", color: "#e57fa6",
@@ -420,5 +336,7 @@ export const SCHOOLS: readonly School[] = [
     ],
   },
 ];
+
+export const SCHOOLS: readonly School[] = [...FIRST_UNIVERSITIES, ...MORE_UNIVERSITIES, ...HIGH_SCHOOLS, ...PRIMARY_SCHOOLS, ...EXTRAS];
 
 export const SCHOOL_BY_ID: ReadonlyMap<string, School> = new Map(SCHOOLS.map((s) => [s.id, s]));
