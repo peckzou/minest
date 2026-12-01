@@ -185702,7 +185702,7 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     var c = lvCur; if (!c) return; lvCur = null; window.removeEventListener('message', c.onMsg);
     if (c.el && c.el.parentNode) c.el.remove();
     var p = c.p || { seen: 0, known: 0 }, n = c.n || 1;
-    if (done !== false && p.seen >= n) window.dispatchEvent(new CustomEvent('minest:arcade-done', { detail: { mode: c.key, cleared: true, score: (p.known * 10 + p.seen * 5) * 10, combo: 0, c: p.known, w: 0 } }));
+    if (done !== false && p.seen >= n) window.dispatchEvent(new CustomEvent('minest:arcade-done', { detail: { mode: c.key, cleared: true, score: (p.known * 10 + p.seen * 5) * 10, combo: 0, c: Math.max(1, Math.min(n, p.seen)), w: 0 } }));   // a word looked at is an answer: Live passes a level on its answers (c + w > 0)
     else if (done !== false) window.dispatchEvent(new CustomEvent('minest:arcade-closed'));
   }
   function lvStart(old, board, mode, levelKey) {
