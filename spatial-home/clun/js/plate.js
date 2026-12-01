@@ -1287,7 +1287,7 @@
       }
       ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (ev) { window.addEventListener(ev, touch, { passive: true }); });
       /* a key pressed on the Minest page before the opening has the focus (app.js clunFirst passes it on) */
-      window.addEventListener('message', function (e) { if (e.source === window.parent && e.data && e.data.clunWake) touch(); });
+      window.addEventListener('message', function (e) { if (e.source === window.parent && e.data && e.data.clunWake) { wake(); touch(); } });   // as a key pressed in here: the controls stay up
       C._entryAuto = { get touched() { return touched; }, get outdoor() { return OUT.on; }, ms: AUTO };   /* 调试 / 测试用 */
     })();
     if (Q.get('inside') === '1') setTimeout(function () { startExplore(); }, 50);
