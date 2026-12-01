@@ -17,6 +17,7 @@ import { EN_SKILLS_K12_STEM } from './i18n-en-data/skills-k12-stem';
 import { EN_SKILLS_UNI_HUMAN } from './i18n-en-data/skills-uni-human';
 import { EN_SKILLS_UNI_LIFE } from './i18n-en-data/skills-uni-life';
 import { EN_SKILLS_UNI_STEM } from './i18n-en-data/skills-uni-stem';
+import { EN_SKILLS_US } from './i18n-en-data/skills-us';
 
 export type ActLang = 'zh' | 'en';
 
@@ -30,6 +31,7 @@ const DICT: Record<string, string> = Object.assign(
   EN_SKILLS_UNI_STEM,
   EN_SKILLS_UNI_HUMAN,
   EN_SKILLS_UNI_LIFE,
+  EN_SKILLS_US,
   EN_ACTIVITIES,
   EN_SCHOOL_MOTTOS,
   EN_SCHOOL_BUILDS,

@@ -135,3 +135,20 @@ test('Spatial Home portal lists the school city', () => {
   const entry = fs.readFileSync(path.join(repo, 'my-world-interiors/entry.js'), 'utf8');
   assert.match(entry, /'school-city':\{[^}]*school-city\/index\.html/);
 });
+
+test('exactly 5 real Chinese schools remain and the replaced ones are gone', async () => {
+  const { SCHOOLS } = await built('src/school/schools.js');
+  const { SKILLS_BY_SCHOOL } = await built('src/school/skills/index.js');
+  const ids = new Set(SCHOOLS.map((s) => s.id));
+  const removed = ['fudan', 'zju', 'sjtu', 'ustc', 'hku', 'cuhk', 'hkust', 'thufz', 'shs', 'nankai', 'yali', 'cd7', 'szms', 'pkufx', 'rdfx', 'bsdsx', 'shijia', 'jingshan', 'nsfx'];
+  for (const id of removed) {
+    assert.ok(!ids.has(id), `${id} is still a school`);
+    assert.ok(!(id in SKILLS_BY_SCHOOL), `${id} still has skills`);
+  }
+  // The generic extras (kindergarten, music school, sea school) are not real Chinese schools; the rest are, if the Chinese name is not a transliteration.
+  const chinese = ['tsinghua', 'pku', 'rdfz', 'bj4', 'thufx'];
+  for (const id of chinese) assert.ok(ids.has(id), id);
+  const real = SCHOOLS.filter((s) => !['kinder', 'music', 'sea'].includes(s.id) && /China|Chinese|Beijing|Shanghai|Tsinghua|Peking|Hong Kong|Shenzhen|Tianjin|Chengdu|Nanjing|Zhejiang/.test(s.en));
+  assert.deepStrictEqual(real.map((s) => s.id).sort(), [...chinese].sort());
+  for (const id of ['duke', 'northwestern', 'cmu', 'brown', 'dartmouth', 'rice', 'vanderbilt', 'andover', 'blatin', 'tjhsst', 'bxsci', 'lowell', 'lakeside', 'mather', 'parker', 'lrsh', 'ethical', 'hunter', 'gfs']) assert.ok(ids.has(id), id);
+});

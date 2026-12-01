@@ -1,38 +1,4 @@
 export const UNI_HUMAN_SKILLS = {
-    fudan: [
-        {
-            id: 'fudan-dynasties',
-            name: '朝代的时间轴',
-            icon: '📜',
-            lesson: '公元前 221 年秦统一六国，618 年唐朝建立，960 年北宋建立，1368 年明朝建立，1911 年辛亥革命爆发。把这五件事拖到时间轴上，从早到晚。',
-            activity: {
-                kind: 'timeline',
-                caption: '把五件事按时间顺序拖到轴上',
-                events: [
-                    {
-                        name: '秦统一六国',
-                        year: '前221年'
-                    },
-                    {
-                        name: '唐朝建立',
-                        year: '618年'
-                    },
-                    {
-                        name: '北宋建立',
-                        year: '960年'
-                    },
-                    {
-                        name: '明朝建立',
-                        year: '1368年'
-                    },
-                    {
-                        name: '辛亥革命',
-                        year: '1911年'
-                    }
-                ]
-            }
-        }
-    ],
     ucl: [
         {
             id: 'ucl-science-line',
@@ -96,40 +62,6 @@ export const UNI_HUMAN_SKILLS = {
                     {
                         name: '二战结束',
                         year: '1945年'
-                    }
-                ]
-            }
-        }
-    ],
-    zju: [
-        {
-            id: 'zju-modern-line',
-            name: '当代中国大事',
-            icon: '🇨🇳',
-            lesson: '1949 年中华人民共和国成立，1978 年十一届三中全会开启改革开放，1997 年香港回归，2001 年中国加入世界贸易组织，2008 年北京举办夏季奥运会。',
-            activity: {
-                kind: 'timeline',
-                caption: '把五件大事从早到晚排好',
-                events: [
-                    {
-                        name: '新中国成立',
-                        year: '1949年'
-                    },
-                    {
-                        name: '改革开放',
-                        year: '1978年'
-                    },
-                    {
-                        name: '香港回归',
-                        year: '1997年'
-                    },
-                    {
-                        name: '加入世贸组织',
-                        year: '2001年'
-                    },
-                    {
-                        name: '北京奥运会',
-                        year: '2008年'
                     }
                 ]
             }
@@ -208,51 +140,6 @@ export const UNI_HUMAN_SKILLS = {
                         lon: 90,
                         lat: 45,
                         tol: 16
-                    }
-                ]
-            }
-        }
-    ],
-    hku: [
-        {
-            id: 'hku-china-cities',
-            name: '中国城市在哪里',
-            icon: '📍',
-            lesson: '北京在华北平原北部，上海在长江入海口，广州在珠江三角洲，成都在四川盆地，拉萨在青藏高原的南部。依次点出它们。',
-            activity: {
-                kind: 'map-pin',
-                map: 'china',
-                caption: '依次点出五座城市',
-                targets: [
-                    {
-                        name: '北京',
-                        lon: 116.4,
-                        lat: 39.9,
-                        tol: 3.2
-                    },
-                    {
-                        name: '上海',
-                        lon: 121.5,
-                        lat: 31.2,
-                        tol: 3.2
-                    },
-                    {
-                        name: '广州',
-                        lon: 113.3,
-                        lat: 23.1,
-                        tol: 3.2
-                    },
-                    {
-                        name: '成都',
-                        lon: 104.1,
-                        lat: 30.7,
-                        tol: 3.2
-                    },
-                    {
-                        name: '拉萨',
-                        lon: 91.1,
-                        lat: 29.7,
-                        tol: 3.2
                     }
                 ]
             }

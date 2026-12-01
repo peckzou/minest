@@ -19,38 +19,6 @@ export const K12_STEM_SKILLS: Record<string, Skill[]> = {
       },
     },
   ],
-  thufz: [
-    {
-      id: 'thufz-points', name: '坐标：共线的星星', icon: '🌠',
-      lesson: '在坐标系里，一条直线可以穿过很多点。拖动两个手柄，让直线穿过三颗星。',
-      activity: { kind: 'graph-plot', mode: 'points', range: 4, points: [[-3, -2], [-1, 0], [2, 3]], start: [[0, 0], [1, 0]], caption: '穿过三颗星' },
-    },
-    {
-      id: 'thufz-galton', name: '概率：偏心的板', icon: '🎰',
-      lesson: '4 排钉子的板，向右倾斜得很厉害时，大多数球会落在最右一格。让最右格至少有 60% 的机会。',
-      activity: { kind: 'probability', rows: 4, target: 4, min: 0.6, start: 3, balls: 24, seed: 8, caption: '让小球多落进最右格' },
-    },
-    {
-      id: 'thufz-right', name: '直角与面积', icon: '📐',
-      lesson: '直角三角形的面积是两条直角边的乘积的一半。拖动顶点，做出直角三角形，面积是 5。',
-      activity: { kind: 'geometry-drag', cols: 10, rows: 7, start: [[1, 1], [3, 1], [2, 4]], goals: [{ type: 'right' }, { type: 'area', n: 5 }], caption: '直角三角形，面积 5' },
-    },
-  ],
-  shs: [
-    {
-      id: 'shs-fraction', name: '分数：四分之三', icon: '🍕',
-      lesson: '把一个披萨平均分成 4 份，取 3 份就是 3/4。先切成相同大小的 4 块，再涂 3 块。',
-      activity: { kind: 'fraction-cut', shape: 'pizza', parts: 4, grid: 24, shade: 3, caption: '平均切 4 块，涂 3 块' },
-    },
-    {
-      id: 'shs-wave', name: '波：叠加成新的波', icon: '🌀',
-      lesson: '两列波叠加得到新的波。调节黄色的波，让合成的黑线对准红色虚线。',
-      activity: { kind: 'seq', stages: [
-        { kind: 'wave-tune', a: { amp: 2, freq: 2 }, target: { amp: 2, freq: 3 }, start: { amp: 1, freq: 1 }, ampMax: 3, freqMax: 5, caption: '调波 B 对准目标' },
-        { kind: 'wave-tune', a: { amp: 1, freq: 4 }, target: { amp: 3, freq: 2 }, start: { amp: 2, freq: 3 }, ampMax: 3, freqMax: 5, caption: '波 A 换了，再调波 B 对准目标' },
-      ] },
-    },
-  ],
   bj4: [
     {
       id: 'bj4-bar', name: '分数：一块巧克力的五分之二', icon: '🍫',
@@ -61,18 +29,6 @@ export const K12_STEM_SKILLS: Record<string, Skill[]> = {
       id: 'bj4-robot', name: '编程：走出迷宫', icon: '🤖',
       lesson: '先想好每一步朝哪里走，再摆积木。机器人要走过 3 格，向下，再走回来。',
       activity: { kind: 'block-code', dir: 1, blocks: ['F', 'L', 'R'], loopN: 3, max: 8, caption: '走到旗子', grid: ['S..#', '##.#', 'G..#'] },
-    },
-  ],
-  nankai: [
-    {
-      id: 'nankai-lever', name: '杠杆：撬起石头', icon: '🪨',
-      lesson: '支点越靠近石头，越省力，但要压得更深。用 10 千克的力撬起 30 千克的石头，找到合适的支点位置。',
-      activity: { kind: 'lever-pulley', mode: 'lever', load: 30, effort: 10, len: 8, rise: 5, travel: 20, start: 5, caption: '移动支点，再压' },
-    },
-    {
-      id: 'nankai-pizza', name: '分数：六分之五', icon: '🍕',
-      lesson: '分母是 6，表示平均分成 6 份；分子是 5，表示取 5 份。',
-      activity: { kind: 'fraction-cut', shape: 'pizza', parts: 6, grid: 24, shade: 5, caption: '平均切 6 块，涂 5 块' },
     },
   ],
   stuy: [
@@ -148,20 +104,6 @@ export const K12_STEM_SKILLS: Record<string, Skill[]> = {
       activity: { kind: 'clock-set', start: [3, 0], target: [7, 25], step: 5, prompt: '拨到 7 点 25 分' },
     },
   ],
-  pkufx: [
-    {
-      id: 'pkufx-bar', name: '分数：一条巧克力', icon: '🍫',
-      lesson: '把一条巧克力平均分成 5 份，涂出其中的 2 份。',
-      activity: { kind: 'fraction-cut', shape: 'bar', parts: 5, grid: 20, shade: 2, caption: '平均切 5 块，涂 2 块' },
-    },
-  ],
-  jingshan: [
-    {
-      id: 'jing-clock', name: '读钟：经过的时间', icon: '🕑',
-      lesson: '从 3:15 过 2 小时 18 分钟，先加 2 小时到 5:15，再加 18 分钟到 5:33。拨到 5:33。',
-      activity: { kind: 'clock-set', start: [3, 15], target: [5, 33], step: 1, prompt: '从 3:15 起过 2 小时 18 分，是几点几分？' },
-    },
-  ],
   dalton: [
     {
       id: 'dalton-fraction', name: '分数：三分之二', icon: '🍕',
@@ -175,13 +117,6 @@ export const K12_STEM_SKILLS: Record<string, Skill[]> = {
         { kind: 'balance-scale', left: [4], right: [7], weights: [1, 2, 3, 5], caption: '让天平平衡' },
         { kind: 'balance-scale', left: [3], right: [10], weights: [2, 4, 5, 6], caption: '再换一组：用两个砝码让天平平衡' },
       ] },
-    },
-  ],
-  nsfx: [
-    {
-      id: 'nsfx-clock', name: '读钟：差一刻六点', icon: '⏲',
-      lesson: '分针指着 9，是 45 分。差 15 分（一刻）6 点，就是 5 点 45 分。',
-      activity: { kind: 'clock-set', start: [8, 15], target: [5, 45], step: 5, prompt: '拨到 5 点 45 分' },
     },
   ],
   tomoe: [

@@ -13,39 +13,11 @@ export const K12_HUMAN_SKILLS: Record<string, Skill[]> = {
       activity: trace('十', '按笔顺描“十”'),
     },
   ],
-  pkufx: [
-    {
-      id: 'pkufx-write-da', name: '写“大”', icon: '✏',
-      lesson: '“大”有三笔：横、撇、捺。先写横，再写撇（向左下），最后写捺（向右下）。',
-      activity: trace('大', '按笔顺描“大”'),
-    },
-  ],
-  rdfx: [
-    {
-      id: 'rdfx-write-ri', name: '写“日”', icon: '✏',
-      lesson: '“日”有四笔：竖、横折、横、横。先写左边的竖，再写横折，然后写中间的横，最后封口写底下的横。',
-      activity: trace('日', '按笔顺描“日”'),
-    },
-  ],
-  nsfx: [
-    {
-      id: 'nsfx-write-mu', name: '写“木”', icon: '✏',
-      lesson: '“木”有四笔：横、竖、撇、捺。先横后竖，再写撇和捺。',
-      activity: trace('木', '按笔顺描“木”'),
-    },
-  ],
   tomoe: [
     {
       id: 'tomoe-write-yama', name: '写“山”', icon: '⛰',
       lesson: '“山”有三笔：先写中间的竖，再写左边的竖折，最后写右边的竖。先中间后两边。',
       activity: trace('山', '按笔顺描“山”'),
-    },
-  ],
-  bsdsx: [
-    {
-      id: 'bsdsx-write-tian', name: '写“田”', icon: '✏',
-      lesson: '“田”有五笔：竖、横折、横、竖、横。先写外框的竖和横折，再写里面的横和竖，最后封底。先外后里，最后封口。',
-      activity: trace('田', '按笔顺描“田”'),
     },
   ],
   dewey: [
@@ -88,13 +60,6 @@ export const K12_HUMAN_SKILLS: Record<string, Skill[]> = {
       id: 'raf-chunxiao', name: '《春晓》第一句', icon: '🌸',
       lesson: '唐代诗人孟浩然的《春晓》第一句是“春眠不觉晓”。把词语拖进横线，拼出这句诗。',
       activity: { kind: 'sentence-build', words: ['春眠', '不觉', '晓'], hint: '孟浩然《春晓》', caption: '拼出第一句' },
-    },
-  ],
-  yali: [
-    {
-      id: 'yali-denglou', name: '《登鹳雀楼》第一句', icon: '🏯',
-      lesson: '唐代诗人王之涣的《登鹳雀楼》第一句是“白日依山尽”。把词语拖进横线，拼出这句诗。',
-      activity: { kind: 'sentence-build', words: ['白日', '依山', '尽'], hint: '王之涣《登鹳雀楼》', caption: '拼出第一句' },
     },
   ],
   eton: [

@@ -7,6 +7,7 @@ import { UNI_A_SKILLS } from './uni-a.js';
 import { UNI_HUMAN_SKILLS } from './uni-human.js';
 import { UNI_LIFE_SKILLS } from './uni-life.js';
 import { UNI_STEM_SKILLS } from './uni-stem.js';
+import { US_SKILLS } from './us.js';
 const GROUPS = [
     UNI_A_SKILLS,
     EXTRAS_SKILLS,
@@ -16,7 +17,8 @@ const GROUPS = [
     K12_LIFE_SKILLS,
     UNI_HUMAN_SKILLS,
     K12_HUMAN_SKILLS,
-    EARLY_SKILLS
+    EARLY_SKILLS,
+    US_SKILLS
 ];
 export const SKILLS_BY_SCHOOL = (()=>{
     const out = {};

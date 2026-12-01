@@ -106,21 +106,6 @@ export const UNI_LIFE_SKILLS: Record<string, Skill[]> = {
       },
     },
   ],
-  hku: [
-    {
-      id: 'hku-lung', name: '呼吸：气体交换', icon: '🫁',
-      lesson: '我们吸进空气，像两只海绵的器官里有很多小气囊，把氧气送进血液，再把二氧化碳带出来。带着氧气的血，由一个会跳动的器官泵往全身。',
-      activity: { kind: 'anatomy-tap', ask: '先点氧气进入血液的地方，再点把血液泵向全身的器官', path: ['lungs', 'heart'] },
-    },
-    {
-      id: 'hku-titrate', name: '酸碱中和', icon: '⚗',
-      lesson: '酸和碱会互相中和，生成盐和水。碱加得太少，溶液还是酸性；加得太多，就变成碱性。通用指示剂在中性时是绿色。',
-      activity: { kind: 'seq', stages: [
-        { kind: 'mixer', mode: 'titrate', acid: 4, caption: '滴入碱，让颜色变成绿色（中性）' },
-        { kind: 'mixer', mode: 'titrate', acid: 7, caption: '换一杯更浓的酸，再让颜色变成绿色' },
-      ] },
-    },
-  ],
   mcgill: [
     {
       id: 'mcgill-neutral', name: '中和滴定', icon: '🧫',
@@ -139,32 +124,11 @@ export const UNI_LIFE_SKILLS: Record<string, Skill[]> = {
       ] },
     },
   ],
-  fudan: [
-    {
-      id: 'fudan-gut', name: '消化：吸收营养', icon: '🥗',
-      lesson: '食物先在一个口袋状的器官里被磨碎，接着进入一段又细又长的肠管，被分解成很小的分子，通过管壁上的绒毛进入血液。',
-      activity: { kind: 'anatomy-tap', ask: '先点把食物磨碎的口袋状器官，再点吸收营养的主要地方', path: ['stomach', 'small-intestine'] },
-    },
-  ],
-  sjtu: [
-    {
-      id: 'sjtu-digest', name: '食物的旅行', icon: '🍎',
-      lesson: '食物从口进入，经过食管到胃，再到小肠，最后没被吸收的残渣进入大肠。',
-      activity: { kind: 'anatomy-tap', ask: '从胃开始，依次点出食物走过的器官', path: ['stomach', 'small-intestine', 'large-intestine'] },
-    },
-  ],
   toronto: [
     {
       id: 'toronto-liver', name: '肝脏在哪里', icon: '🩺',
       lesson: '人体最大的消化腺会产生胆汁帮助消化脂肪，也能把血液里的有害物质变成无害的。它在身体的右上腹，旁边是磨碎食物的口袋状器官。',
       activity: { kind: 'anatomy-tap', ask: '先点最大的消化腺，再点它旁边把食物磨碎的口袋状器官', path: ['liver', 'stomach'] },
-    },
-  ],
-  cuhk: [
-    {
-      id: 'cuhk-circulation', name: '血液的两个圈', icon: '🩸',
-      lesson: '血液走两个圈：从右心室出发经过肺，回到左心房（肺循环）；再从左心室出发走遍全身，回到右心房（体循环）。按顺序点出来。',
-      activity: { kind: 'cycle-order', stages: ['右心室', '肺', '左心房', '左心室', '全身', '右心房'], caption: '点一点：血液下一站去哪里？' },
     },
   ],
   cornell: [
@@ -252,13 +216,6 @@ export const UNI_LIFE_SKILLS: Record<string, Skill[]> = {
         { kind: 'orbit-sim', mode: 'kepler', target: 4, start: 1, caption: '让行星 8 年绕太阳一圈' },
         { kind: 'orbit-sim', mode: 'kepler', target: 9, start: 4, caption: '再让行星 27 年绕太阳一圈' },
       ] },
-    },
-  ],
-  hkust: [
-    {
-      id: 'hkust-westerly', name: '风从哪里来', icon: '🌬',
-      lesson: '风从高压吹向低压。小城西边是高压，东边是低压时，吹的是西风（从西边来的风）。',
-      activity: { kind: 'weather-draw', goal: 'westerly', start: { H: [4, 0], L: [0, 2] }, caption: '让小城吹西风' },
     },
   ],
 };
