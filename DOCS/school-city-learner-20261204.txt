@@ -33,3 +33,9 @@ Review follow-up
 - Hero.setTown now re-checks each new graph: a figure more than 2.5 cells from any node (or on another level) is stood still and moved to the town centre. hero.dispose() is not called on open(): the hero lives as long as the page and is re-placed instead.
 - chime resumes a suspended shared AudioContext.
 - The five HS-PS1-7 chemistry skills are now approx (topic fit only). Codes are still unchecked against the published lists (offline); treat "exact" as from memory.
+
+Strands calculus and writing (skills/strands.ts)
+- Calculus: mit-tangent, stanford-vertex, caltech-derivative, princeton-integral (college), tsinghua-rate (6-8, 8.F.B.4), imp-best-angle (9-12).
+- Writing: oxf-thesis (9-12), har-topic (6-8), yale-transition, col-claim-evidence, chi-essay-order (college), exe-fact-opinion (6-8).
+- One new skill per school. Sentence words and drag-sort cards written in English have no entry in i18n-en-data; zone names and captions do.
+- Codes are by topic (approx) except tsinghua-rate (8.F.B.4); oxf-thesis W.9-10.1 is approx.

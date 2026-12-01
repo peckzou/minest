@@ -97,12 +97,23 @@ test('mastery stays in 0..100, rises with learning and falls with wrong tries; s
   const sloppy = Object.fromEntries(ids.map((id) => [id, { done: true, tries: 50 }]));
   const ms = gear.masteryOf(strand, sloppy);
   assert.ok(ms.score >= 75 && ms.score < 100 && ms.complete);
-  assert.strictEqual(gear.masteryOf('calculus', all).score, 0);
+  assert.strictEqual(gear.masteryOf('calculus', {}).score, 0);
+  assert.ok(gear.masteryOf('calculus', all).score > 0);
   assert.deepStrictEqual(gear.setBonuses(half), []);
   assert.deepStrictEqual(gear.setBonuses(full).map((b) => b.strand), [strand]);
   const lr = gear.learnerOf(full);
   assert.strictEqual(lr.owned.length, ids.length);
   assert.ok(lr.stats[gear.setBonusOf(strand).stat] >= gear.setBonusOf(strand).amount);
+});
+
+test('the strands that were empty now have enough skills, and some at college level', async () => {
+  const { fw } = await load();
+  // civics and digital are added to this list when they get their skills
+  for (const strand of ['calculus', 'writing']) {
+    const entries = fw.strandEntries(strand);
+    assert.ok(entries.length >= 6, `${strand} has ${entries.length} skills`);
+    assert.ok(entries.filter((e) => e.gradeBand === 'college').length >= 3, `${strand} college skills`);
+  }
 });
 
 test('equipped keeps the rarest piece of a slot', async () => {

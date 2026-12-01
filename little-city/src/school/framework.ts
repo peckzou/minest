@@ -203,6 +203,11 @@ const ROWS: readonly Row[] = [
   ['lowell-sea-breeze', 'earth-space', '3-5', E, 1, E], ['lakeside-seattle', 'earth-space', '3-5', E, 1, E],
   ['mather-apples', 'counting', 'K-2', 'K.CC.B.5', 0, E], ['parker-seasons', 'earth-space', 'K-2', '1-ESS1-2', 1, E], ['lrsh-paint', 'visual', 'K-2', E, 1, E],
   ['ethical-bar', 'fractions', '3-5', '3.NF.A.1', 0, E], ['hunter-clock', 'measurement', '3-5', '3.MD.A.1', 0, E], ['gfs-flower', 'life-science', 'K-2', E, 1, E],
+  // Strands that had no skills: calculus and writing (mostly college level, which is where the legendary gear is)
+  ['mit-tangent', 'calculus', 'college', E, 1, E], ['stanford-vertex', 'calculus', 'college', E, 1, E], ['caltech-derivative', 'calculus', 'college', E, 1, E],
+  ['princeton-integral', 'calculus', 'college', E, 1, E], ['tsinghua-rate', 'calculus', '6-8', '8.F.B.4', 0, E], ['imp-best-angle', 'calculus', '9-12', E, 1, E],
+  ['oxf-thesis', 'writing', '9-12', 'W.9-10.1', 1, E], ['har-topic', 'writing', '6-8', E, 1, E], ['yale-transition', 'writing', 'college', E, 1, E],
+  ['col-claim-evidence', 'writing', 'college', E, 1, 'critical'], ['chi-essay-order', 'writing', 'college', E, 1, E], ['exe-fact-opinion', 'writing', '6-8', E, 1, 'critical'],
 ];
 
 const DOMAIN_OF: Record<Strand, Domain> = Object.fromEntries(STRANDS.map((s) => [s.id, s.domain])) as Record<Strand, Domain>;
