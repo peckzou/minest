@@ -96,6 +96,7 @@
       boom = room.boom ? clamp(room.boom(P.x, P.z, bx, bz), 0, 2.3) : inRoom(P.x, P.z, 0) ? clamp(Math.min(2.3, tx, tz), 0, 2.3) : 2.3;   // out on a terrace: open air; a room of another shape says itself (Air Force One)
       boom = Math.min(boom, clearBoom(bx, bz, boom));                                   // and in front of furniture behind the figure
       pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);
+      if (room.ceil) pos.y = Math.min(pos.y, room.ceil - 0.14);                       // a low room (an aircraft cabin): the camera stays under its ceiling
       v3a.set(P.x - bx * 1.6, 1.15 + P.pitch * 1.2, P.z - bz * 1.6);
       quat.setFromRotationMatrix(m4.lookAt(pos, v3a, UP));
     } else {
@@ -429,12 +430,12 @@
   Object.keys(POSE0).forEach(function (k) { AV.cur[k] = POSE0[k]; });
   function gesture(name, dur) { AV.g = name; AV.g0 = T; AV.gd = dur || 0.9; }
   function third() { return mode === 'explore' && S.view === '3p'; }
-  function seatSpot() { var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }
+  function seatSpot() { if (room.seat) return room.seat; var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }   // a room whose chair is not where the desk camera says gives its own (Air Force One)
   function sitBtnShow() { var b = $('sitBtn'); if (b) { b.style.display = third() ? '' : 'none'; b.classList.toggle('on', AV.sitting || AV.wantSit); } }
   function sitToggle() {
     if (busy || !third()) return;
     if (AV.sitting) { AV.sitting = false; AV.standUntil = T + 0.6; sitBtnShow(); return; }
-    var st = seatSpot(); AV.wantSit = true; walkTo = { x: st.bx, z: st.bz, stuck: 0 }; sitBtnShow();
+    var st = seatSpot(); AV.wantSit = true; if (st.jump) { P.x = st.bx; P.z = st.bz; walkTo = null; dirty = true; } else walkTo = { x: st.bx, z: st.bz, stuck: 0 }; sitBtnShow();   // jump: the chair is behind the desk, no straight walk to it
   }
   function poseNow(dt) {
     var t = {}, k; for (k in POSE0) t[k] = POSE0[k];

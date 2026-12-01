@@ -33,6 +33,12 @@ TRAIN_FN = between(train, "\n  /* 外景 (2026-12-01, the user): the train from 
 TRAIN_API = between(train, "      /* 外景: the train from outside, the camera beside the track", "      /* a very small sway")
 
 APP_OPS = [
+    ('  function seatSpot() { var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }',
+     '  function seatSpot() { if (room.seat) return room.seat; var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }   // a room whose chair is not where the desk camera says gives its own (Air Force One)'),
+    ('    var st = seatSpot(); AV.wantSit = true; walkTo = { x: st.bx, z: st.bz, stuck: 0 }; sitBtnShow();',
+     '    var st = seatSpot(); AV.wantSit = true; if (st.jump) { P.x = st.bx; P.z = st.bz; walkTo = null; dirty = true; } else walkTo = { x: st.bx, z: st.bz, stuck: 0 }; sitBtnShow();   // jump: the chair is behind the desk, no straight walk to it'),
+    ('      pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);\n',
+     '      pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);\n      if (room.ceil) pos.y = Math.min(pos.y, room.ceil - 0.14);                       // a low room (an aircraft cabin): the camera stays under its ceiling\n'),
     ("      boom = inRoom(P.x, P.z, 0) ? clamp(Math.min(2.3, tx, tz), 0, 2.3) : 2.3;   // out on a terrace: open air",
      "      boom = room.boom ? clamp(room.boom(P.x, P.z, bx, bz), 0, 2.3) : inRoom(P.x, P.z, 0) ? clamp(Math.min(2.3, tx, tz), 0, 2.3) : 2.3;   // out on a terrace: open air; a room of another shape says itself (Air Force One)"),
     ('<button type="button" class="sh-ic" id="sh-viewsBtn" title="窗外风景">🪟</button>',

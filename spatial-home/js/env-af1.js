@@ -58,9 +58,10 @@
   }
   /* walking: the corridor, the office, the conference room and the two doorways (plan.js AREAS); furniture is solid */
   var AREAS = [[-2.5, -5.68, -2.02, 3.08], [-1.38, -5.68, 2.45, -2.52], [-1.38, -1.88, 2.45, 3.08], [-2.3, -3.13, -1.2, -2.77], [-2.3, -0.93, -1.2, -0.57]];
-  var SOLIDS = [[-0.4, -4.98, 1.5, -4.12], [0.21, -5.66, 0.89, -4.98], [-0.6, -6.0, 1.7, -5.64], [-0.28, -3.75, 0.38, -3.09], [0.72, -3.75, 1.38, -3.09],
+  var SOLIDS = [[-0.4, -4.98, 1.5, -4.12], [-0.6, -6.0, 1.7, -5.64],   // (the President's chair is not solid: the figure sits in it)
+    [-0.28, -3.75, 0.38, -3.09], [0.72, -3.75, 1.38, -3.09],
     [1.96, -5.27, 2.8, -3.23], [2.17, -3.11, 2.67, -2.61], [-1.69, -5.8, -1.25, -3.7], [0.05, -0.97, 1.25, 2.27], [-1.68, 0.8, -1.28, 2.7],
-    [2.35, -1.26, 2.8, 0.26], [2.35, 0.74, 2.8, 2.26]];         // desk, chair, credenza, guest chairs, sofa, end table, media wall, table, buffet, shelf, cabinet
+    [2.35, -1.26, 2.8, 0.26], [2.35, 0.74, 2.8, 2.26]];         // desk, credenza, guest chairs, sofa, end table, media wall, table, buffet, shelf, cabinet
   [[-0.2, -0.35], [-0.2, 0.65], [-0.2, 1.65], [1.5, -0.35], [1.5, 0.65], [1.5, 1.65], [0.65, -1.38], [0.65, 2.68]].forEach(function (c) { SOLIDS.push([c[0] - 0.28, c[1] - 0.28, c[0] + 0.28, c[1] + 0.28]); });
 
   /* ---------------------------------------------------------------- the whole aeroplane, for the 外景 view */
@@ -163,11 +164,12 @@
     var fill2 = new THREE.PointLight(0xffe3bf, 0.3, 9, 2); fill2.position.set(0.6, 2.1, 0.6); holder.add(fill2);
     scene.fog = null; scene.background = new THREE.Color(0x9fc4e6);
 
-    var W = null, ext = null, envObj = null, lastSlow = -9, prog0 = 0.18 + 0.6 * ((new Date().getUTCHours() * 60 + new Date().getUTCMinutes()) % 570) / 570;
+    var W = null, ext = null, envObj = null, surfaces = [], lastSlow = -9, prog0 = 0.18 + 0.6 * ((new Date().getUTCHours() * 60 + new Date().getUTCMinutes()) % 570) / 570;
     lib().then(function () {
       if (!holder.parent) return;
       W = root.AF1Build.build(THREE, holder, out, { homeDesk: true });
       sun.position.copy(W.sunDir).multiplyScalar(10);
+      surfaces.push(W.cabin);                                     // things can be set down on the desk, the floor, the walls
       ext = exterior(THREE); holder.add(ext);
       if (envObj) { envObj.ready = true; try { root.dispatchEvent(new CustomEvent('spatialhome:envready', { detail: { env: 'air-force-one', ok: true } })); } catch (e) {} }
     }).catch(function (e) { if (root.console) console.warn('Spatial Home: Air Force One could not load', e); if (envObj) { envObj.ready = true; envObj.failed = true; } });
@@ -176,7 +178,9 @@
     return (envObj = {
       ready: false, id: 'air-force-one', name: 'Air Force One · Presidential Office', group: g, holder: holder, far: 1400, size: { W: 0.6, D: 0.6, H: 2.3 },
       anchors: anchors(), start: { pos: [1.62, 1.5, -3.85], yaw: 0.62, pitch: -0.08 }, avatar: PT.avatar,
-      desk: { pos: [0.55, 1.24, -5.22], look: [0.55, 0.86, -4.3] }, solids: SOLIDS.slice(), areas: AREAS.slice(),
+      desk: { pos: [0.55, 1.24, -5.22], look: [0.55, 0.86, -4.3] }, solids: SOLIDS.slice(), areas: AREAS.slice(), surfaces: surfaces, ceil: 2.3,
+      /* sitting: the President's chair is behind the desk, out of a straight walk — the figure steps into it and sits facing aft */
+      seat: { x: 0.55, z: -5.3, yaw: PI, bx: 0.55, bz: -5.3, jump: true },
       credit: 'Air Force One office — Kiro for Minest · emblem: Minest',
       /* the third-person camera: how far back it can go before leaving the cabin (the rooms are not one box round 0, 0) */
       boom: function (x, z, bx, bz) {
