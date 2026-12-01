@@ -1,0 +1,94 @@
+'use strict';
+// The static build of Little City (tools/little-city/build-static.mjs -> school-city/).
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+
+const repo = path.resolve(__dirname, '..', '..');
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'lc-build-'));
+test.after(() => fs.rmSync(out, { recursive: true, force: true }));
+
+function walk(dir) {
+  const r = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) r.push(...walk(p));
+    else r.push(p);
+  }
+  return r.sort();
+}
+
+test('the builder runs', () => {
+  const res = spawnSync(process.execPath, ['--no-warnings', path.join(repo, 'tools/little-city/build-static.mjs'), '--out', out], { encoding: 'utf8' });
+  assert.strictEqual(res.status, 0, res.stderr);
+  // ES modules in the temp folder (the real folder is served, never run by Node)
+  fs.writeFileSync(path.join(out, 'package.json'), '{"type":"module"}\n');
+});
+
+test('index.html has an import map and no absolute /src/ paths', () => {
+  const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.match(html, /<script type="importmap">/);
+  assert.ok(!/(?:src|href)="\/src\//.test(html), 'absolute /src/ path');
+  assert.match(html, /src="\.\/src\/app\/main\.js"/);
+  assert.match(html, /littlecity\.io/, 'link back to Little City');
+});
+
+test('no output module keeps TypeScript-only or Vite-only forms', () => {
+  const js = walk(out).filter((f) => f.endsWith('.js') && !f.includes(`${path.sep}vendor${path.sep}`));
+  assert.ok(js.length > 1000, `only ${js.length} modules`);
+  const importRe = /(?:(?<![.'"\w$])from\s*|\bimport\s*\(\s*|^[ \t]*import\s*)(['"])([^'"\n]+)\1/gm;
+  const bad = [];
+  for (const f of js) {
+    const code = fs.readFileSync(f, 'utf8');
+    if (/import\.meta\.(glob|env)/.test(code)) bad.push(`${f}: import.meta.glob/env`);
+    for (const m of code.matchAll(importRe)) {
+      const spec = m[2];
+      if (spec.startsWith('@/')) bad.push(`${f}: ${spec}`);
+      else if (spec.startsWith('.')) {
+        if (!fs.existsSync(path.resolve(path.dirname(f), spec))) bad.push(`${f}: unresolved ${spec}`);
+      } else if (spec !== 'three' && spec !== 'posthog-js') bad.push(`${f}: bare ${spec}`);
+    }
+  }
+  assert.deepStrictEqual(bad.slice(0, 10), []);
+});
+
+test('every output module parses as an ES module', () => {
+  const script = `
+    const vm = require('node:vm'); const fs = require('node:fs');
+    const files = JSON.parse(process.argv[1]); const bad = [];
+    for (const f of files) { try { new vm.SourceTextModule(fs.readFileSync(f, 'utf8'), { identifier: f }); } catch (e) { bad.push(f + ': ' + e.message); } }
+    console.log(JSON.stringify(bad));`;
+  const files = walk(out).filter((f) => f.endsWith('.js') && !f.includes(`${path.sep}vendor${path.sep}`));
+  const res = spawnSync(process.execPath, ['--no-warnings', '--experimental-vm-modules', '-e', script, JSON.stringify(files)], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  assert.strictEqual(res.status, 0, res.stderr);
+  assert.deepStrictEqual(JSON.parse(res.stdout.trim().split('\n').pop()).slice(0, 5), []);
+});
+
+test('a built module with no DOM or three dependency runs in Node', async () => {
+  const kinds = await import(pathToFileURL(path.join(out, 'src/resolve/kinds.js')).href);
+  assert.ok(Object.keys(kinds).length > 0);
+});
+
+test('every *.rule.ts is wired into the built discover module', () => {
+  const rules = walk(path.join(repo, 'little-city/src/rules')).filter((f) => f.endsWith('.rule.ts'));
+  assert.ok(rules.length > 50, `only ${rules.length} rules`);
+  const built = fs.readFileSync(path.join(out, 'src/resolve/engine/discover.js'), 'utf8');
+  const wired = [...built.matchAll(/^\s*"\/src\/rules\/[^"]+\.rule\.ts": __glob\d+/gm)].length;
+  assert.strictEqual(wired, rules.length);
+  assert.ok(fs.existsSync(path.join(out, 'src/rules/roles/pavilion.rule.js')) || wired > 0);
+});
+
+test('the committed school-city/ is up to date with the builder', () => {
+  const committed = path.join(repo, 'school-city');
+  assert.ok(fs.existsSync(committed), 'run: node tools/little-city/build-static.mjs');
+  const a = walk(out).map((f) => path.relative(out, f)).filter((f) => f !== 'package.json');
+  const b = walk(committed).map((f) => path.relative(committed, f));
+  assert.deepStrictEqual(b, a);
+  for (const f of ['index.html', 'src/app/main.js', 'src/resolve/engine/discover.js']) {
+    assert.ok(fs.readFileSync(path.join(committed, f)).equals(fs.readFileSync(path.join(out, f))), `${f} is stale`);
+  }
+});
