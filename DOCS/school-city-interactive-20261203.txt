@@ -9,5 +9,10 @@ and one line in activities/index.ts. validate/create/solve are pure (a Session s
 scene.ts (mountScene) and ink.ts (canvas stage, wobbly ink drawing, sparkles). Kinds so far: slider-match,
 drag-sort (order and zones), pair-connect, launch.
 
+Batch A (math, physics, engineering, computer science) adds 12 kinds: circuit, balance-scale, fraction-cut, clock-set, bits,
+block-code, graph-plot, geometry-drag, sort-algo, probability, wave-tune, lever-pulley (16 kinds in all). Their skills are in
+skills/uni-stem.ts and skills/k12-stem.ts. Canvas heights stay under 330px (graph-plot range <= 6, geometry rows <= 7,
+block-code rows <= 5). Shared widgets (button, spring) are in activities/widgets.ts.
+
 tests/school-city/activities.test.cjs replays kind.solve() on a fresh session for every skill; it must keep passing.
 Progress is kept under 'lc:school:v2' ({ skillId: { done, tries } }); the old 'lc:school' is ignored.
