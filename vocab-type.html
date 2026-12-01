@@ -509,6 +509,8 @@ body.vt-playing #v3-banner { display: none; }
   'use strict';
   var DB = 'https://minest-33761-default-rtdb.firebaseio.com/minest-live/';
   var qs = new URLSearchParams(location.search), PREVIEW = qs.has('preview');
+  /* a Minest Live level (?live=1, 2026-12-01): the words come from the Live page by postMessage; nothing is written to the database */
+  var LIVE = qs.has('live') && window.parent !== window;
   var VIEW = window.__V3_VIEW || 'cards';   // the page: 'cards' (vocab3d.html), 'dyn' (vocab-drive.html: the Dynamic presentations), 'type' (vocab-type.html)
   function db(path, method, body) {
     return fetch(DB + path + '.json', { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
@@ -574,6 +576,7 @@ body.vt-playing #v3-banner { display: none; }
   var K = {}, synced = '', syncT = 0, EXTRA = null;
   function counts() { var s = 0, k = 0; CARDS.forEach(function (c) { var v = K[key(c.id)]; if (v) s++; if (v === 2) k++; }); return { seen: s, known: k }; }
   function save() {
+    if (LIVE) { paintPill(); try { parent.postMessage({ v3progress: counts() }, '*'); } catch (e) {} return; }
     ls('minest.vocab3d.k.' + code, JSON.stringify(K)); paintPill();
     if (PREVIEW || !pid || host.state === 'ended') return;
     clearTimeout(syncT); syncT = setTimeout(function () {
@@ -585,8 +588,8 @@ body.vt-playing #v3-banner { display: none; }
   }
   function start(name) {
     me = name; J.hidden = true; J.innerHTML = '';
-    if (!pid && !PREVIEW) { pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); ls('minest.vocab3d.pid.' + code, pid); }
-    try { K = JSON.parse(ls('minest.vocab3d.k.' + code) || '{}') || {}; } catch (e) { K = {}; }
+    if (!pid && !PREVIEW && !LIVE) { pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); ls('minest.vocab3d.pid.' + code, pid); }
+    try { K = LIVE ? {} : JSON.parse(ls('minest.vocab3d.k.' + code) || '{}') || {}; } catch (e) { K = {}; }
     B.title = host.title; B.columns = (host.board.columns || []).map(function (col) { return { id: col.id, title: col.title, color: col.color, cards: (col.cards || []).map(function (c) { return raw(c, col); }) }; });
     CARDS = []; B.columns.forEach(function (c) { CARDS = CARDS.concat(c.cards); });
     $('#v3-ttl').textContent = host.title;
@@ -649,7 +652,7 @@ body.vt-playing #v3-banner { display: none; }
   }
   /* the teacher's switches, heard every few seconds: the level map follows; a mode switched off sends you back to it */
   setInterval(function () {
-    if (!host || document.hidden) return;
+    if (!host || LIVE || document.hidden) return;
     db(code + '/host/modes').then(function (m) {
       if (!m) return; var before = JSON.stringify(host.modes || null); host.modes = m;
       if (JSON.stringify(m) === before) return;
@@ -704,19 +707,22 @@ body.vt-playing #v3-banner { display: none; }
     var X = window.MinestExplode; if (!X || X.__v3) return; X.__v3 = 1;
     var open = X.open; X.open = function (it) { var c = cardOf(it); if (c) { cur = c; if (!K[key(c.id)]) { K[key(c.id)] = 1; save(); } } var r = open.apply(this, arguments); paintMark(); return r; };
   }
+  /* the drive and the exploded card name the word in view by its title: every card with that title has been seen, so a
+     word on two cards ("bank" and "bank") does not leave one of them unseen for good */
+  function seenTitle(t) { var ch = false; CARDS.forEach(function (x) { if (x.title === t && !K[key(x.id)]) { K[key(x.id)] = 1; ch = true; } }); if (ch) save(); }
   function byTitle() { var t = $('#xl .xl-title'); if (!t) return null; var s = t.textContent.replace(/^Exploded Learning Card · /, ''); for (var i = 0; i < CARDS.length; i++) if (CARDS[i].title === s) return CARDS[i]; return null; }
   function paintMark() {
     var m = $('#v3-mark'), open;
     if (VIEW === 'type') { m.hidden = true; document.body.classList.toggle('vt-playing', !!(document.getElementById('vt-play') && !document.getElementById('vt-play').hidden)); return; }
     if (VIEW === 'dyn') {   // the drive: the billboard in focus is the word in view
       var t = driveFocus(); open = !!t;
-      if (t) { var c0 = CARDS.filter(function (x) { return x.title === t; })[0]; if (c0 && c0 !== cur) { cur = c0; if (!K[key(c0.id)]) { K[key(c0.id)] = 1; save(); } } }
+      if (t) { var c0 = CARDS.filter(function (x) { return x.title === t; })[0]; if (c0 && c0 !== cur) { cur = c0; seenTitle(t); } }
       m.hidden = !open || !cur; document.body.classList.toggle('v3-xl', open);
       if (!m.hidden) { var v0 = K[key(cur.id)]; $('[data-known]', m).classList.toggle('on', v0 === 2); $('[data-again]', m).classList.toggle('on', v0 === 1); }
       return;
     }
     open = !!document.getElementById('xl');
-    if (open) { var c = byTitle(); if (c && c !== cur) { cur = c; if (!K[key(c.id)]) { K[key(c.id)] = 1; save(); } } }
+    if (open) { var c = byTitle(); if (c && c !== cur) { cur = c; seenTitle(c.title); } }
     m.hidden = !open || !cur; document.body.classList.toggle('v3-xl', open);
     if (!m.hidden) { var v = K[key(cur.id)]; $('[data-known]', m).classList.toggle('on', v === 2); $('[data-again]', m).classList.toggle('on', v === 1); }
   }
@@ -754,7 +760,14 @@ body.vt-playing #v3-banner { display: none; }
 
   /* students stay here: no links out, no right-click menu into the rest of the site */
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) e.preventDefault(); }, true);
-  if (code) load(); else joinView('code');
+  if (LIVE) {
+    window.addEventListener('message', function (e) {
+      var d = e.source === parent && e.data && e.data.v3live; if (!d || host || !d.board) return;
+      code = 'live'; host = { kind: 'vocab3d', title: d.board.title || '', board: d.board, modes: {}, state: 'live' }; host.modes[d.m || 'cards'] = true;
+      start(d.name || '我');
+    });
+    joinView('正在打开…'); try { parent.postMessage({ v3ready: 1 }, '*'); } catch (e) {}
+  } else if (code) load(); else joinView('code');
 })();
 </script>
 </body>
