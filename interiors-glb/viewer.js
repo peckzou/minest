@@ -17,8 +17,8 @@
       ]
     },
     'victorian-study': {
-      name: '维多利亚书房', en: 'Victorian Study', glb: 'assets/victorian_study.glb', lit: true,
-      credit: 'Victorian Study · 模型素材 Fox Dev（经授权使用）· 1:1 重建与贴图压缩 by Minest',
+      name: '维多利亚书房', en: 'Victorian Study', glb: 'assets/victorian_study_cc0.glb', lit: true,
+      credit: 'Victorian Study · Minest 自建，家具为 Poly Haven CC0 模型',
       views: [
         { id: 'room', name: '书房全景', at: [0.5, 0.82], yaw: 0, pitch: -0.05 },
         { id: 'mid', name: '中央回望', at: [0.5, 0.35], yaw: Math.PI, pitch: -0.05 },
