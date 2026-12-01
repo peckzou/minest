@@ -37616,7 +37616,7 @@ var isDark = themeMode === 'dark';
                       var isDraggingThis = dragItem && dragItem.cardId === card.id;
                       var isHoverTarget = dropTarget && dropTarget.type === 'stack' && dropTarget.targetCardId === card.id;
                       var lp = (typeof getBoardDisplayPrefs === 'function') ? getBoardDisplayPrefs(board.id) : {};
-                      var isPure = board.pureMode !== undefined ? !!board.pureMode : !!lp.pureMode;
+                      var isPure = board.pureMode !== undefined ? !!board.pureMode : minestKanbanViewOf(board).pureMode;
                       var listCoverPref = window.MinestCovers821 ? window.MinestCovers821.visible(board.id, col.id) : true;
                       var boardHideCovers = board.hideCovers !== undefined ? !!board.hideCovers : (lp.hideCovers !== undefined ? !!lp.hideCovers : false);
                       var coversVisible821 = listCoverPref && !boardHideCovers && (!isPure || col.showCovers);
@@ -40205,6 +40205,7 @@ var Ne = function(props) {
   var setHideBadges = hideBadgesState[1];
 
   var applyBoardDisplayUpdate = function(patch) {
+    if (typeof setBoardDisplayPrefs === 'function') { var dp = {}; ['pureMode', 'hideCovers', 'hideLabels', 'hideChecklists', 'hideLinks', 'hideBadges'].forEach(function(k) { if (patch[k] !== undefined) dp[k] = !!patch[k]; }); setBoardDisplayPrefs(board.id, dp); }   // a tweak is this device's (tools/kanban-view)
     if (onUpdateBoard) {
       onUpdateBoard(Object.assign({}, board, patch));
     }
@@ -40212,6 +40213,7 @@ var Ne = function(props) {
 
   var togglePureMode = function() {
     var nextVal = !pureMode;
+    if (window.MinestAI && window.MinestAI.setKanbanView) window.MinestAI.setKanbanView(nextVal ? 'pure' : 'original');   // one choice for every board (tools/kanban-view)
     setPureMode(nextVal);
     var patch = { pureMode: nextVal };
     if (nextVal) {
@@ -40789,14 +40791,14 @@ var Ne = function(props) {
                                 ? "bg-emerald-500 text-white hover:bg-emerald-400 scale-105"
                                 : (isDark ? "bg-white/10 hover:bg-white/15 text-white/80" : "bg-slate-200 hover:bg-slate-300 text-slate-700")),
                             children: [
-                              (0, P.jsx)('span', { children: pureMode ? "✓ 纯净模式已开启" : "一键纯净模式 (Pure Mode)" })
+                              (0, P.jsx)('span', { children: pureMode ? "✓ 纯净模式已开启" : "回到纯净模式 (Pure Mode)" })
                             ]
                           })
                         ]
                       }),
                       (0, P.jsx)('p', {
                         className: "text-[11px] opacity-60 leading-relaxed -mt-1",
-                        children: "纯净模式将一键隐藏所有卡片封面、标签、清单进度、外链与优先级指示灯，让看板极简专注。后续仍可在各个列表菜单或打开卡片查看全部细节。"
+                        children: ["看板默认是纯净模式：收起卡片封面、标签、清单进度、外链与优先级指示灯，让看板极简专注；打开卡片仍能看到全部细节。这两个按钮对本设备的所有看板生效。 ", (0, P.jsx)('button', { type: "button", onClick: function() { if (pureMode) togglePureMode(); }, className: "mt-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm " + (pureMode ? (isDark ? "bg-white/10 hover:bg-white/15 text-white" : "bg-slate-200 hover:bg-slate-300 text-slate-800") : "text-white"), style: pureMode ? undefined : { background: "#6366f1" }, children: pureMode ? "进入原始设计 · 显示全部数据" : "✓ 原始设计 · 全部数据已显示" })]
                       }),
 
                       // Row 1: Card Covers
@@ -83366,6 +83368,30 @@ function splitBilingualTitle(t) {
   return { title: t, titleZh: '', titleBilingual: t };
 }
 
+/* 看板显示模式 (tools/kanban-view, 2026-12-01): 默认「纯净」——卡片封面、标签、清单进度、外链与优先级角标都收起；
+   「原始设计」显示全部数据。一台设备一个选择；在看板设置里单独调过的项目按设备记住（minest.displayPrefs.v1.*），
+   切换模式时这些单独设置清空，所有看板一起换。保存在看板数据里的旧开关不再决定显示。 */
+var MINEST_KANBAN_VIEW_KEY = 'minest.kanban.view.v1';
+var MINEST_KANBAN_VIEW_FLAGS = ['pureMode', 'hideCovers', 'hideLabels', 'hideChecklists', 'hideLinks', 'hideBadges'];
+function minestKanbanView() { try { return localStorage.getItem(MINEST_KANBAN_VIEW_KEY) === 'original' ? 'original' : 'pure'; } catch (e) { return 'pure'; } }
+function minestKanbanViewOf(b) {
+  var lp = (b && typeof getBoardDisplayPrefs === 'function') ? getBoardDisplayPrefs(b.id) : {}, on = minestKanbanView() === 'pure', o = {};
+  MINEST_KANBAN_VIEW_FLAGS.forEach(function(k) { o[k] = lp[k] !== undefined ? !!lp[k] : on; });
+  return o;
+}
+function minestApplyKanbanView(b) { return Object.assign({}, b, minestKanbanViewOf(b)); }
+function minestKanbanViewDiffers(b) { var o = minestKanbanViewOf(b); return MINEST_KANBAN_VIEW_FLAGS.some(function(k) { return !!b[k] !== o[k] || b[k] === undefined; }); }
+function minestSetKanbanView(mode) {   // the one switch: store it, drop every board's own display tweaks on this device
+  mode = mode === 'original' ? 'original' : 'pure';
+  try {
+    localStorage.setItem(MINEST_KANBAN_VIEW_KEY, mode);
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var key = localStorage.key(i); if (!key || key.indexOf(PREFS_KEY_PREFIX) !== 0) continue;
+      var v = JSON.parse(localStorage.getItem(key) || '{}') || {}; MINEST_KANBAN_VIEW_FLAGS.forEach(function(k) { delete v[k]; }); localStorage.setItem(key, JSON.stringify(v));
+    }
+  } catch (e) {}
+  return mode;
+}
 function sanitizeLoadedBoards(list) {
   list = minestWithEc6Outline(list);
   if (!Array.isArray(list) || list.length === 0) return y;
@@ -83390,12 +83416,12 @@ function sanitizeLoadedBoards(list) {
         wallpaper: b.wallpaper || "",
         linkedBoardIds: Array.isArray(b.linkedBoardIds) ? b.linkedBoardIds : [],
         showLabelNames: lp.showLabelNames !== undefined ? !!lp.showLabelNames : (b.showLabelNames !== false),
-        pureMode: lp.pureMode !== undefined ? !!lp.pureMode : !!b.pureMode,
-        hideCovers: lp.hideCovers !== undefined ? !!lp.hideCovers : (b.hideCovers !== undefined ? !!b.hideCovers : false),
-        hideLabels: lp.hideLabels !== undefined ? !!lp.hideLabels : !!b.hideLabels,
-        hideChecklists: lp.hideChecklists !== undefined ? !!lp.hideChecklists : !!b.hideChecklists,
-        hideLinks: lp.hideLinks !== undefined ? !!lp.hideLinks : !!b.hideLinks,
-        hideBadges: lp.hideBadges !== undefined ? !!lp.hideBadges : !!b.hideBadges,
+        pureMode: minestKanbanViewOf(b).pureMode,   // 看板显示模式 (minestKanbanViewOf): this device's tweak, else the mode
+        hideCovers: minestKanbanViewOf(b).hideCovers,
+        hideLabels: minestKanbanViewOf(b).hideLabels,
+        hideChecklists: minestKanbanViewOf(b).hideChecklists,
+        hideLinks: minestKanbanViewOf(b).hideLinks,
+        hideBadges: minestKanbanViewOf(b).hideBadges,
         layoutMode: b.layoutMode || 'swimlane',
         statusFilter: b.statusFilter || 'all',
         priorityFilter: b.priorityFilter || 'all',
@@ -83950,9 +83976,20 @@ var Be = function() {
       // 44.6: navigation for the Learning Path (and tips that jump to a board / list)
       boards: function() { return boards; },
       listFilter: function() { return selectedColFilter; },
-      viewMode: function() { return viewMode; }
+      viewMode: function() { return viewMode; },
+      // 看板显示模式: 'pure' (default) or 'original' (all data on the cards) — every board at once
+      kanbanView: function() { return minestKanbanView(); },
+      setKanbanView: function(mode) {
+        mode = minestSetKanbanView(mode);
+        if (mode === 'original' && window.MinestCovers821) boards.forEach(function(b) { try { if (!window.MinestCovers821.anyVisible(b)) window.MinestCovers821.toggleBoard(b); } catch (e) {} });
+        setBoards(function(list) { return list.map(minestApplyKanbanView); });
+      }
     });
   }, [activeBoard, boards, selectedColFilter, viewMode]);
+  // every board, however it arrived (built-in defaults, cloud merges, a new board), shows the device's choice
+  (0, _.useEffect)(function() {
+    if (boards.some(minestKanbanViewDiffers)) setBoards(function(list) { return list.map(minestApplyKanbanView); });
+  }, [boards]);
   (0, _.useEffect)(function() {
     window.MinestAI = Object.assign(window.MinestAI || {}, {
       // switching board resets the list filter (effect above), so the list is applied on the next tick
