@@ -39,3 +39,10 @@ Strands calculus and writing (skills/strands.ts)
 - Writing: oxf-thesis (9-12), har-topic (6-8), yale-transition, col-claim-evidence, chi-essay-order (college), exe-fact-opinion (6-8).
 - One new skill per school. Sentence words and drag-sort cards written in English have no entry in i18n-en-data; zone names and captions do.
 - Codes are by topic (approx) except tsinghua-rate (8.F.B.4); oxf-thesis W.9-10.1 is approx.
+
+Civics, digital literacy, habits and college gear (skills/strands-b.ts)
+- 28 new skills: civics 6 (4 college), digital 6 (4 college), habits 6 (4 college; 3 train Teamwork by a collaboration override: stanford-team-roles, nw-project-steps, yale-peer-feedback), college music (cam-music-terms) and visual (psl-tertiary), college physical (kyoto-alumina, edi-magnesium), and one skill each for the strands that had fewer than 3 (counting, operations, ratios x2, reading, language).
+- College band is now 26 skills; every slot has at least 2 legendary pieces; companion gear comes from 6 habits-or-life skills or more; Teamwork is earnable so the radar shows it.
+- brown-phishing trains media and nus-suspicious-mail trains information literacy (P21 override). Civics codes are the C3 category D2.Civ (approx).
+- atom-balance allows atoms 1..6 per species, so glucose (H12) cannot be used; aluminium and magnesium oxides are.
+- English for the new text is in i18n-en-data/skills-strands-b.ts. Cards written in English have no entry.

@@ -223,7 +223,7 @@ test('piano-rhythm makes one AudioContext for the page, however often it is repl
 test('the radar offers only stats some skill can raise, and the chime resumes a suspended context', async () => {
   const gear = await built('src/school/gear.js');
   const stats = gear.earnableStats();
-  assert.ok(!stats.includes('collaboration'), 'no skill trains Teamwork yet');
+  assert.ok(stats.includes('collaboration'), 'habits skills train Teamwork');
   for (const k of gear.ALL_SKILLS) assert.ok(stats.includes(gear.deriveGear(k).stat));
   const hero = fs.readFileSync(path.join(repo, 'school-city', 'src/ui/school/hero/hero.js'), 'utf8');
   assert.ok(/state === 'suspended'/.test(hero) && /resume/.test(hero));

@@ -15,6 +15,7 @@ import { EN_SKILLS_K12_HUMAN } from './i18n-en-data/skills-k12-human';
 import { EN_SKILLS_K12_LIFE } from './i18n-en-data/skills-k12-life';
 import { EN_SKILLS_K12_STEM } from './i18n-en-data/skills-k12-stem';
 import { EN_SKILLS_STRANDS } from './i18n-en-data/skills-strands';
+import { EN_SKILLS_STRANDS_B } from './i18n-en-data/skills-strands-b';
 import { EN_SKILLS_UNI_HUMAN } from './i18n-en-data/skills-uni-human';
 import { EN_SKILLS_UNI_LIFE } from './i18n-en-data/skills-uni-life';
 import { EN_SKILLS_UNI_STEM } from './i18n-en-data/skills-uni-stem';
@@ -34,6 +35,7 @@ const DICT: Record<string, string> = Object.assign(
   EN_SKILLS_UNI_LIFE,
   EN_SKILLS_US,
   EN_SKILLS_STRANDS,
+  EN_SKILLS_STRANDS_B,
   EN_ACTIVITIES,
   EN_SCHOOL_MOTTOS,
   EN_SCHOOL_BUILDS,

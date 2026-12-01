@@ -108,12 +108,22 @@ test('mastery stays in 0..100, rises with learning and falls with wrong tries; s
 
 test('the strands that were empty now have enough skills, and some at college level', async () => {
   const { fw } = await load();
-  // civics and digital are added to this list when they get their skills
-  for (const strand of ['calculus', 'writing']) {
+  for (const strand of ['calculus', 'writing', 'civics', 'digital', 'habits']) {
     const entries = fw.strandEntries(strand);
     assert.ok(entries.length >= 6, `${strand} has ${entries.length} skills`);
     assert.ok(entries.filter((e) => e.gradeBand === 'college').length >= 3, `${strand} college skills`);
   }
+});
+
+test('every strand and P21 stat has skills, college skills fill every slot, companions come from many skills', async () => {
+  const { fw, gear, skills } = await load();
+  for (const s of fw.STRANDS) assert.ok(fw.strandEntries(s.id).length >= 3, `${s.id} has fewer than 3 skills`);
+  for (const id of fw.P21_IDS) assert.ok(fw.FRAMEWORK.some((e) => e.p21 === id), `no skill trains ${id}`);
+  assert.ok(fw.FRAMEWORK.filter((e) => e.p21 === 'collaboration' && e.strand === 'habits').length >= 3, 'teamwork from habits skills');
+  const pieces = skills.map((k) => gear.deriveGear(k));
+  assert.ok(pieces.filter((g) => g.rarity === 'legendary').length >= 24, 'college band has at least 24 skills');
+  for (const slot of gear.SLOTS) assert.ok(pieces.filter((g) => g.slot === slot && g.rarity === 'legendary').length >= 2, `${slot} has fewer than 2 legendary pieces`);
+  assert.ok(pieces.filter((g) => g.slot === 'companion').length >= 6, 'companion gear from at least 6 skills');
 });
 
 test('equipped keeps the rarest piece of a slot', async () => {

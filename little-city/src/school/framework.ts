@@ -208,6 +208,17 @@ const ROWS: readonly Row[] = [
   ['princeton-integral', 'calculus', 'college', E, 1, E], ['tsinghua-rate', 'calculus', '6-8', '8.F.B.4', 0, E], ['imp-best-angle', 'calculus', '9-12', E, 1, E],
   ['oxf-thesis', 'writing', '9-12', 'W.9-10.1', 1, E], ['har-topic', 'writing', '6-8', E, 1, E], ['yale-transition', 'writing', 'college', E, 1, E],
   ['col-claim-evidence', 'writing', 'college', E, 1, 'critical'], ['chi-essay-order', 'writing', 'college', E, 1, E], ['exe-fact-opinion', 'writing', '6-8', E, 1, 'critical'],
+  // More strands that had no skills: civics, digital literacy, habits and teamwork, and college-level arts and science
+  ['upenn-founding', 'civics', '9-12', 'D2.Civ', 1, E], ['chicago-branches', 'civics', 'college', 'D2.Civ', 1, E], ['cornell-powers', 'civics', 'college', 'D2.Civ', 1, E],
+  ['columbia-amend', 'civics', 'college', 'D2.Civ', 1, E], ['dart-rights-duties', 'civics', '6-8', 'D2.Civ', 1, E], ['toronto-orgs', 'civics', 'college', 'D2.Civ', 1, E],
+  ['cmu-password', 'digital', '6-8', E, 1, E], ['brown-phishing', 'digital', '9-12', E, 1, 'media'], ['eth-protocol', 'digital', 'college', E, 1, E],
+  ['tum-swaps', 'digital', 'college', E, 1, E], ['ntu-ascii-nine', 'digital', 'college', E, 1, E], ['nus-suspicious-mail', 'digital', 'college', E, 1, 'information'],
+  ['stanford-team-roles', 'habits', 'college', E, 1, 'collaboration'], ['nw-project-steps', 'habits', 'college', E, 1, 'collaboration'], ['yale-peer-feedback', 'habits', '9-12', E, 1, 'collaboration'],
+  ['duke-priority', 'habits', 'college', E, 1, E], ['rice-milestones', 'habits', 'college', E, 1, E], ['vandy-pdca', 'habits', '9-12', E, 1, E],
+  ['cam-music-terms', 'music', 'college', E, 1, E], ['psl-tertiary', 'visual', 'college', E, 1, E],
+  ['kyoto-alumina', 'physical', 'college', E, 1, E], ['edi-magnesium', 'physical', 'college', E, 1, E],
+  ['sum-ladybugs', 'counting', 'K-2', 'K.CC.B.5', 1, E], ['hunter-times', 'operations', '3-5', E, 1, E], ['ethical-equal-ratio', 'ratios', '6-8', '6.RP.A.3', 1, E],
+  ['bxsci-ratio-half', 'ratios', '6-8', '6.RP.A.3', 1, E], ['lowell-figures', 'reading', '6-8', E, 1, E], ['parker-opposites', 'language', '3-5', E, 1, E],
 ];
 
 const DOMAIN_OF: Record<Strand, Domain> = Object.fromEntries(STRANDS.map((s) => [s.id, s.domain])) as Record<Strand, Domain>;
