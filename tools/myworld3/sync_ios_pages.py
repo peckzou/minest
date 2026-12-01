@@ -3,7 +3,7 @@
 
 Studio library 6 (STUDIO_LIBRARY_6.md) was embedded in the web pages (iphone.html, ipad.html, index.html, the Duo
 pages) but not in the pages the iOS app bundles (ios/Minest/Minest/*.html), so the app still had library 4. This copies
-the three blocks that carry the library from iphone.html into each iOS page:
+the three blocks that carry the library from the inline iOS phone shell into the other iOS pages:
 
     <script id="mn-assets3d-src">          the bundled 3D library (tools/myworld3/dist/assets3d-lib6.js)
     <script> My World 3.0 (MinestUniverse)  the library link
@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / 'iphone.html'
+SOURCE = ROOT / 'ios/Minest/Minest/iphone.html'
 PAGES = ['ios/Minest/Minest/' + f for f in ('iphone18.0.html', 'iphone.html', 'iPhoneDuo.html', 'index.html', 'ipad.html')]
 SCRIPT = re.compile(r'<script\b[^>]*>[\s\S]*?</script>')
 
@@ -42,7 +42,7 @@ def main():
     check = '--check' in sys.argv
     src = blocks(SOURCE.read_text(encoding='utf-8'))
     if 'lib6:{worlds' not in src.get('assets', (0, 0, ''))[2]:
-        sys.exit('iphone.html has no library 6 to copy')
+        sys.exit(f'{SOURCE.relative_to(ROOT)} has no inline library 6 to copy')
     behind = 0
     for name in PAGES:
         p = ROOT / name
