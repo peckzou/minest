@@ -223,24 +223,12 @@
     var m = {}; Object.keys(keys).forEach(function (k) { if (k && k !== 'null' && !still[k] && /^ki:cap:/.test(k)) m[k] = null; }); if (Object.keys(m).length) KN().setMany(m);
     return written(before);
   }
-  function undoLog(id, inReceipt) {
+  function undoLog(id) {
     var l = KN().get('wl:' + id); if (!l || l.undone) return Promise.resolve(false);
     var stacks = (l.stacks || []).filter(function (s) { return KN().get('pk:' + s.id); });
-    var created = l.created || [];
-    if (inReceipt) {
-      stacks = stacks.filter(function (s) {
-        if (!inReceipt(s)) return false;
-        var board = boardById(s.bid);
-        return board && (board.columns || []).some(function (c) {
-          return (c.cards || []).some(function (k) { return (k.stack || []).some(function (item) { return item.id === s.id; }); });
-        });
-      });
-      if (!stacks.length) return Promise.resolve(false);
-      created = created.filter(function (c) { return stacks.some(function (s) { return s.bid === c.bid && s.card === c.id; }); });
-    }
     return unlink(stacks).then(function () {
       // lists made by this add go too, but only while still empty
-      var by = {}; created.forEach(function (c) { (by[c.bid] = by[c.bid] || []).push(c.id); });
+      var by = {}; (l.created || []).forEach(function (c) { (by[c.bid] = by[c.bid] || []).push(c.id); });
       var before = A().boards(), any = false;
       Object.keys(by).forEach(function (bid) {
         var b0 = boardById(bid); if (!b0) return; var b = JSON.parse(JSON.stringify(b0));
@@ -249,7 +237,7 @@
         A().updateBoard(bid, function () { return b; });
       });
       var m = {};   // (unlink already took the +N back)
-      created.forEach(function (c) { m['wn:' + c.id] = null; });
+      (l.created || []).forEach(function (c) { m['wn:' + c.id] = null; });
       m['wl:' + id] = Object.assign({}, l, { undone: Date.now() });
       KN().setMany(m);
       return any ? written(before).then(function () { return true; }) : true;

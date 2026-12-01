@@ -536,19 +536,19 @@
   }
   // what changed on the boards while another tool was open → one "Saved → …" with Open · Change · Undo
   function snapshot() { var m = {}; worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { m[s.id] = 1; }); }); }); }); return m; }
-  function arrivals(includes) {
+  function arrivals(before) {
     var out = [];
-    worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { if (includes(w.bid, s.id)) out.push({ bid: w.bid, col: c.id, card: k.id, list: k.title, world: w.title, sid: s.id, title: s.title }); }); }); }); });
+    worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { if (!before[s.id]) out.push({ bid: w.bid, col: c.id, card: k.id, list: k.title, world: w.title, sid: s.id, title: s.title }); }); }); }); });
     return out;
   }
-  function savedFrom(news, undo) {
+  function savedFrom(news) {
     if (!news.length) return;
     var byList = {}; news.forEach(function (x) { (byList[x.card] = byList[x.card] || []).push(x); });
     var lists = Object.keys(byList), first = byList[lists[0]][0], n = news.length;
     var msg = 'Saved ' + (n === 1 ? '“' + first.title + '”' : n + ' things') + ' → ' + (lists.length === 1 ? first.list : lists.length + ' lists');
     saved(msg, [['Open', function () { go([{ t: 'home' }, { t: 'world', bid: first.bid }, { t: 'cat', bid: first.bid, col: first.col }, { t: 'list', bid: first.bid, col: first.col, card: first.card }], null, 'in'); }],
       ['Change', function () { moveSheet(news); }],
-      ['Undo', undo || function () { undoArrivals(news); }]]);
+      ['Undo', function () { undoArrivals(news); }]]);
   }
   function undoArrivals(news) {
     var logs = window.MinestCapture && MinestCapture.logs ? MinestCapture.logs() : [], ids = {}; news.forEach(function (x) { ids[x.sid] = 1; });
@@ -642,21 +642,15 @@
 
   // ================================================================== actions
   // open another Minest tool on top; come back to the same place when it closes
-  function onTop(fn, quiet, scopedReceipt) {
-    closeSheet(true);
-    var before = quiet || scopedReceipt ? null : snapshot();
-    try { fn(); } catch (e) { toast('✗ That could not open.'); }
-    watchReturn(scopedReceipt || (before && function () { savedFrom(arrivals(function (bid, id) { return !before[id]; })); }), !!scopedReceipt);
-  }
+  function onTop(fn, quiet) { closeSheet(true); var before = quiet ? null : snapshot(); try { fn(); } catch (e) { toast('✗ That could not open.'); } watchReturn(before); }
   var watchT = 0;
-  function watchReturn(receipt, scoped) {
+  function watchReturn(before) {
     clearTimeout(watchT); var seen = false, t0 = Date.now();
-    var layers = '.mw,.wc,.st[role="dialog"],.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';
     (function poll() {
       if (!ui.open) return;
-      var top = !!document.querySelector(layers);
+      var top = !!document.querySelector('.mw,.wc,.st[role="dialog"],.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins');
       if (top) seen = true;
-      if (seen && !top) { var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; if (receipt) setTimeout(receipt, 350); return; }
+      if (seen && !top) { var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; if (before) setTimeout(function () { savedFrom(arrivals(before)); }, 350); return; }
       if (!seen && Date.now() - t0 > 5000) return;
       watchT = setTimeout(poll, 300);
     })();
@@ -667,30 +661,7 @@
     var k = cardOf(b, n.card); close(); setTimeout(function () { try { A().openCardIn(n.bid, n.col, k.id); } catch (e) {} }, 200);
   }
   function openInspiration(tab) {
-    if (!window.MinestInspire) return;
-    var saves = [];
-    onTop(function () {
-      MinestInspire.library(tab, function (save) {
-        saves.push(save.then(function (result) { return result && result.log; }, function () {}));
-      });
-    }, false, function () {
-      Promise.all(saves).then(function (results) {
-        if (!ui.open) return;
-        var ids = new Map(), logs = results.filter(function (log) { return log && log.stacks.length; });
-        logs.forEach(function (log) { log.stacks.forEach(function (s) {
-          if (!ids.has(s.bid)) ids.set(s.bid, new Set());
-          ids.get(s.bid).add(s.id);
-        }); });
-        if (!ids.size) return;
-        var news = arrivals(function (bid, id) { return ids.has(bid) && ids.get(bid).has(id); });
-        savedFrom(news, function () {
-          function inReceipt(stack) { return news.some(function (item) { return item.bid === stack.bid && item.sid === stack.id; }); }
-          logs.slice().reverse().reduce(function (pending, log) {
-            return pending.then(function () { return MinestCapture.undo(log.id, inReceipt); });
-          }, Promise.resolve()).then(function () { toast('Undone'); if (ui.open) setTimeout(render, 250); });
-        });
-      });
-    });
+    if (window.MinestInspire) return onTop(function () { MinestInspire.library(tab); });
   }
   function secAction(what) {
     closeSheet(true);

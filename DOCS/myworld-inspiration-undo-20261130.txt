@@ -1,7 +1,0 @@
-My World's Inspiration return receipt uses the Capture logs returned by saves
-from the open library, not a diff of all board changes while it was open.
-An Inbox item synced from another device is not part of the receipt or Undo.
-
-Source: tools/myworld3/universe.js and tools/discovery/discovery.js.
-Apply only the affected snippets to the active web and native pages with
-python3 tools/myworld3/patch_inspiration_receipt.py.

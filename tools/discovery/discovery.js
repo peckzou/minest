@@ -376,10 +376,9 @@
     document.body.appendChild(el); L.el = el; L.head = el.querySelector('.ins-head'); L.body = el.querySelector('.ins-body'); L.open = true;
     if (!reduce && el.animate) el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
   }
-  function closeLib() { if (!L.open) return; var el = L.el; L.open = false; L.el = null; L.trackSave = null; el.remove(); rerender(); }
-  function library(tab, trackSave) { shell(); L.trackSave = trackSave; L.view = 'list'; L.tab = tab || L.tab || 'all'; L.cat = L.cat || ''; draw(); }
-  function growView() { shell(); L.trackSave = null; L.view = 'grow'; draw(); }
-  function trackLibrarySave(save) { if (L.trackSave) L.trackSave(save); return save; }
+  function closeLib() { if (!L.open) return; var el = L.el; L.open = false; L.el = null; el.remove(); rerender(); }
+  function library(tab) { shell(); L.view = 'list'; L.tab = tab || L.tab || 'all'; L.cat = L.cat || ''; draw(); }
+  function growView() { shell(); L.view = 'grow'; draw(); }
   function head(title, back) { L.head.innerHTML = (back ? '<button type="button" class="ins-b" data-back aria-label="Back">‹</button>' : '') + '<h2>' + esc(title) + '</h2><button type="button" class="ins-b" data-x aria-label="Close">×</button>'; }
   function draw() {
     if (L.view === 'grow') return drawGrow();
@@ -426,7 +425,7 @@
     if (t.closest('[data-grow]')) { L.view = 'grow'; return draw(); }
     if ((g = t.closest('[data-cat]'))) { L.cat = g.getAttribute('data-cat'); return draw(); }
     if ((g = t.closest('[data-open]'))) { L.pid = g.getAttribute('data-open'); try { L.ctx = JSON.parse(g.getAttribute('data-ctx') || 'null'); } catch (x) { L.ctx = null; } L.view = 'detail'; return draw(); }
-    if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; trackLibrarySave(answer(L.pid, tx, { inbox: ib })).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
+    if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; answer(L.pid, tx, { inbox: ib }).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
     if (t.closest('[data-dexplore]')) {
       var p = prompt(L.pid), c = L.ctx;
       log(L.pid, 'explore');
@@ -451,7 +450,7 @@
     if ((g = t.closest('[data-gapply]'))) {
       var item = L.grow[+g.getAttribute('data-gapply')]; if (!item) return;
       if (item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); }); return; }
-      trackLibrarySave(applyGrow(item)).then(function (r) {
+      applyGrow(item).then(function (r) {
         log(item.id, 'grow'); draw();
         var el = toast('Done — ' + item.title.replace(/^Create |^Move /, '').toLowerCase(), { duration: 7000 });
         if (el && el.appendChild && r && r.undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer'; u.addEventListener('click', function (ev) { ev.stopPropagation(); el.click(); Promise.resolve(r.undo()).then(function () { toast('Undone'); if (L.open) draw(); }); }); el.appendChild(u); }

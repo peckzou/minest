@@ -42,7 +42,8 @@
   var C = window.MinestCardStyles; if (!C) return;
   try { var k = localStorage.getItem('minest.cardStyle.v3'); if (k && k !== C.get() && C.styles.some(function (s) { return s.id === k; })) C.set(k); } catch (e) {}
   C.open1 = C.open;
-  C.open = function () { var B = window.MinestV2Bridge; if (B && B.live && B.live() && B.close({ cardStyles: 1 })) return; location.href = '../card-styles-3/index.html'; };
+  C.open = function () { if (/[?&]student\b/.test(location.search)) return C.open1.apply(C, arguments);   /* a student: the styles here, never another page */
+    var B = window.MinestV2Bridge; if (B && B.live && B.live() && B.close({ cardStyles: 1 })) return; location.href = '../card-styles-3/index.html'; };
 })();
 </script>
 <script src="../tools/cover-modes/rolodex.js?v=1"></script>

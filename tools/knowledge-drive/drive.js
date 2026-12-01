@@ -789,19 +789,30 @@
     });
     function onKey(e) {
       if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
-      var k = e.key, m = { ' ': 'play', ArrowRight: 'next', ArrowLeft: 'prev', s: 'speed', S: 'speed', l: 'suggest', L: 'suggest' }[k];
-      if (k === 'b' || k === 'B') { e.preventDefault(); brake(true); return; }
-      if (k === 'g' || k === 'G') { e.preventDefault(); gas(true); return; }
+      /* a keyboard, as on a Chromebook (2026-12-01, the user): ← → / A D steer while held, ↑ / W gas, ↓ / S brake;
+         Space cruise · Enter the next billboard · N / P (PageDown / PageUp) next / previous board · + − speed · L suggest */
+      var k = e.key, m = { ' ': 'play', n: 'next', N: 'next', PageDown: 'next', p: 'prev', P: 'prev', PageUp: 'prev', l: 'suggest', L: 'suggest' }[k];
       if (st.jOpen && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp')) { e.preventDefault(); return pickTurn(k === 'ArrowLeft' ? 'left' : k === 'ArrowRight' ? 'right' : 'straight'); }
+      if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); st.kL = true; return; }
+      if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); st.kR = true; return; }
+      if (k === 'b' || k === 'B' || k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); brake(true); return; }
+      if (k === 'g' || k === 'G' || k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); gas(true); return; }
+      if (k === '+' || k === '=' || k === '-' || k === '_') { e.preventDefault(); st.speed = clamp(st.speed + (k === '+' || k === '=' ? 1 : -1), 0, SPEEDS.length - 1); speedLabel(); return; }
       if (st.focus && (k === 'f' || k === 'F')) { e.preventDefault(); return flipBoard(); }
       if (k === 'Escape') { e.preventDefault(); if (st.focus) return unfocus(); return self.close(); }
       if (k === 'Enter') { e.preventDefault(); return act('focusnext'); }
-      if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); st.speed = clamp(st.speed + (k === 'ArrowUp' ? 1 : -1), 0, SPEEDS.length - 1); speedLabel(); return; }
       if (m) { e.preventDefault(); act(m); }
     }
     function onKeyUpH(e) { if ((e.key === 'h' || e.key === 'H') && SFX) SFX.play('horn'); }
     window.addEventListener('keydown', onKeyUpH);
-    function onKeyUp(e) { if (e.key === 'b' || e.key === 'B') brake(false); if (e.key === 'g' || e.key === 'G') gas(false); }
+    function onKeyUp(e) { var k = e.key;
+      if (k === 'b' || k === 'B' || k === 'ArrowDown' || k === 's' || k === 'S') brake(false); if (k === 'g' || k === 'G' || k === 'ArrowUp' || k === 'w' || k === 'W') gas(false);
+      if (k === 'ArrowLeft' || k === 'a' || k === 'A') st.kL = false; if (k === 'ArrowRight' || k === 'd' || k === 'D') st.kR = false; }
+    /* a trackpad: a sideways two-finger swipe steers (a pinch — ctrl + wheel — is left alone) */
+    function onWheel(e) { if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || !alive) return; e.preventDefault(); st.userSteer = clamp((st.userSteer || 0) + e.deltaX * 0.006, -1, 1); st.wheelAt = performance.now(); }
+    root.addEventListener('wheel', onWheel, { passive: false });
+    function onBlur() { st.kL = st.kR = false; if (st.gas) gas(false); if (st.braking) brake(false); }   // a key let go outside the window
+    window.addEventListener('blur', onBlur);
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKeyUp);
     // 🛑 brake pedal: hold to slow down and stop; let go and the car drives on (if it was driving)
     function brake(on) { if (st.braking === on) return; st.braking = on; root.classList.toggle('braking', on); if (on) { hap(); if (st.playing) { st.playing = false; playLabel(); toast('Cruise off · GAS to drive'); } } }
@@ -925,7 +936,9 @@
       ensureAhead();
       // camera
       frame(car.seg, car.s, F);
-      if (!wdrag) st.userSteer = lerp(st.userSteer || 0, 0, 1 - Math.exp(-dt * 2.2));
+      var ks = (st.kR ? 1 : 0) - (st.kL ? 1 : 0);
+      if (ks) st.userSteer = lerp(st.userSteer || 0, ks, 1 - Math.exp(-dt * 3.5));   // held keys turn the wheel; let go and it centres
+      else if (!wdrag && !(st.wheelAt && performance.now() - st.wheelAt < 260)) st.userSteer = lerp(st.userSteer || 0, 0, 1 - Math.exp(-dt * 2.2));
       st.lat = lerp(st.lat || 0, (st.userSteer || 0) * 1.7 * Math.min(1, st.v / 3 + .2), 1 - Math.exp(-dt * 2.5));
       var eye = F.p.clone().addScaledVector(F.l, -LANE - st.lat); eye.y = 1.3 + Math.sin(now / 260) * .012 * Math.min(1, st.v / 8);
       if (st.intro) { introStep(dt, eye); sky.position.copy(cam.position); ground.position.set(cam.position.x, 0, cam.position.z); var sd0 = sun.userData.dir; sunDisc.position.copy(cam.position).addScaledVector(sd0, 480); sunDisc.lookAt(cam.position); sun.position.copy(cam.position).addScaledVector(sd0, 100); sun.target.position.copy(cam.position); R.autoClear = true; R.render(scene, cam); if (root.classList.contains('incab')) { R.autoClear = false; R.clearDepth(); R.render(cock, ccam); R.autoClear = true; } return; }
@@ -1003,11 +1016,11 @@
 
     this.close = function () {
       if (!alive) return; persist(); alive = false; if (raf) cancelAnimationFrame(raf); if (st.eng) { st.eng.stop(.3); st.eng = null; }
-      window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('keydown', onKeyUpH); window.removeEventListener('minest:hinge', resize); mo.disconnect(); document.removeEventListener('visibilitychange', onVis); if (ro) ro.disconnect();
+      window.removeEventListener('keydown', onKey); window.removeEventListener('blur', onBlur); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('keydown', onKeyUpH); window.removeEventListener('minest:hinge', resize); mo.disconnect(); document.removeEventListener('visibilitychange', onVis); if (ro) ro.disconnect();
       segs.slice().forEach(disposeSeg); texCache.forEach(function (t) { t.dispose(); }); texCache.clear();
       R.dispose(); root.remove(); if (CUR === self) CUR = null; if (opts.onExit) try { opts.onExit(); } catch (e) {}
     };
-    this.state = function () { return { road: PL.roads[car.seg.road].name, s: car.s, g: gNow(), braking: !!st.braking, focus: st.focus ? (st.focus.I || {}).title : null, playing: st.playing, style: st.style, speed: st.speed, segs: segs.length, boards: picks.length, chunks: segs.reduce(function (n, s) { return n + Object.keys(s.chunks).length; }, 0), tex: texCache.size, calls: R.info.render.calls, tris: R.info.render.triangles }; };
+    this.state = function () { return { road: PL.roads[car.seg.road].name, s: car.s, g: gNow(), braking: !!st.braking, focus: st.focus ? (st.focus.I || {}).title : null, steer: +(st.userSteer || 0).toFixed(2), gas: !!st.gas, braking: !!st.braking, playing: st.playing, style: st.style, speed: st.speed, segs: segs.length, boards: picks.length, chunks: segs.reduce(function (n, s) { return n + Object.keys(s.chunks).length; }, 0), tex: texCache.size, calls: R.info.render.calls, tris: R.info.render.triangles }; };
     this.setCar = setCar;
     this.focusNext = function () { act('focusnext'); };
     this.choose = function (c) { choose(car.seg, c); };
