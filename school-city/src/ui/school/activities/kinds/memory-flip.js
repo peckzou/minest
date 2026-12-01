@@ -104,7 +104,8 @@ function mount(host, p, ctx) {
                         color: st.matched[card] ? PALETTE.leafDark : INK
                     });
                     if (showFace) fitText(c, label(card), 0, 1, b.w - 10, {
-                        size: 17
+                        size: 17,
+                        raw: p.raw
                     });
                     else {
                         inkCircle(c, 0, 0, 14, {

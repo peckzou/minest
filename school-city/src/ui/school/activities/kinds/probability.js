@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { clamp, GOOD, BAD, inkCircle, inkLine, inkRect, inkText, INK, PALETTE, rng } from '../ink.js';
 import { mountScene } from '../scene.js';
 import { inBox, inkButton, Spring } from '../widgets.js';
+import { L } from '../../../../school/i18n-en.js';
 const choose = (n, k)=>{
     let r = 1;
     for(let i = 1; i <= k; i++)r = r * (n - k + i) / i;
@@ -206,7 +207,7 @@ function mount(host, p, ctx) {
                             shown[k] = shown[k] + 1;
                             if (settled() && session.done) api.win(w / 2, binTop);
                             else if (settled()) {
-                                msg = `目标格只有 ${Math.round(binChance(p.rows, v, p.target) * 100)}% 的机会，不够`;
+                                msg = L(`目标格只有 ${Math.round(binChance(p.rows, v, p.target) * 100)}% 的机会，不够`, `The target slot has only a ${Math.round(binChance(p.rows, v, p.target) * 100)}% chance, not enough`);
                                 msgT = 2.4;
                             }
                         }
@@ -250,14 +251,14 @@ function mount(host, p, ctx) {
                     fill: PALETTE.yellow,
                     width: 2.2
                 });
-                inkText(c, `向右 ${v * 10}%`, kx, ty - 24, {
+                inkText(c, L(`向右 ${v * 10}%`, `Right ${v * 10}%`), kx, ty - 24, {
                     size: 12
                 });
                 inkButton(c, dropBox(w), '放球', {
                     hot: hoverDrop,
                     off: !settled()
                 });
-                inkText(c, `至少 ${Math.round(p.min * 100)}% 的机会落进 ▼`, w / 2, 14, {
+                inkText(c, L(`至少 ${Math.round(p.min * 100)}% 的机会落进 ▼`, `At least a ${Math.round(p.min * 100)}% chance to land in ▼`), w / 2, 14, {
                     size: 13,
                     color: session.done ? GOOD : INK
                 });

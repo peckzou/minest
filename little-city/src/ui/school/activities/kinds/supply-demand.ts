@@ -9,6 +9,7 @@ import { inkCircle, inkLine, inkText, INK, PALETTE, clamp } from '../ink';
 import { mountScene } from '../scene';
 import { Spring, type Box } from '../widgets';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { L, T } from '@/school/i18n-en';
 
 export interface SupplyDemandSpec {
   kind: 'supply-demand';
@@ -142,7 +143,7 @@ function mount(host: HTMLElement, p: SupplyDemandSpec, ctx: ActivityContext): Mo
         // the change, in words
         const base = { q: 5, price: 5 };
         const arrow = (a: number, z: number): string => (Math.abs(a - z) < 0.2 ? '不变' : a > z ? '上升 ↑' : '下降 ↓');
-        fitText(c, `价格 ${arrow(ey, base.price)}　数量 ${arrow(ex, base.q)}`, w / 2, H - 14, w - 16, { size: 14, color: PALETTE.leafDark });
+        fitText(c, L(`价格 ${arrow(ey, base.price)}　数量 ${arrow(ex, base.q)}`, `Price ${T(arrow(ey, base.price))}   Quantity ${T(arrow(ex, base.q))}`), w / 2, H - 14, w - 16, { size: 14, color: PALETTE.leafDark });
         for (let i = 0; i < 2; i++) {
           const sb = sl(w, i);
           inkText(c, names[i]!, 44, sb.y + sb.h / 2, { size: 13 });

@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { clamp, GOOD, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
 import { Spring } from '../widgets.js';
+import { L } from '../../../../school/i18n-en.js';
 const near = (a, b)=>Math.abs(a - b) < 1e-9;
 export function lineOf(h) {
     const [p, q] = h;
@@ -128,7 +129,7 @@ export function equationText(p, h) {
         return `y = ${aa}${hh}²${kk}`;
     }
     const l = lineOf(h);
-    if (!l) return '竖线：x = ' + h[0][0];
+    if (!l) return L('竖线：x = ' + h[0][0], 'Vertical line: x = ' + h[0][0]);
     if (l.m === 0) return `y = ${num(l.b)}`;
     const mm = l.m === 1 ? 'x' : l.m === -1 ? '-x' : `${num(l.m)}x`;
     const bb = l.b === 0 ? '' : l.b > 0 ? ` + ${num(l.b)}` : ` - ${num(-l.b)}`;

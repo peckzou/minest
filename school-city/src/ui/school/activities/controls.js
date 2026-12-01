@@ -1,21 +1,25 @@
+import { T } from '../../../school/i18n-en.js';
 import { clamp, FONT, inkCircle, inkLine, inkRect, inkText, INK, PALETTE } from './ink.js';
 import './widgets.js';
 export function estW(s, size) {
     let w = 0;
-    for (const ch of s)w += (ch.codePointAt(0) ?? 0) > 255 ? size : size * 0.58;
+    for (const ch of T(s))w += (ch.codePointAt(0) ?? 0) > 255 ? size : size * 0.58;
     return w;
 }
-export function fitText(c, text, x, y, maxW, o = {}) {
+export function fitText(c, text0, x, y, maxW, o = {}) {
+    const text = o.raw ? text0 : T(text0);
     let size = o.size ?? 14;
     c.font = `${o.weight ?? 700} ${size}px ${FONT}`;
     const w = c.measureText(text).width;
     if (w > maxW) size = Math.max(9, Math.floor(size * maxW / w));
     inkText(c, text, x, y, {
         ...o,
-        size
+        size,
+        raw: true
     });
 }
-export function drawCaption(c, text, w, color = INK) {
+export function drawCaption(c, text0, w, color = INK) {
+    const text = T(text0);
     const max = w - 16;
     if (estW(text, 14) <= max) {
         fitText(c, text, w / 2, 18, max, {
@@ -67,7 +71,8 @@ export function drawChip(c, cx, cy, w, label, o = {}) {
         seed: Math.round(cx + cy)
     });
     fitText(c, label, cx, cy - lift + 1, w - 8, {
-        size: o.size ?? 14
+        size: o.size ?? 14,
+        raw: o.raw
     });
     c.restore();
 }

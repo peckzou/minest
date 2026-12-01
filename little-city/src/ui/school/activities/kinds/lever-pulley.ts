@@ -7,6 +7,7 @@ import { clamp, easeInOut, GOOD, BAD, inkCircle, inkLine, inkRect, inkText, INK,
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { inBox, inkButton, Spring, type Box } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export interface LeverPulleySpec {
   kind: 'lever-pulley';
@@ -230,16 +231,16 @@ function mount(host: HTMLElement, p: LeverPulleySpec, ctx: ActivityContext): Mou
           c.lineTo(g.l + 26, baseLoadY - target - 5);
           c.stroke();
           c.restore();
-          inkText(c, `升高 ${p.rise}cm`, g.l - 6, baseLoadY - target - 16, { size: 11, color: GOOD });
+          inkText(c, L(`升高 ${p.rise}cm`, `Rise ${p.rise} cm`), g.l - 6, baseLoadY - target - 16, { size: 11, color: GOOD });
           // The effort: a person-ish block with an arrow.
           const es = 22 + Math.min(10, Math.sqrt(p.effort));
           inkCircle(c, rx, ry - es - 10, 8, { seed: 11, fill: PALETTE.pink, width: 2 });
           inkRect(c, rx - es / 2, ry - es - 2, es, es, { fill: PALETTE.pink, width: 2.2, seed: 12 });
           inkText(c, `${p.effort}kg`, rx, ry - es / 2 - 2, { size: 11 });
-          inkText(c, `向下推 ${p.travel}cm`, rx, ground + 22, { size: 11, color: 'rgba(58,47,42,0.7)' });
+          inkText(c, L(`向下推 ${p.travel}cm`, `Push down ${p.travel} cm`), rx, ground + 22, { size: 11, color: 'rgba(58,47,42,0.7)' });
           // Arm lengths.
-          inkText(c, `左 ${n} 格`, (lx + fx) / 2, ground + 22, { size: 11 });
-          inkText(c, `右 ${(p.len ?? 0) - Math.round(n)} 格`, (fx + rx) / 2 + 20, ground + 36, { size: 11 });
+          inkText(c, L(`左 ${n} 格`, `Left ${n}`), (lx + fx) / 2, ground + 22, { size: 11 });
+          inkText(c, L(`右 ${(p.len ?? 0) - Math.round(n)} 格`, `Right ${(p.len ?? 0) - Math.round(n)}`), (fx + rx) / 2 + 20, ground + 36, { size: 11 });
         } else {
           const cx = w / 2 - 34;
           const topY = 36;
@@ -283,7 +284,7 @@ function mount(host: HTMLElement, p: LeverPulleySpec, ctx: ActivityContext): Mou
           // The puller.
           const hy = ground - 70 + pulled;
           inkCircle(c, cx + 48, hy, 9, { seed: 40, fill: PALETTE.pink, width: 2 });
-          inkText(c, `拉力 ${p.effort}kg`, cx + 94, hy, { size: 12 });
+          inkText(c, L(`拉力 ${p.effort}kg`, `Pull ${p.effort} kg`), cx + 94, hy, { size: 12 });
           // The goal line.
           c.save();
           c.setLineDash([6, 5]);
@@ -294,9 +295,9 @@ function mount(host: HTMLElement, p: LeverPulleySpec, ctx: ActivityContext): Mou
           c.lineTo(cx + 70, blockY0 - target + 2);
           c.stroke();
           c.restore();
-          inkText(c, `升高 ${p.rise}m`, cx - 100, blockY0 - target + 2, { size: 11, color: GOOD });
-          inkText(c, `绳子最多拉 ${p.reach}m`, cx + 94, topY + 14, { size: 11, align: 'center', color: 'rgba(58,47,42,0.75)' });
-          inkText(c, `承重的绳子 ${strands} 股`, cx - 100, topY + 14, { size: 11, color: INK });
+          inkText(c, L(`升高 ${p.rise}m`, `Rise ${p.rise} m`), cx - 100, blockY0 - target + 2, { size: 11, color: GOOD });
+          inkText(c, L(`绳子最多拉 ${p.reach}m`, `Rope pulls ${p.reach} m at most`), cx + 94, topY + 14, { size: 11, align: 'center', color: 'rgba(58,47,42,0.75)' });
+          inkText(c, L(`承重的绳子 ${strands} 股`, `${strands} supporting ${strands === 1 ? 'strand' : 'strands'}`), cx - 100, topY + 14, { size: 11, color: INK });
           // Wheel tray.
           const avail = (p.wheels ?? 0) - wheels;
           for (let i = 0; i < avail; i++) {

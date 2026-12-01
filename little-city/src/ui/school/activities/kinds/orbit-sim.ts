@@ -9,6 +9,7 @@ import { drawCaption, drawSlider, fitText, hitSlider, sliderPick } from '../cont
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import type { Box } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export interface OrbitSimSpec {
   kind: 'orbit-sim';
@@ -148,7 +149,7 @@ function mount(host: HTMLElement, p: OrbitSimSpec, ctx: ActivityContext): Mounte
           const px = mid + Math.cos(pa) * pr;
           const py = y0 + Math.sin(pa) * pr;
           inkCircle(c, px, py, 8, { fill: done ? PALETTE.leaf : PALETTE.pink, width: 2, seed: 3 });
-          inkText(c, `离太阳 ${st.v} 倍日地距离，绕一圈 ${Math.round(Math.pow(st.v, 1.5) * 10) / 10} 年`, mid, H - 46, { size: 13, color: done ? GOOD : INK });
+          inkText(c, L(`离太阳 ${st.v} 倍日地距离，绕一圈 ${Math.round(Math.pow(st.v, 1.5) * 10) / 10} 年`, `${st.v} Earth-Sun distances out, one orbit takes ${Math.round(Math.pow(st.v, 1.5) * 10) / 10} years`), mid, H - 46, { size: 13, color: done ? GOOD : INK });
           drawSlider(c, sliderBox(w), (st.v - 1) / 8, { ticks: 8, color: PALETTE.pink, hot: drag });
         } else if (p.mode === 'moon') {
           let d = st.v - shown;
@@ -228,7 +229,7 @@ function mount(host: HTMLElement, p: OrbitSimSpec, ctx: ActivityContext): Mounte
           // The axis always leans to the right; the north pole is at its top end.
           const tilt = (23.4 * Math.PI) / 180;
           inkLine(c, ex - Math.sin(tilt) * 22, ey + Math.cos(tilt) * 22, ex + Math.sin(tilt) * 22, ey - Math.cos(tilt) * 22, { width: 2, color: INK, seed: 8, wobble: 0.2 });
-          inkText(c, '北', ex + Math.sin(tilt) * 31, ey - Math.cos(tilt) * 31, { size: 12, color: PALETTE.red });
+          inkText(c, L('北', 'N'), ex + Math.sin(tilt) * 31, ey - Math.cos(tilt) * 31, { size: 12, color: PALETTE.red });
           if (!drag && !done) {
             c.globalAlpha = 0.5 + 0.4 * Math.sin(t * 3);
             inkText(c, '↻', ex + 22, ey + 16, { size: 18, color: PALETTE.red });

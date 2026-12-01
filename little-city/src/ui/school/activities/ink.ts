@@ -2,6 +2,7 @@
 // should, pointer dragging, wobbly ink shapes in the paper palette, easing and a sparkle celebration.
 // Nothing here runs at import time, so Node can load it.
 
+import { T } from '@/school/i18n-en';
 import { PALETTE } from '@/style/palette';
 
 export { PALETTE };
@@ -56,7 +57,7 @@ export function createStage(host: HTMLElement, height: number, label: string): S
   const canvas = document.createElement('canvas');
   canvas.className = 'lc-act-canvas';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', label);
+  canvas.setAttribute('aria-label', T(label));
   canvas.style.height = `${height}px`;
   host.append(canvas);
   const c = canvas.getContext('2d')!;
@@ -237,13 +238,13 @@ export function inkText(
   text: string,
   x: number,
   y: number,
-  o: { size?: number; align?: CanvasTextAlign; color?: string; weight?: number } = {},
+  o: { size?: number; align?: CanvasTextAlign; color?: string; weight?: number; raw?: boolean } = {},
 ): void {
   c.font = `${o.weight ?? 700} ${o.size ?? 14}px ${FONT}`;
   c.textAlign = o.align ?? 'center';
   c.textBaseline = 'middle';
   c.fillStyle = o.color ?? INK;
-  c.fillText(text, x, y);
+  c.fillText(o.raw ? text : T(text), x, y);
 }
 
 /** Paper with faint ruled lines, the background of every activity. */

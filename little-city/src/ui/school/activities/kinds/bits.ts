@@ -6,6 +6,7 @@ import { clamp, GOOD, inkCircle, inkLine, inkRect, inkText, INK, PALETTE } from 
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { Spring } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export interface BitsSpec {
   kind: 'bits';
@@ -84,7 +85,7 @@ function mount(host: HTMLElement, p: BitsSpec, ctx: ActivityContext): Mounted {
       const i = Math.round((x - w / 2) / colW(w) + (p.bits - 1) / 2);
       return i >= 0 && i < p.bits && Math.abs(x - colX(w, i)) < colW(w) / 2 ? i : -1;
     };
-    const targetText = p.rule === 'ascii' ? `拼出字母 ${String.fromCharCode(p.target)}` : `目标 ${p.target}`;
+    const targetText = p.rule === 'ascii' ? L(`拼出字母 ${String.fromCharCode(p.target)}`, `Make the letter ${String.fromCharCode(p.target)}`) : L(`目标 ${p.target}`, `Target ${p.target}`);
     return {
       draw(c, w, _h, dt, t) {
         const v = session.state.value;

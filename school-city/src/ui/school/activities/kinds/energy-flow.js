@@ -3,6 +3,7 @@ import { clamp, GOOD, inkCircle, inkLine, inkRect, inkText, INK, PALETTE, BAD } 
 import { drawCaption, fitText } from '../controls.js';
 import { mountScene } from '../scene.js';
 import { inBox } from '../widgets.js';
+import { L } from '../../../../school/i18n-en.js';
 export const PLANTS = {
     sun: {
         name: '太阳能',
@@ -246,11 +247,11 @@ function mount(host, p, ctx) {
                     seed: 6,
                     wobble: 0.2
                 });
-                fitText(c, `发电 ${tt.supply} / 需要 ${p.demand}`, tw.x + tw.w / 2, gy + 34, tw.w - 8, {
+                fitText(c, L(`发电 ${tt.supply} / 需要 ${p.demand}`, `Power ${tt.supply} / needed ${p.demand}`), tw.x + tw.w / 2, gy + 34, tw.w - 8, {
                     size: 13,
                     color: tt.supply === p.demand ? GOOD : INK
                 });
-                fitText(c, `二氧化碳 ${tt.co2}（最多 ${p.maxCo2}）`, tw.x + tw.w / 2, gy + 56, tw.w - 8, {
+                fitText(c, L(`二氧化碳 ${tt.co2}（最多 ${p.maxCo2}）`, `CO₂ ${tt.co2} (at most ${p.maxCo2})`), tw.x + tw.w / 2, gy + 56, tw.w - 8, {
                     size: 12,
                     color: tt.co2 > p.maxCo2 ? BAD : INK
                 });

@@ -7,6 +7,7 @@ import { clamp, GOOD, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { Spring } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export type Pt = [number, number];
 export type Tri = [Pt, Pt, Pt];
@@ -240,7 +241,7 @@ function mount(host: HTMLElement, p: GeometryDragSpec, ctx: ActivityContext): Mo
           const nl = Math.hypot(nx, ny) || 1;
           inkText(c, len(d2(tri[i]!, tri[(i + 1) % 3]!)), mx + (nx / nl) * 13, my + (ny / nl) * 13, { size: 12 });
         }
-        inkText(c, `面积 ${Math.abs(cross(tri)) / 2}`, w / 2, H - 14, { size: 13, color: 'rgba(58,47,42,0.75)' });
+        inkText(c, L(`面积 ${Math.abs(cross(tri)) / 2}`, `Area ${Math.abs(cross(tri)) / 2}`), w / 2, H - 14, { size: 13, color: 'rgba(58,47,42,0.75)' });
         // Handles.
         for (let i = 0; i < 3; i++) {
           const pinned = (p.fixed ?? []).includes(i);

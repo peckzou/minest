@@ -1,27 +1,30 @@
 // Small drawing controls for the batch B activity kinds (minest): a caption that wraps, text that shrinks to fit,
 // a label chip and an integer slider. No DOM at import time.
 
+import { T } from '@/school/i18n-en';
 import { clamp, FONT, inkCircle, inkLine, inkRect, inkText, INK, PALETTE } from './ink';
 import { type Box } from './widgets';
 
 /** A rough width of `s` at `size` px: a CJK character is a full square, a Latin letter about 0.58 of it. */
 export function estW(s: string, size: number): number {
   let w = 0;
-  for (const ch of s) w += (ch.codePointAt(0) ?? 0) > 255 ? size : size * 0.58;
+  for (const ch of T(s)) w += (ch.codePointAt(0) ?? 0) > 255 ? size : size * 0.58;
   return w;
 }
 
 /** Text that shrinks (down to 9px) until it fits `maxW`. */
-export function fitText(c: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, o: { size?: number; color?: string; align?: CanvasTextAlign; weight?: number } = {}): void {
+export function fitText(c: CanvasRenderingContext2D, text0: string, x: number, y: number, maxW: number, o: { size?: number; color?: string; align?: CanvasTextAlign; weight?: number; raw?: boolean } = {}): void {
+  const text = o.raw ? text0 : T(text0);
   let size = o.size ?? 14;
   c.font = `${o.weight ?? 700} ${size}px ${FONT}`;
   const w = c.measureText(text).width;
   if (w > maxW) size = Math.max(9, Math.floor((size * maxW) / w));
-  inkText(c, text, x, y, { ...o, size });
+  inkText(c, text, x, y, { ...o, size, raw: true });
 }
 
 /** The prompt at the top: one line, or two when it is too wide for the stage. Returns the y where content may start. */
-export function drawCaption(c: CanvasRenderingContext2D, text: string, w: number, color = INK): number {
+export function drawCaption(c: CanvasRenderingContext2D, text0: string, w: number, color = INK): number {
+  const text = T(text0);
   const max = w - 16;
   if (estW(text, 14) <= max) {
     fitText(c, text, w / 2, 18, max, { color });
@@ -50,7 +53,7 @@ export function drawCaption(c: CanvasRenderingContext2D, text: string, w: number
 }
 
 /** A name tag: a small paper label. `lift` raises it while it is held. */
-export function drawChip(c: CanvasRenderingContext2D, cx: number, cy: number, w: number, label: string, o: { fill?: string; lift?: boolean; size?: number; good?: boolean; h?: number } = {}): void {
+export function drawChip(c: CanvasRenderingContext2D, cx: number, cy: number, w: number, label: string, o: { fill?: string; lift?: boolean; size?: number; good?: boolean; h?: number; raw?: boolean } = {}): void {
   const h = o.h ?? 28;
   const lift = o.lift ? 4 : 0;
   c.save();
@@ -61,7 +64,7 @@ export function drawChip(c: CanvasRenderingContext2D, cx: number, cy: number, w:
     c.fill();
   }
   inkRect(c, cx - w / 2, cy - h / 2 - lift, w, h, { fill: o.fill ?? PALETTE.white, width: o.good ? 2.6 : 2, color: o.good ? PALETTE.leafDark : INK, seed: Math.round(cx + cy) });
-  fitText(c, label, cx, cy - lift + 1, w - 8, { size: o.size ?? 14 });
+  fitText(c, label, cx, cy - lift + 1, w - 8, { size: o.size ?? 14, raw: o.raw });
   c.restore();
 }
 

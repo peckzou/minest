@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { clamp, GOOD, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
 import { Spring } from '../widgets.js';
+import { L } from '../../../../school/i18n-en.js';
 const d2 = (a, b)=>(a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 const cross = (t)=>(t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]);
 export function angleAt(t, i) {
@@ -273,7 +274,7 @@ function mount(host, p, ctx) {
                         size: 12
                     });
                 }
-                inkText(c, `面积 ${Math.abs(cross(tri)) / 2}`, w / 2, H - 14, {
+                inkText(c, L(`面积 ${Math.abs(cross(tri)) / 2}`, `Area ${Math.abs(cross(tri)) / 2}`), w / 2, H - 14, {
                     size: 13,
                     color: 'rgba(58,47,42,0.75)'
                 });

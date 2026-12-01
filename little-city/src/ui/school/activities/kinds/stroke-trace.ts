@@ -8,6 +8,7 @@ import { drawCaption, fitText } from '../controls';
 import { clamp, easeOutCubic, inkCircle, inkText, INK, PALETTE } from '../ink';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { L, T } from '@/school/i18n-en';
 
 type Pt = [number, number];
 interface StrokeDef {
@@ -246,7 +247,7 @@ function mount(host: HTMLElement, p: StrokeTraceSpec, ctx: ActivityContext): Mou
           c.globalAlpha = 1;
         }
         saidT = Math.max(0, saidT - dt);
-        const line = session.done ? `写好了：${p.glyph.length === 1 ? p.glyph : ''}` : saidT > 0 ? said : `第 ${st.next + 1} 笔：${strokes[st.next]!.name}`;
+        const line = session.done ? L(`写好了：${p.glyph.length === 1 ? p.glyph : ''}`, `Well written: ${p.glyph.length === 1 ? p.glyph : ''}`) : saidT > 0 ? said : L(`第 ${st.next + 1} 笔：${strokes[st.next]!.name}`, `Stroke ${st.next + 1}: ${T(strokes[st.next]!.name)}`);
         fitText(c, line, w / 2, b.y + b.s + 22, w - 16, { size: 16, color: session.done ? PALETTE.leafDark : INK });
       },
       pointer: {
@@ -285,7 +286,7 @@ function mount(host: HTMLElement, p: StrokeTraceSpec, ctx: ActivityContext): Mou
           }
           const r = session.act({ type: 'stroke', stroke: best });
           if (r === 'miss') {
-            said = `先写第 ${session.state.next + 1} 笔：${strokes[session.state.next]!.name}`;
+            said = L(`先写第 ${session.state.next + 1} 笔：${strokes[session.state.next]!.name}`, `Write stroke ${session.state.next + 1} first: ${T(strokes[session.state.next]!.name)}`);
             saidT = 1.8;
             api.miss();
           } else if (r === 'ok' && session.done) {

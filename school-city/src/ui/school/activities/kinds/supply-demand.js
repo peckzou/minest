@@ -3,6 +3,7 @@ import { drawCaption, drawSlider, fitText, hitSlider, sliderPick } from '../cont
 import { inkCircle, inkLine, inkText, INK, PALETTE, clamp } from '../ink.js';
 import { mountScene } from '../scene.js';
 import { Spring } from '../widgets.js';
+import { L, T } from '../../../../school/i18n-en.js';
 const isShift = (v)=>isNum(v, -2, 2) && Number.isInteger(v);
 function validate(p) {
     if (!Array.isArray(p.goal) || p.goal.length !== 2 || !isShift(p.goal[0]) || !isShift(p.goal[1])) return 'goal: two integer shifts from -2 to 2';
@@ -169,7 +170,7 @@ function mount(host, p, ctx) {
                     price: 5
                 };
                 const arrow = (a, z)=>Math.abs(a - z) < 0.2 ? '不变' : a > z ? '上升 ↑' : '下降 ↓';
-                fitText(c, `价格 ${arrow(ey, base.price)}　数量 ${arrow(ex, base.q)}`, w / 2, H - 14, w - 16, {
+                fitText(c, L(`价格 ${arrow(ey, base.price)}　数量 ${arrow(ex, base.q)}`, `Price ${T(arrow(ey, base.price))}   Quantity ${T(arrow(ex, base.q))}`), w / 2, H - 14, w - 16, {
                     size: 14,
                     color: PALETTE.leafDark
                 });

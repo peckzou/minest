@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { GOOD, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink.js';
 import { drawCaption, drawSlider, fitText, hitSlider, sliderPick } from '../controls.js';
 import { mountScene } from '../scene.js';
+import { L } from '../../../../school/i18n-en.js';
 const valid = (p, v)=>{
     if (!Number.isInteger(v)) return false;
     const n = v;
@@ -161,7 +162,7 @@ function mount(host, p, ctx) {
                         width: 2,
                         seed: 3
                     });
-                    inkText(c, `离太阳 ${st.v} 倍日地距离，绕一圈 ${Math.round(Math.pow(st.v, 1.5) * 10) / 10} 年`, mid, H - 46, {
+                    inkText(c, L(`离太阳 ${st.v} 倍日地距离，绕一圈 ${Math.round(Math.pow(st.v, 1.5) * 10) / 10} 年`, `${st.v} Earth-Sun distances out, one orbit takes ${Math.round(Math.pow(st.v, 1.5) * 10) / 10} years`), mid, H - 46, {
                         size: 13,
                         color: done ? GOOD : INK
                     });
@@ -282,7 +283,7 @@ function mount(host, p, ctx) {
                         seed: 8,
                         wobble: 0.2
                     });
-                    inkText(c, '北', ex + Math.sin(tilt) * 31, ey - Math.cos(tilt) * 31, {
+                    inkText(c, L('北', 'N'), ex + Math.sin(tilt) * 31, ey - Math.cos(tilt) * 31, {
                         size: 12,
                         color: PALETTE.red
                     });

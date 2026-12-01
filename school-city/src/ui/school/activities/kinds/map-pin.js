@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { drawCaption, fitText } from '../controls.js';
 import { easeOutBack, inkCircle, inkLine, inkText, rng, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
+import { L, T } from '../../../../school/i18n-en.js';
 const WORLD = {
     lon0: -170,
     lon1: 180,
@@ -1001,7 +1002,7 @@ function mount(host, p, ctx) {
                 c.lineWidth = 2;
                 c.strokeRect(g.ox, g.oy, g.mw, g.mh);
                 const next = p.targets[session.state.found];
-                if (next) fitText(c, `${session.state.found + 1} / ${p.targets.length}　找到：${next.name}`, w / 2, g.oy + g.mh + 22, w - 16, {
+                if (next) fitText(c, L(`${session.state.found + 1} / ${p.targets.length}　找到：${next.name}`, `${session.state.found + 1} / ${p.targets.length}  Find: ${T(next.name)}`), w / 2, g.oy + g.mh + 22, w - 16, {
                     size: 16
                 });
                 for (const pin of pins){

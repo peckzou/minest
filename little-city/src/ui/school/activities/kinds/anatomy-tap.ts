@@ -7,6 +7,7 @@ import { clamp, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink';
 import { drawCaption, drawChip, estW } from '../controls';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { L } from '@/school/i18n-en';
 
 interface Organ {
   name: string;
@@ -219,7 +220,7 @@ function mount(host: HTMLElement, p: AnatomyTapSpec, ctx: ActivityContext): Moun
           inkLine(c, q.x, q.y, lx - side * cw / 2, q.y, { width: 1.6, seed: 4, wobble: 0.4 });
           drawChip(c, clamp(lx, cw / 2 + 4, w - cw / 2 - 4), q.y, cw, o.name, { good: tapped(key), fill: tapped(key) ? '#eaf6dc' : PALETTE.white });
         }
-        if (p.path.length > 1 && !session.done) inkText(c, `第 ${session.state.next + 1} 步，共 ${p.path.length} 步`, w / 2, H - 8, { size: 12, color: 'rgba(58,47,42,0.6)' });
+        if (p.path.length > 1 && !session.done) inkText(c, L(`第 ${session.state.next + 1} 步，共 ${p.path.length} 步`, `Step ${session.state.next + 1} of ${p.path.length}`), w / 2, H - 8, { size: 12, color: 'rgba(58,47,42,0.6)' });
       },
       pointer: {
         down(x, y) {

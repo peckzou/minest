@@ -2,6 +2,7 @@ import { isStrings } from '../../../../school/activity.js';
 import { clamp, GOOD, inkCircle, inkLine, inkRect, inkText, rng, INK, PALETTE } from '../ink.js';
 import { drawCaption, drawSlider, fitText, hitSlider, sliderPick } from '../controls.js';
 import { mountScene } from '../scene.js';
+import { L, T } from '../../../../school/i18n-en.js';
 function validate(p) {
     if (![
         'plant',
@@ -182,7 +183,7 @@ function mount(host, p, ctx) {
                 g = clamp(g + (vg * 0.22 - (1 - vg) * 0.12) * dt, 0.05, 1);
                 p.knobs.forEach((k, i)=>{
                     const b = box(w, i);
-                    fitText(c, `${k.name}：${k.levels[st.v[i]]}`, b.x, b.y - 12, b.w + 10, {
+                    fitText(c, L(`${k.name}：${k.levels[st.v[i]]}`, `${T(k.name)}: ${T(k.levels[st.v[i]])}`), b.x, b.y - 12, b.w + 10, {
                         size: 14,
                         align: 'left'
                     });

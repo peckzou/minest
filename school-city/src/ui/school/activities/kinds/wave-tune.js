@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { clamp, GOOD, inkCircle, inkText, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
 import { Spring } from '../widgets.js';
+import { L } from '../../../../school/i18n-en.js';
 const waveOk = (w, ampMax, freqMax)=>isNum(w?.amp, 1, ampMax) && isNum(w?.freq, 1, freqMax) && Number.isInteger(w.amp) && Number.isInteger(w.freq);
 function validate(p) {
     if (!isNum(p.ampMax, 2, 4) || !isNum(p.freqMax, 2, 6) || !Number.isInteger(p.ampMax) || !Number.isInteger(p.freqMax)) return 'ampMax is 2 to 4 and freqMax 2 to 6';
@@ -161,7 +162,7 @@ function mount(host, p, ctx) {
                         align: 'left'
                     });
                 });
-                inkText(c, `B：振幅 ${b.amp}  频率 ${b.freq}`, w / 2, 244, {
+                inkText(c, L(`B：振幅 ${b.amp}  频率 ${b.freq}`, `B: amplitude ${b.amp}  frequency ${b.freq}`), w / 2, 244, {
                     size: 13,
                     color: ok ? GOOD : INK
                 });

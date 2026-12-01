@@ -7,6 +7,7 @@ import { clamp, GOOD, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { Spring } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export type Pt = [number, number];
 
@@ -124,7 +125,7 @@ export function equationText(p: GraphPlotSpec, h: readonly [Pt, Pt]): string {
     return `y = ${aa}${hh}²${kk}`;
   }
   const l = lineOf(h);
-  if (!l) return '竖线：x = ' + h[0][0];
+  if (!l) return L('竖线：x = ' + h[0][0], 'Vertical line: x = ' + h[0][0]);
   if (l.m === 0) return `y = ${num(l.b)}`;
   const mm = l.m === 1 ? 'x' : l.m === -1 ? '-x' : `${num(l.m)}x`;
   const bb = l.b === 0 ? '' : l.b > 0 ? ` + ${num(l.b)}` : ` - ${num(-l.b)}`;

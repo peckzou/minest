@@ -6,6 +6,7 @@ import { drawCaption, fitText } from '../controls';
 import { inkCircle, inkText, INK, PALETTE } from '../ink';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { L } from '@/school/i18n-en';
 
 export interface CountTapSpec {
   kind: 'count-tap';
@@ -103,7 +104,7 @@ function mount(host: HTMLElement, p: CountTapSpec, ctx: ActivityContext): Mounte
           inkCircle(c, q.x + sh, q.y, 21, { fill: bad[i]! > 0 ? '#f6c9c0' : PALETTE.white, width: 2, seed: i + 5 });
           inkText(c, it, q.x + sh, q.y + 1, { size: 20 });
         });
-        fitText(c, `找到 ${found} / ${p.good.length}`, w / 2, H - 14, w - 16, { size: 16, color: found === p.good.length ? PALETTE.leafDark : INK });
+        fitText(c, L(`找到 ${found} / ${p.good.length}`, `Found ${found} / ${p.good.length}`), w / 2, H - 14, w - 16, { size: 16, color: found === p.good.length ? PALETTE.leafDark : INK });
       },
       pointer: {
         down(x, y) {

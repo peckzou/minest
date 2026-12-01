@@ -7,6 +7,7 @@ import { drawCaption, fitText } from '../controls';
 import { easeOutBack, inkCircle, inkLine, inkText, rng, INK, PALETTE } from '../ink';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { L, T } from '@/school/i18n-en';
 
 export interface MapTarget {
   name: string;
@@ -192,7 +193,7 @@ function mount(host: HTMLElement, p: MapPinSpec, ctx: ActivityContext): Mounted 
         c.strokeRect(g.ox, g.oy, g.mw, g.mh);
         // The ask.
         const next = p.targets[session.state.found];
-        if (next) fitText(c, `${session.state.found + 1} / ${p.targets.length}　找到：${next.name}`, w / 2, g.oy + g.mh + 22, w - 16, { size: 16 });
+        if (next) fitText(c, L(`${session.state.found + 1} / ${p.targets.length}　找到：${next.name}`, `${session.state.found + 1} / ${p.targets.length}  Find: ${T(next.name)}`), w / 2, g.oy + g.mh + 22, w - 16, { size: 16 });
         // Pins and their ripples.
         for (const pin of pins) {
           pin.age += dt;

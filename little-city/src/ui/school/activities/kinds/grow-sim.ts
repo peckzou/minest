@@ -8,6 +8,7 @@ import { drawCaption, drawSlider, fitText, hitSlider, sliderPick } from '../cont
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import type { Box } from '../widgets';
+import { L, T } from '@/school/i18n-en';
 
 export interface Knob {
   name: string;
@@ -171,7 +172,7 @@ function mount(host: HTMLElement, p: GrowSimSpec, ctx: ActivityContext): Mounted
         g = clamp(g + (vg * 0.22 - (1 - vg) * 0.12) * dt, 0.05, 1);
         p.knobs.forEach((k, i) => {
           const b = box(w, i);
-          fitText(c, `${k.name}：${k.levels[st.v[i]!]!}`, b.x, b.y - 12, b.w + 10, { size: 14, align: 'left' });
+          fitText(c, L(`${k.name}：${k.levels[st.v[i]!]!}`, `${T(k.name)}: ${T(k.levels[st.v[i]!]!)}`), b.x, b.y - 12, b.w + 10, { size: 14, align: 'left' });
           const ok = st.v[i] === k.ideal;
           drawSlider(c, b, st.v[i]! / (k.levels.length - 1), { ticks: k.levels.length - 1, color: ok ? PALETTE.leaf : PALETTE.glass, hot: drag === i });
         });

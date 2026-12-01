@@ -1,3 +1,4 @@
+import { T } from '../../../school/i18n-en.js';
 import { PALETTE } from '../../../style/palette.js';
 export { PALETTE };
 export const INK = PALETTE.ink;
@@ -32,7 +33,7 @@ export function createStage(host, height, label) {
     const canvas = document.createElement('canvas');
     canvas.className = 'lc-act-canvas';
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', label);
+    canvas.setAttribute('aria-label', T(label));
     canvas.style.height = `${height}px`;
     host.append(canvas);
     const c = canvas.getContext('2d');
@@ -199,7 +200,7 @@ export function inkText(c, text, x, y, o = {}) {
     c.textAlign = o.align ?? 'center';
     c.textBaseline = 'middle';
     c.fillStyle = o.color ?? INK;
-    c.fillText(text, x, y);
+    c.fillText(o.raw ? text : T(text), x, y);
 }
 export function paintPaper(c, w, h) {
     c.fillStyle = PAPER;

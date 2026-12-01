@@ -3,6 +3,7 @@ import { drawCaption, fitText } from '../controls.js';
 import { easeInOut, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
 import { inkButton, inBox } from '../widgets.js';
+import { L } from '../../../../school/i18n-en.js';
 const tolOf = (p)=>p.tol ?? 12;
 export const angleDiff = (a, b)=>{
     const d = Math.abs(((a - b) % 360 + 360) % 360);
@@ -217,19 +218,19 @@ function mount(host, p, ctx) {
                 for (const [a, s] of [
                     [
                         0,
-                        '北'
+                        L('北', 'N')
                     ],
                     [
                         90,
-                        '东'
+                        L('东', 'E')
                     ],
                     [
                         180,
-                        '南'
+                        L('南', 'S')
                     ],
                     [
                         270,
-                        '西'
+                        L('西', 'W')
                     ]
                 ])inkText(c, s, d.x + Math.sin(rad(a)) * (d.r - 17), d.y - Math.cos(rad(a)) * (d.r - 17), {
                     size: 12
@@ -245,7 +246,7 @@ function mount(host, p, ctx) {
                     width: 1,
                     seed: 6
                 });
-                fitText(c, `航向 ${heading}°`, Math.max(44, d.x - d.r - 40), d.y - 4, 80, {
+                fitText(c, L(`航向 ${heading}°`, `Heading ${heading}°`), Math.max(44, d.x - d.r - 40), d.y - 4, 80, {
                     size: 15
                 });
                 inkButton(c, btn(w), '出航', {

@@ -8,6 +8,7 @@ import { clamp, inkCircle, inkLine, inkRect, inkText, INK, PALETTE, GOOD } from 
 import { drawCaption } from '../controls';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { L, T } from '@/school/i18n-en';
 
 export type Weather = 'rain' | 'clear' | 'westerly' | 'easterly' | 'calm';
 
@@ -198,9 +199,9 @@ function mount(host: HTMLElement, p: WeatherDrawSpec, ctx: ActivityContext): Mou
         }
         // The held token is drawn lifted; the reading below the map.
         const by = g.oy + g.cs * ROWS + 14;
-        inkText(c, `小城现在：${NAMES[wx]}`, w / 2, by, { size: 15, color: session.done ? GOOD : INK });
+        inkText(c, L(`小城现在：${NAMES[wx]}`, `The town now: ${T(NAMES[wx])}`), w / 2, by, { size: 15, color: session.done ? GOOD : INK });
         inkText(c, '拖动 H（高压）和 L（低压）；风从高压吹向低压', w / 2, by + 22, { size: 12, color: 'rgba(58,47,42,0.65)' });
-        inkText(c, '北', w - 14, g.oy + 10, { size: 11, color: 'rgba(58,47,42,0.5)' });
+        inkText(c, L('北', 'N'), w - 14, g.oy + 10, { size: 11, color: 'rgba(58,47,42,0.5)' });
         inkText(c, '西 ←', g.ox + 18, by + 40, { size: 11, color: 'rgba(58,47,42,0.5)' });
         inkText(c, '→ 东', g.ox + g.cs * COLS - 18, by + 40, { size: 11, color: 'rgba(58,47,42,0.5)' });
       },

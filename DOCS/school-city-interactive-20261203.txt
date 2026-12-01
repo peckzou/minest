@@ -100,3 +100,13 @@ rdfx-fullmoon, kaisei-winter, alsacienne-summer, snu-kepler, psl-kepler (orbit-s
 llg-wave (wave-tune), pri-balance, dalton-balance (balance-scale), raf-clock (clock-set).
 Fix: the anatomy skills now ask for two organs without naming them (lessons no longer name the organs). The others became a new
 kind `seq` (kinds/seq.ts): 2 to 4 stages of other kinds played in a row, each with its own target; lessons no longer give the target.
+
+Follow-up 2: English on the activity canvas (review issue 6)
+src/school/i18n-en.ts (pure) holds tr(text, lang), setActLang, T(text) and L(zh, en). The entries (about 690 for the skills, 124 for
+the kinds) are in src/school/i18n-en-data/*.ts, keyed by the exact Chinese string. ink.ts inkText, controls.ts fitText, drawCaption,
+estW and createStage's aria-label translate through T, so every kind that draws a static string is covered. Texts with numbers or
+names use L(zh, en) at the place that builds them. The registry wraps each kind's mount to set the language from ctx.lang, and
+mountScene counts live scenes and goes back to Chinese after the last. school-panel.ts shows tr(name) and tr(lesson) in English.
+Left in Chinese on purpose: the thing to learn (stroke-trace glyphs, poem words, memory-flip cards with `raw: true`), and the
+school list text (school names, mottos and "how to build it") which is outside the skill panel text of this task.
+Not seen in a browser: English caption lengths on 340px canvases (fitText shrinks, drawCaption wraps at spaces).

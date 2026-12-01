@@ -5,10 +5,11 @@
 // panel is left. What is learned is kept in localStorage (./progress.ts). Nothing here touches a town.
 // Mounted by one line in src/app/main.ts.
 //
-// The lessons are Chinese (src/school/schools.ts); the labels here follow the player's language: Chinese,
-// or English for any other.
+// The skills are written in Chinese (src/school/skills); the labels here follow the player's language: Chinese,
+// or English for any other, and so do the skill names, the lessons and the activities (src/school/i18n-en.ts).
 
 import { currentLang } from '@/i18n';
+import { tr } from '@/school/i18n-en';
 import { centerOf, slotOf } from '@/school/school-town';
 import { SCHOOLS, type School, type Skill } from '@/school/schools';
 import { el } from '../dom';
@@ -39,7 +40,8 @@ const LABELS = {
   gOther: { zh: '其他', en: 'Others' },
 } as const;
 type Label = keyof typeof LABELS;
-const label = (k: Label): string => LABELS[k][currentLang() === 'zh' ? 'zh' : 'en'];
+const panelLang = (): 'zh' | 'en' => (currentLang() === 'zh' ? 'zh' : 'en');
+const label = (k: Label): string => LABELS[k][panelLang()];
 
 /** The groups of the list, in order. */
 const GROUPS: readonly { label: Label; has: (s: School) => boolean }[] = [
@@ -171,14 +173,14 @@ export function mountSchoolPanel(
   }
 
   function skillCard(s: School, k: Skill): HTMLElement {
-    const title = (): string => `${k.icon} ${k.name}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
+    const title = (): string => `${k.icon} ${tr(k.name, panelLang())}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
     const heading3 = el('h3', { text: title() });
     const host = el('div', { class: 'lc-act-host', attrs: { 'data-act-host': k.id } });
     const say = el('div', { class: 'lc-school-say', attrs: { 'aria-live': 'polite' } });
     let current: Mounted | null = null;
     const card = el('section', { class: 'lc-school-skill', attrs: { 'data-skill': k.id, 'data-learned': learned(answers, k) ? '1' : '0', style: `--school-color:${s.color}` } }, [
       heading3,
-      el('p', { class: 'lc-school-lesson', text: k.lesson }),
+      el('p', { class: 'lc-school-lesson', text: tr(k.lesson, panelLang()) }),
       host,
     ]);
     const go = el('button', {
@@ -204,7 +206,7 @@ export function mountSchoolPanel(
       }
       try {
         current = kind.mount(host, k.activity, {
-          lang: currentLang() === 'zh' ? 'zh' : 'en',
+          lang: panelLang(),
           reduceMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
           onMiss: () => {
             recordMiss(answers, k);

@@ -3,6 +3,7 @@ import { clamp, inkCircle, rng, PALETTE } from '../ink.js';
 import { drawCaption, fitText, subscript } from '../controls.js';
 import { mountScene } from '../scene.js';
 import { Spring } from '../widgets.js';
+import { L, T } from '../../../../school/i18n-en.js';
 const recipeFor = (p, x, y)=>p.recipes.findIndex((r)=>r[0] === x && r[1] === y || r[0] === y && r[1] === x);
 function search(p, items) {
     if (items.includes(p.goal)) return [];
@@ -84,14 +85,14 @@ const TINTS = [
     PALETTE.brick
 ];
 const R = 26;
-const show = (s)=>/^[A-Za-z0-9]+$/.test(s) ? subscript(s) : s;
+const show = (s)=>/^[A-Za-z0-9]+$/.test(s) ? subscript(s) : T(s);
 const tint = (s)=>{
     let h = 0;
     for (const ch of s)h = h * 31 + (ch.codePointAt(0) ?? 0) >>> 0;
     return TINTS[h % TINTS.length];
 };
 function mount(host, p, ctx) {
-    return mountScene(host, H, p.caption ?? `做出：${p.goal}`, ctx, (api)=>{
+    return mountScene(host, H, p.caption ?? L(`做出：${p.goal}`, `Make: ${T(p.goal)}`), ctx, (api)=>{
         const session = create(p);
         const rnd = rng(p.items.length * 5 + p.goal.length);
         const tokens = [];
@@ -120,7 +121,7 @@ function mount(host, p, ctx) {
             });
         return {
             draw (c, w, _h, dt, t) {
-                top = drawCaption(c, p.caption ?? `做出：${p.goal}`, w);
+                top = drawCaption(c, p.caption ?? L(`做出：${p.goal}`, `Make: ${T(p.goal)}`), w);
                 const ar = arena(w);
                 if (!placed) {
                     placed = true;

@@ -2,6 +2,7 @@
 // the miss callback and the sparkle celebration. A kind only describes its Scene. destroy() cancels the frame
 // loop and removes the listeners and the canvas.
 
+import { setActLang } from '@/school/i18n-en';
 import { Celebration, createStage, onPointer, paintPaper, startLoop, type PointerHandlers, type Stage } from './ink';
 import type { ActivityContext, Mounted } from './types';
 
@@ -21,7 +22,12 @@ export interface Scene {
   pointer: PointerHandlers;
 }
 
+/** How many scenes are mounted. The language of the activities is set while any is, and goes back to Chinese after the last. */
+let live = 0;
+
 export function mountScene(host: HTMLElement, height: number, label: string, ctx: ActivityContext, make: (api: SceneApi) => Scene): Mounted {
+  live++;
+  setActLang(ctx.lang);
   const stage = createStage(host, height, label);
   let dead = false;
   const party = new Celebration(() => {
@@ -55,6 +61,7 @@ export function mountScene(host: HTMLElement, height: number, label: string, ctx
     destroy() {
       if (dead) return;
       dead = true;
+      if (--live === 0) setActLang('zh');
       stopLoop();
       stopPointer();
       stage.destroy();

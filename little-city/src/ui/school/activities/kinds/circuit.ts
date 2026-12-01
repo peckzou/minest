@@ -5,6 +5,7 @@ import { isNum, type ActResult, type Session } from '@/school/activity';
 import { clamp, inkCircle, inkLine, inkRect, inkText, INK, PALETTE, BAD, GOOD, rng } from '../ink';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { L } from '@/school/i18n-en';
 
 export interface CircuitPart {
   t: 'battery' | 'bulb' | 'resistor' | 'switch';
@@ -285,7 +286,7 @@ function mount(host: HTMLElement, p: CircuitSpec, ctx: ActivityContext): Mounted
           }
         }
         // Readout.
-        const goalTxt = `目标 ${p.goal} A`;
+        const goalTxt = L(`目标 ${p.goal} A`, `Target ${p.goal} A`);
         inkText(c, goalTxt, w - 14, 16, { size: 13, align: 'right', color: GOOD });
         inkText(c, f.live ? `I = ${f.volts}V ÷ ${f.ohms}Ω = ${Number(f.amps.toFixed(2))} A` : '电路没有接通', 14, 16, { size: 13, align: 'left', color: over ? BAD : INK });
         if (over) inkText(c, '电流太大，灯泡要烧了', w / 2, 96, { size: 12, color: BAD });

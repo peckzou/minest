@@ -52,14 +52,14 @@ export const K12_HUMAN_SKILLS: Record<string, Skill[]> = {
     {
       id: 'dewey-animals', name: '动物的英文名', icon: '🐾',
       lesson: 'cat 是猫，dog 是狗，bird 是鸟，fish 是鱼，horse 是马，pig 是猪。翻牌，把英文和中文配成一对。',
-      activity: { kind: 'memory-flip', caption: '翻牌配对：英文和中文', pairs: [['cat', '猫'], ['dog', '狗'], ['bird', '鸟'], ['fish', '鱼'], ['horse', '马'], ['pig', '猪']] },
+      activity: { kind: 'memory-flip', raw: true, caption: '翻牌配对：英文和中文', pairs: [['cat', '猫'], ['dog', '狗'], ['bird', '鸟'], ['fish', '鱼'], ['horse', '马'], ['pig', '猪']] },
     },
   ],
   alsacienne: [
     {
       id: 'als-pinyin', name: '汉字和拼音', icon: '🔤',
       lesson: '山 shān，水 shuǐ，火 huǒ，木 mù，日 rì，月 yuè。拼音要标声调。翻牌，把汉字和拼音配成一对。',
-      activity: { kind: 'memory-flip', caption: '翻牌配对：汉字和拼音', pairs: [['山', 'shān'], ['水', 'shuǐ'], ['火', 'huǒ'], ['木', 'mù'], ['日', 'rì'], ['月', 'yuè']] },
+      activity: { kind: 'memory-flip', raw: true, caption: '翻牌配对：汉字和拼音', pairs: [['山', 'shān'], ['水', 'shuǐ'], ['火', 'huǒ'], ['木', 'mù'], ['日', 'rì'], ['月', 'yuè']] },
     },
   ],
   waldorf: [

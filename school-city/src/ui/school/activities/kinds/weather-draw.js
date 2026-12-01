@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { clamp, inkCircle, inkLine, inkRect, inkText, INK, PALETTE, GOOD } from '../ink.js';
 import { drawCaption } from '../controls.js';
 import { mountScene } from '../scene.js';
+import { L, T } from '../../../../school/i18n-en.js';
 export const COLS = 5;
 export const ROWS = 3;
 export const TOWN = [
@@ -366,7 +367,7 @@ function mount(host, p, ctx) {
                     }
                 }
                 const by = g.oy + g.cs * ROWS + 14;
-                inkText(c, `小城现在：${NAMES[wx]}`, w / 2, by, {
+                inkText(c, L(`小城现在：${NAMES[wx]}`, `The town now: ${T(NAMES[wx])}`), w / 2, by, {
                     size: 15,
                     color: session.done ? GOOD : INK
                 });
@@ -374,7 +375,7 @@ function mount(host, p, ctx) {
                     size: 12,
                     color: 'rgba(58,47,42,0.65)'
                 });
-                inkText(c, '北', w - 14, g.oy + 10, {
+                inkText(c, L('北', 'N'), w - 14, g.oy + 10, {
                     size: 11,
                     color: 'rgba(58,47,42,0.5)'
                 });

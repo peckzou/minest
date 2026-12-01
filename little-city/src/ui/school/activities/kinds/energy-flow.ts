@@ -8,6 +8,7 @@ import { drawCaption, fitText } from '../controls';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { inBox, type Box } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export const PLANTS: Readonly<Record<string, { name: string; icon: string; co2: number }>> = {
   sun: { name: '太阳能', icon: '☀', co2: 0 },
@@ -177,8 +178,8 @@ function mount(host: HTMLElement, p: EnergyFlowSpec, ctx: ActivityContext): Moun
         c.fillRect(gx + 2, gy + 2, clamp((gw - 4) * (shown / scale), 0, gw - 4), 10);
         const dx = gx + (gw * p.demand) / scale;
         inkLine(c, dx, gy - 6, dx, gy + 20, { width: 2.4, color: INK, seed: 6, wobble: 0.2 });
-        fitText(c, `发电 ${tt.supply} / 需要 ${p.demand}`, tw.x + tw.w / 2, gy + 34, tw.w - 8, { size: 13, color: tt.supply === p.demand ? GOOD : INK });
-        fitText(c, `二氧化碳 ${tt.co2}（最多 ${p.maxCo2}）`, tw.x + tw.w / 2, gy + 56, tw.w - 8, { size: 12, color: tt.co2 > p.maxCo2 ? BAD : INK });
+        fitText(c, L(`发电 ${tt.supply} / 需要 ${p.demand}`, `Power ${tt.supply} / needed ${p.demand}`), tw.x + tw.w / 2, gy + 34, tw.w - 8, { size: 13, color: tt.supply === p.demand ? GOOD : INK });
+        fitText(c, L(`二氧化碳 ${tt.co2}（最多 ${p.maxCo2}）`, `CO₂ ${tt.co2} (at most ${p.maxCo2})`), tw.x + tw.w / 2, gy + 56, tw.w - 8, { size: 12, color: tt.co2 > p.maxCo2 ? BAD : INK });
         if (held >= 0) {
           c.setLineDash([6, 5]);
           inkLine(c, tile(w, held).x + tile(w, held).w, tile(w, held).y + tile(w, held).h / 2, ptr.x, ptr.y, { width: 2.4, color: PALETTE.red, seed: 9 });

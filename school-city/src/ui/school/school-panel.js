@@ -1,4 +1,5 @@
 import { currentLang } from '../../i18n/index.js';
+import { tr } from '../../school/i18n-en.js';
 import { centerOf, slotOf } from '../../school/school-town.js';
 import { SCHOOLS } from '../../school/schools.js';
 import { el } from '../dom.js';
@@ -83,7 +84,8 @@ const LABELS = {
         en: 'Others'
     }
 };
-const label = (k)=>LABELS[k][currentLang() === 'zh' ? 'zh' : 'en'];
+const panelLang = ()=>currentLang() === 'zh' ? 'zh' : 'en';
+const label = (k)=>LABELS[k][panelLang()];
 const GROUPS = [
     {
         label: 'gUni',
@@ -297,7 +299,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
         ];
     }
     function skillCard(s, k) {
-        const title = ()=>`${k.icon} ${k.name}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
+        const title = ()=>`${k.icon} ${tr(k.name, panelLang())}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
         const heading3 = el('h3', {
             text: title()
         });
@@ -325,7 +327,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
             heading3,
             el('p', {
                 class: 'lc-school-lesson',
-                text: k.lesson
+                text: tr(k.lesson, panelLang())
             }),
             host
         ]);
@@ -361,7 +363,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
             }
             try {
                 current = kind.mount(host, k.activity, {
-                    lang: currentLang() === 'zh' ? 'zh' : 'en',
+                    lang: panelLang(),
                     reduceMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
                     onMiss: ()=>{
                         recordMiss(answers, k);

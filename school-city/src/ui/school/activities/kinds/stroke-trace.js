@@ -2,6 +2,7 @@ import '../../../../school/activity.js';
 import { drawCaption, fitText } from '../controls.js';
 import { clamp, easeOutCubic, inkCircle, inkText, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
+import { L, T } from '../../../../school/i18n-en.js';
 const ring = (n)=>Array.from({
         length: n + 1
     }, (_, i)=>[
@@ -874,7 +875,7 @@ function mount(host, p, ctx) {
                     c.globalAlpha = 1;
                 }
                 saidT = Math.max(0, saidT - dt);
-                const line = session.done ? `写好了：${p.glyph.length === 1 ? p.glyph : ''}` : saidT > 0 ? said : `第 ${st.next + 1} 笔：${strokes[st.next].name}`;
+                const line = session.done ? L(`写好了：${p.glyph.length === 1 ? p.glyph : ''}`, `Well written: ${p.glyph.length === 1 ? p.glyph : ''}`) : saidT > 0 ? said : L(`第 ${st.next + 1} 笔：${strokes[st.next].name}`, `Stroke ${st.next + 1}: ${T(strokes[st.next].name)}`);
                 fitText(c, line, w / 2, b.y + b.s + 22, w - 16, {
                     size: 16,
                     color: session.done ? PALETTE.leafDark : INK
@@ -926,7 +927,7 @@ function mount(host, p, ctx) {
                         stroke: best
                     });
                     if (r === 'miss') {
-                        said = `先写第 ${session.state.next + 1} 笔：${strokes[session.state.next].name}`;
+                        said = L(`先写第 ${session.state.next + 1} 笔：${strokes[session.state.next].name}`, `Write stroke ${session.state.next + 1} first: ${T(strokes[session.state.next].name)}`);
                         saidT = 1.8;
                         api.miss();
                     } else if (r === 'ok' && session.done) {

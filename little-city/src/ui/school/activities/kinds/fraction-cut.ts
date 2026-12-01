@@ -6,6 +6,7 @@ import { clamp, GOOD, inkCircle, inkLine, inkText, INK, PALETTE, rng } from '../
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { Spring } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export interface FractionCutSpec {
   kind: 'fraction-cut';
@@ -286,11 +287,11 @@ function mount(host: HTMLElement, p: FractionCutSpec, ctx: ActivityContext): Mou
         const done = need(p) - cuts.length;
         const msg = equal
           ? p.shade > 0
-            ? `每份是 1/${p.parts}，点一点涂出 ${p.shade}/${p.parts}（已涂 ${session.state.shaded.length}）`
-            : `每份是 1/${p.parts}`
+            ? L(`每份是 1/${p.parts}，点一点涂出 ${p.shade}/${p.parts}（已涂 ${session.state.shaded.length}）`, `Each piece is 1/${p.parts}. Tap to shade ${p.shade}/${p.parts} (${session.state.shaded.length} shaded)`)
+            : L(`每份是 1/${p.parts}`, `Each piece is 1/${p.parts}`)
           : cuts.length === need(p)
             ? '份数够了，但大小不一样，点切线取消再切'
-            : `还要切 ${done} 刀，分成 ${p.parts} 份一样大`;
+            : L(`还要切 ${done} 刀，分成 ${p.parts} 份一样大`, `${done} more ${done === 1 ? 'cut' : 'cuts'} to make ${p.parts} equal pieces`);
         inkText(c, msg, w / 2, H - 22, { size: 13, color: equal ? GOOD : INK });
       },
       pointer: {

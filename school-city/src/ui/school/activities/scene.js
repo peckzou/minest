@@ -1,5 +1,9 @@
+import { setActLang } from '../../../school/i18n-en.js';
 import { Celebration, createStage, onPointer, paintPaper, startLoop } from './ink.js';
+let live = 0;
 export function mountScene(host, height, label, ctx, make) {
+    live++;
+    setActLang(ctx.lang);
     const stage = createStage(host, height, label);
     let dead = false;
     const party = new Celebration(()=>{
@@ -33,6 +37,7 @@ export function mountScene(host, height, label, ctx, make) {
         destroy () {
             if (dead) return;
             dead = true;
+            if (--live === 0) setActLang('zh');
             stopLoop();
             stopPointer();
             stage.destroy();

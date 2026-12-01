@@ -12,6 +12,8 @@ export interface MemoryFlipSpec {
   kind: 'memory-flip';
   /** Each pair: two labels that belong together. */
   pairs: [string, string][];
+  /** The labels are the thing to learn (Chinese characters, pinyin, Chinese words): never translated. */
+  raw?: boolean;
   caption?: string;
 }
 
@@ -105,7 +107,7 @@ function mount(host: HTMLElement, p: MemoryFlipSpec, ctx: ActivityContext): Moun
           c.roundRect(-hw, -hh, b.w, b.h, 8);
           c.fill();
           inkRect(c, -hw, -hh, b.w, b.h, { width: 2.2, seed: pos + 3, wobble: 0.8, color: st.matched[card] ? PALETTE.leafDark : INK });
-          if (showFace) fitText(c, label(card), 0, 1, b.w - 10, { size: 17 });
+          if (showFace) fitText(c, label(card), 0, 1, b.w - 10, { size: 17, raw: p.raw });
           else {
             inkCircle(c, 0, 0, 14, { width: 1.6, seed: pos + 9, color: 'rgba(58,47,42,0.5)' });
             inkText(c, '?', 0, 1, { size: 18, color: 'rgba(58,47,42,0.55)' });

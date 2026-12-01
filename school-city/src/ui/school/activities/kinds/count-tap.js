@@ -2,6 +2,7 @@ import { isNum, isStrings } from '../../../../school/activity.js';
 import { drawCaption, fitText } from '../controls.js';
 import { inkCircle, inkText, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
+import { L } from '../../../../school/i18n-en.js';
 function validate(p) {
     if (!isStrings(p.items, 4) || p.items.length > 14) return 'items: 4 to 14';
     if (!Array.isArray(p.good) || p.good.length < 2 || !p.good.every((g)=>isNum(g, 0, p.items.length - 1) && Number.isInteger(g))) return 'good: 2 or more item indexes';
@@ -97,7 +98,7 @@ function mount(host, p, ctx) {
                         size: 20
                     });
                 });
-                fitText(c, `找到 ${found} / ${p.good.length}`, w / 2, H - 14, w - 16, {
+                fitText(c, L(`找到 ${found} / ${p.good.length}`, `Found ${found} / ${p.good.length}`), w / 2, H - 14, w - 16, {
                     size: 16,
                     color: found === p.good.length ? PALETTE.leafDark : INK
                 });

@@ -9,6 +9,7 @@ import { drawCaption, drawSlider, fitText, hitSlider, sliderPick } from '../cont
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import type { Box } from '../widgets';
+import { L, T } from '@/school/i18n-en';
 
 export interface MixerSpec {
   kind: 'mixer';
@@ -181,12 +182,12 @@ function mount(host: HTMLElement, p: MixerSpec, ctx: ActivityContext): Mounted {
           st.n.forEach((v, i) => {
             const b = sliderBox(w, i);
             inkCircle(c, b.x + 8, b.y - 12, 7, { fill: INKS[i]!.css, width: 1.6, seed: i });
-            inkText(c, `${INKS[i]!.name}  ${v}`, b.x + 22, b.y - 12, { size: 14, align: 'left' });
+            inkText(c, `${T(INKS[i]!.name)}  ${v}`, b.x + 22, b.y - 12, { size: 14, align: 'left' });
             drawSlider(c, b, v / max, { ticks: max, color: INKS[i]!.css, hot: drag === i });
           });
         } else {
           const b = sliderBox(w, 0);
-          inkText(c, `碱的滴数  ${st.n[0]}`, b.x, b.y - 14, { size: 14, align: 'left' });
+          inkText(c, L(`碱的滴数  ${st.n[0]}`, `Drops of base  ${st.n[0]}`), b.x, b.y - 14, { size: 14, align: 'left' });
           drawSlider(c, b, (st.n[0] ?? 0) / max, { ticks: max, color: PALETTE.glass, hot: drag === 0 });
           // The indicator strip: acid, neutral, base.
           const sx = 14;

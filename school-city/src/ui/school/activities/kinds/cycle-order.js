@@ -2,6 +2,7 @@ import { isStrings } from '../../../../school/activity.js';
 import { inkCircle, inkLine, rng, PALETTE } from '../ink.js';
 import { drawCaption, drawChip, estW } from '../controls.js';
 import { mountScene } from '../scene.js';
+import { T } from '../../../../school/i18n-en.js';
 function validate(p) {
     if (!isStrings(p.stages, 3) || p.stages.length > 6) return 'stages: 3 to 6 names';
     if (p.icons !== undefined && (!isStrings(p.icons, p.stages.length) || p.icons.length !== p.stages.length)) return 'icons must match stages';
@@ -79,7 +80,7 @@ function mount(host, p, ctx) {
                 y: top + 24 + ry + Math.sin(a) * ry
             };
         };
-        const label = (i)=>`${p.icons?.[i] ?? ''} ${p.stages[i]}`.trim();
+        const label = (i)=>`${p.icons?.[i] ?? ''} ${T(p.stages[i])}`.trim();
         return {
             draw (c, w, _h, dt, t) {
                 top = drawCaption(c, p.caption ?? '按顺序点一圈', w);

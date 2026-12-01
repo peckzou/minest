@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { clamp, easeInOut, GOOD, BAD, inkCircle, inkLine, inkRect, inkText, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
 import { inBox, inkButton, Spring } from '../widgets.js';
+import { L } from '../../../../school/i18n-en.js';
 export function outcomeOf(p, n) {
     if (p.mode === 'lever') {
         const len = p.len ?? 0;
@@ -233,7 +234,7 @@ function mount(host, p, ctx) {
                     c.lineTo(g.l + 26, baseLoadY - target - 5);
                     c.stroke();
                     c.restore();
-                    inkText(c, `升高 ${p.rise}cm`, g.l - 6, baseLoadY - target - 16, {
+                    inkText(c, L(`升高 ${p.rise}cm`, `Rise ${p.rise} cm`), g.l - 6, baseLoadY - target - 16, {
                         size: 11,
                         color: GOOD
                     });
@@ -251,14 +252,14 @@ function mount(host, p, ctx) {
                     inkText(c, `${p.effort}kg`, rx, ry - es / 2 - 2, {
                         size: 11
                     });
-                    inkText(c, `向下推 ${p.travel}cm`, rx, ground + 22, {
+                    inkText(c, L(`向下推 ${p.travel}cm`, `Push down ${p.travel} cm`), rx, ground + 22, {
                         size: 11,
                         color: 'rgba(58,47,42,0.7)'
                     });
-                    inkText(c, `左 ${n} 格`, (lx + fx) / 2, ground + 22, {
+                    inkText(c, L(`左 ${n} 格`, `Left ${n}`), (lx + fx) / 2, ground + 22, {
                         size: 11
                     });
-                    inkText(c, `右 ${(p.len ?? 0) - Math.round(n)} 格`, (fx + rx) / 2 + 20, ground + 36, {
+                    inkText(c, L(`右 ${(p.len ?? 0) - Math.round(n)} 格`, `Right ${(p.len ?? 0) - Math.round(n)}`), (fx + rx) / 2 + 20, ground + 36, {
                         size: 11
                     });
                 } else {
@@ -327,7 +328,7 @@ function mount(host, p, ctx) {
                         fill: PALETTE.pink,
                         width: 2
                     });
-                    inkText(c, `拉力 ${p.effort}kg`, cx + 94, hy, {
+                    inkText(c, L(`拉力 ${p.effort}kg`, `Pull ${p.effort} kg`), cx + 94, hy, {
                         size: 12
                     });
                     c.save();
@@ -342,16 +343,16 @@ function mount(host, p, ctx) {
                     c.lineTo(cx + 70, blockY0 - target + 2);
                     c.stroke();
                     c.restore();
-                    inkText(c, `升高 ${p.rise}m`, cx - 100, blockY0 - target + 2, {
+                    inkText(c, L(`升高 ${p.rise}m`, `Rise ${p.rise} m`), cx - 100, blockY0 - target + 2, {
                         size: 11,
                         color: GOOD
                     });
-                    inkText(c, `绳子最多拉 ${p.reach}m`, cx + 94, topY + 14, {
+                    inkText(c, L(`绳子最多拉 ${p.reach}m`, `Rope pulls ${p.reach} m at most`), cx + 94, topY + 14, {
                         size: 11,
                         align: 'center',
                         color: 'rgba(58,47,42,0.75)'
                     });
-                    inkText(c, `承重的绳子 ${strands} 股`, cx - 100, topY + 14, {
+                    inkText(c, L(`承重的绳子 ${strands} 股`, `${strands} supporting ${strands === 1 ? 'strand' : 'strands'}`), cx - 100, topY + 14, {
                         size: 11,
                         color: INK
                     });

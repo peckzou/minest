@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { clamp, GOOD, BAD, inkRect, inkText, INK, PALETTE } from '../ink.js';
 import { mountScene } from '../scene.js';
 import { Spring } from '../widgets.js';
+import { L } from '../../../../school/i18n-en.js';
 const sortedOf = (p)=>[
         ...p.values
     ].sort((a, b)=>p.order === 'asc' ? a - b : b - a);
@@ -212,7 +213,7 @@ function mount(host, p, ctx) {
                     c.fill();
                     if (!used) c.stroke();
                 }
-                inkText(c, session.done ? '排好了' : `还能换 ${left} 次`, w / 2, 250, {
+                inkText(c, session.done ? '排好了' : L(`还能换 ${left} 次`, `${left} ${left === 1 ? 'swap' : 'swaps'} left`), w / 2, 250, {
                     size: 12,
                     color: session.done ? GOOD : left <= 1 ? BAD : INK
                 });

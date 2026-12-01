@@ -2,6 +2,7 @@ import { isStrings } from '../../../../school/activity.js';
 import { clamp, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink.js';
 import { drawCaption, drawChip, estW } from '../controls.js';
 import { mountScene } from '../scene.js';
+import { L } from '../../../../school/i18n-en.js';
 export const ORGANS = {
     brain: {
         name: '大脑',
@@ -256,7 +257,7 @@ function mount(host, p, ctx) {
                         fill: tapped(key) ? '#eaf6dc' : PALETTE.white
                     });
                 }
-                if (p.path.length > 1 && !session.done) inkText(c, `第 ${session.state.next + 1} 步，共 ${p.path.length} 步`, w / 2, H - 8, {
+                if (p.path.length > 1 && !session.done) inkText(c, L(`第 ${session.state.next + 1} 步，共 ${p.path.length} 步`, `Step ${session.state.next + 1} of ${p.path.length}`), w / 2, H - 8, {
                     size: 12,
                     color: 'rgba(58,47,42,0.6)'
                 });

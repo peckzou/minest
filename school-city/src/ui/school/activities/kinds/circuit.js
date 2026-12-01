@@ -1,6 +1,7 @@
 import { isNum } from '../../../../school/activity.js';
 import { clamp, inkCircle, inkLine, inkRect, inkText, INK, PALETTE, BAD, GOOD, rng } from '../ink.js';
 import { mountScene } from '../scene.js';
+import { L } from '../../../../school/i18n-en.js';
 export function flowOf(parts, slots, closed) {
     let volts = 0;
     let ohms = 0;
@@ -326,7 +327,7 @@ function mount(host, p, ctx) {
                         c.stroke();
                     }
                 }
-                const goalTxt = `目标 ${p.goal} A`;
+                const goalTxt = L(`目标 ${p.goal} A`, `Target ${p.goal} A`);
                 inkText(c, goalTxt, w - 14, 16, {
                     size: 13,
                     align: 'right',

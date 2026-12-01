@@ -8,6 +8,7 @@ import { easeInOut, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink';
 import { mountScene } from '../scene';
 import { inkButton, inBox, type Box } from '../widgets';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { L } from '@/school/i18n-en';
 
 export interface LighthouseSailSpec {
   kind: 'lighthouse-sail';
@@ -184,10 +185,10 @@ function mount(host: HTMLElement, p: LighthouseSailSpec, ctx: ActivityContext): 
           const r0 = a % 90 === 0 ? d.r - 9 : d.r - 5;
           inkLine(c, d.x + Math.sin(rad(a)) * r0, d.y - Math.cos(rad(a)) * r0, d.x + Math.sin(rad(a)) * d.r, d.y - Math.cos(rad(a)) * d.r, { width: 1.4, seed: a, wobble: 0.1 });
         }
-        for (const [a, s] of [[0, '北'], [90, '东'], [180, '南'], [270, '西']] as [number, string][]) inkText(c, s, d.x + Math.sin(rad(a)) * (d.r - 17), d.y - Math.cos(rad(a)) * (d.r - 17), { size: 12 });
+        for (const [a, s] of [[0, L('北', 'N')], [90, L('东', 'E')], [180, L('南', 'S')], [270, L('西', 'W')]] as [number, string][]) inkText(c, s, d.x + Math.sin(rad(a)) * (d.r - 17), d.y - Math.cos(rad(a)) * (d.r - 17), { size: 12 });
         inkLine(c, d.x - Math.sin(rad(heading)) * 10, d.y + Math.cos(rad(heading)) * 10, d.x + Math.sin(rad(heading)) * (d.r - 6), d.y - Math.cos(rad(heading)) * (d.r - 6), { width: 4, color: PALETTE.red, seed: 5, wobble: 0.2 });
         inkCircle(c, d.x, d.y, 4, { fill: INK, width: 1, seed: 6 });
-        fitText(c, `航向 ${heading}°`, Math.max(44, d.x - d.r - 40), d.y - 4, 80, { size: 15 });
+        fitText(c, L(`航向 ${heading}°`, `Heading ${heading}°`), Math.max(44, d.x - d.r - 40), d.y - 4, 80, { size: 15 });
         inkButton(c, btn(w), '出航', { off: phase !== 'idle' || session.done });
         fitText(c, `${Math.min(shown, p.legs.length)} / ${p.legs.length}`, btn(w).x + 40, 282, 70, { size: 12 });
       },

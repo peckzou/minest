@@ -7,6 +7,7 @@ import { clamp, GOOD, inkCircle, inkText, INK, PALETTE } from '../ink';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { Spring } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export interface Wave {
   amp: number;
@@ -141,7 +142,7 @@ function mount(host: HTMLElement, p: WaveTuneSpec, ctx: ActivityContext): Mounte
           c.fillRect(x, 213, 14, 5);
           inkText(c, name, x + 18, 216, { size: 11, align: 'left' });
         });
-        inkText(c, `B：振幅 ${b.amp}  频率 ${b.freq}`, w / 2, 244, { size: 13, color: ok ? GOOD : INK });
+        inkText(c, L(`B：振幅 ${b.amp}  频率 ${b.freq}`, `B: amplitude ${b.amp}  frequency ${b.freq}`), w / 2, 244, { size: 13, color: ok ? GOOD : INK });
         inkText(c, '拖黄点调高低，拖粉点调疏密', w / 2, 14, { size: 12, color: 'rgba(58,47,42,0.7)' });
       },
       pointer: {

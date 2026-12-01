@@ -2,6 +2,7 @@ import { isNum } from '../../../../school/activity.js';
 import { clamp, GOOD, inkCircle, inkLine, inkText, INK, PALETTE } from '../ink.js';
 import { drawCaption, drawSlider, fitText, hitSlider, sliderPick } from '../controls.js';
 import { mountScene } from '../scene.js';
+import { L, T } from '../../../../school/i18n-en.js';
 const limit = (p)=>p.mode === 'color' ? p.max ?? 3 : (p.acid ?? 0) + 3;
 const count = (p)=>p.mode === 'color' ? 3 : 1;
 function validate(p) {
@@ -258,7 +259,7 @@ function mount(host, p, ctx) {
                             width: 1.6,
                             seed: i
                         });
-                        inkText(c, `${INKS[i].name}  ${v}`, b.x + 22, b.y - 12, {
+                        inkText(c, `${T(INKS[i].name)}  ${v}`, b.x + 22, b.y - 12, {
                             size: 14,
                             align: 'left'
                         });
@@ -270,7 +271,7 @@ function mount(host, p, ctx) {
                     });
                 } else {
                     const b = sliderBox(w, 0);
-                    inkText(c, `碱的滴数  ${st.n[0]}`, b.x, b.y - 14, {
+                    inkText(c, L(`碱的滴数  ${st.n[0]}`, `Drops of base  ${st.n[0]}`), b.x, b.y - 14, {
                         size: 14,
                         align: 'left'
                     });

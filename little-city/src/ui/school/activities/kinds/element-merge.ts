@@ -8,6 +8,7 @@ import { drawCaption, fitText, subscript } from '../controls';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { Spring } from '../widgets';
+import { L, T } from '@/school/i18n-en';
 
 export interface ElementMergeSpec {
   kind: 'element-merge';
@@ -95,7 +96,7 @@ const H = 300;
 const TINTS = [PALETTE.pink, PALETTE.leaf, PALETTE.glass, PALETTE.yellow, PALETTE.sand, PALETTE.white, PALETTE.brick];
 const R = 26;
 
-const show = (s: string): string => (/^[A-Za-z0-9]+$/.test(s) ? subscript(s) : s);
+const show = (s: string): string => (/^[A-Za-z0-9]+$/.test(s) ? subscript(s) : T(s));
 const tint = (s: string): string => {
   let h = 0;
   for (const ch of s) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
@@ -119,7 +120,7 @@ interface Puff {
 }
 
 function mount(host: HTMLElement, p: ElementMergeSpec, ctx: ActivityContext): Mounted {
-  return mountScene(host, H, p.caption ?? `做出：${p.goal}`, ctx, (api) => {
+  return mountScene(host, H, p.caption ?? L(`做出：${p.goal}`, `Make: ${T(p.goal)}`), ctx, (api) => {
     const session = create(p);
     const rnd = rng(p.items.length * 5 + p.goal.length);
     const tokens: Token[] = [];
@@ -135,7 +136,7 @@ function mount(host: HTMLElement, p: ElementMergeSpec, ctx: ActivityContext): Mo
     const arena = (w: number): { l: number; r: number; t: number; b: number } => ({ l: R + 6, r: w - R - 6, t: top + R + 4, b: H - 92 });
     return {
       draw(c, w, _h, dt, t) {
-        top = drawCaption(c, p.caption ?? `做出：${p.goal}`, w);
+        top = drawCaption(c, p.caption ?? L(`做出：${p.goal}`, `Make: ${T(p.goal)}`), w);
         const ar = arena(w);
         if (!placed) {
           placed = true;

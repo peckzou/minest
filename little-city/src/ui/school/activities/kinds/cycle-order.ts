@@ -7,6 +7,7 @@ import { inkCircle, inkLine, rng, PALETTE } from '../ink';
 import { drawCaption, drawChip, estW } from '../controls';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
+import { T } from '@/school/i18n-en';
 
 export interface CycleOrderSpec {
   kind: 'cycle-order';
@@ -89,7 +90,7 @@ function mount(host: HTMLElement, p: CycleOrderSpec, ctx: ActivityContext): Moun
       const ry = (H - top - 50) / 2;
       return { x: w / 2 + Math.cos(a) * rx, y: top + 24 + ry + Math.sin(a) * ry };
     };
-    const label = (i: number): string => `${p.icons?.[i] ?? ''} ${p.stages[i]!}`.trim();
+    const label = (i: number): string => `${p.icons?.[i] ?? ''} ${T(p.stages[i]!)}`.trim();
     return {
       draw(c, w, _h, dt, t) {
         top = drawCaption(c, p.caption ?? '按顺序点一圈', w);

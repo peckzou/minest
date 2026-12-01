@@ -6,6 +6,7 @@ import { clamp, GOOD, BAD, inkRect, inkText, INK, PALETTE } from '../ink';
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { Spring } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export interface SortAlgoSpec {
   kind: 'sort-algo';
@@ -200,7 +201,7 @@ function mount(host: HTMLElement, p: SortAlgoSpec, ctx: ActivityContext): Mounte
           c.fill();
           if (!used) c.stroke();
         }
-        inkText(c, session.done ? '排好了' : `还能换 ${left} 次`, w / 2, 250, { size: 12, color: session.done ? GOOD : left <= 1 ? BAD : INK });
+        inkText(c, session.done ? '排好了' : L(`还能换 ${left} 次`, `${left} ${left === 1 ? 'swap' : 'swaps'} left`), w / 2, 250, { size: 12, color: session.done ? GOOD : left <= 1 ? BAD : INK });
         void unit;
       },
       pointer: {

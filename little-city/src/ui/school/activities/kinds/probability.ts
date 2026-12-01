@@ -7,6 +7,7 @@ import { clamp, GOOD, BAD, inkCircle, inkLine, inkRect, inkText, INK, PALETTE, r
 import { mountScene } from '../scene';
 import type { ActivityContext, MountableKind, Mounted } from '../types';
 import { inBox, inkButton, Spring, type Box } from '../widgets';
+import { L } from '@/school/i18n-en';
 
 export interface ProbabilitySpec {
   kind: 'probability';
@@ -211,7 +212,7 @@ function mount(host: HTMLElement, p: ProbabilitySpec, ctx: ActivityContext): Mou
               shown[k] = shown[k]! + 1;
               if (settled() && session.done) api.win(w / 2, binTop);
               else if (settled()) {
-                msg = `目标格只有 ${Math.round(binChance(p.rows, v, p.target) * 100)}% 的机会，不够`;
+                msg = L(`目标格只有 ${Math.round(binChance(p.rows, v, p.target) * 100)}% 的机会，不够`, `The target slot has only a ${Math.round(binChance(p.rows, v, p.target) * 100)}% chance, not enough`);
                 msgT = 2.4;
               }
             }
@@ -240,9 +241,9 @@ function mount(host: HTMLElement, p: ProbabilitySpec, ctx: ActivityContext): Mou
         }
         const kx = x0 + ((x1 - x0) * tilt) / 10;
         inkCircle(c, kx, ty, dragKnob ? 13 : 11, { seed: 9, fill: PALETTE.yellow, width: 2.2 });
-        inkText(c, `向右 ${v * 10}%`, kx, ty - 24, { size: 12 });
+        inkText(c, L(`向右 ${v * 10}%`, `Right ${v * 10}%`), kx, ty - 24, { size: 12 });
         inkButton(c, dropBox(w), '放球', { hot: hoverDrop, off: !settled() });
-        inkText(c, `至少 ${Math.round(p.min * 100)}% 的机会落进 ▼`, w / 2, 14, { size: 13, color: session.done ? GOOD : INK });
+        inkText(c, L(`至少 ${Math.round(p.min * 100)}% 的机会落进 ▼`, `At least a ${Math.round(p.min * 100)}% chance to land in ▼`), w / 2, 14, { size: 13, color: session.done ? GOOD : INK });
         msgT -= dt;
         if (msgT > 0) inkText(c, msg, w / 2, 30, { size: 12, color: BAD });
       },
