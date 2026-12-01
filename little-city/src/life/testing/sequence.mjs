@@ -389,7 +389,7 @@ try {
         // The top of the house nearest the camera's target.
         const shape = lc.shape();
         for (const [cell, k] of shape.kinds) {
-          if (k !== 'house' || shape.kinds.get(cell + 4096) !== undefined) continue;
+          if (k !== 'house' || shape.kinds.get(cell + (1 << 14)) !== undefined) continue;
           consider((cell & 127) + 0.5, (cell >> 14) * 0.8 + 0.8, ((cell >> 7) & 127) + 0.5);
         }
       } else if (kind === 'person') for (const p of window.__lcPeople?.people ?? []) { if (p.visible && (p.mode === 'walk' || p.mode === 'linger')) consider(p.x, p.y + 0.2, p.z); }

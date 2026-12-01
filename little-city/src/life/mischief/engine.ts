@@ -17,7 +17,7 @@
 //
 // Same town, same calls at the same steps, same seed: the same fire.
 
-import { CELL_H, columnIndex, DIR4, edgeOf, inColumnBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_Y, type CellKey, type Dir4 } from '@/core/grid';
+import { CELL_H, columnIndex, DIR4, edgeOf, inColumnBounds, key, KEY_LEVEL, keyX, keyY, keyZ, NO_CELL, SIZE_Y, type CellKey, type Dir4 } from '@/core/grid';
 import type { Kind } from '@/core/kinds';
 import { rand } from '@/core/rand';
 import type { Edit, World } from '@/core/world';
@@ -167,7 +167,7 @@ export function createMischiefEngine(seed: number): MischiefEngine {
     return CATCH[k] ?? 0;
   };
   /** Standing on stilts over the water: a dock's deck, or something built on one (it goes over in a blast). */
-  const afloatAt = (cell: CellKey): boolean => kindOf(cell) === 'dock' || (keyY(cell) > 0 && kindOf(cell - 4096) === 'dock');
+  const afloatAt = (cell: CellKey): boolean => kindOf(cell) === 'dock' || (keyY(cell) > 0 && kindOf(cell - KEY_LEVEL) === 'dock');
   /** The way a thing a blast knocks over falls, away from the blast (1–4 = N, E, S, W + 1), or 0. */
   const fallFrom = (cell: CellKey, ox: number, oz: number): number =>
     kindOf(cell) === 'tree' || afloatAt(cell) ? (Math.abs(ox) > Math.abs(oz) ? (ox > 0 ? 2 : 4) : oz > 0 ? 3 : 1) : 0;

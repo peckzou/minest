@@ -1,4 +1,4 @@
-import { CELL_H, columnIndex, DIR4, inColumnBounds, keyX, keyY, keyZ } from '../../core/grid.js';
+import { CELL_H, columnIndex, DIR4, inColumnBounds, KEY_LEVEL, keyX, keyY, keyZ } from '../../core/grid.js';
 import { hash, rand } from '../../core/rand.js';
 import { styleVersion } from '../../core/style.js';
 import { hashStructure } from '../../resolve/engine/hash.js';
@@ -984,7 +984,7 @@ export function afloat(prof) {
     const low = Math.min(...s.cells.map((c)=>keyY(c)));
     if (low < 1) return false;
     const base = s.cells.filter((c)=>keyY(c) === low);
-    return base.length > 0 && base.every((c)=>plan.kinds.get(c - 4096) === 'dock');
+    return base.length > 0 && base.every((c)=>plan.kinds.get(c - KEY_LEVEL) === 'dock');
 }
 export const DOCK_WHOLE = 3;
 export function topplesWhole(prof) {

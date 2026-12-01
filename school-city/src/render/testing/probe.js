@@ -1,4 +1,4 @@
-import { columnIndex, key, keyX, keyZ, SIZE_X, SIZE_Z } from '../../core/grid.js';
+import { columnIndex, key, KEY_LEVEL, keyX, keyZ, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { translation } from '../../core/mat4.js';
 import { resetStyles, setStyle } from '../../core/style.js';
 import { MeshBuilder } from '../../gen/mesh.js';
@@ -365,7 +365,7 @@ const api = {
     street () {
         const kinds = shape.kinds;
         const floors = shape.world.floors;
-        const open = (k)=>floors.has(k) && !kinds.has(k) && !kinds.has(k + 4096);
+        const open = (k)=>floors.has(k) && !kinds.has(k) && !kinds.has(k + KEY_LEVEL);
         const dirs = [
             [
                 0,

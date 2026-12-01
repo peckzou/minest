@@ -7,7 +7,7 @@
 //
 // It is not part of the app: nothing imports it but the tests.
 
-import { columnIndex, key, keyX, keyZ, SIZE_X, SIZE_Z } from '@/core/grid';
+import { columnIndex, key, KEY_LEVEL, keyX, keyZ, SIZE_X, SIZE_Z } from '@/core/grid';
 import { translation } from '@/core/mat4';
 import { resetStyles, setStyle, type StyleValue } from '@/core/style';
 import { MeshBuilder } from '@/gen/mesh';
@@ -368,7 +368,7 @@ const api = {
   street(): { eye: [number, number, number]; yaw: number; run: number } | null {
     const kinds = shape!.kinds;
     const floors = shape!.world.floors;
-    const open = (k: number): boolean => floors.has(k) && !kinds.has(k) && !kinds.has(k + 4096);
+    const open = (k: number): boolean => floors.has(k) && !kinds.has(k) && !kinds.has(k + KEY_LEVEL);
     const dirs: [number, number, number][] = [[0, -1, 0], [1, 0, -90], [0, 1, 180], [-1, 0, 90]];
     let best: { k: number; n: number; yaw: number } | null = null;
     for (const k of floors.keys()) {

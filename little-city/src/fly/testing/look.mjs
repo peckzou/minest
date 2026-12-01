@@ -60,7 +60,7 @@ try {
     const w = window.__lc.world();
     const kinds = window.__lc.shape().kinds;
     const floors = new Set(w.floors.keys());
-    const open = (k) => floors.has(k) && !kinds.has(k) && !kinds.has(k + 4096);
+    const open = (k) => floors.has(k) && !kinds.has(k) && !kinds.has(k + (1 << 14));
     const dirs = [[0, -1, 0], [1, 0, -90], [0, 1, 180], [-1, 0, 90]];
     let best = null;
     for (const k of floors) {

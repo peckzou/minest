@@ -1,4 +1,4 @@
-import { CELL_H, columnIndex, DIR4, edgeOf, inColumnBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_Y } from '../../core/grid.js';
+import { CELL_H, columnIndex, DIR4, edgeOf, inColumnBounds, key, KEY_LEVEL, keyX, keyY, keyZ, NO_CELL, SIZE_Y } from '../../core/grid.js';
 import { rand } from '../../core/rand.js';
 import { structureStyle } from '../../resolve/structures.js';
 import { BLAST, FIRE } from '../../style/damage.js';
@@ -64,7 +64,7 @@ export function createMischiefEngine(seed) {
         }
         return CATCH[k] ?? 0;
     };
-    const afloatAt = (cell)=>kindOf(cell) === 'dock' || keyY(cell) > 0 && kindOf(cell - 4096) === 'dock';
+    const afloatAt = (cell)=>kindOf(cell) === 'dock' || keyY(cell) > 0 && kindOf(cell - KEY_LEVEL) === 'dock';
     const fallFrom = (cell, ox, oz)=>kindOf(cell) === 'tree' || afloatAt(cell) ? Math.abs(ox) > Math.abs(oz) ? ox > 0 ? 2 : 4 : oz > 0 ? 3 : 1 : 0;
     const stoneAt = (cell)=>{
         const k = kindOf(cell);

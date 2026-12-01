@@ -1,4 +1,4 @@
-import { edgeCells, inBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Y } from '../core/grid.js';
+import { edgeCells, inBounds, key, KEY_LEVEL, KEY_LEVEL_SHIFT, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Y } from '../core/grid.js';
 import { EDGE_KINDS, FLOOR_KINDS, PALETTE_SIZE } from '../core/kinds.js';
 import { isHouseStyle } from '../style/houses.js';
 import { LAND_MAX, landEditable } from '../terrain/land.js';
@@ -290,7 +290,7 @@ function walk(c, src, moreFlags = 0) {
             const e = prev + 1 + uint(c, C.edgeGap, te - prev - 1);
             prev = e;
             const [a, b] = edgeCells(e);
-            if (a < 0 || a >= SIZE_Y << 14 || !inBounds(keyX(a), keyY(a), keyZ(a)) || keyY(a) < lo || keyY(a) >= hi || b === NO_CELL) damaged();
+            if (a < 0 || a >= SIZE_Y << KEY_LEVEL_SHIFT || !inBounds(keyX(a), keyY(a), keyZ(a)) || keyY(a) < lo || keyY(a) >= hi || b === NO_CELL) damaged();
             const k = sym(c, C.edgeKind + pek * SYM_EDGE, src ? EDGE_KINDS.indexOf(src.edges.get(te)) : 0, EDGE_BITS);
             const kind = EDGE_KINDS[k];
             if (kind === undefined) damaged();
@@ -329,7 +329,7 @@ function walk(c, src, moreFlags = 0) {
         const ruined = new Uint8Array(order.length);
         for(let i = 0; i < order.length; i++){
             const cell = order[i];
-            const below = keyY(cell) > 0 ? indexOf.get(cell - 4096) : undefined;
+            const below = keyY(cell) > 0 ? indexOf.get(cell - KEY_LEVEL) : undefined;
             const tr = tRuins[i] ?? 0;
             const ctx = (i > 0 ? ruined[i - 1] : 0) + 2 * (below !== undefined ? ruined[below] : 0);
             if (!c.bit(C.ruined + ctx, tr ? 1 : 0)) continue;
@@ -367,7 +367,7 @@ function walk(c, src, moreFlags = 0) {
             for(let i = first; i < order.length; i++){
                 const cell = order[i];
                 const tr = hRuins[i - first] ?? 0;
-                const ctx = (i > first && blocks.get(order[i - 1]).ruin ? 1 : 0) + 2 * (blocks.get(cell - 4096)?.ruin ? 1 : 0);
+                const ctx = (i > first && blocks.get(order[i - 1]).ruin ? 1 : 0) + 2 * (blocks.get(cell - KEY_LEVEL)?.ruin ? 1 : 0);
                 if (!c.bit(C.ruined + ctx, tr ? 1 : 0)) continue;
                 const ruin = c.bit(C.ruinSame, tr === lastRuin ? 1 : 0) ? lastRuin : sym(c, C.ruin, tr, 10);
                 if (!isRuin(ruin) || savedRuin(ruin) !== ruin) damaged();

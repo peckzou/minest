@@ -1,5 +1,5 @@
 import { phrase } from '../core/phrase.js';
-import { above, below, columnIndex, edgeCells, edgeOf, inBounds, inColumnBounds, keyX, keyY, keyZ, neighbor, NO_CELL, SIZE_Y } from '../core/grid.js';
+import { above, below, columnIndex, edgeCells, edgeOf, inBounds, inColumnBounds, keyX, keyY, keyZ, neighbor, NO_CELL, KEY_LEVEL_SHIFT, SIZE_Y } from '../core/grid.js';
 import { AUTO_KINDS, EDGE_KINDS, FLOOR_KINDS, KINDS, PALETTE_SIZE, placedInfo } from '../core/kinds.js';
 import { hash } from '../core/rand.js';
 import { isHouseStyle } from '../style/houses.js';
@@ -21,7 +21,7 @@ export function emptyWorld(seed, terrainGen = 1) {
     } : w;
 }
 export function cellInGrid(cell) {
-    return typeof cell === 'number' && Number.isInteger(cell) && cell >= 0 && cell < SIZE_Y << 14 && inBounds(keyX(cell), keyY(cell), keyZ(cell));
+    return typeof cell === 'number' && Number.isInteger(cell) && cell >= 0 && cell < SIZE_Y << KEY_LEVEL_SHIFT && inBounds(keyX(cell), keyY(cell), keyZ(cell));
 }
 export function groundAt(t, x, z) {
     return inColumnBounds(x, z) ? t.height[columnIndex(x, z)] : 0;

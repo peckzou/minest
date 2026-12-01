@@ -1,5 +1,5 @@
 import { phrase } from '../core/phrase.js';
-import { inBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Z, edgeCells } from '../core/grid.js';
+import { inBounds, key, KEY_LEVEL_SHIFT, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Z, edgeCells } from '../core/grid.js';
 import { EDGE_KINDS, FLOOR_KINDS, PALETTE_SIZE } from '../core/kinds.js';
 import { isHouseStyle } from '../style/houses.js';
 import { LAND_MAX, landEditable } from '../terrain/land.js';
@@ -262,7 +262,7 @@ export function deflatedVersion(w) {
     return VERSION_1;
 }
 function cellOk(cell) {
-    return cell >= 0 && cell < LOW << 14 && inBounds(keyX(cell), keyY(cell), keyZ(cell));
+    return cell >= 0 && cell < LOW << KEY_LEVEL_SHIFT && inBounds(keyX(cell), keyY(cell), keyZ(cell));
 }
 export function decodeTown(code) {
     try {
