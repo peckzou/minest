@@ -15,7 +15,9 @@ while IFS="$TAB" read -r url src; do
     [ -z "$url" ] && continue
     case "$url" in *..*|/*) continue ;; esac
     dst="$DEST/$url"
-    [ -e "$dst" ] && continue
+    # already there and not older than the repository's copy: left as it is. (It used to skip anything already there,
+    # so an incremental build kept an old offline-manifest.json — one still listing a file the site does not have.)
+    [ -e "$dst" ] && ! [ "$REPO/$src" -nt "$dst" ] && continue
     if [ -f "$REPO/$src" ]; then
         mkdir -p "$(dirname "$dst")"
         cp "$REPO/$src" "$dst"
