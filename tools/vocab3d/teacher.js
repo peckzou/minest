@@ -268,12 +268,29 @@
       if (r.querySelector('.v3-entry')) return; var id = r.getAttribute('data-set-row'), ed = r.querySelector('[data-set-edit]');
       var b = entryBtn(ed ? ed.className : 'mlv-btn alt', id); if (ed && ed.parentNode) ed.parentNode.insertBefore(b, ed.nextSibling); else r.appendChild(b);
     });
+    /* the Teaching list's "Solo / 学生加入" panel (Live's 生成 Code): the 3D 词卡 modes — 动态卡片, Knowledge Drive and the
+       other dynamic views — are this assignment, not Live levels, so it gets its own key there (2026-12-01, the user) */
+    var live = window.MinestLive;
+    if (live && live.openSet && !live.openSet.__v3) {
+      var os = live.openSet; live.openSet = function (board) { liveSet = board || null; return os.apply(this, arguments); }; live.openSet.__v3 = true;
+    }
+    [].forEach.call(document.querySelectorAll('.mlv-teaching-launch [data-set-game-actions]'), function (row) {
+      if (row.querySelector('.v3-entry')) return; var host = row.querySelector('[data-host]');
+      var b = document.createElement('button'); b.type = 'button'; b.className = (host ? host.className : 'mlv-btn') + ' alt v3-entry'; b.textContent = '🧊 动态卡片 · 🚗 Knowledge Drive';
+      b.title = '把这个词表布置给学生：十种 3D 动态卡片、Knowledge Drive 等动态呈现，生成课堂码';
+      b.addEventListener('click', function (e) {
+        e.stopPropagation(); e.preventDefault(); var snap = liveSet, id = snap && snap.columns && snap.columns[0] && snap.columns[0].id, s = sets();
+        if (s && id != null && (s.columns || []).some(function (c) { return String(c.id) === String(id); })) assign(s, { listIds: [id] });
+        else if (snap) assign(snap, { listIds: id != null ? [id] : [] });
+      }, true);
+      row.appendChild(b);
+    });
     [].forEach.call(document.querySelectorAll('.teacher-list-card'), function (c) {
       if (c.querySelector('.v3-entry')) return; var sel = c.querySelector('[data-tm-select]'); if (!sel) return;
       var b = entryBtn('teacher-btn teacher-btn-alt', sel.getAttribute('data-tm-select')); sel.parentNode.insertBefore(b, sel.nextSibling);
     });
   }
-  var q = 0;
+  var q = 0, liveSet = null;
   new MutationObserver(function () { if (q) return; q = requestAnimationFrame(function () { q = 0; decorate(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 
   window.MinestVocab3D = { assign: assign, manage: manage, pack: pack, roster: roster };

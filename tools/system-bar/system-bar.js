@@ -449,9 +449,9 @@
   window.addEventListener('resize', freeApply);
   /* Octo can be hidden (2026-11-20, the user): "隐藏" in its quick ring; the Dock's long-press menu shows / hides it */
   var OCTO = 'minest.octoHidden';
-  function octoHidden() { try { return localStorage.getItem(OCTO) === '1'; } catch (e) { return false; } }
-  function setOcto(hide) { R.classList.toggle('mn-octo-off', !!hide); try { localStorage.setItem(OCTO, hide ? '1' : '0'); } catch (e) {} haptic(); }
-  setOcto(octoHidden());
+  function octoHidden() { return !window.MinestMiniPet.isVisible(); }
+  function setOcto(hide) { R.classList.toggle('mn-octo-off', !!hide); MinestMiniPet.setVisible(!hide); try { localStorage.setItem(OCTO, hide ? '1' : '0'); } catch (e) {} haptic(); }
+  R.classList.toggle('mn-octo-off', octoHidden());
   function octoRing(m) {
     if (m.__mnOcto) return; m.__mnOcto = 1;
     var c = window.__miniPetCtl, ctr = c && c.center ? c.center() : null; if (!ctr) return;
