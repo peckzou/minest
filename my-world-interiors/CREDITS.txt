@@ -23,3 +23,10 @@ shown on screen inside the hall.
 Added 2026-11-13: 维多利亚书房 — Victorian Study assets by Fox Dev (free asset pack; its terms say it may not be redistributed or
 resold). Published here at the user's instruction, who confirmed they hold the author's permission to put it online. Rebuilt
 1:1 from the 17 FBX parts (quadrant layout, PBR textures, procedural rug); textures 2K PNG → 1K WebP, mesh quantized.
+
+Changed 2026-12-01: 维多利亚书房 is now Minest's own rebuild — interiors-glb/assets/victorian_study_cc0.glb (and _cc0_1k.glb for
+phones), made by tools/victorian-cc0. The Fox Dev model is no longer loaded anywhere: only each part's name, position and size
+were kept (tools/victorian-cc0/layout.json) so the room's layout still fits. Made by Minest: the room shell, bookcases, books,
+fireplace, chimney breast, library ladders, rugs, and every texture on them (procedural). Furniture from Poly Haven, all
+CC0 (public domain, https://polyhaven.com/license): ArmChair_01 (tinted claret), Chandelier_02, WoodenTable_02,
+brass_vase_02, ornate_mirror_01, mantel_clock_01 (on the mantel where the viola stood).

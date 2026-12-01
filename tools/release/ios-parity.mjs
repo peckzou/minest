@@ -76,9 +76,19 @@ function sourceChecks(root) {
     const shared = web.replace(new RegExp('^' + webIdentity(bundle === 'ipad.html' ? 'ipad' : 'iphone'), 'm'), nativeIdentity);
     const normalized = bundle === 'ipad.html' ? shared : shared.replace(phoneWebExtras, '');
     const excludesWebExtras = local === normalized && normalized !== shared;
+    let webProjection = false;
+    if (web.includes('<script id="mn-web-payload">')) {
+      try {
+        const projected = execFileSync('python3', [file('tools/web-launch/patch_payload.py'), '--project-stdin'],
+          { input: local, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
+        webProjection = projected === normalized || projected === shared;
+      } catch { /* the parity row below reports drift */ }
+    }
     const excluded = [shared !== web && 'identity metadata', excludesWebExtras && 'loader block'].filter(Boolean);
-    check(`Bundled ${bundle}`, local === shared || excludesWebExtras,
-      `${bundle === 'ipad.html' ? 'ipad.html' : 'iphone.html'}${excluded.length ? ' (web-only ' + excluded.join(' and ') + ' excluded)' : ''}`);
+    const details = [webProjection && 'projected web payloads',
+      excluded.length && 'web-only ' + excluded.join(' and ') + ' excluded'].filter(Boolean);
+    check(`Bundled ${bundle}`, local === shared || excludesWebExtras || webProjection,
+      `${bundle === 'ipad.html' ? 'ipad.html' : 'iphone.html'}${details.length ? ' (' + details.join('; ') + ')' : ''}`);
     const source = local.match(/<script id="minest-carflash">([\s\S]*?)<\/script>/)?.[1].trim();
     check(`CarPlay script in ${bundle}`, Boolean(carflash) && source === carflash, 'tools/live-perf/carflash.js');
   }

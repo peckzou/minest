@@ -1270,6 +1270,26 @@
       if (OUT.on) { actsEl.hidden = !on && !OUT.act; barEl.hidden = !on; }
     }
     if (ENTRY) post('ready');
+    /* 开屏（2026-12-01，用户：“开屏不动可以几秒就进入书房，如果碰它就要激活 3D 交互空间，可以探索屋前和进屋探索”）：
+       5 秒内没人碰就照常进房间；一碰就不再自动进，留在这片 3D 里——点草地走过去、推摇杆在屋前走、点门进屋（进屋后可以探索）。
+       碰到的那一下本身没让小人动起来（比如点在天上），就把屋外行走的摇杆和动作栏摆出来 */
+    if (ENTRY && Q.get('inside') !== '1' && Q.get('tree') !== '1') (function () {
+      var AUTO = +(Q.get('auto') || 5000), touched = false, timer = setTimeout(function () { if (!touched && !walk && !OUT.on && !inTree()) finish(); }, AUTO);
+      function fallback() { if (!walk && !OUT.on && !inTree()) { startOutdoorHere(); outdoorUi(); toast('点草地走过去，推摇杆在屋前走，点门进屋'); } }
+      /* a press only stops the clock: the joystick and actions come once the gesture has ended and its tap has had its turn
+         (a press on the door must still be a press on the door); keys and the wheel have no release, so theirs come at once */
+      function touch(e) {
+        if (touched) return; touched = true; clearTimeout(timer);
+        if (e && (e.type === 'pointerdown' || e.type === 'touchstart')) {
+          var done = function () { ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (t) { window.removeEventListener(t, done, true); }); setTimeout(fallback, 150); };
+          ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (t) { window.addEventListener(t, done, true); });
+        } else setTimeout(fallback, 150);
+      }
+      ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (ev) { window.addEventListener(ev, touch, { passive: true }); });
+      /* a key pressed on the Minest page before the opening has the focus (app.js clunFirst passes it on) */
+      window.addEventListener('message', function (e) { if (e.source === window.parent && e.data && e.data.clunWake) { wake(); touch(); } });   // as a key pressed in here: the controls stay up
+      C._entryAuto = { get touched() { return touched; }, get outdoor() { return OUT.on; }, ms: AUTO };   /* 调试 / 测试用 */
+    })();
     if (Q.get('inside') === '1') setTimeout(function () { startExplore(); }, 50);
     if (Q.get('tree') === '1') setTimeout(function () { enterTree(); }, 50);   /* 直接进树屋（调试 / 分享用） */
 

@@ -1600,21 +1600,30 @@
   /* ---------------------------------------------------------------- inside Minest: an entry in the Dock, and the room first if asked */
   var ICON = '🏛';
   var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11a8 8 0 0 1 16 0v9z"/><path d="M9 20v-5a3 3 0 0 1 6 0v5"/><path d="M3 20h18"/><path d="M12 3V1.8"/></svg>';
+  /* the Clun opening may be up (it shows at start, with the Dock over it): go in through its own way in, so it fades and
+     the Dock goes back; without it the room opens as before (Devin Review on #62) */
+  function openFromDock() {
+    var s = document.getElementById('mn-clun-splash');
+    if (s) { s.dispatchEvent(new Event('minest:enter-room')); return; }
+    PUB.open();
+  }
   function entries() {
     if (!document.getElementById('mn-spatial-home-trigger')) {     // a hidden button the Dock / native side can press
       var t = document.createElement('button'); t.type = 'button'; t.id = 'mn-spatial-home-trigger'; t.style.display = 'none'; t.setAttribute('aria-label', 'Spatial Home');
       t.addEventListener('click', function () { PUB.open(); }); document.body.appendChild(t);
     }
     var side = document.querySelector('.mn-bdock');                  // the glass Dock the page shows (as CarFlash does)
-    if (side && !side.querySelector('[data-spatial-home-dock]')) {
-      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
-      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); PUB.open(); });
+    // its own mark: the system keys, page keys and 看板 key carry data-spatial-home-dock too (so the room stays open when they
+    // are pressed), and as they come into the Dock first the tile used to think it was already there (2026-12-01)
+    if (side && !side.querySelector('[data-spatial-home-entry]')) {
+      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.setAttribute('data-spatial-home-entry', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
+      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); openFromDock(); });
       side.insertBefore(t2, side.firstChild);
     }
     var dock = document.querySelector('nav.ios-bottom-tab-bar');
-    if (dock && !dock.querySelector('[data-spatial-home-dock]')) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.title = 'Spatial Home · 我的房间';
-      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { PUB.open(); }; dock.appendChild(b);
+    if (dock && !dock.querySelector('[data-spatial-home-entry]')) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.setAttribute('data-spatial-home-entry', ''); b.title = 'Spatial Home · 我的房间';
+      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { openFromDock(); }; dock.appendChild(b);
     }
   }
   var queued = false;
@@ -1668,7 +1677,7 @@
       if (opened) return;
       opened = true;
       clearTimeout(to); window.removeEventListener('message', on); window.removeEventListener('resize', fit); if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
-      clearInterval(dockT);
+      clearInterval(dockT); document.removeEventListener('keydown', keyWake, true);
       function remove() { f.remove(); dockTop(false); if (core) core.detach(f); }
       if (leaveOpening) { remove(); return; }
       if (core) core.detach(f);
@@ -1677,6 +1686,7 @@
     }
     f.addEventListener('minest:leave-opening', function () { end(true); });
     f.addEventListener('minest:open-web', function () { feature = '@mac-web'; end(); });
+    f.addEventListener('minest:enter-room', function () { end(); });   // the Dock's Spatial Home key over the opening: in, as the door does
     function on(e) {
       if (e.source !== f.contentWindow || !e.data || typeof e.data.clun !== 'string') return;
       if (e.data.clun === 'ready') { ready = true; clearTimeout(to); if (!window.Minest3D) prefetchRoom(); }
@@ -1685,6 +1695,14 @@
       else if (e.data.clun === 'enter') { feature = typeof e.data.feature === 'string' ? e.data.feature : (typeof e.data.action === 'string' && /^(pack|env|views|set)$/.test(e.data.action) ? '@' + e.data.action : null); end(); }   /* 进房间后打开某个功能，或按房间顶栏的同一个按钮（@pack 背包、@env 环境、@views 窗外、@set 设置） */   /* Clun 里点了 ≡ 的某项、或书桌上的打字机 / 羽毛笔：进房间后打开它 */
     }
     window.addEventListener('message', on);
+    /* keys on this page before the opening has the focus (desktop): a movement key tells the opening it was touched and
+       hands it the focus, so the next one walks; other keys (the Dock's) stay here */
+    function keyWake(e) {
+      if (!ready || opened || !/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/i.test(e.key || '')) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+      try { f.contentWindow.postMessage({ clunWake: 1 }, '*'); f.focus(); } catch (er) {}
+    }
+    document.addEventListener('keydown', keyWake, true);
   }
   /* 开屏放着的时候，把要进的房间的模型先下好（扫描房间 8 MB，iOS App 里走网络） */
   function prefetchRoom() { try { var env = settings().env || 'victorian'; if (window.SpatialGLB) setTimeout(function () { SpatialGLB.prefetch(env); }, 600); } catch (e) {} }

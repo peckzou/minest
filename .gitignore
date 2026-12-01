@@ -52,3 +52,6 @@ magic-stairs/local/
 magic-potions/local/
 magic-hall/local/
 magic-platform/local/
+
+# downloaded CC0 sources for tools/victorian-cc0 (see its README)
+tools/victorian-cc0/polyhaven/

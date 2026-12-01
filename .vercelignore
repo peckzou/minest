@@ -14,6 +14,21 @@ badge-source-*/
 *.py
 *.sh
 tools/*
+# web-only features fetched on entry, not as part of the startup document
+!tools/myworld3
+tools/myworld3/*
+!tools/myworld3/dist
+tools/myworld3/dist/*
+!tools/myworld3/dist/assets3d-lib6.js
+!tools/routine
+tools/routine/*
+!tools/routine/minest-routine.js
+!tools/keyflow
+tools/keyflow/*
+!tools/keyflow/minest-keyflow.js
+!tools/hermes
+tools/hermes/*
+!tools/hermes/hermes-3000.html
 # …except the two scripts Holo Lab loads at run time (holo-lab/index.html): the toolkit store (workbench) and wiki-map
 !tools/toolkit
 tools/toolkit/*
@@ -135,3 +150,6 @@ magic-stairs/local/
 magic-potions/local/
 magic-hall/local/
 magic-platform/local/
+
+# Little City source: only the built copy in school-city/ is served
+little-city/

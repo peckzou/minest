@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-<script id="mn-build">window.MINEST_BUILD = {"line": "mobile", "version": "2.4", "name": "mobile v2.4", "device": "iPhone", "snapshot": "mobile-v2.4.html"};</script>
+<script id="mn-build">window.MINEST_BUILD = {"line": "mobile", "version": "2.5", "name": "mobile v2.5", "device": "iPhone", "snapshot": "mobile-v2.5.html"};</script>
 <meta charset="utf-8">
 <script id="mn-polish-mo">
 /* Minest polish · MutationObserver batching (tools/polish/mo-batch.js) — first script in <head>.
@@ -60,6 +60,181 @@
   if (window.WebKitMutationObserver) window.WebKitMutationObserver = Batched;
 })();
 
+</script>
+<script id="mn-onboarding-js">
+(function () {
+  'use strict';
+
+  var DONE = 'minest.onboarding.v1';
+  var APP_KEY = /^(?:minest[._-]|focusboard_|liquid-routine\.|mn[-_])/i;
+  var BOOT_KEYS = new Set([
+    'minest_ai_token', 'minest.sync-device.v1', 'minest.sync-management.v1.anonymous',
+    'minest.learn.device', 'minest.duo.kind', 'minest.duo.fold', 'minest_immersive_hint'
+  ]);
+  var BOOT_DEFAULTS = new Map([
+    ['focusboard_active_id_v7_2', 'board-ec6-outline'],
+    ['focusboard_theme_mode_v7', 'dark'],
+    ['focusboard_view_mode_v7', 'board'],
+    ['minest.cardStyle', 'default'],
+    ['minest.homeStore.outbox.v1', '{}'],
+    ['minest.iphone.dockPos', 'right'],
+    ['minest.ipad.dockPos', 'bottom'],
+    ['minest.stand.uid', 'null'],
+    ['minest.web.sim', '0'],
+    ['mn_dock_pill_v1', '1'],
+    ['mn_sys_tools_v1', '0']
+  ]);
+  var query = new URLSearchParams(location.search);
+  if (window.top !== window || query.get('home') === '1') return;
+
+  function complete() {
+    try { localStorage.setItem(DONE, '1'); } catch (e) {}
+  }
+
+  function hasLocalHistory() {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!APP_KEY.test(key) || BOOT_KEYS.has(key)) continue;
+      if (BOOT_DEFAULTS.has(key) && BOOT_DEFAULTS.get(key) === localStorage.getItem(key)) continue;
+      if (key === 'minest.rewards.day.v1' && /^\{"day":"\d{4}-\d{2}-\d{2}"\}$/.test(localStorage.getItem(key))) continue;
+      return true;
+    }
+    return false;
+  }
+
+  try {
+    if (localStorage.getItem(DONE)) return;
+    if (hasLocalHistory()) { complete(); return; }
+  } catch (e) { return; }
+
+  function hasRecords(name, store) {
+    return new Promise(function (resolve, reject) {
+      var request = indexedDB.open(name), missing = false;
+      request.onupgradeneeded = function () { missing = true; request.transaction.abort(); };
+      request.onerror = function () { if (missing) resolve(false); else reject(request.error); };
+      request.onblocked = reject;
+      request.onsuccess = function () {
+        var db = request.result;
+        try {
+          if (!db.objectStoreNames.contains(store)) { resolve(false); return; }
+          var cursor = db.transaction(store, 'readonly').objectStore(store).openKeyCursor();
+          cursor.onsuccess = function () {
+            var row = cursor.result;
+            if (row && name === 'minest.durable.v1' && BOOT_KEYS.has(row.key)) row.continue();
+            else resolve(!!row);
+          };
+          cursor.onerror = function () { reject(cursor.error); };
+        } catch (e) { reject(e); }
+        finally { db.close(); }
+      };
+    });
+  }
+
+  // Take the snapshot in <head>, before the app can initialize its storage.
+  var history = Promise.all([
+    ['focusboard_idb_v1', 'kv'], ['minest.durable.v1', 'kv'],
+    ['minest-visual-assets', 'images'], ['minest-ec6-readable-cards', 'snapshots'], ['minest-stand', 'kv']
+  ].map(function (db) { return hasRecords(db[0], db[1]); })).catch(function () { return null; });
+
+  var style = `
+#mn-onboarding{box-sizing:border-box;width:min(100% - 32px,440px);max-width:none;max-height:calc(100% - max(32px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));padding:26px;margin:auto;border:1px solid #506178;border-radius:26px;background:radial-gradient(ellipse at 16% 0%,#294243,transparent 75%),#162230;color:#fff;box-shadow:0 24px 80px #050c18a6;font:400 1rem/1.45 system-ui,sans-serif;color-scheme:dark;overscroll-behavior:contain}
+#mn-onboarding::backdrop{background:#0b1422da}
+#mn-onboarding *{box-sizing:border-box}
+#mn-onboarding .mn-ob-brand{display:flex;align-items:center;gap:9px;color:#bcebcf;font-size:.77rem;font-weight:750;letter-spacing:.14em;text-transform:uppercase;margin:0 0 12px}
+#mn-onboarding .mn-ob-brand svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5}
+#mn-onboarding h1{margin:0;font-size:clamp(1.65rem,7vw,2.15rem);font-weight:750;line-height:1.18}
+#mn-onboarding h1:focus{outline:none}
+#mn-onboarding .mn-ob-intro{margin:10px 0 20px;color:#e4edf0;font-size:.94rem}
+#mn-onboarding [lang="en"].mn-ob-description{display:block;margin-top:3px;color:#b9ccd6;font-size:.8rem}
+#mn-onboarding .mn-ob-cards{display:grid;gap:8px}
+#mn-onboarding button{font:inherit;cursor:pointer;touch-action:manipulation}
+#mn-onboarding button:focus-visible{outline:2px solid #c3f4dc;outline-offset:2px}
+#mn-onboarding .mn-ob-card{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:10px;width:100%;min-height:64px;padding:8px 11px;border:1px solid #51677c;border-radius:14px;background:#26384b;color:#fff;text-align:start}
+#mn-onboarding .mn-ob-card:hover,#mn-onboarding .mn-ob-card:active{background:#334c61}
+#mn-onboarding .mn-ob-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#aee9cb;color:#173529}
+#mn-onboarding .mn-ob-card:nth-child(2) .mn-ob-icon{background:#bbd8ff;color:#183256}
+#mn-onboarding .mn-ob-card:nth-child(3) .mn-ob-icon{background:#f4d6ad;color:#4b3016}
+#mn-onboarding .mn-ob-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mn-onboarding .mn-ob-card b{font-size:.94rem}
+#mn-onboarding .mn-ob-card b [lang="en"]{margin-inline-start:4px;color:#d2e2ed;font-size:.78rem;font-weight:600}
+#mn-onboarding .mn-ob-card small{display:block;color:#dde9ef;font-size:.78rem}
+#mn-onboarding .mn-ob-arrow{color:#c5dce5;font-size:1.1rem}
+#mn-onboarding .mn-ob-skip{display:block;min-height:var(--mn-target,44px);margin:10px auto -8px;padding:0 12px;border:0;border-radius:9px;background:none;color:#cfdee8;font-size:.84rem;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:360px){#mn-onboarding{padding:18px}}
+`;
+
+  function show(nav) {
+    var dialog = document.createElement('dialog'), css = document.createElement('style');
+    css.textContent = style;
+    dialog.id = 'mn-onboarding';
+    dialog.setAttribute('aria-labelledby', 'mn-ob-title');
+    dialog.setAttribute('aria-describedby', 'mn-ob-intro');
+    dialog.innerHTML = `
+      <p class="mn-ob-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M5 5l14 14M5 19 19 5"/><circle cx="12" cy="12" r="9"/></svg> Minest</p>
+      <h1 id="mn-ob-title" tabindex="-1" autofocus>欢迎来到 Minest</h1>
+      <p id="mn-ob-intro" class="mn-ob-intro">在一个地方安排今天、学习和记录。选一项开始。
+        <span class="mn-ob-description" lang="en">Plan your day, study, and keep a journal in one place. Pick a place to start.</span>
+      </p>
+      <div class="mn-ob-cards"></div>
+      <button class="mn-ob-skip" type="button" data-ob="skip">跳过 <span lang="en">· Skip</span></button>`;
+    var terms = window.MinestDesignTerms;
+    dialog.querySelector('.mn-ob-cards').innerHTML = [
+      ['today', '安排任务，掌握今天', 'Plan today’s tasks', '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-4"/>'],
+      ['study', '打开学习桌，复习卡片', 'Review cards at your study desk', '<path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/>'],
+      ['journal', '把想法和灵感记下来', 'Capture thoughts and ideas', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>']
+    ].map(function (item) {
+      var term = terms[item[0]];
+      return '<button class="mn-ob-card" type="button" data-ob="' + item[0] +
+        '"><span class="mn-ob-icon"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[3] +
+        '</svg></span><span><b>' + term.zh + ' <span lang="en">' + term.en +
+        '</span></b><small>' + item[1] + '<span class="mn-ob-description" lang="en">' + item[2] +
+        '</span></small></span><span class="mn-ob-arrow" aria-hidden="true">›</span></button>';
+    }).join('');
+
+    function finish(entry) {
+      complete();
+      dialog.close();
+      dialog.remove();
+      css.remove();
+      if (entry !== 'skip') nav.querySelector('[data-core="' + entry + '"]').click();
+    }
+    dialog.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-ob]');
+      if (button) finish(button.dataset.ob);
+    });
+    dialog.addEventListener('cancel', function (event) {
+      event.preventDefault();
+      finish('skip');
+    });
+    document.head.appendChild(css);
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
+
+  document.addEventListener('DOMContentLoaded', async function () {
+    var rows = await history;
+    if (!rows) return;
+    if (rows.some(Boolean)) { complete(); return; }
+    if (window.isStudentMode && window.isStudentMode()) return;
+    var nav = document.getElementById('mn-core-nav');
+    if (!nav) return;
+    var watcher = new MutationObserver(ready);
+    function ready() {
+      if (!window.MinestDuo.screen()) return;
+      var glance = document.querySelector('.duo-gl:not([hidden])');
+      if (glance) {
+        watcher.observe(glance, { attributes: true, attributeFilter: ['hidden'] });
+        return;
+      }
+      if (document.getElementById('mn-clun-splash')) return;
+      watcher.disconnect();
+      if (!localStorage.getItem(DONE)) show(nav);
+    }
+    watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    watcher.observe(document.body, { childList: true });
+    ready();
+  }, { once: true });
+})();
 </script>
 <style id="minest-sync-management-css">#minest-sync-management{--ms-bg:#f6f9fb;--ms-card:#fff;--ms-ink:#233b45;--ms-muted:#71858c;--ms-line:#e2ebef;--ms-green:#238476;--ms-tint:#e8f5f0;position:fixed;inset:0;margin:auto;width:min(1060px,calc(100% - 32px));height:min(900px,calc(100dvh - 40px));max-width:none;max-height:none;border:1px solid var(--ms-line);border-radius:28px;padding:0;background:var(--ms-bg);color:var(--ms-ink);font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 28px 100px #102e4330;z-index:2147483647;overflow:hidden;font-size:14px;line-height:1.5;box-sizing:border-box}
 #minest-sync-management::backdrop{background:#142c3b66;backdrop-filter:blur(8px)}#minest-sync-management.ms-dark{--ms-bg:#14212b;--ms-card:#1d2c37;--ms-ink:#e4f0f2;--ms-muted:#9bafb5;--ms-line:#30434f;--ms-green:#83d0b8;--ms-tint:#203f3b;color-scheme:dark}
@@ -890,6 +1065,29 @@ try{if(new URLSearchParams(location.search).get('sync')==='1'){var showSync=func
     trigger.setAttribute('aria-label', 'Spatial Home');
     trigger.addEventListener('click', function () { root.MinestSpatialHome === facade ? preview() : root.MinestSpatialHome.open(); });
     doc.body.appendChild(trigger);
+    dockEntry(trigger);
+  }
+  /* the Dock's Spatial Home key before the full package is here (the room does not open at start, so app.js has not run):
+     the same tile app.js adds — its own mark data-spatial-home-entry, so app.js finds it and adds no second one */
+  function dockEntry(trigger) {
+    var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11a8 8 0 0 1 16 0v9z"/><path d="M9 20v-5a3 3 0 0 1 6 0v5"/><path d="M3 20h18"/><path d="M12 3V1.8"/></svg>';
+    function put() {
+      var side = doc.querySelector && doc.querySelector('.mn-bdock');
+      if (!side || side.querySelector('[data-spatial-home-entry]')) return;
+      var t = doc.createElement('button'); t.type = 'button'; t.className = 'mn-bapp mdk-tile mdk-t';
+      t.setAttribute('data-spatial-home-dock', ''); t.setAttribute('data-spatial-home-entry', '');
+      t.title = 'Spatial Home · 我的房间'; t.setAttribute('aria-label', 'Spatial Home · 我的房间'); t.innerHTML = SVG;
+      t.addEventListener('click', function (e) {   // straight into the room (the facade loads the package first); over the opening, through its own way in
+        e.stopPropagation();
+        var splash = doc.getElementById('mn-clun-splash');
+        if (splash) { splash.dispatchEvent(new Event('minest:enter-room')); return; }
+        root.MinestSpatialHome.open();
+      });
+      side.insertBefore(t, side.firstChild);
+    }
+    var q = false;
+    if (root.MutationObserver) new root.MutationObserver(function () { if (q) return; q = true; requestAnimationFrame(function () { q = false; put(); }); }).observe(doc.body, { childList: true, subtree: true });
+    put();
   }
   doc.addEventListener('DOMContentLoaded', start, { once: true });
 })(window);
@@ -1040,7 +1238,7 @@ html body #mn-sys-exit:focus-visible {
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focusboard" />
     <meta name="theme-color" content="#0b1117" />
-    <title>Minest · mobile v2.4</title>
+    <title>Minest · mobile v2.5</title>
     <script>
       /* Student Mode Detection & State Lock */
       window.__isStudentSession = (function () {
@@ -93879,8 +94077,9 @@ function mountMiniPet() {
     try { return new URL(path, document.baseURI).href; } catch (e) { return path; }
   }
 
+  if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(root);
   function resize() {
-    if (!renderer || !camera) return;
+    if (!renderer || !camera || !root.clientWidth) return;   // hidden: measured when it is shown
     var w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -108622,12 +108821,24 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     var m = {}; Object.keys(keys).forEach(function (k) { if (k && k !== 'null' && !still[k] && /^ki:cap:/.test(k)) m[k] = null; }); if (Object.keys(m).length) KN().setMany(m);
     return written(before);
   }
-  function undoLog(id) {
+  function undoLog(id, inReceipt) {
     var l = KN().get('wl:' + id); if (!l || l.undone) return Promise.resolve(false);
     var stacks = (l.stacks || []).filter(function (s) { return KN().get('pk:' + s.id); });
+    var created = l.created || [];
+    if (inReceipt) {
+      stacks = stacks.filter(function (s) {
+        if (!inReceipt(s)) return false;
+        var board = boardById(s.bid);
+        return board && (board.columns || []).some(function (c) {
+          return (c.cards || []).some(function (k) { return (k.stack || []).some(function (item) { return item.id === s.id; }); });
+        });
+      });
+      if (!stacks.length) return Promise.resolve(false);
+      created = created.filter(function (c) { return stacks.some(function (s) { return s.bid === c.bid && s.card === c.id; }); });
+    }
     return unlink(stacks).then(function () {
       // lists made by this add go too, but only while still empty
-      var by = {}; (l.created || []).forEach(function (c) { (by[c.bid] = by[c.bid] || []).push(c.id); });
+      var by = {}; created.forEach(function (c) { (by[c.bid] = by[c.bid] || []).push(c.id); });
       var before = A().boards(), any = false;
       Object.keys(by).forEach(function (bid) {
         var b0 = boardById(bid); if (!b0) return; var b = JSON.parse(JSON.stringify(b0));
@@ -108636,7 +108847,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
         A().updateBoard(bid, function () { return b; });
       });
       var m = {};   // (unlink already took the +N back)
-      (l.created || []).forEach(function (c) { m['wn:' + c.id] = null; });
+      created.forEach(function (c) { m['wn:' + c.id] = null; });
       m['wl:' + id] = Object.assign({}, l, { undone: Date.now() });
       KN().setMany(m);
       return any ? written(before).then(function () { return true; }) : true;
@@ -118061,9 +118272,10 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     document.body.appendChild(el); L.el = el; L.head = el.querySelector('.ins-head'); L.body = el.querySelector('.ins-body'); L.open = true;
     if (!reduce && el.animate) el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
   }
-  function closeLib() { if (!L.open) return; var el = L.el; L.open = false; L.el = null; el.remove(); rerender(); }
-  function library(tab) { shell(); L.view = 'list'; L.tab = tab || L.tab || 'all'; L.cat = L.cat || ''; draw(); }
-  function growView() { shell(); L.view = 'grow'; draw(); }
+  function closeLib() { if (!L.open) return; var el = L.el; L.open = false; L.el = null; L.trackSave = null; el.remove(); rerender(); }
+  function library(tab, trackSave) { shell(); L.trackSave = trackSave; L.view = 'list'; L.tab = tab || L.tab || 'all'; L.cat = L.cat || ''; draw(); }
+  function growView() { shell(); L.trackSave = null; L.view = 'grow'; draw(); }
+  function trackLibrarySave(save) { if (L.trackSave) L.trackSave(save); return save; }
   function head(title, back) { L.head.innerHTML = (back ? '<button type="button" class="ins-b" data-back aria-label="Back">‹</button>' : '') + '<h2>' + esc(title) + '</h2><button type="button" class="ins-b" data-x aria-label="Close">×</button>'; }
   function draw() {
     if (L.view === 'grow') return drawGrow();
@@ -118110,7 +118322,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (t.closest('[data-grow]')) { L.view = 'grow'; return draw(); }
     if ((g = t.closest('[data-cat]'))) { L.cat = g.getAttribute('data-cat'); return draw(); }
     if ((g = t.closest('[data-open]'))) { L.pid = g.getAttribute('data-open'); try { L.ctx = JSON.parse(g.getAttribute('data-ctx') || 'null'); } catch (x) { L.ctx = null; } L.view = 'detail'; return draw(); }
-    if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; answer(L.pid, tx, { inbox: ib }).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
+    if ((g = t.closest('[data-dsave]'))) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); g.disabled = true; trackLibrarySave(answer(L.pid, tx, { inbox: ib })).then(function (r) { toast(answerMessage(r, ib)); draw(); }, function () { g.disabled = false; notSaved(); }); return; }
     if (t.closest('[data-dexplore]')) {
       var p = prompt(L.pid), c = L.ctx;
       log(L.pid, 'explore');
@@ -118136,7 +118348,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if ((g = t.closest('[data-gapply]'))) {
       var item = L.grow[+g.getAttribute('data-gapply')]; if (!item) return;
       if (item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); }); return; }
-      applyGrow(item).then(function (r) {
+      trackLibrarySave(applyGrow(item)).then(function (r) {
         log(item.id, 'grow'); draw();
         var el = toast('Done — ' + item.title.replace(/^Create |^Move /, '').toLowerCase(), { duration: 7000 });
         if (el && el.appendChild && r && r.undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer'; u.addEventListener('click', function (ev) { ev.stopPropagation(); el.click(); Promise.resolve(r.undo()).then(function () { toast('Undone'); if (L.open) draw(); }); }); el.appendChild(u); }
@@ -119410,19 +119622,19 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
   }
   // what changed on the boards while another tool was open → one "Saved → …" with Open · Change · Undo
   function snapshot() { var m = {}; worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { m[s.id] = 1; }); }); }); }); return m; }
-  function arrivals(before) {
+  function arrivals(includes) {
     var out = [];
-    worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { if (!before[s.id]) out.push({ bid: w.bid, col: c.id, card: k.id, list: k.title, world: w.title, sid: s.id, title: s.title }); }); }); }); });
+    worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { if (includes(w.bid, s.id)) out.push({ bid: w.bid, col: c.id, card: k.id, list: k.title, world: w.title, sid: s.id, title: s.title }); }); }); }); });
     return out;
   }
-  function savedFrom(news) {
+  function savedFrom(news, undo) {
     if (!news.length) return;
     var byList = {}; news.forEach(function (x) { (byList[x.card] = byList[x.card] || []).push(x); });
     var lists = Object.keys(byList), first = byList[lists[0]][0], n = news.length;
     var msg = 'Saved ' + (n === 1 ? '“' + first.title + '”' : n + ' things') + ' → ' + (lists.length === 1 ? first.list : lists.length + ' lists');
     saved(msg, [['Open', function () { go([{ t: 'home' }, { t: 'world', bid: first.bid }, { t: 'cat', bid: first.bid, col: first.col }, { t: 'list', bid: first.bid, col: first.col, card: first.card }], null, 'in'); }],
       ['Change', function () { moveSheet(news); }],
-      ['Undo', function () { undoArrivals(news); }]]);
+      ['Undo', undo || function () { undoArrivals(news); }]]);
   }
   function undoArrivals(news) {
     var logs = window.MinestCapture && MinestCapture.logs ? MinestCapture.logs() : [], ids = {}; news.forEach(function (x) { ids[x.sid] = 1; });
@@ -119544,15 +119756,21 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
 
   // ================================================================== actions
   // open another Minest tool on top; come back to the same place when it closes
-  function onTop(fn, quiet) { closeSheet(true); var before = quiet ? null : snapshot(); try { fn(); } catch (e) { toast('✗ That could not open.'); } watchReturn(before); }
+  function onTop(fn, quiet, scopedReceipt) {
+    closeSheet(true);
+    var before = quiet || scopedReceipt ? null : snapshot();
+    try { fn(); } catch (e) { toast('✗ That could not open.'); }
+    watchReturn(scopedReceipt || (before && function () { savedFrom(arrivals(function (bid, id) { return !before[id]; })); }), !!scopedReceipt);
+  }
   var watchT = 0;
-  function watchReturn(before) {
+  function watchReturn(receipt, scoped) {
     clearTimeout(watchT); var seen = false, t0 = Date.now();
+    var layers = '.mw,.wc,.st[role="dialog"],.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';
     (function poll() {
       if (!ui.open) return;
-      var top = !!document.querySelector('.mw,.wc,.st,.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins');
+      var top = !!document.querySelector(layers);
       if (top) seen = true;
-      if (seen && !top) { var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; if (before) setTimeout(function () { savedFrom(arrivals(before)); }, 350); return; }
+      if (seen && !top) { var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; if (receipt) setTimeout(receipt, 350); return; }
       if (!seen && Date.now() - t0 > 5000) return;
       watchT = setTimeout(poll, 300);
     })();
@@ -119562,6 +119780,32 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (window.MinestStarter && MinestStarter.openItem) return onTop(function () { MinestStarter.openItem(n.bid, sid); }, true);
     var k = cardOf(b, n.card); close(); setTimeout(function () { try { A().openCardIn(n.bid, n.col, k.id); } catch (e) {} }, 200);
   }
+  function openInspiration(tab) {
+    if (!window.MinestInspire) return;
+    var saves = [];
+    onTop(function () {
+      MinestInspire.library(tab, function (save) {
+        saves.push(save.then(function (result) { return result && result.log; }, function () {}));
+      });
+    }, false, function () {
+      Promise.all(saves).then(function (results) {
+        if (!ui.open) return;
+        var ids = new Map(), logs = results.filter(function (log) { return log && log.stacks.length; });
+        logs.forEach(function (log) { log.stacks.forEach(function (s) {
+          if (!ids.has(s.bid)) ids.set(s.bid, new Set());
+          ids.get(s.bid).add(s.id);
+        }); });
+        if (!ids.size) return;
+        var news = arrivals(function (bid, id) { return ids.has(bid) && ids.get(bid).has(id); });
+        savedFrom(news, function () {
+          function inReceipt(stack) { return news.some(function (item) { return item.bid === stack.bid && item.sid === stack.id; }); }
+          logs.slice().reverse().reduce(function (pending, log) {
+            return pending.then(function () { return MinestCapture.undo(log.id, inReceipt); });
+          }, Promise.resolve()).then(function () { toast('Undone'); if (ui.open) setTimeout(render, 250); });
+        });
+      });
+    });
+  }
   function secAction(what) {
     closeSheet(true);
     var n = cur(), bid = n.bid || (worlds()[0] || {}).bid;
@@ -119569,7 +119813,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (what === 'discover' && window.MinestDiscover) return onTop(function () { MinestDiscover.open(); }, true);
     if (what === 'frameworks' && window.MinestFrameworks) return onTop(function () { MinestFrameworks.open(); }, true);
     if (what === 'assets') return assetLibrary();
-    if (what === 'inspiration' && window.MinestInspire) return onTop(function () { MinestInspire.library(); });
+    if (what === 'inspiration') return openInspiration();
     if (what === 'grow' && window.MinestInspire) return onTop(function () { MinestInspire.grow(); });
     if (what === 'templates' && window.MinestMyWorld) return onTop(function () { MinestMyWorld.gallery(); });
     if (what === 'activity' && window.MinestCapture) return onTop(function () { MinestCapture.open(); }, true);
@@ -119688,7 +119932,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(takeDock, 400); }); else setTimeout(takeDock, 400);
   setTimeout(takeDock, 2500);
   window.MinestUniverse = { refresh: function () { if (!ui.open || ui.sheet) return; var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; }, open: open, close: close, isOpen: function () { return ui.open; }, go: function (p) { if (!ui.open) open({ path: p }); else go(p, null, 'in'); }, path: function () { return ui.path; },
-    skins: { world: worldSkin, cat: catSkin, list: listSkin, center: centerSkin }, assets: assets };
+    openInspiration: openInspiration, skins: { world: worldSkin, cat: catSkin, list: listSkin, center: centerSkin }, assets: assets };
 })();
 </script>
 <style id="mn-suggestion-first">.mn-starts { margin:0 0 20px;padding:16px;border-radius:18px;border:1px solid #8994aa30;background:linear-gradient(140deg,#8994aa0e,transparent); }
@@ -123335,6 +123579,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
       '<div class="mn-set-h">Profile</div><div class="mn-set-card"><label class="mn-nw-lab" style="margin-top:0">Whose world is this?</label><label class="mn-nw-in"><input data-sname value="' + esc(p.name || '') + '" placeholder="Your name" autocomplete="off"></label><small class="mn-set-note">The top of My World is called “<b data-sowner>' + esc(owner()) + '</b>”.</small></div>' +
       (window.MinestAvatar ? '<div class="mn-set-card"><label class="mn-nw-lab" style="margin-top:0">My character</label>' + MinestAvatar.editor() + '</div>' : '') +
       (window.MinestVisualLibrary ? row('data-svl', 'image', 'My favourites (Visual Library)', 'Movies, books, music, people, places — the profile of what you love') : '') +
+      row('data-sprivacy', 'eyeoff', '隐私与数据访问 · Privacy & data access', '了解同步、知识权限与云端 AI 许可') +
       '<div class="mn-set-h">Defaults</div><div class="mn-set-card">' +
         '<div class="mn-set-line"><div><b>Lists open as</b><small>Until you switch a list yourself</small></div>' + seg('defview', ls('minest.uv.defview') || 'auto', [['auto', 'Auto'], ['list', 'List'], ['gallery', 'Gallery']]) + '</div>' +
         '<div class="mn-set-line"><div><b>Auto pictures</b><small>Things without a picture get one from Wikipedia (only names are sent)</small></div>' + seg('autopics', ls('minest.autopics') === 'off' ? 'off' : 'on', [['on', 'On'], ['off', 'Off']]) + '</div>' +
@@ -123366,6 +123611,51 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
     el.addEventListener('click', onClick); el.addEventListener('input', onInput); el.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     document.body.appendChild(el); draw();
   }
+  // BEGIN minest-privacy-settings
+  function openPrivacy(trigger) {
+    var url = 'privacy-data-access/';
+    if (location.protocol === 'file:') {
+      var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.minestBridge;
+      if (bridge) bridge.postMessage({ action: 'openPage', url: 'https://minest-app.vercel.app/' + url + '?native=1', title: '隐私与数据访问' });
+      return;
+    }
+    var dialog = document.createElement('dialog');
+    dialog.setAttribute('aria-label', '隐私与数据访问');
+    dialog.style.cssText = 'border:0;padding:0;margin:auto;width:100%;height:100%;max-width:none;max-height:none;';
+    var frame = document.createElement('iframe');
+    frame.title = '隐私与数据访问';
+    frame.style.cssText = 'display:block;border:0;width:100%;height:100%;';
+    frame.src = url + '?embedded=1';
+    function receive(e) {
+      if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data || e.data.type !== 'minest-privacy-action') return;
+      var action = e.data.action;
+      if (action === 'close') dialog.close();
+      if (action === 'profile') {
+        dialog.close();
+        var name = el && el.querySelector('[data-sname]');
+        if (name) name.focus();
+      }
+      if (action === 'journal') {
+        var world = window.MinestUniverse;
+        if (world && world.openInspiration && window.MinestInspire) { dialog.close(); close(); world.openInspiration('answered'); }
+      }
+      if (action === 'sync') {
+        var sync = document.querySelector('[data-mn="cloud"]');
+        if (sync) { dialog.close(); close(); sync.click(); }
+      }
+    }
+    dialog.addEventListener('close', function () {
+      window.removeEventListener('message', receive);
+      dialog.remove();
+      if (document.activeElement === document.body && trigger.isConnected) trigger.focus();
+    }, { once: true });
+    window.addEventListener('message', receive);
+    dialog.appendChild(frame);
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    frame.focus();
+  }
+  // END minest-privacy-settings
   function onInput(e) {
     if (!e.target.matches('[data-sname]')) return;
     var p = Object.assign({}, profile(), { name: e.target.value.trim() }); KN().set('uv:profile', p, true);
@@ -123378,6 +123668,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
   }
   function onClick(e) {
     e.stopPropagation(); var t = e.target, g;
+    if ((g = t.closest('[data-sprivacy]'))) return openPrivacy(g);
     if (t.closest('[data-sx]')) return close();
     if ((g = t.closest('.mn-set-seg button'))) {
       var key = g.parentNode.getAttribute('data-seg'), v = g.getAttribute('data-v');
@@ -185695,7 +185986,33 @@ html body #cs-btn { display: none !important; }
     });
     if (!hasOn && !hasActive && apps[0]) apps[0].classList.add('mn-pill-active');
   }
-  function injectIntoLooksFan(fan) {
+  /* the Looks fan laid out as one (tools/looks-fan/apply.py): the two items added here were clamped one by one and
+     could land on each other near a screen edge */
+  function injectIntoLooksFan(fan) { injectIntoLooksFan0(fan); try { relayoutLooksFan(fan); } catch (e) {} }
+  function relayoutLooksFan(fan) {
+    var a = document.querySelector('.mn-looks-btn'), r = a && a.getBoundingClientRect();
+    var items = Array.prototype.slice.call(fan.querySelectorAll('.miv-fan-item')), n = items.length;
+    if (!r || !r.width || !r.height || n < 2) return;
+    var dir = fan.dataset.dir || 'up', S = 46, M = 8 + S / 2, GAP = 58, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var room = innerHeight - 2 * M, gap = Math.min(GAP, n > 1 ? room / (n - 1) : GAP), pts;
+    if (dir === 'up') {
+      pts = items.map(function (_, i) { return { x: cx + 2.6 * (i + 1) * (i + 1), y: cy - (r.height / 2 + 10 + S / 2 + i * gap), rot: 1.2 * (i + 1) }; });
+    } else {
+      var sx = dir === 'left' ? -1 : 1, x = cx + sx * (r.width / 2 + 14 + S / 2), mid = (n - 1) / 2;
+      pts = items.map(function (_, i) { return { x: x, y: cy + (i - mid) * gap, rot: 0 }; });
+    }
+    var lo = Math.min.apply(null, pts.map(function (p) { return p.y; })), hi = Math.max.apply(null, pts.map(function (p) { return p.y; }));
+    var dy = lo < M ? M - lo : hi > innerHeight - M ? innerHeight - M - hi : 0;
+    var lx = Math.min.apply(null, pts.map(function (p) { return p.x; })), hx = Math.max.apply(null, pts.map(function (p) { return p.x; }));
+    var dx = lx < M ? M - lx : hx > innerWidth - M ? innerWidth - M - hx : 0;
+    items.forEach(function (it, i) {
+      var p = pts[i], px = p.x + dx, py = p.y + dy;
+      it.style.setProperty('--x', px + 'px'); it.style.setProperty('--y', py + 'px'); it.style.setProperty('--r', p.rot + 'deg');
+      it.style.setProperty('--dx', (cx - px) + 'px'); it.style.setProperty('--dy', (cy - py) + 'px');
+      it.style.setProperty('--d', (i * 38) + 'ms'); it.style.setProperty('--dc', ((n - 1 - i) * 22) + 'ms');
+    });
+  }
+  function injectIntoLooksFan0(fan) {
     if (!fan || fan.querySelector('.mn-pill-fan-item')) return;
     var items = fan.querySelectorAll('.miv-fan-item');
     if (!items.length) return;
@@ -185937,288 +186254,6 @@ button.mn-fx-scan::after {
       btn.classList.remove('mn-fx-scan');
     }, 680);
   }, true);
-})();
-</script>
-<script id="mn-vocab3d-js">
-/* Minest · 3D 词卡作业 · 教师端 (2026-11-20, the user: an isolated 3D dynamic-card page for students' vocabulary,
-   word lists assigned from the teacher side).
-   A word list (a teaching word set, or lists of the board in view) becomes an assignment: a code and a link to the
-   student page (vocab3d.html?code=CODE, /vocab). Students study the words as 3D cards; the teacher sees each student's
-   progress live, can close the assignment (students may still look; nothing more is recorded) or delete it.
-   Data: Firebase Realtime Database /minest-live/{CODE} (the same place Minest Live keeps a class game; an
-   assignment's code starts with V): host = { kind: 'vocab3d', title, board, state: live | ended, created }, players/{pid}.
-   Entry points: "3D 词卡" on each list in Word Lists (the Live teacher panel) and in 教师端 · 词表管理; MinestVocab3D.assign(board, o).
-   window.MinestVocab3D = { assign, manage, pack } */
-(function () {
-  'use strict';
-  if (window.MinestVocab3D) return;
-  var DB = 'https://minest-33761-default-rtdb.firebaseio.com/minest-live/';
-  var SITE = /vercel\.app$/.test(location.hostname) ? location.origin : 'https://minest-app.vercel.app';
-  var MINE = 'minest.vocab3d.mine.v1';
-
-  function db(path, method, body) {
-    return fetch(DB + path + '.json', { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('网络错误（' + r.status + '）'); return r.json(); });
-  }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function str(v, n) { v = v == null ? '' : String(v).replace(/<[^>]*>/g, ' ').replace(/[#*_>`]/g, '').replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n - 1) + '…' : v; }
-  function newCode() { var o = String(1 + Math.floor(Math.random() * 9)); for (var i = 0; i < 5; i++) o += Math.floor(Math.random() * 10); return o; }   // six digits, like a Live game's
-  function mine() { try { return JSON.parse(localStorage.getItem(MINE) || '[]') || []; } catch (e) { return []; } }
-  function saveMine(m) { try { localStorage.setItem(MINE, JSON.stringify(m.slice(0, 60))); } catch (e) {} }
-  function link(code) { return SITE + '/iphone?play=' + code; }   // the one student entry: Live's join (the code opens this assignment)
-  function page(code) { return (/^https?:$/.test(location.protocol) ? location.origin : SITE) + '/vocab3d.html?code=' + code; }
-  function ago(t) { if (!t) return '—'; var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? '刚刚' : s < 3600 ? Math.floor(s / 60) + ' 分钟前' : s < 86400 ? Math.floor(s / 3600) + ' 小时前' : new Date(t).toLocaleDateString(); }
-
-  /* a card, as the student page needs it: words, meaning, sound, examples, roots — and a picture only when it is on the web
-     (a picture kept on this device cannot reach a student's) */
-  function imgOf(c) {
-    var u = '';
-    try { if (window.MinestImageViews && MinestImageViews.image) { var im = MinestImageViews.image(c) || {}; u = im.thumb || im.full || ''; } } catch (e) {}
-    if (!u) u = c.image || c.img || (c.cover && (c.cover.url || c.cover.src)) || '';
-    return /^https?:\/\//.test(u) ? u : '';
-  }
-  function pack(c) {
-    var o = { id: String(c.id), title: str(c.title, 90) }, d = c.definitions || {};
-    if (c.titleZh) o.titleZh = str(c.titleZh, 90);
-    var pyLike = function (v) { return /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(String(v || '')); };   // a pinyin back is the sound, not the meaning
-    var pr = c.pron; pr = typeof pr === 'string' ? pr : pr && (pr.ipa || pr.phonetic || pr.us || pr.text) || c.phonetic || c.py || c.pinyin || '';
-    if (!pr && /[\u3400-\u9fff]/.test(c.title || '')) { try { pr = window.MinestTeachingAssets && MinestTeachingAssets.pinyin ? MinestTeachingAssets.pinyin(c.title) : ''; } catch (e) {} if (/[\u3400-\u9fff]/.test(pr || '')) pr = ''; }
-    if (!pr && pyLike(c.desc || c.back)) pr = c.desc || c.back;
-    if (pr) o.pron = str(pr, 60);
-    var mean = [c.meaning, c.en, c.back, c.desc, c.description].filter(function (v) { return v && String(v).trim() && !pyLike(v); })[0] || '';
-    if (mean) o.meaning = str(mean, 300);
-    if (d.en || c.definitionEn) o.defEn = str(d.en || c.definitionEn, 300);
-    if (d.zh || c.definitionZh) o.defZh = str(d.zh || c.definitionZh, 200);
-    var ex = (Array.isArray(c.examples) ? c.examples : []).map(function (e) { return typeof e === 'string' ? e : e && e.text; }).filter(Boolean).slice(0, 3).map(function (e) { return str(e, 220); });
-    if (ex.length) o.examples = ex;
-    var rel = (Array.isArray(c.relatedWords) ? c.relatedWords : []).map(function (r) { return typeof r === 'string' ? r : r && (r.word || r.text); }).filter(Boolean).slice(0, 6).map(function (r) { return str(r, 40); });
-    if (rel.length) o.related = rel;
-    var ety = c.etymology || c.roots || c.wordRoot || c.origin; if (ety) o.ety = str(ety, 200);
-    if (c.hint) o.hint = str(c.hint, 160);
-    var im = imgOf(c); if (im) o.img = im;
-    return o;
-  }
-  function packBoard(b, ids, title) {
-    var cols = (b.columns || []).filter(function (c) { return !ids || ids.indexOf(c.id) >= 0; }).map(function (c) {
-      var cards = (c.cards || []).filter(function (k) { return k && k.title && !k.teachingArchived; }).map(pack);
-      return { id: String(c.id), title: str(c.title || '词表', 60), color: c.color || '', cards: cards };
-    }).filter(function (c) { return c.cards.length; });
-    return { id: String(b.id || 'board'), title: str(title || b.title || '3D 词卡', 80), columns: cols };
-  }
-
-  /* ---------------- the look ---------------- */
-  var css = document.createElement('style');
-  /* the look: Minest Live's (Blooket-like) — a purple room, white chunky cards, Titan One titles, buttons that press down */
-  var PAL = ['#0bc2cf', '#ff9f1c', '#3d8bfd', '#7b2ff7', '#00a69c', '#e8505b', '#ff4f7b', '#a46bff', '#c98a1c', '#ff7a59', '#4b11b8', '#22b35e', '#ff4f7b'];   // a colour per mode (the students' level map uses the same)
-  var INK = '#2f2a3d', MUTE = '#7a7090', PURP = '#7b2ff7', DEEP = '#4b11b8', TEAL = '#0bc2cf', GOLD = '#ffcc00';
-  var TITLE = '"Titan One","Lilita One",Nunito,system-ui,sans-serif', BODY = 'Nunito,"Nunito Sans",ui-rounded,system-ui,sans-serif';
-  var BTN = 'border:0;border-radius:14px;font-family:' + TITLE + ';font-weight:400;letter-spacing:.02em;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18);box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),0 4px 10px rgba(40,0,90,.2);padding:11px 18px 15px;cursor:pointer';
-  if (!document.getElementById('mlv-toon-font')) { var fl = document.createElement('link'); fl.id = 'mlv-toon-font'; fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@600;700;800;900&display=swap'; document.head.appendChild(fl); }
-  css.textContent = [
-    '#v3t{position:fixed;inset:0;z-index:2147483300;display:grid;place-items:center;padding:16px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.045) 0 26px,transparent 26px 52px),linear-gradient(160deg,rgba(106,34,238,.92),rgba(123,47,247,.92) 45%,rgba(155,77,255,.92));font-family:' + BODY + ';font-weight:700;color:' + INK + '}',
-    '#v3t .v3-m{width:min(600px,100%);max-height:min(90vh,880px);overflow:auto;border-radius:22px;background:#fff;box-shadow:inset 0 -7px 0 rgba(0,0,0,.09),0 14px 34px rgba(40,0,90,.35);padding:22px 22px 18px}',
-    '#v3t h2{margin:0;font:400 24px/1.15 ' + TITLE + ';color:' + PURP + ';letter-spacing:.02em}#v3t .v3-sub{margin:6px 0 0;color:' + MUTE + ';font-size:14px;font-weight:700}',
-    '#v3t .v3-hd{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}#v3t .v3-hd>div{flex:1}',
-    '#v3t .v3-x{flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#f1ebff;color:' + PURP + ';font:400 17px ' + TITLE + ';box-shadow:inset 0 -4px 0 rgba(0,0,0,.1);cursor:pointer}',
-    '#v3t label.v3-f{display:block;margin:0 0 14px;font-size:13px;color:' + MUTE + ';font-weight:800}#v3t input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 13px;border-radius:12px;border:3px solid #e4d9ff;background:#fff;color:' + INK + ';font:800 16px ' + BODY + ';outline:none}#v3t input[type=text]:focus{border-color:#9b4dff}',
-    '#v3t .v3-lists{display:flex;flex-direction:column;gap:8px;margin:8px 0 16px;max-height:240px;overflow:auto;padding:2px}',
-    '#v3t .v3-l{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;background:#f6f2ff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.06);cursor:pointer;font-size:15px;font-weight:800}#v3t .v3-l input{accent-color:' + PURP + ';width:19px;height:19px}#v3t .v3-l small{margin-left:auto;color:' + MUTE + '}',
-    '#v3t .v3-b{' + BTN + ';background:' + TEAL + ';font-size:15px}#v3t .v3-b:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22)}#v3t .v3-b.pri{background:' + GOLD + ';color:' + INK + ';text-shadow:none}#v3t .v3-b.solo{background:#ff4f7b}#v3t .v3-b.warn{background:#fff;color:#e8505b;text-shadow:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.1),0 3px 8px rgba(40,0,90,.15)}#v3t .v3-b[disabled]{opacity:.5}',
-    '#v3t .v3-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#v3t .v3-msg{min-height:18px;margin:10px 0 0;font-size:14px;color:#e8505b}',
-    '#v3t .v3-code{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-radius:18px;background:' + PURP + ';color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2);margin-bottom:12px}',
-    '#v3t .v3-code b{font:400 44px/1 ' + TITLE + ';letter-spacing:.12em;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25)}#v3t .v3-code span{display:block;font-size:13px;color:rgba(255,255,255,.8);margin-bottom:6px}',
-    '#v3t .v3-code .v3-b{background:#fff;color:' + PURP + ';text-shadow:none}',
-    '#v3t .v3-link{display:flex;gap:8px;align-items:center;margin-bottom:6px}#v3t .v3-link code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px 12px;border-radius:12px;background:#f6f2ff;font:800 13px ' + BODY + ';color:' + PURP + '}',
-    '#v3t .v3-hint{margin:0 0 14px;color:' + MUTE + ';font-size:13px}#v3t .v3-hint b{color:' + INK + '}',
-    '#v3t table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14.5px}#v3t th{text-align:left;color:' + MUTE + ';font-weight:800;font-size:12.5px;padding:2px 8px}#v3t td{padding:10px 8px;background:#f6f2ff}#v3t td:first-child{border-radius:12px 0 0 12px;font-weight:900}#v3t td:last-child{border-radius:0 12px 12px 0}',
-    '#v3t .v3-bar{height:10px;border-radius:5px;background:#e4d9ff;overflow:hidden;min-width:70px}#v3t .v3-bar i{display:block;height:100%;background:' + TEAL + ';border-radius:5px}',
-    '#v3t .v3-none{padding:20px;text-align:center;color:' + MUTE + ';font-size:14.5px;border:3px dashed #e4d9ff;border-radius:16px}',
-    '#v3t .v3-mine{display:flex;flex-direction:column;gap:8px}#v3t .v3-mine button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;border-radius:14px;border:0;background:#f6f2ff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.06);color:' + INK + ';font:800 15px ' + BODY + ';cursor:pointer}#v3t .v3-mine b{font:400 16px ' + TITLE + ';color:' + PURP + ';letter-spacing:.06em}#v3t .v3-mine small{margin-left:auto;color:' + MUTE + '}',
-    '#v3t h3{margin:18px 0 6px;font:400 18px ' + TITLE + ';color:' + INK + ';letter-spacing:.02em}',
-    '#v3t .v3-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 18px}#v3t .v3-views label{position:relative;display:flex;flex-direction:column;gap:4px;padding:13px 12px 13px 38px;border-radius:16px;background:#f6f2ff;box-shadow:inset 0 -5px 0 rgba(0,0,0,.07);cursor:pointer}',
-    '#v3t .v3-views input{position:absolute;left:13px;top:15px;accent-color:' + PURP + ';width:17px;height:17px}#v3t .v3-views b{font:400 16px ' + TITLE + ';letter-spacing:.02em}#v3t .v3-views small{font-size:12px;color:' + MUTE + '}#v3t .v3-views label:has(input:checked){background:' + PURP + ';color:#fff}#v3t .v3-views label:has(input:checked) small{color:rgba(255,255,255,.85)}',
-    '#v3t .v3-sw{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 6px}#v3t .v3-sw button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px 14px;border:0;border-radius:16px;background:#c9c2d8;color:#fff;cursor:pointer;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14);font-family:' + BODY + '}',
-    '#v3t .v3-sw button span{font-size:26px;filter:grayscale(1);opacity:.7}#v3t .v3-sw button b{font:400 15px ' + TITLE + ';letter-spacing:.02em}#v3t .v3-sw button i{font-style:normal;font:400 13px ' + TITLE + ';padding:2px 12px 4px;border-radius:9px;background:rgba(0,0,0,.18)}',
-    '#v3t .v3-sw button.on{background:#22b35e;box-shadow:inset 0 -6px 0 rgba(0,0,0,.22)}#v3t .v3-sw button.on span{filter:none;opacity:1}#v3t .v3-sw button.on i{background:' + GOLD + ';color:' + INK + '}#v3t .v3-sw button:active{transform:translateY(3px)}',
-    '#v3t .v3-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin:8px 0 16px}#v3t .v3-tg{grid-column:1/-1;margin:6px 0 -2px;font:400 14px ' + TITLE + ';color:' + MUTE + ';letter-spacing:.03em}',
-    '#v3t .v3-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px 14px;border:0;border-radius:18px;background:#c9c2d8;color:#fff;cursor:pointer;text-align:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14);font-family:' + BODY + ';font-weight:800}',
-    '#v3t .v3-tile .ic{font-size:36px;line-height:1.1;filter:grayscale(1);opacity:.6}#v3t .v3-tile b{font:400 16px ' + TITLE + ';letter-spacing:.02em}#v3t .v3-tile small{font-size:11.5px;line-height:1.35;opacity:.92}',
-    '#v3t .v3-tile.on{box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),0 6px 14px rgba(40,0,90,.22)}#v3t .v3-tile.on .ic{filter:drop-shadow(0 3px 0 rgba(0,0,0,.15));opacity:1}#v3t .v3-tile.on b{text-shadow:0 2px 0 rgba(0,0,0,.18)}',
-    PAL.map(function (c, i) { return '#v3t .v3-tile.on.c' + i + '{background:' + c + '}'; }).join('') + '#v3t .v3-tile:active{transform:translateY(3px)}#v3t .v3-tile[disabled]{opacity:.7}',
-    '#v3t .v3-tile{padding:12px 6px 11px}#v3t .v3-tile .ic{font-size:30px}#v3t .v3-tile b{font-size:14px}#v3t .v3-tile small{font-size:11px}',
-    '#v3-solo{position:fixed;inset:0;z-index:2147483400;background:' + DEEP + '}#v3-solo iframe{position:absolute;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 52px);width:100%;height:calc(100% - env(safe-area-inset-top,0px) - 52px);border:0;background:#000}',
-    '#v3-solo .v3s-bar{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 52px);padding:env(safe-area-inset-top,0px) 10px 0 18px;box-sizing:border-box;display:flex;align-items:center;gap:12px;background:' + DEEP + ';color:#fff;font-family:' + BODY + ';font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.18);white-space:nowrap}#v3-solo .v3s-bar button{margin-left:auto}',
-    '#v3-solo .v3s-bar b{font:400 16px ' + TITLE + ';letter-spacing:.02em}#v3-solo .v3s-bar span{font-size:12.5px;opacity:.85}#v3-solo .v3s-bar button{width:36px;height:36px;border:0;border-radius:11px;background:#fff;color:' + PURP + ';font:400 16px ' + TITLE + ';box-shadow:inset 0 -4px 0 rgba(0,0,0,.12);cursor:pointer}',
-    '.v3-entry{white-space:nowrap}'
-  ].join('');
-  document.head.appendChild(css);
-
-  var MODES = [['cards', '🧊', '3D 词卡', '十种 3D 动态卡片 · 爆炸学习卡', '3D 卡片'],
-    ['drive', '🚗', 'Knowledge Drive', '坐车沿路看词', '动态呈现'], ['train', '🚆', 'Knowledge Train', '车窗外一路看词', '动态呈现'],
-    ['metro', '🚇', 'Knowledge Metro', '每个词一站', '动态呈现'], ['tower', '🏙', 'Skyscraper', '坐电梯逛大楼', '动态呈现'],
-    ['roadtrip', '🛣', 'Road Trip', '名路自驾', '动态呈现'], ['rack', '🎠', 'Rotating Rack', '旋转展架挑词', '动态呈现'],
-    ['library', '📚', 'Library', '书架上抽书', '动态呈现'], ['museum', '🏛', 'Museum', '逛博物馆', '动态呈现'],
-    ['city', '🌆', 'Knowledge City', '逛街看词', '动态呈现'], ['galaxy', '🌌', 'Galaxy', '开飞船登星球', '动态呈现'],
-    ['balloon', '🎈', 'Balloon', '热气球飘过词', '动态呈现'], ['type', '⌨️', '3D Type', '拼音打字：跟打 + 闯关', '打字']];
-  function tiles(on) {   // the modes as level-map tiles, grouped
-    var out = '', g = '';
-    MODES.forEach(function (x, i) { if (x[4] !== g) { g = x[4]; out += '<div class="v3-tg">' + g + '</div>'; } out += tile(x, i, on(x[0], i)); });
-    return out;
-  }
-  function modesOf(h) { if (h && h.modes) return h.modes; var o = {}; o[h && (h.view === 'drive' || h.view === 'type') ? h.view : 'cards'] = true; return o; }
-  /* a game mode as a tile of the students' level map: lit = on, grey = off (2026-11-20, the user) */
-  function tile(x, i, on) { return '<button type="button" class="v3-tile c' + i + (on ? ' on' : '') + '" data-mode="' + x[0] + '" aria-pressed="' + !!on + '"><span class="ic">' + x[1] + '</span><b>' + x[2] + '</b><small>' + x[3] + '</small></button>'; }
-  var M = null, poll = 0;
-  function shut() { clearInterval(poll); poll = 0; if (M) { M.remove(); M = null; } document.removeEventListener('keydown', onKey, true); }
-  function onKey(e) { if (e.key === 'Escape' && M) { e.stopPropagation(); shut(); } }
-  function modal(html) {
-    shut(); M = document.createElement('div'); M.id = 'v3t'; M.innerHTML = '<div class="v3-m" role="dialog" aria-modal="true">' + html + '</div>';
-    M.addEventListener('click', function (e) { if (e.target === M) shut(); });
-    ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (t) { M.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-    document.body.appendChild(M); document.addEventListener('keydown', onKey, true);
-    var x = M.querySelector('.v3-x'); if (x) x.onclick = shut;
-    return M;
-  }
-  function hd(title, sub) { return '<div class="v3-hd"><div><h2>' + title + '</h2>' + (sub ? '<p class="v3-sub">' + sub + '</p>' : '') + '</div><button type="button" class="v3-x" aria-label="关闭">✕</button></div>'; }
-
-  /* ---------------- assign ---------------- */
-  function assign(board, o) {
-    o = o || {}; if (!board || !(board.columns || []).length) { alert('没有可以布置的词表。'); return; }
-    var cols = board.columns.filter(function (c) { return !c.teachingListArchived && (c.cards || []).some(function (k) { return k && k.title && !k.teachingArchived; }); });
-    var pre = o.listIds || (cols.length === 1 ? [cols[0].id] : []);
-    var title = o.title || (pre.length === 1 ? (cols.filter(function (c) { return c.id === pre[0]; })[0] || {}).title : board.title) || '3D 词卡';
-    var m = modal(hd('布置给学生', '学生在 /iphone?play 输入课堂码，在关卡地图里玩你开放的游戏模式；你在这里随时开关模式、看每个人的进度。') +
-      '<label class="v3-f">作业标题<input type="text" data-t maxlength="80" value="' + esc(title) + '"></label>' +
-      '<div style="font-size:12.5px;color:#93a0b8;font-weight:600">选择词表</div><div class="v3-lists">' +
-      cols.map(function (c) { var n = (c.cards || []).filter(function (k) { return k && k.title && !k.teachingArchived; }).length;
-        return '<label class="v3-l"><input type="checkbox" value="' + esc(c.id) + '"' + (pre.indexOf(c.id) >= 0 ? ' checked' : '') + '>' + esc(c.title || '词表') + '<small>' + n + ' 个词</small></label>'; }).join('') +
-      '</div><div style="font-size:13px;color:#7a7090;font-weight:800">游戏模式 · 点亮即开（之后在课堂码界面也能随时点）</div><div class="v3-tiles" data-pick>' +
-      tiles(function (k, i) { return i === 0; }) +
-      '</div><div class="v3-row"><button type="button" class="v3-b pri" data-go>生成课堂码</button><button type="button" class="v3-b" data-mine>我布置的作业</button></div><p class="v3-msg" data-msg></p>');
-    m.querySelector('[data-mine]').onclick = manage;
-    [].forEach.call(m.querySelectorAll('[data-pick] [data-mode]'), function (b) { b.onclick = function () { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); }; });
-    m.querySelector('[data-go]').onclick = function () {
-      var btn = this, msg = m.querySelector('[data-msg]'), ids = [].map.call(m.querySelectorAll('.v3-lists input:checked'), function (i) { return i.value; });
-      if (!ids.length) { msg.textContent = '至少选一个词表。'; return; }
-      var t = m.querySelector('[data-t]').value.trim() || '3D 词卡', pb = packBoard(board, ids, t), n = pb.columns.reduce(function (s, c) { return s + c.cards.length; }, 0);
-      if (!n) { msg.textContent = '选中的词表里没有词。'; return; }
-      if (!m.querySelector('[data-pick] [data-mode].on')) { msg.textContent = '至少点亮一个游戏模式。'; return; }
-      if (n > 400) { msg.textContent = '一次最多布置 400 个词（现在 ' + n + ' 个），请少选几个词表。'; return; }
-      btn.disabled = true; msg.textContent = '';
-      (function tryCode(k) {
-        var code = newCode();
-        return db(code).then(function (cur) {
-          if (cur && k < 5) return tryCode(k + 1);
-          if (cur) throw new Error('课堂码冲突，请再试一次。');
-          var md = {}; [].forEach.call(m.querySelectorAll('[data-pick] [data-mode]'), function (x) { md[x.getAttribute('data-mode')] = x.classList.contains('on'); });
-          var vw = MODES.filter(function (x) { return md[x[0]]; }).map(function (x) { return x[0]; })[0] || 'cards';
-          var host = { kind: 'vocab3d', v: 2, view: vw, modes: md, title: t, board: pb, state: 'live', created: { '.sv': 'timestamp' }, words: n };
-          return db(code + '/host', 'PUT', host).then(function () {
-            var all = mine().filter(function (x) { return x.code !== code; }); all.unshift({ code: code, title: t, at: Date.now(), words: n, modes: md }); saveMine(all);
-            roster(code);
-          });
-        });
-      })(0).catch(function (e) { btn.disabled = false; msg.textContent = '没有布置成功：' + (e.message || e); });
-    };
-  }
-
-  /* ---------------- one assignment: code, link, students ---------------- */
-  function roster(code) {
-    var m = modal('<div data-head></div><div class="v3-code"><div><span>课堂码</span><b>' + esc(code) + '</b></div><button type="button" class="v3-b" data-copy-code>复制</button></div>' +
-      '<div class="v3-link"><code>' + esc(link(code)) + '</code><button type="button" class="v3-b pri" data-copy>复制链接</button></div><p class="v3-hint">学生打开 <b>' + esc(SITE.replace(/^https?:\/\//, '')) + '/iphone?play</b>，输入课堂码和名字就能进入。</p>' +
-      '<h3>游戏模式 · 点亮即开</h3><div class="v3-tiles" data-sw></div>' +
-      '<div data-body><div class="v3-none">正在读取…</div></div>' +
-      '<div class="v3-row" style="margin-top:16px"><button type="button" class="v3-b solo" data-open-page>🕹 Solo 试玩</button><button type="button" class="v3-b" data-toggle></button><button type="button" class="v3-b warn" data-del>删除作业</button><button type="button" class="v3-b" data-mine style="margin-left:auto">全部作业</button></div><p class="v3-msg" data-msg></p>');
-    var host = null, msg = m.querySelector('[data-msg]');
-    function copy(t, b) { var done = function () { var o = b.textContent; b.textContent = '已复制 ✓'; setTimeout(function () { b.textContent = o; }, 1400); };
-      try { navigator.clipboard.writeText(t).then(done, function () { prompt('复制这段：', t); }); } catch (e) { prompt('复制这段：', t); } }
-    m.querySelector('[data-copy]').onclick = function () { copy(link(code), this); };
-    m.querySelector('[data-copy-code]').onclick = function () { copy(code, this); };
-    m.querySelector('[data-open-page]').onclick = function () { solo(code); };
-    m.querySelector('[data-mine]').onclick = manage;
-    m.querySelector('[data-toggle]').onclick = function () {
-      if (!host) return; var b = this; b.disabled = true;
-      db(code + '/host', 'PATCH', { state: host.state === 'ended' ? 'live' : 'ended' }).then(function (v) { host.state = v.state; paint(); }).catch(function (e) { msg.textContent = e.message; }).then(function () { b.disabled = false; });
-    };
-    m.querySelector('[data-del]').onclick = function () {
-      if (!confirm('删除这个作业和所有学生的进度？删除后学生的链接也打不开了，无法恢复。')) return;
-      db(code, 'DELETE').then(function () { saveMine(mine().filter(function (x) { return x.code !== code; })); manage(); }).catch(function (e) { msg.textContent = '没有删除成功：' + e.message; });
-    };
-    var players = {};
-    function paint() {
-      if (!M || M !== m) return;
-      m.querySelector('[data-head]').innerHTML = hd(esc(host ? host.title : code), host ? MODES.filter(function (x) { return modesOf(host)[x[0]]; }).map(function (x) { return x[1]; }).join(' ') + ' · ' + (host.words || 0) + ' 个词 · 布置于 ' + new Date(host.created).toLocaleString() + (host.state !== 'ended' ? ' · <span style="color:#86efac">开放中</span>' : ' · <span style="color:#fca5a5">已结束</span>') : '');
-      var x = m.querySelector('.v3-x'); if (x) x.onclick = shut;
-      m.querySelector('[data-toggle]').textContent = host && host.state !== 'ended' ? '结束作业' : '重新开放';
-      var md = modesOf(host), sw = m.querySelector('[data-sw]');
-      sw.innerHTML = tiles(function (k) { return !!md[k]; });
-      [].forEach.call(sw.querySelectorAll('[data-mode]'), function (b) { b.onclick = function () {
-        var nx = {}; MODES.forEach(function (x) { nx[x[0]] = !!md[x[0]]; }); nx[b.getAttribute('data-mode')] = !nx[b.getAttribute('data-mode')];
-        if (!MODES.some(function (x) { return nx[x[0]]; })) { msg.textContent = '至少点亮一个游戏模式。'; return; }
-        b.disabled = true; db(code + '/host', 'PATCH', { modes: nx }).then(function () { host.modes = nx; msg.textContent = ''; paint(); }).catch(function (e) { b.disabled = false; msg.textContent = '没有改成：' + e.message; });
-      }; });
-      var rows = Object.keys(players || {}).map(function (k) { return players[k]; }).filter(function (p) { return p && p.name; }).sort(function (a, b) { return (b.known || 0) - (a.known || 0) || (b.seen || 0) - (a.seen || 0); });
-      var tot = host && host.words || 1;
-      m.querySelector('[data-body]').innerHTML = '<h3>学生进度 · ' + rows.length + ' 人</h3>' + (rows.length ? '<table><tr><th>学生</th><th>看过</th><th>会了</th><th style="width:26%"></th>' + (modesOf(host).type ? '<th>闯关</th><th>字/分</th>' : '') + '<th>最近</th></tr>' + rows.map(function (p) {
-        var k = Math.min(tot, p.known || 0), s = Math.min(tot, p.seen || 0);
-        return '<tr><td>' + esc(p.name) + '</td><td>' + s + '/' + tot + '</td><td>' + k + '</td><td><div class="v3-bar"><i style="width:' + Math.round(k / tot * 100) + '%"></i></div></td>' + (modesOf(host).type ? '<td>' + typeCell(p.type) + '</td><td>' + (p.type && p.type.best ? p.type.best.cpm : '—') + '</td>' : '') + '<td style="color:#8190a8">' + ago(p.at) + '</td></tr>';
-      }).join('') + '</table>' : '<div class="v3-none">还没有学生加入。把课堂码或链接发给学生。</div>');
-    }
-    function load() {
-      return db(code).then(function (d) {
-        if (!d || !d.host) { m.querySelector('[data-body]').innerHTML = '<div class="v3-none">这个作业已经不存在了。</div>'; clearInterval(poll); return; }
-        host = d.host; players = d.players || {}; paint();
-      }).catch(function (e) { msg.textContent = '读取失败：' + e.message; });
-    }
-    load(); poll = setInterval(function () { if (!document.hidden) load(); }, 4000);
-  }
-
-  function typeCell(t) {   // 3D Type: the highest level with a star, and its stars
-    if (!t || !t.lv) return '—'; var top = 0; Object.keys(t.lv).forEach(function (n) { if (t.lv[n] > 0 && +n > top) top = +n; });
-    return top ? '第 ' + top + ' 关 ' + '★★★'.slice(0, t.lv[top]) : '—';
-  }
-
-  /* Solo: what the students see, here, full screen (?preview: nothing goes into the progress) */
-  function solo(code) {
-    var o = document.createElement('div'); o.id = 'v3-solo';
-    o.innerHTML = '<iframe title="Solo" allow="autoplay; fullscreen"></iframe><div class="v3s-bar"><b>🕹 Solo · 学生看到的样子</b><span>预览不计入进度</span><button type="button" aria-label="结束 Solo">✕</button></div>';
-    o.querySelector('iframe').src = page(code) + '&preview=1';
-    o.querySelector('button').onclick = function () { o.remove(); };
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-    document.body.appendChild(o);
-  }
-
-  /* ---------------- every assignment made on this device ---------------- */
-  function manage() {
-    var all = mine();
-    var m = modal(hd('我布置的作业', '在这台设备上布置的作业；点开看学生进度。') + (all.length ? '<div class="v3-mine">' + all.map(function (x) {
-      return '<button type="button" data-code="' + esc(x.code) + '"><b>' + esc(x.code) + '</b>' + (x.modes ? MODES.filter(function (q) { return x.modes[q[0]]; }).map(function (q) { return q[1]; }).join('') + ' ' : '') + esc(x.title) + '<small>' + (x.words || 0) + ' 词 · ' + new Date(x.at).toLocaleDateString() + '</small></button>';
-    }).join('') + '</div>' : '<div class="v3-none">还没有布置过 3D 词卡作业。在词表旁点「3D 词卡」开始。</div>'));
-    [].forEach.call(m.querySelectorAll('[data-code]'), function (b) { b.onclick = function () { roster(b.getAttribute('data-code')); }; });
-  }
-
-  /* ---------------- the entries: a "3D 词卡" button on each word list ---------------- */
-  function sets() { try { return window.MinestTeachingSets && MinestTeachingSets.read ? MinestTeachingSets.read() : null; } catch (e) { return null; } }
-  function entryBtn(cls, id) {
-    var b = document.createElement('button'); b.type = 'button'; b.className = cls + ' v3-entry'; b.textContent = '🎓 布置给学生'; b.title = '把这个词表布置给学生：3D 词卡或 Knowledge Drive';
-    b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); var s = sets(); if (s) assign(s, { listIds: [id] }); }, true);
-    return b;
-  }
-  function decorate() {
-    if (window.isStudentMode && window.isStudentMode()) return;
-    [].forEach.call(document.querySelectorAll('.tl-row[data-set-row]'), function (r) {
-      if (r.querySelector('.v3-entry')) return; var id = r.getAttribute('data-set-row'), ed = r.querySelector('[data-set-edit]');
-      var b = entryBtn(ed ? ed.className : 'mlv-btn alt', id); if (ed && ed.parentNode) ed.parentNode.insertBefore(b, ed.nextSibling); else r.appendChild(b);
-    });
-    [].forEach.call(document.querySelectorAll('.teacher-list-card'), function (c) {
-      if (c.querySelector('.v3-entry')) return; var sel = c.querySelector('[data-tm-select]'); if (!sel) return;
-      var b = entryBtn('teacher-btn teacher-btn-alt', sel.getAttribute('data-tm-select')); sel.parentNode.insertBefore(b, sel.nextSibling);
-    });
-  }
-  var q = 0;
-  new MutationObserver(function () { if (q) return; q = requestAnimationFrame(function () { q = 0; decorate(); }); }).observe(document.documentElement, { childList: true, subtree: true });
-
-  window.MinestVocab3D = { assign: assign, manage: manage, pack: pack, roster: roster };
 })();
 </script>
 <!-- mn-toolkit-host:start -->
@@ -192387,7 +192422,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
 
 /* Minest · Spatial Home — two rooms made from the interiors' GLBs (interiors-glb/assets, 2026-11-13):
    "kings-hall"  The King's Hall, Skokloster Castle (scan by Erik Lernestål, CC BY 4.0 — credited on screen)
-   "victorian"   The Victorian Study (Fox Dev assets, published with the author's permission per the user)
+   "victorian"   The Victorian Study (Minest's own rebuild: CC0 models from Poly Haven, tools/victorian-cc0)
    Each room gets an office corner with Spatial Home's own desk, chair, shelf and cabinet, so every thing keeps its usual
    place (the same anchor names as the other rooms); the EC–6 board stands on an easel. The rest of the hall is open to
    walk; what you cannot walk through comes from the model itself (triangles between knee and chest height, rasterised
@@ -193840,7 +193875,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
 9502: { p: [-0.85, -3.65], ry: -1.15 }, 9503: { p: [-0.35, -4.95], ry: -1.3 },                // two armchairs in the left foreground
 9500: { p: [-3.2, -10.9], ry: -1.36 }, 9501: { p: [-1.8, -10.4], ry: -0.99 },   // the fireplace pair, in the left foreground facing the fire
     9504: { p: VNT, ry: 0 }, 9506: { p: VNT, ry: 0 } };                                         // the round tables; the pedestal desk
-  var VICT = { realistic: true, id: 'victorian', name: 'EC–6 Victorian Study', finish: victorianFinish, glb: 'interiors-glb/assets/victorian_study.glb', lite: 'interiors-glb/assets/victorian_study_1k.glb', h: 6.5, lit: true, showroom: true,
+  var VICT = { realistic: true, id: 'victorian', name: 'EC–6 Victorian Study', finish: victorianFinish, glb: 'interiors-glb/assets/victorian_study_cc0.glb', lite: 'interiors-glb/assets/victorian_study_cc0_1k.glb', h: 6.5, lit: true, showroom: true,
     offset: [0, -0.2, -5.1], walk: [-8.4, -13.5, 8.4, 3.4], easel: null, far: 600,
     /* v20: each opening is one bay of the west bookcases, inside its uprights (bays: A −5.33…−7.06, B −7.29…−9.04,
        C −9.27…−11.00, D −11.23…−12.98; the front at x −8.36, the back at −8.85): A the rotating bookcase, C the board */
@@ -193865,7 +193900,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     movable: [
       { node: 'Armchair_NE', name: '扶手椅' }, { node: 'Armchair_NW', name: '扶手椅' }, { node: 'Armchair_SE', name: '扶手椅' }, { node: 'Armchair_SW', name: '扶手椅' },
       { node: 'Table_North', name: '圆桌' }, { node: 'Table_South', name: '圆桌 · 书桌' }, { node: 'Vase_North', name: '花瓶' }, { node: 'Vase_South', name: '花瓶' },
-      { node: 'Viola', name: '小提琴' }, { node: 'Rug_Hearth_North', name: '壁炉地毯' }, { node: 'Rug_Reading_South', name: '阅读地毯' },
+      { node: 'Viola', name: '座钟' }, { node: 'Rug_Hearth_North', name: '壁炉地毯' }, { node: 'Rug_Reading_South', name: '阅读地毯' },
       { node: 'Ladder_North', name: '图书梯' }, { node: 'Ladder_West', name: '图书梯' }
     ],
     anchors: {
@@ -193878,7 +193913,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       'floor.film': { p: [3.4, 0, -0.4], ry: -Math.PI / 2 }, 'floor.portal': { p: [VDOOR.x, 0, VDOOR.z], ry: -Math.PI / 2 }, 'floor.holo': { p: [-6.3, 0, 0.9], ry: Math.PI / 2 },
       'floor.window': { p: [VW.x, 0, VW.z], ry: -Math.PI / 2, w: VW.w, h: VW.h }
     },
-    credit: 'Victorian Study — Fox Dev assets, with the author\u2019s permission' };
+    credit: 'Victorian Study — Minest, with CC0 models from Poly Haven' };
 
   /* ───────── Outdoor offices (2026-11-14): argon's four painted 3D landscapes (outdoor-workspace) as places to work ─────────
      Each is argon's scene exactly as made — no stitching — seen from its own projection point (fitted from the mesh's UVs:
@@ -200748,21 +200783,30 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   /* ---------------------------------------------------------------- inside Minest: an entry in the Dock, and the room first if asked */
   var ICON = '🏛';
   var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11a8 8 0 0 1 16 0v9z"/><path d="M9 20v-5a3 3 0 0 1 6 0v5"/><path d="M3 20h18"/><path d="M12 3V1.8"/></svg>';
+  /* the Clun opening may be up (it shows at start, with the Dock over it): go in through its own way in, so it fades and
+     the Dock goes back; without it the room opens as before (Devin Review on #62) */
+  function openFromDock() {
+    var s = document.getElementById('mn-clun-splash');
+    if (s) { s.dispatchEvent(new Event('minest:enter-room')); return; }
+    PUB.open();
+  }
   function entries() {
     if (!document.getElementById('mn-spatial-home-trigger')) {     // a hidden button the Dock / native side can press
       var t = document.createElement('button'); t.type = 'button'; t.id = 'mn-spatial-home-trigger'; t.style.display = 'none'; t.setAttribute('aria-label', 'Spatial Home');
       t.addEventListener('click', function () { PUB.open(); }); document.body.appendChild(t);
     }
     var side = document.querySelector('.mn-bdock');                  // the glass Dock the page shows (as CarFlash does)
-    if (side && !side.querySelector('[data-spatial-home-dock]')) {
-      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
-      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); PUB.open(); });
+    // its own mark: the system keys, page keys and 看板 key carry data-spatial-home-dock too (so the room stays open when they
+    // are pressed), and as they come into the Dock first the tile used to think it was already there (2026-12-01)
+    if (side && !side.querySelector('[data-spatial-home-entry]')) {
+      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.setAttribute('data-spatial-home-entry', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
+      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); openFromDock(); });
       side.insertBefore(t2, side.firstChild);
     }
     var dock = document.querySelector('nav.ios-bottom-tab-bar');
-    if (dock && !dock.querySelector('[data-spatial-home-dock]')) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.title = 'Spatial Home · 我的房间';
-      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { PUB.open(); }; dock.appendChild(b);
+    if (dock && !dock.querySelector('[data-spatial-home-entry]')) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.setAttribute('data-spatial-home-entry', ''); b.title = 'Spatial Home · 我的房间';
+      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { openFromDock(); }; dock.appendChild(b);
     }
   }
   var queued = false;
@@ -200816,7 +200860,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       if (opened) return;
       opened = true;
       clearTimeout(to); window.removeEventListener('message', on); window.removeEventListener('resize', fit); if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
-      clearInterval(dockT);
+      clearInterval(dockT); document.removeEventListener('keydown', keyWake, true);
       function remove() { f.remove(); dockTop(false); if (core) core.detach(f); }
       if (leaveOpening) { remove(); return; }
       if (core) core.detach(f);
@@ -200825,6 +200869,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     }
     f.addEventListener('minest:leave-opening', function () { end(true); });
     f.addEventListener('minest:open-web', function () { feature = '@mac-web'; end(); });
+    f.addEventListener('minest:enter-room', function () { end(); });   // the Dock's Spatial Home key over the opening: in, as the door does
     function on(e) {
       if (e.source !== f.contentWindow || !e.data || typeof e.data.clun !== 'string') return;
       if (e.data.clun === 'ready') { ready = true; clearTimeout(to); if (!window.Minest3D) prefetchRoom(); }
@@ -200833,6 +200878,14 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       else if (e.data.clun === 'enter') { feature = typeof e.data.feature === 'string' ? e.data.feature : (typeof e.data.action === 'string' && /^(pack|env|views|set)$/.test(e.data.action) ? '@' + e.data.action : null); end(); }   /* 进房间后打开某个功能，或按房间顶栏的同一个按钮（@pack 背包、@env 环境、@views 窗外、@set 设置） */   /* Clun 里点了 ≡ 的某项、或书桌上的打字机 / 羽毛笔：进房间后打开它 */
     }
     window.addEventListener('message', on);
+    /* keys on this page before the opening has the focus (desktop): a movement key tells the opening it was touched and
+       hands it the focus, so the next one walks; other keys (the Dock's) stay here */
+    function keyWake(e) {
+      if (!ready || opened || !/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/i.test(e.key || '')) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+      try { f.contentWindow.postMessage({ clunWake: 1 }, '*'); f.focus(); } catch (er) {}
+    }
+    document.addEventListener('keydown', keyWake, true);
   }
   /* 开屏放着的时候，把要进的房间的模型先下好（扫描房间 8 MB，iOS App 里走网络） */
   function prefetchRoom() { try { var env = settings().env || 'victorian'; if (window.SpatialGLB) setTimeout(function () { SpatialGLB.prefetch(env); }, 600); } catch (e) {} }
@@ -201610,6 +201663,10 @@ html.duo body .mn-bdock.mn-bdock { transition: transform .38s cubic-bezier(.2,.9
 
 /* the press is drawn by duo-motion.js: no grey tap flash on top of it (the page clears it for <button> only) */
 html.duo [role=button], html.duo [role=tab], html.duo [role=menuitem], html.duo [role=option], html.duo a[href], html.duo summary, html.duo label[for] { -webkit-tap-highlight-color: transparent; }
+
+/* students (/iphone?play, 2026-12-01, the user): no Dock at all, so they can't leave for other screens — this outranks the Duo's
+   own ".mn-bdock.mn-bdock.mn-bdock" display:flex above (its :not()s make it 0,9,2), which brought the Dock back over system-bar.css's student rule */
+html.student-mode.student-mode.student-mode.student-mode body .mn-bdock.mn-bdock.mn-bdock.mn-bdock.mn-bdock.mn-bdock.mn-bdock, html.student-mode.student-mode #sh-dock, html.student-mode.student-mode [data-spatial-home-dock] { display: none !important; }
 </style>
 <script id="mn-duo-pages-js">
 /* Minest · the Duo's pages in the system Dock (2026-11-26, the user's three rules, page by page):
@@ -210073,5 +210130,337 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
   }
 }
 </style></template>
+<script id="mn-vocab3d-js">
+/* Minest · 3D 词卡作业 · 教师端 (2026-11-20, the user: an isolated 3D dynamic-card page for students' vocabulary,
+   word lists assigned from the teacher side).
+   A word list (a teaching word set, or lists of the board in view) becomes an assignment: a code and a link to the
+   student page (vocab3d.html?code=CODE, /vocab). Students study the words as 3D cards; the teacher sees each student's
+   progress live, can close the assignment (students may still look; nothing more is recorded) or delete it.
+   Data: Firebase Realtime Database /minest-live/{CODE} (the same place Minest Live keeps a class game; an
+   assignment's code starts with V): host = { kind: 'vocab3d', title, board, state: live | ended, created }, players/{pid}.
+   Entry points: "3D 词卡" on each list in Word Lists (the Live teacher panel) and in 教师端 · 词表管理; MinestVocab3D.assign(board, o).
+   window.MinestVocab3D = { assign, manage, pack } */
+(function () {
+  'use strict';
+  if (window.MinestVocab3D) return;
+  var DB = 'https://minest-33761-default-rtdb.firebaseio.com/minest-live/';
+  var SITE = /vercel\.app$/.test(location.hostname) ? location.origin : 'https://minest-app.vercel.app';
+  var MINE = 'minest.vocab3d.mine.v1';
+
+  function db(path, method, body) {
+    return fetch(DB + path + '.json', { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('网络错误（' + r.status + '）'); return r.json(); });
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function str(v, n) { v = v == null ? '' : String(v).replace(/<[^>]*>/g, ' ').replace(/[#*_>`]/g, '').replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n - 1) + '…' : v; }
+  function newCode() { var o = String(1 + Math.floor(Math.random() * 9)); for (var i = 0; i < 5; i++) o += Math.floor(Math.random() * 10); return o; }   // six digits, like a Live game's
+  function mine() { try { return JSON.parse(localStorage.getItem(MINE) || '[]') || []; } catch (e) { return []; } }
+  function saveMine(m) { try { localStorage.setItem(MINE, JSON.stringify(m.slice(0, 60))); } catch (e) {} }
+  function link(code) { return SITE + '/iphone?play=' + code; }   // the one student entry: Live's join (the code opens this assignment)
+  function page(code) { return (/^https?:$/.test(location.protocol) ? location.origin : SITE) + '/vocab3d.html?code=' + code; }
+  function ago(t) { if (!t) return '—'; var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? '刚刚' : s < 3600 ? Math.floor(s / 60) + ' 分钟前' : s < 86400 ? Math.floor(s / 3600) + ' 小时前' : new Date(t).toLocaleDateString(); }
+
+  /* a card, as the student page needs it: words, meaning, sound, examples, roots — and a picture only when it is on the web
+     (a picture kept on this device cannot reach a student's) */
+  function imgOf(c) {
+    var u = '';
+    try { if (window.MinestImageViews && MinestImageViews.image) { var im = MinestImageViews.image(c) || {}; u = im.thumb || im.full || ''; } } catch (e) {}
+    if (!u) u = c.image || c.img || (c.cover && (c.cover.url || c.cover.src)) || '';
+    return /^https?:\/\//.test(u) ? u : '';
+  }
+  function pack(c) {
+    var o = { id: String(c.id), title: str(c.title, 90) }, d = c.definitions || {};
+    if (c.titleZh) o.titleZh = str(c.titleZh, 90);
+    var pyLike = function (v) { return /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(String(v || '')); };   // a pinyin back is the sound, not the meaning
+    var pr = c.pron; pr = typeof pr === 'string' ? pr : pr && (pr.ipa || pr.phonetic || pr.us || pr.text) || c.phonetic || c.py || c.pinyin || '';
+    if (!pr && /[\u3400-\u9fff]/.test(c.title || '')) { try { pr = window.MinestTeachingAssets && MinestTeachingAssets.pinyin ? MinestTeachingAssets.pinyin(c.title) : ''; } catch (e) {} if (/[\u3400-\u9fff]/.test(pr || '')) pr = ''; }
+    if (!pr && pyLike(c.desc || c.back)) pr = c.desc || c.back;
+    if (pr) o.pron = str(pr, 60);
+    var mean = [c.meaning, c.en, c.back, c.desc, c.description].filter(function (v) { return v && String(v).trim() && !pyLike(v); })[0] || '';
+    if (mean) o.meaning = str(mean, 300);
+    if (d.en || c.definitionEn) o.defEn = str(d.en || c.definitionEn, 300);
+    if (d.zh || c.definitionZh) o.defZh = str(d.zh || c.definitionZh, 200);
+    var ex = (Array.isArray(c.examples) ? c.examples : []).map(function (e) { return typeof e === 'string' ? e : e && e.text; }).filter(Boolean).slice(0, 3).map(function (e) { return str(e, 220); });
+    if (ex.length) o.examples = ex;
+    var rel = (Array.isArray(c.relatedWords) ? c.relatedWords : []).map(function (r) { return typeof r === 'string' ? r : r && (r.word || r.text); }).filter(Boolean).slice(0, 6).map(function (r) { return str(r, 40); });
+    if (rel.length) o.related = rel;
+    var ety = c.etymology || c.roots || c.wordRoot || c.origin; if (ety) o.ety = str(ety, 200);
+    if (c.hint) o.hint = str(c.hint, 160);
+    var im = imgOf(c); if (im) o.img = im;
+    return o;
+  }
+  function packBoard(b, ids, title) {
+    var cols = (b.columns || []).filter(function (c) { return !ids || ids.indexOf(c.id) >= 0; }).map(function (c) {
+      var cards = (c.cards || []).filter(function (k) { return k && k.title && !k.teachingArchived; }).map(pack);
+      return { id: String(c.id), title: str(c.title || '词表', 60), color: c.color || '', cards: cards };
+    }).filter(function (c) { return c.cards.length; });
+    return { id: String(b.id || 'board'), title: str(title || b.title || '3D 词卡', 80), columns: cols };
+  }
+
+  /* ---------------- the look ---------------- */
+  var css = document.createElement('style');
+  /* the look: Minest Live's (Blooket-like) — a purple room, white chunky cards, Titan One titles, buttons that press down */
+  var PAL = ['#0bc2cf', '#ff9f1c', '#3d8bfd', '#7b2ff7', '#00a69c', '#e8505b', '#ff4f7b', '#a46bff', '#c98a1c', '#ff7a59', '#4b11b8', '#22b35e', '#ff4f7b'];   // a colour per mode (the students' level map uses the same)
+  var INK = '#2f2a3d', MUTE = '#7a7090', PURP = '#7b2ff7', DEEP = '#4b11b8', TEAL = '#0bc2cf', GOLD = '#ffcc00';
+  var TITLE = '"Titan One","Lilita One",Nunito,system-ui,sans-serif', BODY = 'Nunito,"Nunito Sans",ui-rounded,system-ui,sans-serif';
+  var BTN = 'border:0;border-radius:14px;font-family:' + TITLE + ';font-weight:400;letter-spacing:.02em;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18);box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),0 4px 10px rgba(40,0,90,.2);padding:11px 18px 15px;cursor:pointer';
+  if (!document.getElementById('mlv-toon-font')) { var fl = document.createElement('link'); fl.id = 'mlv-toon-font'; fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@600;700;800;900&display=swap'; document.head.appendChild(fl); }
+  css.textContent = [
+    '#v3t{position:fixed;inset:0;z-index:2147483300;display:grid;place-items:center;padding:16px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.045) 0 26px,transparent 26px 52px),linear-gradient(160deg,rgba(106,34,238,.92),rgba(123,47,247,.92) 45%,rgba(155,77,255,.92));font-family:' + BODY + ';font-weight:700;color:' + INK + '}',
+    '#v3t .v3-m{width:min(600px,100%);max-height:min(90vh,880px);overflow:auto;border-radius:22px;background:#fff;box-shadow:inset 0 -7px 0 rgba(0,0,0,.09),0 14px 34px rgba(40,0,90,.35);padding:22px 22px 18px}',
+    '#v3t h2{margin:0;font:400 24px/1.15 ' + TITLE + ';color:' + PURP + ';letter-spacing:.02em}#v3t .v3-sub{margin:6px 0 0;color:' + MUTE + ';font-size:14px;font-weight:700}',
+    '#v3t .v3-hd{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}#v3t .v3-hd>div{flex:1}',
+    '#v3t .v3-x{flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#f1ebff;color:' + PURP + ';font:400 17px ' + TITLE + ';box-shadow:inset 0 -4px 0 rgba(0,0,0,.1);cursor:pointer}',
+    '#v3t label.v3-f{display:block;margin:0 0 14px;font-size:13px;color:' + MUTE + ';font-weight:800}#v3t input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 13px;border-radius:12px;border:3px solid #e4d9ff;background:#fff;color:' + INK + ';font:800 16px ' + BODY + ';outline:none}#v3t input[type=text]:focus{border-color:#9b4dff}',
+    '#v3t .v3-lists{display:flex;flex-direction:column;gap:8px;margin:8px 0 16px;max-height:240px;overflow:auto;padding:2px}',
+    '#v3t .v3-l{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;background:#f6f2ff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.06);cursor:pointer;font-size:15px;font-weight:800}#v3t .v3-l input{accent-color:' + PURP + ';width:19px;height:19px}#v3t .v3-l small{margin-left:auto;color:' + MUTE + '}',
+    '#v3t .v3-b{' + BTN + ';background:' + TEAL + ';font-size:15px}#v3t .v3-b:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22)}#v3t .v3-b.pri{background:' + GOLD + ';color:' + INK + ';text-shadow:none}#v3t .v3-b.solo{background:#ff4f7b}#v3t .v3-b.warn{background:#fff;color:#e8505b;text-shadow:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.1),0 3px 8px rgba(40,0,90,.15)}#v3t .v3-b[disabled]{opacity:.5}',
+    '#v3t .v3-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#v3t .v3-msg{min-height:18px;margin:10px 0 0;font-size:14px;color:#e8505b}',
+    '#v3t .v3-code{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-radius:18px;background:' + PURP + ';color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2);margin-bottom:12px}',
+    '#v3t .v3-code b{font:400 44px/1 ' + TITLE + ';letter-spacing:.12em;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25)}#v3t .v3-code span{display:block;font-size:13px;color:rgba(255,255,255,.8);margin-bottom:6px}',
+    '#v3t .v3-code .v3-b{background:#fff;color:' + PURP + ';text-shadow:none}',
+    '#v3t .v3-link{display:flex;gap:8px;align-items:center;margin-bottom:6px}#v3t .v3-link code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px 12px;border-radius:12px;background:#f6f2ff;font:800 13px ' + BODY + ';color:' + PURP + '}',
+    '#v3t .v3-hint{margin:0 0 14px;color:' + MUTE + ';font-size:13px}#v3t .v3-hint b{color:' + INK + '}',
+    '#v3t table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14.5px}#v3t th{text-align:left;color:' + MUTE + ';font-weight:800;font-size:12.5px;padding:2px 8px}#v3t td{padding:10px 8px;background:#f6f2ff}#v3t td:first-child{border-radius:12px 0 0 12px;font-weight:900}#v3t td:last-child{border-radius:0 12px 12px 0}',
+    '#v3t .v3-bar{height:10px;border-radius:5px;background:#e4d9ff;overflow:hidden;min-width:70px}#v3t .v3-bar i{display:block;height:100%;background:' + TEAL + ';border-radius:5px}',
+    '#v3t .v3-none{padding:20px;text-align:center;color:' + MUTE + ';font-size:14.5px;border:3px dashed #e4d9ff;border-radius:16px}',
+    '#v3t .v3-mine{display:flex;flex-direction:column;gap:8px}#v3t .v3-mine button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;border-radius:14px;border:0;background:#f6f2ff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.06);color:' + INK + ';font:800 15px ' + BODY + ';cursor:pointer}#v3t .v3-mine b{font:400 16px ' + TITLE + ';color:' + PURP + ';letter-spacing:.06em}#v3t .v3-mine small{margin-left:auto;color:' + MUTE + '}',
+    '#v3t h3{margin:18px 0 6px;font:400 18px ' + TITLE + ';color:' + INK + ';letter-spacing:.02em}',
+    '#v3t .v3-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 18px}#v3t .v3-views label{position:relative;display:flex;flex-direction:column;gap:4px;padding:13px 12px 13px 38px;border-radius:16px;background:#f6f2ff;box-shadow:inset 0 -5px 0 rgba(0,0,0,.07);cursor:pointer}',
+    '#v3t .v3-views input{position:absolute;left:13px;top:15px;accent-color:' + PURP + ';width:17px;height:17px}#v3t .v3-views b{font:400 16px ' + TITLE + ';letter-spacing:.02em}#v3t .v3-views small{font-size:12px;color:' + MUTE + '}#v3t .v3-views label:has(input:checked){background:' + PURP + ';color:#fff}#v3t .v3-views label:has(input:checked) small{color:rgba(255,255,255,.85)}',
+    '#v3t .v3-sw{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 6px}#v3t .v3-sw button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px 14px;border:0;border-radius:16px;background:#c9c2d8;color:#fff;cursor:pointer;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14);font-family:' + BODY + '}',
+    '#v3t .v3-sw button span{font-size:26px;filter:grayscale(1);opacity:.7}#v3t .v3-sw button b{font:400 15px ' + TITLE + ';letter-spacing:.02em}#v3t .v3-sw button i{font-style:normal;font:400 13px ' + TITLE + ';padding:2px 12px 4px;border-radius:9px;background:rgba(0,0,0,.18)}',
+    '#v3t .v3-sw button.on{background:#22b35e;box-shadow:inset 0 -6px 0 rgba(0,0,0,.22)}#v3t .v3-sw button.on span{filter:none;opacity:1}#v3t .v3-sw button.on i{background:' + GOLD + ';color:' + INK + '}#v3t .v3-sw button:active{transform:translateY(3px)}',
+    '#v3t .v3-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin:8px 0 16px}#v3t .v3-tg{grid-column:1/-1;margin:6px 0 -2px;font:400 14px ' + TITLE + ';color:' + MUTE + ';letter-spacing:.03em}',
+    '#v3t .v3-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px 14px;border:0;border-radius:18px;background:#c9c2d8;color:#fff;cursor:pointer;text-align:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14);font-family:' + BODY + ';font-weight:800}',
+    '#v3t .v3-tile .ic{font-size:36px;line-height:1.1;filter:grayscale(1);opacity:.6}#v3t .v3-tile b{font:400 16px ' + TITLE + ';letter-spacing:.02em}#v3t .v3-tile small{font-size:11.5px;line-height:1.35;opacity:.92}',
+    '#v3t .v3-tile.on{box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),0 6px 14px rgba(40,0,90,.22)}#v3t .v3-tile.on .ic{filter:drop-shadow(0 3px 0 rgba(0,0,0,.15));opacity:1}#v3t .v3-tile.on b{text-shadow:0 2px 0 rgba(0,0,0,.18)}',
+    PAL.map(function (c, i) { return '#v3t .v3-tile.on.c' + i + '{background:' + c + '}'; }).join('') + '#v3t .v3-tile:active{transform:translateY(3px)}#v3t .v3-tile[disabled]{opacity:.7}',
+    '#v3t .v3-tile{padding:12px 6px 11px}#v3t .v3-tile .ic{font-size:30px}#v3t .v3-tile b{font-size:14px}#v3t .v3-tile small{font-size:11px}',
+    '#v3-solo{position:fixed;inset:0;z-index:2147483400;background:' + DEEP + '}#v3-solo iframe{position:absolute;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 52px);width:100%;height:calc(100% - env(safe-area-inset-top,0px) - 52px);border:0;background:#000}',
+    '#v3-solo .v3s-bar{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 52px);padding:env(safe-area-inset-top,0px) 10px 0 18px;box-sizing:border-box;display:flex;align-items:center;gap:12px;background:' + DEEP + ';color:#fff;font-family:' + BODY + ';font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.18);white-space:nowrap}#v3-solo .v3s-bar button{margin-left:auto}',
+    '#v3-solo .v3s-bar b{font:400 16px ' + TITLE + ';letter-spacing:.02em}#v3-solo .v3s-bar span{font-size:12.5px;opacity:.85}#v3-solo .v3s-bar button{width:36px;height:36px;border:0;border-radius:11px;background:#fff;color:' + PURP + ';font:400 16px ' + TITLE + ';box-shadow:inset 0 -4px 0 rgba(0,0,0,.12);cursor:pointer}',
+    '.v3-entry{white-space:nowrap}'
+  ].join('');
+  document.head.appendChild(css);
+
+  var MODES = [['cards', '🧊', '3D 词卡', '十种 3D 动态卡片 · 爆炸学习卡', '3D 卡片'],
+    ['drive', '🚗', 'Knowledge Drive', '坐车沿路看词', '动态呈现'], ['train', '🚆', 'Knowledge Train', '车窗外一路看词', '动态呈现'],
+    ['metro', '🚇', 'Knowledge Metro', '每个词一站', '动态呈现'], ['tower', '🏙', 'Skyscraper', '坐电梯逛大楼', '动态呈现'],
+    ['roadtrip', '🛣', 'Road Trip', '名路自驾', '动态呈现'], ['rack', '🎠', 'Rotating Rack', '旋转展架挑词', '动态呈现'],
+    ['library', '📚', 'Library', '书架上抽书', '动态呈现'], ['museum', '🏛', 'Museum', '逛博物馆', '动态呈现'],
+    ['city', '🌆', 'Knowledge City', '逛街看词', '动态呈现'], ['galaxy', '🌌', 'Galaxy', '开飞船登星球', '动态呈现'],
+    ['balloon', '🎈', 'Balloon', '热气球飘过词', '动态呈现'], ['type', '⌨️', '3D Type', '拼音打字：跟打 + 闯关', '打字']];
+  function tiles(on) {   // the modes as level-map tiles, grouped
+    var out = '', g = '';
+    MODES.forEach(function (x, i) { if (x[4] !== g) { g = x[4]; out += '<div class="v3-tg">' + g + '</div>'; } out += tile(x, i, on(x[0], i)); });
+    return out;
+  }
+  function modesOf(h) { if (h && h.modes) return h.modes; var o = {}; o[h && (h.view === 'drive' || h.view === 'type') ? h.view : 'cards'] = true; return o; }
+  /* a game mode as a tile of the students' level map: lit = on, grey = off (2026-11-20, the user) */
+  function tile(x, i, on) { return '<button type="button" class="v3-tile c' + i + (on ? ' on' : '') + '" data-mode="' + x[0] + '" aria-pressed="' + !!on + '"><span class="ic">' + x[1] + '</span><b>' + x[2] + '</b><small>' + x[3] + '</small></button>'; }
+  var M = null, poll = 0;
+  function shut() { clearInterval(poll); poll = 0; if (M) { M.remove(); M = null; } document.removeEventListener('keydown', onKey, true); }
+  function onKey(e) { if (e.key === 'Escape' && M) { e.stopPropagation(); shut(); } }
+  function modal(html) {
+    shut(); M = document.createElement('div'); M.id = 'v3t'; M.innerHTML = '<div class="v3-m" role="dialog" aria-modal="true">' + html + '</div>';
+    M.addEventListener('click', function (e) { if (e.target === M) shut(); });
+    ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (t) { M.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    document.body.appendChild(M); document.addEventListener('keydown', onKey, true);
+    var x = M.querySelector('.v3-x'); if (x) x.onclick = shut;
+    return M;
+  }
+  function hd(title, sub) { return '<div class="v3-hd"><div><h2>' + title + '</h2>' + (sub ? '<p class="v3-sub">' + sub + '</p>' : '') + '</div><button type="button" class="v3-x" aria-label="关闭">✕</button></div>'; }
+
+  /* ---------------- assign ---------------- */
+  function assign(board, o) {
+    o = o || {}; if (!board || !(board.columns || []).length) { alert('没有可以布置的词表。'); return; }
+    var cols = board.columns.filter(function (c) { return !c.teachingListArchived && (c.cards || []).some(function (k) { return k && k.title && !k.teachingArchived; }); });
+    var pre = o.listIds || (cols.length === 1 ? [cols[0].id] : []);
+    var title = o.title || (pre.length === 1 ? (cols.filter(function (c) { return c.id === pre[0]; })[0] || {}).title : board.title) || '3D 词卡';
+    var m = modal(hd('布置给学生', '学生在 /iphone?play 输入课堂码，在关卡地图里玩你开放的游戏模式；你在这里随时开关模式、看每个人的进度。') +
+      '<label class="v3-f">作业标题<input type="text" data-t maxlength="80" value="' + esc(title) + '"></label>' +
+      '<div style="font-size:12.5px;color:#93a0b8;font-weight:600">选择词表</div><div class="v3-lists">' +
+      cols.map(function (c) { var n = (c.cards || []).filter(function (k) { return k && k.title && !k.teachingArchived; }).length;
+        return '<label class="v3-l"><input type="checkbox" value="' + esc(c.id) + '"' + (pre.indexOf(c.id) >= 0 ? ' checked' : '') + '>' + esc(c.title || '词表') + '<small>' + n + ' 个词</small></label>'; }).join('') +
+      '</div><div style="font-size:13px;color:#7a7090;font-weight:800">游戏模式 · 点亮即开（之后在课堂码界面也能随时点）</div><div class="v3-tiles" data-pick>' +
+      tiles(function (k, i) { return i === 0; }) +
+      '</div><div class="v3-row"><button type="button" class="v3-b pri" data-go>生成课堂码</button><button type="button" class="v3-b" data-mine>我布置的作业</button></div><p class="v3-msg" data-msg></p>');
+    m.querySelector('[data-mine]').onclick = manage;
+    [].forEach.call(m.querySelectorAll('[data-pick] [data-mode]'), function (b) { b.onclick = function () { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); }; });
+    m.querySelector('[data-go]').onclick = function () {
+      var btn = this, msg = m.querySelector('[data-msg]'), ids = [].map.call(m.querySelectorAll('.v3-lists input:checked'), function (i) { return i.value; });
+      if (!ids.length) { msg.textContent = '至少选一个词表。'; return; }
+      var t = m.querySelector('[data-t]').value.trim() || '3D 词卡', pb = packBoard(board, ids, t), n = pb.columns.reduce(function (s, c) { return s + c.cards.length; }, 0);
+      if (!n) { msg.textContent = '选中的词表里没有词。'; return; }
+      if (!m.querySelector('[data-pick] [data-mode].on')) { msg.textContent = '至少点亮一个游戏模式。'; return; }
+      if (n > 400) { msg.textContent = '一次最多布置 400 个词（现在 ' + n + ' 个），请少选几个词表。'; return; }
+      btn.disabled = true; msg.textContent = '';
+      (function tryCode(k) {
+        var code = newCode();
+        return db(code).then(function (cur) {
+          if (cur && k < 5) return tryCode(k + 1);
+          if (cur) throw new Error('课堂码冲突，请再试一次。');
+          var md = {}; [].forEach.call(m.querySelectorAll('[data-pick] [data-mode]'), function (x) { md[x.getAttribute('data-mode')] = x.classList.contains('on'); });
+          var vw = MODES.filter(function (x) { return md[x[0]]; }).map(function (x) { return x[0]; })[0] || 'cards';
+          var host = { kind: 'vocab3d', v: 2, view: vw, modes: md, title: t, board: pb, state: 'live', created: { '.sv': 'timestamp' }, words: n };
+          return db(code + '/host', 'PUT', host).then(function () {
+            var all = mine().filter(function (x) { return x.code !== code; }); all.unshift({ code: code, title: t, at: Date.now(), words: n, modes: md }); saveMine(all);
+            roster(code);
+          });
+        });
+      })(0).catch(function (e) { btn.disabled = false; msg.textContent = '没有布置成功：' + (e.message || e); });
+    };
+  }
+
+  /* ---------------- one assignment: code, link, students ---------------- */
+  function roster(code) {
+    var m = modal('<div data-head></div><div class="v3-code"><div><span>课堂码</span><b>' + esc(code) + '</b></div><button type="button" class="v3-b" data-copy-code>复制</button></div>' +
+      '<div class="v3-link"><code>' + esc(link(code)) + '</code><button type="button" class="v3-b pri" data-copy>复制链接</button></div><p class="v3-hint">学生打开 <b>' + esc(SITE.replace(/^https?:\/\//, '')) + '/iphone?play</b>，输入课堂码和名字就能进入。</p>' +
+      '<h3>游戏模式 · 点亮即开</h3><div class="v3-tiles" data-sw></div>' +
+      '<div data-body><div class="v3-none">正在读取…</div></div>' +
+      '<div class="v3-row" style="margin-top:16px"><button type="button" class="v3-b solo" data-open-page>🕹 Solo 试玩</button><button type="button" class="v3-b" data-toggle></button><button type="button" class="v3-b warn" data-del>删除作业</button><button type="button" class="v3-b" data-mine style="margin-left:auto">全部作业</button></div><p class="v3-msg" data-msg></p>');
+    var host = null, msg = m.querySelector('[data-msg]');
+    function copy(t, b) { var done = function () { var o = b.textContent; b.textContent = '已复制 ✓'; setTimeout(function () { b.textContent = o; }, 1400); };
+      try { navigator.clipboard.writeText(t).then(done, function () { prompt('复制这段：', t); }); } catch (e) { prompt('复制这段：', t); } }
+    m.querySelector('[data-copy]').onclick = function () { copy(link(code), this); };
+    m.querySelector('[data-copy-code]').onclick = function () { copy(code, this); };
+    m.querySelector('[data-open-page]').onclick = function () { solo(code); };
+    m.querySelector('[data-mine]').onclick = manage;
+    m.querySelector('[data-toggle]').onclick = function () {
+      if (!host) return; var b = this; b.disabled = true;
+      db(code + '/host', 'PATCH', { state: host.state === 'ended' ? 'live' : 'ended' }).then(function (v) { host.state = v.state; paint(); }).catch(function (e) { msg.textContent = e.message; }).then(function () { b.disabled = false; });
+    };
+    m.querySelector('[data-del]').onclick = function () {
+      if (!confirm('删除这个作业和所有学生的进度？删除后学生的链接也打不开了，无法恢复。')) return;
+      db(code, 'DELETE').then(function () { saveMine(mine().filter(function (x) { return x.code !== code; })); manage(); }).catch(function (e) { msg.textContent = '没有删除成功：' + e.message; });
+    };
+    var players = {};
+    function paint() {
+      if (!M || M !== m) return;
+      m.querySelector('[data-head]').innerHTML = hd(esc(host ? host.title : code), host ? MODES.filter(function (x) { return modesOf(host)[x[0]]; }).map(function (x) { return x[1]; }).join(' ') + ' · ' + (host.words || 0) + ' 个词 · 布置于 ' + new Date(host.created).toLocaleString() + (host.state !== 'ended' ? ' · <span style="color:#86efac">开放中</span>' : ' · <span style="color:#fca5a5">已结束</span>') : '');
+      var x = m.querySelector('.v3-x'); if (x) x.onclick = shut;
+      m.querySelector('[data-toggle]').textContent = host && host.state !== 'ended' ? '结束作业' : '重新开放';
+      var md = modesOf(host), sw = m.querySelector('[data-sw]');
+      sw.innerHTML = tiles(function (k) { return !!md[k]; });
+      [].forEach.call(sw.querySelectorAll('[data-mode]'), function (b) { b.onclick = function () {
+        var nx = {}; MODES.forEach(function (x) { nx[x[0]] = !!md[x[0]]; }); nx[b.getAttribute('data-mode')] = !nx[b.getAttribute('data-mode')];
+        if (!MODES.some(function (x) { return nx[x[0]]; })) { msg.textContent = '至少点亮一个游戏模式。'; return; }
+        b.disabled = true; db(code + '/host', 'PATCH', { modes: nx }).then(function () { host.modes = nx; msg.textContent = ''; paint(); }).catch(function (e) { b.disabled = false; msg.textContent = '没有改成：' + e.message; });
+      }; });
+      var rows = Object.keys(players || {}).map(function (k) { return players[k]; }).filter(function (p) { return p && p.name; }).sort(function (a, b) { return (b.known || 0) - (a.known || 0) || (b.seen || 0) - (a.seen || 0); });
+      var tot = host && host.words || 1;
+      m.querySelector('[data-body]').innerHTML = '<h3>学生进度 · ' + rows.length + ' 人</h3>' + (rows.length ? '<table><tr><th>学生</th><th>看过</th><th>会了</th><th style="width:26%"></th>' + (modesOf(host).type ? '<th>闯关</th><th>字/分</th>' : '') + '<th>最近</th></tr>' + rows.map(function (p) {
+        var k = Math.min(tot, p.known || 0), s = Math.min(tot, p.seen || 0);
+        return '<tr><td>' + esc(p.name) + '</td><td>' + s + '/' + tot + '</td><td>' + k + '</td><td><div class="v3-bar"><i style="width:' + Math.round(k / tot * 100) + '%"></i></div></td>' + (modesOf(host).type ? '<td>' + typeCell(p.type) + '</td><td>' + (p.type && p.type.best ? p.type.best.cpm : '—') + '</td>' : '') + '<td style="color:#8190a8">' + ago(p.at) + '</td></tr>';
+      }).join('') + '</table>' : '<div class="v3-none">还没有学生加入。把课堂码或链接发给学生。</div>');
+    }
+    function load() {
+      return db(code).then(function (d) {
+        if (!d || !d.host) { m.querySelector('[data-body]').innerHTML = '<div class="v3-none">这个作业已经不存在了。</div>'; clearInterval(poll); return; }
+        host = d.host; players = d.players || {}; paint();
+      }).catch(function (e) { msg.textContent = '读取失败：' + e.message; });
+    }
+    load(); poll = setInterval(function () { if (!document.hidden) load(); }, 4000);
+  }
+
+  function typeCell(t) {   // 3D Type: the highest level with a star, and its stars
+    if (!t || !t.lv) return '—'; var top = 0; Object.keys(t.lv).forEach(function (n) { if (t.lv[n] > 0 && +n > top) top = +n; });
+    return top ? '第 ' + top + ' 关 ' + '★★★'.slice(0, t.lv[top]) : '—';
+  }
+
+  /* Solo: what the students see, here, full screen (?preview: nothing goes into the progress) */
+  function solo(code) {
+    var o = document.createElement('div'); o.id = 'v3-solo';
+    o.innerHTML = '<iframe title="Solo" allow="autoplay; fullscreen"></iframe><div class="v3s-bar"><b>🕹 Solo · 学生看到的样子</b><span>预览不计入进度</span><button type="button" aria-label="结束 Solo">✕</button></div>';
+    o.querySelector('iframe').src = page(code) + '&preview=1';
+    o.querySelector('button').onclick = function () { o.remove(); };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    document.body.appendChild(o);
+  }
+
+  /* ---------------- every assignment made on this device ---------------- */
+  function manage() {
+    var all = mine();
+    var m = modal(hd('我布置的作业', '在这台设备上布置的作业；点开看学生进度。') + (all.length ? '<div class="v3-mine">' + all.map(function (x) {
+      return '<button type="button" data-code="' + esc(x.code) + '"><b>' + esc(x.code) + '</b>' + (x.modes ? MODES.filter(function (q) { return x.modes[q[0]]; }).map(function (q) { return q[1]; }).join('') + ' ' : '') + esc(x.title) + '<small>' + (x.words || 0) + ' 词 · ' + new Date(x.at).toLocaleDateString() + '</small></button>';
+    }).join('') + '</div>' : '<div class="v3-none">还没有布置过 3D 词卡作业。在词表旁点「3D 词卡」开始。</div>'));
+    [].forEach.call(m.querySelectorAll('[data-code]'), function (b) { b.onclick = function () { roster(b.getAttribute('data-code')); }; });
+  }
+
+  /* ---------------- the entries: a "3D 词卡" button on each word list ---------------- */
+  function sets() { try { return window.MinestTeachingSets && MinestTeachingSets.read ? MinestTeachingSets.read() : null; } catch (e) { return null; } }
+  function entryBtn(cls, id) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = cls + ' v3-entry'; b.textContent = '🎓 布置给学生'; b.title = '把这个词表布置给学生：3D 词卡或 Knowledge Drive';
+    b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); var s = sets(); if (s) assign(s, { listIds: [id] }); }, true);
+    return b;
+  }
+  function decorate() {
+    lvHook();
+    [].forEach.call(document.querySelectorAll('.mlv-lvpick'), function (pk) {   // its own heading in Live's level picker
+      var f = pk.querySelector('[data-lv="v3-cards"],[data-lv="v3-drive"]'); if (!f || pk.querySelector('.v3-lvsep')) return;
+      var h = document.createElement('span'); h.className = 'mlv-chip-sep v3-lvsep'; h.textContent = '🧊 动态呈现 · 点亮就进学生的闯关地图'; f.parentNode.insertBefore(h, f);
+    });
+    if (window.isStudentMode && window.isStudentMode()) return;
+    [].forEach.call(document.querySelectorAll('.tl-row[data-set-row]'), function (r) {
+      if (r.querySelector('.v3-entry')) return; var id = r.getAttribute('data-set-row'), ed = r.querySelector('[data-set-edit]');
+      var b = entryBtn(ed ? ed.className : 'mlv-btn alt', id); if (ed && ed.parentNode) ed.parentNode.insertBefore(b, ed.nextSibling); else r.appendChild(b);
+    });
+    [].forEach.call(document.querySelectorAll('.teacher-list-card'), function (c) {
+      if (c.querySelector('.v3-entry')) return; var sel = c.querySelector('[data-tm-select]'); if (!sel) return;
+      var b = entryBtn('teacher-btn teacher-btn-alt', sel.getAttribute('data-tm-select')); sel.parentNode.insertBefore(b, sel.nextSibling);
+    });
+  }
+  /* ---------------- Minest Live levels: 动态卡片 and Knowledge Drive light up with the other levels (2026-12-01, the user) ----------------
+     The teacher lights them in Live's level picker like any game; on the student's level map they open the 3D page
+     (vocab3d.html / vocab-drive.html ?live=1) full screen on the game's own words, handed over by postMessage — no code,
+     nothing written to the database by that page. Seeing every word clears the level (minest:arcade-done); leaving
+     early is minest:arcade-closed, so stars, coins and the map stay Live's own. */
+  var LV = [{ k: 'v3-cards', name: '动态卡片 · 3D Cards', icon: '🧊', tag: '十种 3D 动态卡片 · 爆炸学习卡', teach: 'v3-cards', group: 'v3', m: 'cards', page: 'vocab3d.html' },
+    { k: 'v3-drive', name: 'Knowledge Drive', icon: '🚗', tag: '坐车沿路看词', teach: 'v3-drive', group: 'v3', m: 'drive', page: 'vocab-drive.html' }];
+  var lvCur = null;
+  function lvPage(d) { return (/^https?:$/.test(location.protocol) ? location.origin : SITE) + '/' + d.page + '?live=1&m=' + d.m; }
+  function lvClose(done) {
+    var c = lvCur; if (!c) return; lvCur = null; window.removeEventListener('message', c.onMsg);
+    if (c.el && c.el.parentNode) c.el.remove();
+    var p = c.p || { seen: 0, known: 0 }, n = c.n || 1;
+    if (done !== false && p.seen >= n) window.dispatchEvent(new CustomEvent('minest:arcade-done', { detail: { mode: c.key, cleared: true, score: (p.known * 10 + p.seen * 5) * 10, combo: 0, c: Math.max(1, Math.min(n, p.seen)), w: 0 } }));   // a word looked at is an answer: Live passes a level on its answers (c + w > 0)
+    else if (done !== false) window.dispatchEvent(new CustomEvent('minest:arcade-closed'));
+  }
+  function lvStart(old, board, mode, levelKey) {
+    var d = LV.filter(function (x) { return x.teach === mode; })[0];
+    if (!d) return old && old.start ? old.start(board, mode, levelKey) : false;
+    var pb = packBoard(board || {}, null, board && board.title), n = pb.columns.reduce(function (s, c) { return s + c.cards.length; }, 0);
+    if (!n) return false;
+    lvClose(false);
+    var o = document.createElement('div'); o.id = 'v3-solo'; o.className = 'v3-live';
+    o.innerHTML = '<iframe title="' + esc(d.name) + '" allow="autoplay; fullscreen"></iframe><div class="v3s-bar"><b>' + d.icon + ' ' + esc(d.name) + '</b><span data-p>看过 0 / ' + n + '</span><button type="button" aria-label="回到关卡地图">✓</button></div>';
+    var f = o.querySelector('iframe'), me = ''; try { me = (JSON.parse(sessionStorage.getItem('minest.live.me') || '{}') || {}).name || ''; } catch (e) {}
+    var c = lvCur = { el: o, key: levelKey || d.k, n: n, p: null };
+    c.onMsg = function (e) {
+      if (e.source !== f.contentWindow || !e.data) return;
+      if (e.data.v3ready) f.contentWindow.postMessage({ v3live: { board: pb, m: d.m, name: me } }, '*');
+      if (e.data.v3progress) { c.p = e.data.v3progress; var sp = o.querySelector('[data-p]'); if (sp) sp.textContent = '看过 ' + Math.min(n, c.p.seen) + ' / ' + n + (c.p.seen >= n ? ' · 全部看过 ✓' : ''); }
+    };
+    window.addEventListener('message', c.onMsg);
+    o.querySelector('button').onclick = function () { lvClose(); };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    f.src = lvPage(d); document.body.appendChild(o);
+    return true;
+  }
+  function lvHook() {
+    var L = window.MinestLive; if (L && Array.isArray(L.levels)) LV.forEach(function (d) { if (!L.levels.some(function (l) { return l.k === d.k; })) L.levels.push(d); });
+    var T = window.MinestLiveTeach; if (!T || T.__v3) return;
+    window.MinestLiveTeach = { start: function (b, m, k) { return lvStart(T, b, m, k); }, stop: function () { lvClose(false); if (T.stop) T.stop(); },
+      active: function () { return !!lvCur || !!(T.active && T.active()); }, __v3: true };
+  }
+  lvHook(); document.addEventListener('DOMContentLoaded', lvHook, { once: true });
+
+  var q = 0;
+  new MutationObserver(function () { if (q) return; q = requestAnimationFrame(function () { q = 0; decorate(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+
+  window.MinestVocab3D = { assign: assign, manage: manage, pack: pack, roster: roster };
+})();
+</script>
 </body>
 </html>
