@@ -1,12 +1,16 @@
 import { EXTRAS_SKILLS } from './extras.js';
+import { K12_LIFE_SKILLS } from './k12-life.js';
 import { K12_STEM_SKILLS } from './k12-stem.js';
 import { UNI_A_SKILLS } from './uni-a.js';
+import { UNI_LIFE_SKILLS } from './uni-life.js';
 import { UNI_STEM_SKILLS } from './uni-stem.js';
 const GROUPS = [
     UNI_A_SKILLS,
     EXTRAS_SKILLS,
     UNI_STEM_SKILLS,
-    K12_STEM_SKILLS
+    K12_STEM_SKILLS,
+    UNI_LIFE_SKILLS,
+    K12_LIFE_SKILLS
 ];
 export const SKILLS_BY_SCHOOL = (()=>{
     const out = {};

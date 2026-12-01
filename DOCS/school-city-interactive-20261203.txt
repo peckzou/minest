@@ -16,3 +16,12 @@ block-code rows <= 5). Shared widgets (button, spring) are in activities/widgets
 
 tests/school-city/activities.test.cjs replays kind.solve() on a fresh session for every skill; it must keep passing.
 Progress is kept under 'lc:school:v2' ({ skillId: { done, tries } }); the old 'lc:school' is ignored.
+
+Batch B (life science, chemistry, earth and space, medicine, environment) adds 12 kinds: label-drag, food-web, atom-balance,
+mixer, orbit-sim, cycle-order, grow-sim, element-merge, anatomy-tap, dna-pair, weather-draw, energy-flow (28 kinds in all).
+Shared drawing controls (wrapping caption, fitText, name chip, integer slider, subscript) are in activities/controls.ts.
+Their skills are in skills/uni-life.ts and skills/k12-life.ts (50 skills; 127 in all).
+Canvas heights stay at or under 310px. Notes on the rules: label-drag draws each diagram in a unit square and the spots of a
+skill are given in that square; anatomy-tap takes organ keys from ORGANS in kinds/anatomy-tap.ts; weather-draw has the town
+at square [2, 1] of a 5 by 3 map; energy-flow counts CO2 per plant that is on (coal 2, gas 1).
+The clock skills no longer share target times (nsfx-clock is 5:45, jing-clock 5:33).

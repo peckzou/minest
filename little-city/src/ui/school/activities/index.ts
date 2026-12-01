@@ -16,11 +16,24 @@ import { dragSort } from './kinds/drag-sort';
 import { launch } from './kinds/launch';
 import { pairConnect } from './kinds/pair-connect';
 import { sliderMatch } from './kinds/slider-match';
+import { anatomyTap } from './kinds/anatomy-tap';
+import { atomBalance } from './kinds/atom-balance';
+import { cycleOrder } from './kinds/cycle-order';
+import { dnaPair } from './kinds/dna-pair';
+import { elementMerge } from './kinds/element-merge';
+import { energyFlow } from './kinds/energy-flow';
+import { foodWeb } from './kinds/food-web';
+import { growSim } from './kinds/grow-sim';
+import { labelDrag } from './kinds/label-drag';
+import { mixer } from './kinds/mixer';
+import { orbitSim } from './kinds/orbit-sim';
+import { weatherDraw } from './kinds/weather-draw';
 import { registerKind } from './registry';
 
 for (const kind of [
   sliderMatch, dragSort, pairConnect, launch,
   balanceScale, blockCode, bits, circuit, clockSet, fractionCut, geometryDrag, graphPlot, leverPulley, probability, sortAlgo, waveTune,
+  labelDrag, foodWeb, atomBalance, mixer, orbitSim, cycleOrder, growSim, elementMerge, anatomyTap, dnaPair, weatherDraw, energyFlow,
 ]) registerKind(kind);
 
 export { getKind, kindIds } from './registry';

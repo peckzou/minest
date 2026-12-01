@@ -6,11 +6,13 @@
 
 import type { Skill } from '../activity';
 import { EXTRAS_SKILLS } from './extras';
+import { K12_LIFE_SKILLS } from './k12-life';
 import { K12_STEM_SKILLS } from './k12-stem';
 import { UNI_A_SKILLS } from './uni-a';
+import { UNI_LIFE_SKILLS } from './uni-life';
 import { UNI_STEM_SKILLS } from './uni-stem';
 
-const GROUPS: readonly Record<string, readonly Skill[]>[] = [UNI_A_SKILLS, EXTRAS_SKILLS, UNI_STEM_SKILLS, K12_STEM_SKILLS];
+const GROUPS: readonly Record<string, readonly Skill[]>[] = [UNI_A_SKILLS, EXTRAS_SKILLS, UNI_STEM_SKILLS, K12_STEM_SKILLS, UNI_LIFE_SKILLS, K12_LIFE_SKILLS];
 
 export const SKILLS_BY_SCHOOL: Readonly<Record<string, readonly Skill[]>> = (() => {
   const out: Record<string, Skill[]> = {};

@@ -493,19 +493,19 @@ export const K12_STEM_SKILLS = {
             id: 'jing-clock',
             name: '读钟：经过的时间',
             icon: '🕑',
-            lesson: '从 2:10 过 2 小时 27 分钟，先加 2 小时到 4:10，再加 27 分钟到 4:37。拨到 4:37。',
+            lesson: '从 3:15 过 2 小时 18 分钟，先加 2 小时到 5:15，再加 18 分钟到 5:33。拨到 5:33。',
             activity: {
                 kind: 'clock-set',
                 start: [
-                    2,
-                    10
+                    3,
+                    15
                 ],
                 target: [
-                    4,
-                    37
+                    5,
+                    33
                 ],
                 step: 1,
-                prompt: '从 2:10 起过 2 小时 27 分，是几点几分？'
+                prompt: '从 3:15 起过 2 小时 18 分，是几点几分？'
             }
         }
     ],
@@ -550,9 +550,9 @@ export const K12_STEM_SKILLS = {
     nsfx: [
         {
             id: 'nsfx-clock',
-            name: '读钟：差十分六点',
+            name: '读钟：差一刻六点',
             icon: '⏲',
-            lesson: '分针指着 10，是 50 分。差 10 分 6 点，就是 5 点 50 分。',
+            lesson: '分针指着 9，是 45 分。差 15 分（一刻）6 点，就是 5 点 45 分。',
             activity: {
                 kind: 'clock-set',
                 start: [
@@ -561,10 +561,10 @@ export const K12_STEM_SKILLS = {
                 ],
                 target: [
                     5,
-                    50
+                    45
                 ],
                 step: 5,
-                prompt: '拨到 5 点 50 分'
+                prompt: '拨到 5 点 45 分'
             }
         }
     ],
