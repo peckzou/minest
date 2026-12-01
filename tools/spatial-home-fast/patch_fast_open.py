@@ -12,7 +12,7 @@ Root causes (measured in iPhone / iPad / desktop / Duo builds):
      room), and when opened from the room the room kept rendering behind it whenever the room was busy.
 
 What this does:
-  · interiors-glb/assets/victorian_study_1k.glb: the Victorian Study with its 44 WebP textures at 1024² (8.2 MB → 3.7 MB);
+  · interiors-glb/assets/victorian_study_cc0_1k.glb: the Victorian Study with its 44 WebP textures at 1024² (8.2 MB → 3.7 MB);
     phones and tablets already cap every texture at 1024² (TEXCAP), so they now download and decode the small one.
   · env-glb.js: the model's bytes are requested the moment the room is built (or earlier: SpatialGLB.prefetch from the
     opening), parsed with GLTFLoader.parse as soon as the decoder is in; the env says `ready` (event spatialhome:envready).
@@ -72,8 +72,8 @@ GLB = [
      "          ready(true);\n"
      "        }, failed);\n"
      "      }, failed);\n"),
-    ("glb: 'interiors-glb/assets/victorian_study.glb', h: 6.5,",
-     "glb: 'interiors-glb/assets/victorian_study.glb', lite: 'interiors-glb/assets/victorian_study_1k.glb', h: 6.5,"),
+    ("glb: 'interiors-glb/assets/victorian_study_cc0.glb', h: 6.5,",
+     "glb: 'interiors-glb/assets/victorian_study_cc0.glb', lite: 'interiors-glb/assets/victorian_study_cc0_1k.glb', h: 6.5,"),
     ("      return {\n        id: def.id, name: def.name, group: g, holder: holder,",
      "      return (envObj = {\n        ready: false, id: def.id, name: def.name, group: g, holder: holder,"),
     ("        dispose: function () { if (fin && fin.dispose) fin.dispose(); SR.disposeTree(holder); scene.background = null; }\n      };\n    };\n",
