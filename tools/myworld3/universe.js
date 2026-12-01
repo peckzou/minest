@@ -651,7 +651,7 @@
   var watchT = 0;
   function watchReturn(receipt, scoped) {
     clearTimeout(watchT); var seen = false, t0 = Date.now();
-    var layers = '.mw,.wc,' + (scoped ? '.st[role="dialog"]' : '.st') + ',.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';
+    var layers = '.mw,.wc,.st[role="dialog"],.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';
     (function poll() {
       if (!ui.open) return;
       var top = !!document.querySelector(layers);
@@ -666,10 +666,11 @@
     if (window.MinestStarter && MinestStarter.openItem) return onTop(function () { MinestStarter.openItem(n.bid, sid); }, true);
     var k = cardOf(b, n.card); close(); setTimeout(function () { try { A().openCardIn(n.bid, n.col, k.id); } catch (e) {} }, 200);
   }
-  function openInspiration() {
+  function openInspiration(tab) {
+    if (!window.MinestInspire) return;
     var saves = [];
     onTop(function () {
-      MinestInspire.library(undefined, function (save) {
+      MinestInspire.library(tab, function (save) {
         saves.push(save.then(function (result) { return result && result.log; }, function () {}));
       });
     }, false, function () {
@@ -698,7 +699,7 @@
     if (what === 'discover' && window.MinestDiscover) return onTop(function () { MinestDiscover.open(); }, true);
     if (what === 'frameworks' && window.MinestFrameworks) return onTop(function () { MinestFrameworks.open(); }, true);
     if (what === 'assets') return assetLibrary();
-    if (what === 'inspiration' && window.MinestInspire) return openInspiration();
+    if (what === 'inspiration') return openInspiration();
     if (what === 'grow' && window.MinestInspire) return onTop(function () { MinestInspire.grow(); });
     if (what === 'templates' && window.MinestMyWorld) return onTop(function () { MinestMyWorld.gallery(); });
     if (what === 'activity' && window.MinestMyWorld) return onTop(function () { MinestMyWorld.open(); setTimeout(function () { var b = document.querySelector('.mw [data-recent]'); if (b) b.click(); }, 120); });
@@ -805,5 +806,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(takeDock, 400); }); else setTimeout(takeDock, 400);
   setTimeout(takeDock, 2500);
   window.MinestUniverse = { refresh: function () { if (!ui.open || ui.sheet) return; var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; }, open: open, close: close, isOpen: function () { return ui.open; }, go: function (p) { if (!ui.open) open({ path: p }); else go(p, null, 'in'); }, path: function () { return ui.path; },
-    skins: { world: worldSkin, cat: catSkin, list: listSkin, center: centerSkin }, assets: assets };
+    openInspiration: openInspiration, skins: { world: worldSkin, cat: catSkin, list: listSkin, center: centerSkin }, assets: assets };
 })();

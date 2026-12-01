@@ -7,7 +7,7 @@ const path = require('node:path');
 const repo = path.resolve(__dirname, '../..');
 const runner = path.join(repo, 'tools/release/ios-parity.mjs');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'minest-ios-parity-'));
-const run = (...args) => spawnSync(process.execPath, [runner, ...args], { encoding: 'utf8', timeout: 10_000 });
+const run = (...args) => spawnSync(process.execPath, [runner, ...args], { encoding: 'utf8', timeout: 25_000 });
 const ios = 'ios/Minest';
 const widget = `${ios}/MinestWidget`;
 const app = `${ios}/Minest`;

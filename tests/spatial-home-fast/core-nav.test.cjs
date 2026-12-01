@@ -34,8 +34,9 @@ class Element extends EventTarget {
   remove() { this.isConnected = false; }
 }
 
-function setup() {
+function setup(fixed = true) {
   const window = new EventTarget();
+  window.__MINEST_CORE_NAV__ = fixed;
   window.__MINEST_DUO__ = true;
   window.innerWidth = 390;
   window.innerHeight = 844;
@@ -138,20 +139,34 @@ function setup() {
 (async () => {
   for (const page of ['index.html', 'iphone.html', 'ipad.html', ...['iphone.html', 'iphone18.0.html', 'ipad.html'].map(file => 'ios/Minest/Minest/' + file)]) {
     const html = read(page);
+    const roomPath = html.match(/id="mn-spatial-home" data-src="\/([^"]+)"/)?.[1];
+    const room = roomPath ? read(roomPath) : html;
     assert.ok(html.includes('<script id="mn-core-nav-js">\n' + source + '</script>'), page + ': core nav bundle');
     assert.ok(html.includes(systemDockTap + systemKey), page + ': Dock capture precedes the system key handlers');
     assert.ok(html.includes(systemKey), page + ': system dock key handlers');
     const expectedClose = page.endsWith('ipad.html') ? systemClose.replace("    if (hook('close', b)) return;\n", '') : systemClose;
     assert.ok(html.includes(expectedClose), page + ': system dock close');
-    assert.ok(html.includes(exitHome), page + ': room exit cleanup');
-    assert.ok(html.includes(roomExit), page + ': room close');
-    assert.ok(html.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
+    assert.ok(room.includes(exitHome), page + ': room exit cleanup');
+    assert.ok(room.includes(roomExit), page + ': room close');
+    assert.ok(room.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
     assert.ok(html.includes(leaveForDiscover), page + ': Journal–Discover handoff helper');
     assert.ok(html.includes("p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });"), page + ': Discover prompt handoff');
     assert.ok(html.includes("item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); });"), page + ': Discover Grow handoff');
     assert.ok(html.includes("if (x.ctx && x.ctx.bid && x.ctx.card) { MinestDiscover.open({ bid: x.ctx.bid, cardId: x.ctx.card, tool: a.target }); }"), page + ': contextual suggestions update Discover without closing it');
   }
   assert.ok(!read('iPhoneDuo.html').includes('<script id="mn-core-nav-js">'));
+  {   // as shipped: no fixed bar; × leaves the opening for the board
+    const { window, frame, nav, calls, dockClose } = setup(false);
+    assert.equal(window.MinestCoreNav.fixed, false);
+    assert.notEqual(nav.attrs.get('popover'), 'manual', 'the bar is not put over the opening');
+    assert.equal(window.MinestCoreNav.closeOpening(), true);
+    assert.equal(frame.isConnected, false, '× leaves the opening');
+    await window.MinestCoreNav.showToday();
+    assert.equal(window.MinestRoutine.isOpen(), false, 'and does not open Today over the board');
+    assert.equal(window.roomOpened, undefined, 'nor the room');
+    assert.deepEqual(calls, []);
+    assert.equal(window.MinestCoreNav.closeOpening(), false);
+  }
   {
     const { window, frame, nav, buttons, calls, discover, styles } = setup();
     frame.dispatchEvent(new Event('minest:leave-opening'));

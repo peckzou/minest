@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from patch_spatial_home import BACKPACK_OPEN, BACKPACK_MARKERS, DEFERRED_OPEN, JS_OPEN, SUPPORT_OPEN, deferred, extract
+from patch_spatial_home import BACKPACK_OPEN, BACKPACK_MARKERS, DEFERRED_OPEN, JS_OPEN, SUPPORT_OPEN, WEB, deferred, extract
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = ('iphone.html', 'index.html', 'ipad.html')
@@ -94,13 +94,7 @@ def wire(s):
     return s
 
 
-def update(s, launch):
-    if LAUNCH not in s:
-        s = wire(s)
-    cover = '  function ensureThree() {\n    if (window.THREE) return Promise.resolve(window.THREE);'
-    if cover in s:
-        s = once(s, cover, cover.replace('    if (window.THREE)', '    if (window.Minest3D) return window.Minest3D.three();\n    if (window.THREE)'))
-    s = s.replace("  addEventListener('spatialhome:ready', function () { albumWire(window.SpatialBridge); });\n", '')
+def update_inline_room(s):
     app = (ROOT / 'spatial-home/js/app.js').read_text()
     # The bundle has page-specific patches in app.js; only sync the launch gates.
     for line in app.splitlines():
@@ -143,6 +137,21 @@ def update(s, launch):
       return Minest3D.backpack().then(function () { open(opts); }).catch(Minest3D.error);
     }
 """ + oia)
+    return s
+
+
+def update(s, launch):
+    web = WEB['MARKER'] in s
+    if LAUNCH not in s:
+        s = wire(s)
+    cover = '  function ensureThree() {\n    if (window.THREE) return Promise.resolve(window.THREE);'
+    if cover in s:
+        s = once(s, cover, cover.replace('    if (window.THREE)', '    if (window.Minest3D) return window.Minest3D.three();\n    if (window.THREE)'))
+    s = s.replace("  addEventListener('spatialhome:ready', function () { albumWire(window.SpatialBridge); });\n", '')
+    if web:
+        launch = WEB['spatial_launch'](launch)
+    else:
+        s = update_inline_room(s)
     s = s.replace("var stateKey = 'minest.miniPetP0.visible';", "var stateKey = 'minest.miniPetP0.optIn';")
     s = s.replace("visible || localStorage.getItem('minest.octoHidden') === '0'", 'visible')
     s = s.replace("(stored !== 'false' && (visible))", "(stored !== 'false' && visible)")
@@ -153,6 +162,18 @@ def update(s, launch):
   }
   function showPet() { Minest3D.showPet().then(function () { apply(visible); }); }""")
     s = s.replace('  if (visible) setVisible(true);', '  if (visible) showPet();')
+    # Shown from Pet Raising the Mini Pet is made while that page covers it (display: none): its canvas came out 1 x 1.
+    # It is measured whenever its box changes, so it is drawn as soon as it is on screen.
+    old = """  function resize() {
+    if (!renderer || !camera) return;
+    var w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
+    renderer.setSize(w, h, false);"""
+    if old in s:
+        s = once(s, old, """  if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(root);
+  function resize() {
+    if (!renderer || !camera || !root.clientWidth) return;   // hidden: measured when it is shown
+    var w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
+    renderer.setSize(w, h, false);""")
     return block(s, 'mn-daily-launch', lambda _: '\n' + launch)
 
 

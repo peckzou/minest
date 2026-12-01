@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>隐私与数据访问 · Minest</title>
+  <link rel="stylesheet" href="privacy.css">
+  <script defer src="privacy.js"></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="返回">
+      <a href="../iphone.html" id="back"><span aria-hidden="true">←</span> 返回 Minest</a>
+      <span class="brand">MINEST <span> / </span> PRIVACY</span>
+    </nav>
+
+    <header class="hero">
+      <p class="eyebrow">PRIVACY &amp; DATA ACCESS</p>
+      <h1>隐私与数据访问</h1>
+      <p class="intro">了解哪些数据留在这台设备，哪些会同步，以及什么时候内容会交给云端 AI。打开此页不会读取你的内容或发起同步。</p>
+    </header>
+
+    <section class="destinations" aria-labelledby="destinations">
+      <h2 id="destinations">数据去哪里</h2>
+      <ul>
+        <li><span class="dot local" aria-hidden="true"></span><div><strong>这台设备</strong><p>通过 IndexedDB 和浏览器本地存储保存。</p></div></li>
+        <li><span class="dot sync" aria-hidden="true"></span><div><strong>Minest 云同步</strong><p>登录 Google 账号后，可通过 Firebase Firestore 跨设备同步。</p></div></li>
+        <li><span class="dot ai" aria-hidden="true"></span><div><strong>云端 AI</strong><p>与同步分开。活知识需另行授权，由 Minest AI 将任务所需内容发给配置的模型服务。</p></div></li>
+        <li><span class="dot nas" aria-hidden="true"></span><div><strong>个人 NAS</strong><p>此处所列功能不会自动同步到 NAS。若手动将导出的文件放到 NAS，副本由你管理。</p></div></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="access">
+      <h2 id="access">哪些数据可访问</h2>
+      <div class="cards">
+        <article aria-labelledby="profile">
+          <p class="tag"><span class="dot sync" aria-hidden="true"></span> 本机 · 登录后同步</p>
+          <h3 id="profile">个人资料 <span>Profile</span></h3>
+          <p>My World 读取显示名称和角色外观来展示你的世界与角色。这些资料随 My World 同步，与用于登录同步的 Google 账号资料不同。</p>
+          <button type="button" class="action" data-host-action="profile" hidden>编辑个人资料 <span aria-hidden="true">›</span></button>
+          <p class="route" data-fallback>在 Minest 打开 My World → 设置 → Profile。</p>
+        </article>
+        <article aria-labelledby="journal">
+          <p class="tag"><span class="dot sync" aria-hidden="true"></span> 本机 · 登录后同步</p>
+          <h3 id="journal">日记 <span>Journal</span></h3>
+          <p>灵感日记保存你写下的回答，随 My World 同步。只有你选择存入 Inbox 时，才会另外建立一份副本。活知识的 Journal 权限不授予 Agent 读取日记的能力。</p>
+          <button type="button" class="action" data-host-action="journal" hidden>管理灵感日记 <span aria-hidden="true">›</span></button>
+          <p class="route" data-fallback>在 Minest 打开 My World → 设置 → Inspiration Library → My answers。</p>
+        </article>
+        <article aria-labelledby="knowledge">
+          <p class="tag"><span class="dot sync" aria-hidden="true"></span> 本机 · 登录后同步</p>
+          <h3 id="knowledge">知识库 <span>Knowledge base</span></h3>
+          <p>My World 的看板与知识结构随主应用同步。活知识另存知识页、来源、决策与权限，访客数据在本机，登录后使用账号对应的云端知识库。</p>
+          <p>活知识默认只允许自身读写。你可在权限页调整 Journal、Agent 等模块通过活知识接口的读写权限。</p>
+          <a class="action" href="../living-knowledge/index.html?tab=perms">管理知识库权限 <span aria-hidden="true">›</span></a>
+          <p class="route" data-native-route hidden>返回 Minest → 知识 → 活知识 → 权限。</p>
+        </article>
+        <article aria-labelledby="agent">
+          <p class="tag"><span class="dot ai" aria-hidden="true"></span> 默认本机 · 云端需许可</p>
+          <h3 id="agent">知识助手 <span>Agent</span></h3>
+          <p>活知识内的助手按任务使用知识页、说法、来源或相关决策；不会直接读取个人资料或灵感日记。Agent 模块的接口权限和活知识内的云端 AI 许可是两项独立设置。</p>
+          <p>云端许可默认关闭。授权后，云端任务会发送所需内容，例如选中的来源或页面、问题和相关对话。建议或草稿由你决定是否采纳。</p>
+          <a class="action" href="../living-knowledge/index.html?tab=perms">管理本机引擎与云端 AI 许可 <span aria-hidden="true">›</span></a>
+          <p class="route" data-native-route hidden>返回 Minest → 知识 → 活知识 → 权限，选择引擎或更改云端许可。</p>
+        </article>
+      </div>
+    </section>
+
+    <aside class="account" aria-labelledby="account">
+      <div>
+        <h2 id="account">管理同步账号</h2>
+        <p>个人资料、灵感日记与 My World 没有单独的同步开关。可在「数据同步」的账号设置中退出登录以停止此处的账号同步；这不会删除已经同步的云端副本。活知识的登录状态可在活知识页面管理。</p>
+        <p class="route" data-fallback>在 Minest 工作区打开「数据同步」→「账号与连接设置」；未登录时选择「登录 Minest 账号」。</p>
+      </div>
+      <button type="button" class="action" data-host-action="sync" hidden>打开数据同步 <span aria-hidden="true">›</span></button>
+    </aside>
+    <footer>权限变更不会撤回已经发送的内容。</footer>
+  </main>
+</body>
+</html>

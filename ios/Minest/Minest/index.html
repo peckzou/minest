@@ -132,8 +132,10 @@
     var q = new URLSearchParams(root.location.search);
     if (q.get('home') === '1') return true;
     if (q.get('home') === '0' || root.top !== root) return false;
-    try { return JSON.parse(root.localStorage.getItem('minest.spatialHome.v1') || '{}').boot === true; }
-    catch (e) { return false; }
+    // Minest opens on the opening (Clun), as it did before the launch was deferred (the user, 2026-11-30). Only the user's
+    // own "打开 Minest 时先进入这间房间" switched off skips it; nothing saved means on.
+    try { return (JSON.parse(root.localStorage.getItem('minest.spatialHome.v1') || '{}') || {}).boot !== false; }
+    catch (e) { return true; }
   }
   function runBundle(id) {
     var s = doc.createElement('script');
@@ -175,7 +177,7 @@
   };
   root.MinestSpatialHome = root.SpatialHome = facade;
   root.__SPATIAL_HOME_EMBEDDED__ = true;
-  root.__SPATIAL_HOME_BOOT_DEFAULT__ = false;
+  root.__SPATIAL_HOME_BOOT_DEFAULT__ = true;
   root.Minest3D = { three: three, gltf: gltf, backpack: backpack, afterThree: afterThree, error: error };
 
   function preview() {
@@ -202,11 +204,32 @@
     doc.body.appendChild(d);
     d.showModal();
   }
+  // The opening's own picture, framed as the opening frames it (app.js poster), until the opening is there: no flash of the board.
+  function cover() {
+    var c = doc.createElement('div'), W = 2576, H = 1438, A = W / H, vw = root.innerWidth, vh = root.innerHeight, va = vw / vh, r, k, nav = root.navigator || {};
+    c.id = 'mn-boot-cover'; c.setAttribute('aria-hidden', 'true');
+    k = !(nav.maxTouchPoints > 0) ? 'normal' : (Math.min(vw, vh) >= 600 && Math.max(vw, vh) / Math.min(vw, vh) < 1.6) ? 'inner' : vw < vh ? 'outer' : 'normal';
+    if (k === 'outer') { var ho = Math.min(H, Math.max(1100, 640 / va)); r = { cx: 860, cy: 838, w: ho * va, h: ho }; }
+    else { var fw = va > A ? W : H * va; r = { cx: va > A ? W / 2 : (k === 'inner' ? 520 + fw / 2 : W / 2), cy: H / 2, w: fw, h: fw / va }; }
+    var w = Math.min(r.w, W, H * r.w / r.h), h = w * r.h / r.w, x = Math.max(0, Math.min(W - w, r.cx - w / 2)), y = Math.max(0, Math.min(H - h, r.cy - h / 2)), z = vw / w;
+    c.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#9cc3e6 url("' + (web ? '' : 'https://minest-app.vercel.app/') + 'spatial-home/clun/art/plate-poster.jpg?v=2") no-repeat ' +
+      (-x * z).toFixed(1) + 'px ' + (-y * z).toFixed(1) + 'px / ' + (W * z).toFixed(1) + 'px ' + (H * z).toFixed(1) + 'px';
+    doc.body.appendChild(c);
+    return function () { c.remove(); };
+  }
   function start() {
     if (bootsFirst()) {
-      enter(new URLSearchParams(root.location.search).get('clun') === '0' ? 'open' : 'home');
+      if (new URLSearchParams(root.location.search).get('clun') === '0') { enter('open'); return; }
+      var uncover = cover(), late = setTimeout(uncover, 12000);   // a slow network: the board rather than a still picture
+      enter('home').then(function () {
+        clearTimeout(late); setTimeout(uncover, 120);
+        if (!doc.getElementById('mn-clun-splash') && root.MinestSpatialHome === facade) launcher();   // it could not load: the board, with its way in
+      });
       return;
     }
+    launcher();
+  }
+  function launcher() {
     if (root.isStudentMode && root.isStudentMode()) return;
     var b = doc.createElement('button');
     b.type = 'button'; b.id = 'mn-home-preview-trigger';
@@ -91711,8 +91734,9 @@ function mountMiniPet() {
     try { return new URL(path, document.baseURI).href; } catch (e) { return path; }
   }
 
+  if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(root);
   function resize() {
-    if (!renderer || !camera) return;
+    if (!renderer || !camera || !root.clientWidth) return;   // hidden: measured when it is shown
     var w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -117176,7 +117200,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
   var watchT = 0;
   function watchReturn(receipt, scoped) {
     clearTimeout(watchT); var seen = false, t0 = Date.now();
-    var layers = '.mw,.wc,' + (scoped ? '.st[role="dialog"]' : '.st') + ',.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';
+    var layers = '.mw,.wc,.st[role="dialog"],.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';
     (function poll() {
       if (!ui.open) return;
       var top = !!document.querySelector(layers);
@@ -117191,10 +117215,11 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (window.MinestStarter && MinestStarter.openItem) return onTop(function () { MinestStarter.openItem(n.bid, sid); }, true);
     var k = cardOf(b, n.card); close(); setTimeout(function () { try { A().openCardIn(n.bid, n.col, k.id); } catch (e) {} }, 200);
   }
-  function openInspiration() {
+  function openInspiration(tab) {
+    if (!window.MinestInspire) return;
     var saves = [];
     onTop(function () {
-      MinestInspire.library(undefined, function (save) {
+      MinestInspire.library(tab, function (save) {
         saves.push(save.then(function (result) { return result && result.log; }, function () {}));
       });
     }, false, function () {
@@ -117223,7 +117248,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (what === 'discover' && window.MinestDiscover) return onTop(function () { MinestDiscover.open(); }, true);
     if (what === 'frameworks' && window.MinestFrameworks) return onTop(function () { MinestFrameworks.open(); }, true);
     if (what === 'assets') return assetLibrary();
-    if (what === 'inspiration' && window.MinestInspire) return openInspiration();
+    if (what === 'inspiration') return openInspiration();
     if (what === 'grow' && window.MinestInspire) return onTop(function () { MinestInspire.grow(); });
     if (what === 'templates' && window.MinestMyWorld) return onTop(function () { MinestMyWorld.gallery(); });
     if (what === 'activity' && window.MinestCapture) return onTop(function () { MinestCapture.open(); }, true);
@@ -117341,7 +117366,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(takeDock, 400); }); else setTimeout(takeDock, 400);
   setTimeout(takeDock, 2500);
   window.MinestUniverse = { refresh: function () { if (!ui.open || ui.sheet) return; var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; }, open: open, close: close, isOpen: function () { return ui.open; }, go: function (p) { if (!ui.open) open({ path: p }); else go(p, null, 'in'); }, path: function () { return ui.path; },
-    skins: { world: worldSkin, cat: catSkin, list: listSkin, center: centerSkin }, assets: assets };
+    openInspiration: openInspiration, skins: { world: worldSkin, cat: catSkin, list: listSkin, center: centerSkin }, assets: assets };
 })();
 
 </script>
@@ -120989,6 +121014,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
       '<div class="mn-set-h">Profile</div><div class="mn-set-card"><label class="mn-nw-lab" style="margin-top:0">Whose world is this?</label><label class="mn-nw-in"><input data-sname value="' + esc(p.name || '') + '" placeholder="Your name" autocomplete="off"></label><small class="mn-set-note">The top of My World is called “<b data-sowner>' + esc(owner()) + '</b>”.</small></div>' +
       (window.MinestAvatar ? '<div class="mn-set-card"><label class="mn-nw-lab" style="margin-top:0">My character</label>' + MinestAvatar.editor() + '</div>' : '') +
       (window.MinestVisualLibrary ? row('data-svl', 'image', 'My favourites (Visual Library)', 'Movies, books, music, people, places — the profile of what you love') : '') +
+      row('data-sprivacy', 'eyeoff', '隐私与数据访问 · Privacy & data access', '了解同步、知识权限与云端 AI 许可') +
       '<div class="mn-set-h">Defaults</div><div class="mn-set-card">' +
         '<div class="mn-set-line"><div><b>Lists open as</b><small>Until you switch a list yourself</small></div>' + seg('defview', ls('minest.uv.defview') || 'auto', [['auto', 'Auto'], ['list', 'List'], ['gallery', 'Gallery']]) + '</div>' +
         '<div class="mn-set-line"><div><b>Auto pictures</b><small>Things without a picture get one from Wikipedia (only names are sent)</small></div>' + seg('autopics', ls('minest.autopics') === 'off' ? 'off' : 'on', [['on', 'On'], ['off', 'Off']]) + '</div>' +
@@ -121018,6 +121044,51 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
     el.addEventListener('click', onClick); el.addEventListener('input', onInput); el.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     document.body.appendChild(el); draw();
   }
+  // BEGIN minest-privacy-settings
+  function openPrivacy(trigger) {
+    var url = 'privacy-data-access/';
+    if (location.protocol === 'file:') {
+      var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.minestBridge;
+      if (bridge) bridge.postMessage({ action: 'openPage', url: 'https://minest-app.vercel.app/' + url + '?native=1', title: '隐私与数据访问' });
+      return;
+    }
+    var dialog = document.createElement('dialog');
+    dialog.setAttribute('aria-label', '隐私与数据访问');
+    dialog.style.cssText = 'border:0;padding:0;margin:auto;width:100%;height:100%;max-width:none;max-height:none;';
+    var frame = document.createElement('iframe');
+    frame.title = '隐私与数据访问';
+    frame.style.cssText = 'display:block;border:0;width:100%;height:100%;';
+    frame.src = url + '?embedded=1';
+    function receive(e) {
+      if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data || e.data.type !== 'minest-privacy-action') return;
+      var action = e.data.action;
+      if (action === 'close') dialog.close();
+      if (action === 'profile') {
+        dialog.close();
+        var name = el && el.querySelector('[data-sname]');
+        if (name) name.focus();
+      }
+      if (action === 'journal') {
+        var world = window.MinestUniverse;
+        if (world && world.openInspiration && window.MinestInspire) { dialog.close(); close(); world.openInspiration('answered'); }
+      }
+      if (action === 'sync') {
+        var sync = document.querySelector('[data-mn="cloud"]');
+        if (sync) { dialog.close(); close(); sync.click(); }
+      }
+    }
+    dialog.addEventListener('close', function () {
+      window.removeEventListener('message', receive);
+      dialog.remove();
+      if (document.activeElement === document.body && trigger.isConnected) trigger.focus();
+    }, { once: true });
+    window.addEventListener('message', receive);
+    dialog.appendChild(frame);
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    frame.focus();
+  }
+  // END minest-privacy-settings
   function onInput(e) {
     if (!e.target.matches('[data-sname]')) return;
     var p = Object.assign({}, profile(), { name: e.target.value.trim() }); KN().set('uv:profile', p, true);
@@ -121030,6 +121101,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
   }
   function onClick(e) {
     e.stopPropagation(); var t = e.target, g;
+    if ((g = t.closest('[data-sprivacy]'))) return openPrivacy(g);
     if (t.closest('[data-sx]')) return close();
     if ((g = t.closest('.mn-set-seg button'))) {
       var key = g.parentNode.getAttribute('data-seg'), v = g.getAttribute('data-v');
@@ -188122,21 +188194,30 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   /* ---------------------------------------------------------------- inside Minest: an entry in the Dock, and the room first if asked */
   var ICON = '🏛';
   var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11a8 8 0 0 1 16 0v9z"/><path d="M9 20v-5a3 3 0 0 1 6 0v5"/><path d="M3 20h18"/><path d="M12 3V1.8"/></svg>';
+  /* the Clun opening may be up (it shows at start, with the Dock over it): go in through its own way in, so it fades and
+     the Dock goes back; without it the room opens as before (Devin Review on #62) */
+  function openFromDock() {
+    var s = document.getElementById('mn-clun-splash');
+    if (s) { s.dispatchEvent(new Event('minest:enter-room')); return; }
+    PUB.open();
+  }
   function entries() {
     if (!document.getElementById('mn-spatial-home-trigger')) {     // a hidden button the Dock / native side can press
       var t = document.createElement('button'); t.type = 'button'; t.id = 'mn-spatial-home-trigger'; t.style.display = 'none'; t.setAttribute('aria-label', 'Spatial Home');
       t.addEventListener('click', function () { PUB.open(); }); document.body.appendChild(t);
     }
     var side = document.querySelector('.mn-bdock');                  // the glass Dock the page shows (as CarFlash does)
-    if (side && !side.querySelector('[data-spatial-home-dock]')) {
-      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
-      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); PUB.open(); });
+    // its own mark: the system keys, page keys and 看板 key carry data-spatial-home-dock too (so the room stays open when they
+    // are pressed), and as they come into the Dock first the tile used to think it was already there (2026-12-01)
+    if (side && !side.querySelector('[data-spatial-home-entry]')) {
+      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.setAttribute('data-spatial-home-entry', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
+      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); openFromDock(); });
       side.insertBefore(t2, side.firstChild);
     }
     var dock = document.querySelector('nav.ios-bottom-tab-bar');
-    if (dock && !dock.querySelector('[data-spatial-home-dock]')) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.title = 'Spatial Home · 我的房间';
-      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { PUB.open(); }; dock.appendChild(b);
+    if (dock && !dock.querySelector('[data-spatial-home-entry]')) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.setAttribute('data-spatial-home-entry', ''); b.title = 'Spatial Home · 我的房间';
+      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { openFromDock(); }; dock.appendChild(b);
     }
   }
   var queued = false;
@@ -188178,6 +188259,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       setTimeout(function () { f.style.transition = 'opacity .7s ease'; f.style.opacity = '0'; setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); dockTop(false); }, 800); }, 250);
     }
     f.addEventListener('minest:open-web', function () { feature = '@mac-web'; end(); });
+    f.addEventListener('minest:enter-room', function () { end(); });   // the Dock's Spatial Home key over the opening: in, as the door does
     function on(e) {
       if (e.source !== f.contentWindow || !e.data || typeof e.data.clun !== 'string') return;
       if (e.data.clun === 'ready') { ready = true; clearTimeout(to); }

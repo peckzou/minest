@@ -23,13 +23,16 @@ def sync_section(script, source, start, end):
     return script[:i] + source[a:b] + script[j:]
 
 
-def replace_once(script, old, new):
-    if script.count(old) + script.count(new) != 1:
+def replace_once(script, old, new, *other):
+    variants = (old, new, *other)
+    if sum(script.count(value) for value in variants) != 1:
         raise ValueError(f"Expected one anchor: {old}")
-    return script.replace(old, new)
+    for value in (old, *other):
+        script = script.replace(value, new)
+    return script
 
 
-def patch_universe(script, source):
+def patch_universe(script, source, duo):
     script = sync_section(script, source, "  function arrivals(", "  function undoArrivals(")
     script = sync_section(script, source, "  function onTop(", "  function openItem(")
     start, end = bounds(source, "  function openInspiration(", "  function secAction(")
@@ -41,7 +44,20 @@ def patch_universe(script, source):
         if script.count(marker) != 1:
             raise ValueError(f"Expected one anchor: {marker}")
         script = script.replace(marker, bridge + marker)
-    return replace_once(script, "return onTop(function () { MinestInspire.library(); });", "return openInspiration();")
+    if duo:
+        script = script.replace(
+            """    var layers = '.mw,.wc,.st[role="dialog"],.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';""",
+            """    var layers = '.mw,.wc,' + (scoped ? '.st[role="dialog"]' : '.st') + ',.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';""",
+        )
+    else:
+        namespace = "skins: { world: worldSkin, cat: catSkin, list: listSkin, center: centerSkin }, assets: assets };"
+        script = replace_once(script, "    " + namespace, "    openInspiration: openInspiration, " + namespace)
+    return replace_once(
+        script,
+        "    if (what === 'inspiration' && window.MinestInspire) return onTop(function () { MinestInspire.library(); });",
+        "    if (what === 'inspiration') return openInspiration();",
+        "    if (what === 'inspiration' && window.MinestInspire) return openInspiration();",
+    )
 
 
 def patch_discovery(script, source):
@@ -69,10 +85,13 @@ def main():
         with path.open(encoding="utf-8", newline="") as stream:
             original = stream.read()
         updated = original
-        for marker, patch, source in ((UNIVERSE, patch_universe, universe), (DISCOVERY, patch_discovery, discovery),
-                                      (CAPTURE, patch_capture, capture)):
+        for marker, patch, source, args in (
+            (UNIVERSE, patch_universe, universe, (Path(file).name == "iPhoneDuo.html",)),
+            (DISCOVERY, patch_discovery, discovery, ()),
+            (CAPTURE, patch_capture, capture, ()),
+        ):
             i, j = bounds(updated, marker, "</script>")
-            updated = updated[:i] + patch(updated[i:j], source) + updated[j:]
+            updated = updated[:i] + patch(updated[i:j], source, *args) + updated[j:]
         if updated != original:
             if check:
                 stale.append(file)

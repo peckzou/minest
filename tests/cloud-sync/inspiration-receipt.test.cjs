@@ -125,7 +125,7 @@ test('Inspiration receipt Undo preserves the Capture link and record for a Grow 
     section(universe, '  function openInspiration(', '  function secAction(') +
     section(captureSource, '  function unlink(', '  // the graph:') +
     section(discovery, '  function applyGrow(', '  window.MinestDiscovery =') +
-    'this.MinestCapture = { undo: undoLog }; openInspiration();',
+    'this.MinestCapture = { undo: undoLog }; window.MinestInspire = MinestInspire; openInspiration();',
     ctx,
   );
   for (const copy of copies) {

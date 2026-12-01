@@ -1,6 +1,9 @@
 (function () {
   'use strict';
 
+  // The fixed Today · Study · Journal bar is off (the user, 2026-11-30: "去掉常驻的今天，学习那些"); × on the opening and in the
+  // room goes to the board again. window.__MINEST_CORE_NAV__ = true before this script brings the bar back.
+  var fixed = window.__MINEST_CORE_NAV__ === true;
   var nav = document.createElement('nav'), opening = null, busy = false, panel = null;
   var terms = window.MinestDesignTerms;
   var discoverSession = false;
@@ -37,11 +40,12 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     return '<button type="button" data-core="' + item[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + item[1] +
       '</svg><span><span lang="zh-CN">' + term.zh + '</span> <span lang="en">' + term.en + '</span></span></button>';
   }).join('');
-  document.body.prepend(nav);
+  if (fixed) document.body.prepend(nav);
   var today = nav.querySelector('[data-core="today"]');
 
   function attach(frame) {
     opening = frame;
+    if (!fixed) return;
     if (nav.showPopover) {
       try {
         nav.setAttribute('popover', 'manual');
@@ -55,12 +59,13 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
   function detach(frame) {
     if (opening !== frame) return;
     opening = null;
+    if (!fixed) return;
     nav.removeAttribute('popover');
     nav.style.zIndex = '';
     if (document.body.firstChild !== nav) document.body.prepend(nav);
   }
   document.addEventListener('fullscreenchange', function () {
-    if (!opening || document.fullscreenElement || !nav.matches(':popover-open')) return;
+    if (!fixed || !opening || document.fullscreenElement || !nav.matches(':popover-open')) return;
     nav.hidePopover();
     nav.showPopover();
   });
@@ -123,7 +128,8 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
   });
   function closeOpening() {
     if (!opening) return false;
-    open('today', today);
+    if (fixed) open('today', today);
+    else opening.dispatchEvent(new Event('minest:leave-opening'));
     return true;
   }
   window.addEventListener('click', function (event) {
@@ -134,5 +140,5 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
   }, true);
 
   window.MinestCoreNav = { attach: attach, detach: detach, closeOpening: closeOpening, handoffToDiscover: handoffToDiscover,
-    showToday: function () { return open('today', today); } };
+    showToday: function () { if (fixed) return open('today', today); }, fixed: fixed };
 })();
