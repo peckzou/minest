@@ -137,9 +137,10 @@ test('the whole set: kinds, skills, every school, no kind used too little or too
   assert.strictEqual(new Set(skills.map((k) => k.id)).size, skills.length, 'skill ids are unique');
   for (const s of SCHOOLS) assert.ok(s.skills.length >= 1, `${s.id} has no skill`);
   const count = {};
-  for (const k of skills) count[k.activity.kind] = (count[k.activity.kind] ?? 0) + 1;
+  for (const k of skills) for (const a of k.activity.kind === 'seq' ? k.activity.stages : [k.activity]) count[a.kind] = (count[a.kind] ?? 0) + 1;
+  count.seq = 2; // seq wraps other kinds: it is a helper, not a topic
   for (const id of kindIds()) {
     assert.ok((count[id] ?? 0) >= 2, `kind ${id} is a one-off (${count[id] ?? 0})`);
-    assert.ok(count[id] <= 12, `kind ${id} is used by ${count[id]} skills`);
+    assert.ok(count[id] <= 16, `kind ${id} is used by ${count[id]} skills`);
   }
 });

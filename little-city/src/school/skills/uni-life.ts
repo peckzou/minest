@@ -109,8 +109,8 @@ export const UNI_LIFE_SKILLS: Record<string, Skill[]> = {
   hku: [
     {
       id: 'hku-lung', name: '呼吸：气体交换', icon: '🫁',
-      lesson: '我们吸进空气，肺里的肺泡把氧气送进血液，再把二氧化碳从血液里带出来。',
-      activity: { kind: 'anatomy-tap', ask: '氧气是在哪个器官进入血液的？点一点它', path: ['lungs'] },
+      lesson: '我们吸进空气，像两只海绵的器官里有很多小气囊，把氧气送进血液，再把二氧化碳带出来。带着氧气的血，由一个会跳动的器官泵往全身。',
+      activity: { kind: 'anatomy-tap', ask: '先点氧气进入血液的地方，再点把血液泵向全身的器官', path: ['lungs', 'heart'] },
     },
     {
       id: 'hku-titrate', name: '酸碱中和', icon: '⚗',
@@ -126,15 +126,18 @@ export const UNI_LIFE_SKILLS: Record<string, Skill[]> = {
     },
     {
       id: 'mcgill-moon', name: '上弦月在哪里', icon: '🌓',
-      lesson: '月亮绕着地球转，太阳照亮它朝向太阳的一半。上弦月时，月亮、地球、太阳成直角，我们恰好看到月亮亮的一半。',
-      activity: { kind: 'orbit-sim', mode: 'moon', target: 90, start: 0, caption: '把月亮拖到上弦月的位置' },
+      lesson: '月亮绕着地球转，太阳照亮它朝向太阳的一半。我们看到的亮面多少，取决于太阳、地球、月亮三者的夹角。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'orbit-sim', mode: 'moon', target: 90, start: 0, caption: '先把月亮拖到上弦月的位置（恰好看到亮的一半，傍晚在南方）' },
+        { kind: 'orbit-sim', mode: 'moon', target: 180, start: 90, caption: '约一周后，月亮拖到满月的位置' },
+      ] },
     },
   ],
   fudan: [
     {
       id: 'fudan-gut', name: '消化：吸收营养', icon: '🥗',
-      lesson: '食物在胃里被磨碎，在小肠里被分解成很小的分子，通过小肠壁上的绒毛进入血液。小肠是吸收营养的主要地方。',
-      activity: { kind: 'anatomy-tap', ask: '营养主要在哪里被吸收？点一点它', path: ['small-intestine'] },
+      lesson: '食物先在一个口袋状的器官里被磨碎，接着进入一段又细又长的肠管，被分解成很小的分子，通过管壁上的绒毛进入血液。',
+      activity: { kind: 'anatomy-tap', ask: '先点把食物磨碎的口袋状器官，再点吸收营养的主要地方', path: ['stomach', 'small-intestine'] },
     },
   ],
   sjtu: [
@@ -147,8 +150,8 @@ export const UNI_LIFE_SKILLS: Record<string, Skill[]> = {
   toronto: [
     {
       id: 'toronto-liver', name: '肝脏在哪里', icon: '🩺',
-      lesson: '肝脏是人体最大的消化腺，会产生胆汁帮助消化脂肪，也能把血液里的有害物质变成无害的。它在身体的右上腹。',
-      activity: { kind: 'anatomy-tap', ask: '最大的消化腺是哪个器官？', path: ['liver'] },
+      lesson: '人体最大的消化腺会产生胆汁帮助消化脂肪，也能把血液里的有害物质变成无害的。它在身体的右上腹，旁边是磨碎食物的口袋状器官。',
+      activity: { kind: 'anatomy-tap', ask: '先点最大的消化腺，再点它旁边把食物磨碎的口袋状器官', path: ['liver', 'stomach'] },
     },
   ],
   cuhk: [
@@ -228,15 +231,21 @@ export const UNI_LIFE_SKILLS: Record<string, Skill[]> = {
   snu: [
     {
       id: 'snu-kepler', name: '开普勒：远方的行星', icon: '🪐',
-      lesson: '行星离太阳越远，绕一圈越久。公转周期的平方，正比于它到太阳距离的立方。距离是地球的 9 倍，周期是 27 年。',
-      activity: { kind: 'orbit-sim', mode: 'kepler', target: 9, start: 2, caption: '让行星 27 年绕太阳一圈' },
+      lesson: '行星离太阳越远，绕一圈越久。公转周期的平方，正比于它到太阳距离的立方。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'orbit-sim', mode: 'kepler', target: 9, start: 2, caption: '让行星 27 年绕太阳一圈' },
+        { kind: 'orbit-sim', mode: 'kepler', target: 4, start: 9, caption: '再让行星 8 年绕太阳一圈' },
+      ] },
     },
   ],
   psl: [
     {
       id: 'psl-kepler', name: '开普勒第三定律', icon: '🔭',
-      lesson: '距离是地球的 4 倍，周期就是 4 的 1.5 次方，也就是 8 年。把行星滑到合适的距离，数一数它绕了几圈。',
-      activity: { kind: 'orbit-sim', mode: 'kepler', target: 4, start: 1, caption: '让行星 8 年绕太阳一圈' },
+      lesson: '周期（年）等于距离（地球的几倍）的 1.5 次方。把行星滑到合适的距离，数一数它绕了几圈。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'orbit-sim', mode: 'kepler', target: 4, start: 1, caption: '让行星 8 年绕太阳一圈' },
+        { kind: 'orbit-sim', mode: 'kepler', target: 9, start: 4, caption: '再让行星 27 年绕太阳一圈' },
+      ] },
     },
   ],
   hkust: [

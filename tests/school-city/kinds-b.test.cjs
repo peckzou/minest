@@ -125,8 +125,8 @@ test('the registry and the skills reach the batch B totals', async () => {
   const skills = Object.values(SKILLS_BY_SCHOOL).flat();
   assert.ok(skills.length >= 85, `skills: ${skills.length}`);
   assert.strictEqual(new Set(skills.map((k) => k.id)).size, skills.length, 'skill ids are unique');
-  const used = new Set(skills.map((k) => k.activity.kind));
+  const used = new Set(skills.flatMap((k) => [k.activity.kind, ...(k.activity.kind === 'seq' ? k.activity.stages : []).map((x) => x.kind)]));
   for (const id of kindIds()) assert.ok(used.has(id), `kind ${id} has a skill`);
-  const times = skills.filter((k) => k.activity.kind === 'clock-set').map((k) => k.activity.target.join(':'));
+  const times = skills.flatMap((k) => k.activity.kind === 'seq' ? k.activity.stages : [k.activity]).filter((a) => a.kind === 'clock-set').map((a) => a.target.join(':'));
   assert.strictEqual(new Set(times).size, times.length, 'no two clock skills share a target time');
 });

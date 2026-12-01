@@ -45,7 +45,10 @@ export const K12_STEM_SKILLS: Record<string, Skill[]> = {
     {
       id: 'shs-wave', name: '波：叠加成新的波', icon: '🌀',
       lesson: '两列波叠加得到新的波。调节黄色的波，让合成的黑线对准红色虚线。',
-      activity: { kind: 'wave-tune', a: { amp: 2, freq: 2 }, target: { amp: 2, freq: 3 }, start: { amp: 1, freq: 1 }, ampMax: 3, freqMax: 5, caption: '调波 B 对准目标' },
+      activity: { kind: 'seq', stages: [
+        { kind: 'wave-tune', a: { amp: 2, freq: 2 }, target: { amp: 2, freq: 3 }, start: { amp: 1, freq: 1 }, ampMax: 3, freqMax: 5, caption: '调波 B 对准目标' },
+        { kind: 'wave-tune', a: { amp: 1, freq: 4 }, target: { amp: 3, freq: 2 }, start: { amp: 2, freq: 3 }, ampMax: 3, freqMax: 5, caption: '波 A 换了，再调波 B 对准目标' },
+      ] },
     },
   ],
   bj4: [
@@ -97,15 +100,21 @@ export const K12_STEM_SKILLS: Record<string, Skill[]> = {
     },
     {
       id: 'raf-clock', name: '读钟：一刻钟', icon: '🕘',
-      lesson: '一刻钟是 15 分钟。把时间拨到 12 点 45 分，也就是差一刻 1 点。',
-      activity: { kind: 'clock-set', start: [9, 0], target: [0, 45], step: 15, prompt: '拨到 12 点 45 分（差一刻 1 点）' },
+      lesson: '一刻钟是 15 分钟，半小时是 30 分钟。差一刻 1 点，就是 1 点前的一刻钟。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'clock-set', start: [9, 0], target: [0, 45], step: 15, prompt: '拨到差一刻 1 点' },
+        { kind: 'clock-set', start: [0, 45], target: [1, 15], step: 15, prompt: '再过半小时，是几点几分？' },
+      ] },
     },
   ],
   llg: [
     {
       id: 'llg-wave', name: '波的叠加：音高变化', icon: '🎵',
       lesson: '频率越高，波越密，音调越高。调黄色的波，让合成波对准目标。',
-      activity: { kind: 'wave-tune', a: { amp: 2, freq: 2 }, target: { amp: 2, freq: 4 }, start: { amp: 1, freq: 1 }, ampMax: 3, freqMax: 5, caption: '调波 B 对准目标' },
+      activity: { kind: 'seq', stages: [
+        { kind: 'wave-tune', a: { amp: 2, freq: 2 }, target: { amp: 2, freq: 4 }, start: { amp: 1, freq: 1 }, ampMax: 3, freqMax: 5, caption: '调波 B 对准目标' },
+        { kind: 'wave-tune', a: { amp: 3, freq: 1 }, target: { amp: 1, freq: 5 }, start: { amp: 2, freq: 2 }, ampMax: 3, freqMax: 5, caption: '波 A 换了，再调波 B 对准目标' },
+      ] },
     },
   ],
   exeter: [
@@ -162,7 +171,10 @@ export const K12_STEM_SKILLS: Record<string, Skill[]> = {
     {
       id: 'dalton-balance', name: '天平：谁更重', icon: '⚖️',
       lesson: '用砝码把天平配平。右盘 7 千克，左盘 4 千克，放上砝码，让两边一样重。',
-      activity: { kind: 'balance-scale', left: [4], right: [7], weights: [1, 2, 3, 5], caption: '让天平平衡' },
+      activity: { kind: 'seq', stages: [
+        { kind: 'balance-scale', left: [4], right: [7], weights: [1, 2, 3, 5], caption: '让天平平衡' },
+        { kind: 'balance-scale', left: [3], right: [10], weights: [2, 4, 5, 6], caption: '再换一组：用两个砝码让天平平衡' },
+      ] },
     },
   ],
   nsfx: [

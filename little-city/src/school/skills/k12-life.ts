@@ -40,22 +40,31 @@ export const K12_LIFE_SKILLS: Record<string, Skill[]> = {
   kaisei: [
     {
       id: 'kaisei-winter', name: '四季：北半球的冬天', icon: '❄',
-      lesson: '地球绕太阳转，地轴总是歪向同一个方向。北极偏离太阳时，北半球白天短，是冬天。冬至在 12 月。',
-      activity: { kind: 'orbit-sim', mode: 'season', target: 2, start: 0, caption: '把地球拖到北半球的冬天' },
+      lesson: '地球绕太阳转，地轴总是歪向同一个方向。北极偏离太阳时，北半球白天短。想一想，一年里地球会怎样改变它的位置。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'orbit-sim', mode: 'season', target: 2, start: 0, caption: '先把地球拖到北半球的冬天' },
+        { kind: 'orbit-sim', mode: 'season', target: 3, start: 2, caption: '冬天过去，把地球拖到北半球的春天' },
+      ] },
     },
   ],
   alsacienne: [
     {
       id: 'alsacienne-summer', name: '四季：北半球的夏天', icon: '🌞',
-      lesson: '地轴的北端歪向太阳时，北半球太阳高、白天长，是夏天。夏至在 6 月。',
-      activity: { kind: 'orbit-sim', mode: 'season', target: 0, start: 1, caption: '把地球拖到北半球的夏天' },
+      lesson: '地轴的北端歪向太阳时，北半球太阳高、白天长。地轴的方向一年里不变，歪的方向由地球在轨道上的位置决定。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'orbit-sim', mode: 'season', target: 0, start: 1, caption: '先把地球拖到北半球的夏天' },
+        { kind: 'orbit-sim', mode: 'season', target: 1, start: 0, caption: '夏天过去，把地球拖到北半球的秋天' },
+      ] },
     },
   ],
   harrow: [
     {
       id: 'harrow-lastquarter', name: '下弦月', icon: '🌗',
-      lesson: '下弦月时，月亮、地球和太阳也成直角，我们又看到月亮亮的一半，但它在地球的另一边。',
-      activity: { kind: 'orbit-sim', mode: 'moon', target: 270, start: 90, caption: '把月亮拖到下弦月的位置' },
+      lesson: '太阳总是照亮月亮朝向它的一半。我们看到多少亮面，取决于月亮在地球的哪一侧。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'orbit-sim', mode: 'moon', target: 270, start: 90, caption: '先把月亮拖到下弦月的位置' },
+        { kind: 'orbit-sim', mode: 'moon', target: 0, start: 270, caption: '再把月亮拖到新月的位置（亮面背对我们）' },
+      ] },
     },
   ],
   rdfx: [
@@ -69,8 +78,11 @@ export const K12_LIFE_SKILLS: Record<string, Skill[]> = {
     },
     {
       id: 'rdfx-fullmoon', name: '满月', icon: '🌕',
-      lesson: '满月的时候，地球在太阳和月亮的中间，月亮整个圆面都亮。',
-      activity: { kind: 'orbit-sim', mode: 'moon', target: 180, start: 0, caption: '把月亮拖到满月的位置' },
+      lesson: '月亮朝向太阳的一半总是亮的。想一想，月亮在哪里时，我们能看到它整个圆面。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'orbit-sim', mode: 'moon', target: 180, start: 0, caption: '先把月亮拖到满月的位置' },
+        { kind: 'orbit-sim', mode: 'moon', target: 90, start: 180, caption: '再把月亮拖到上弦月的位置' },
+      ] },
     },
   ],
   bsdsx: [
@@ -101,8 +113,8 @@ export const K12_LIFE_SKILLS: Record<string, Skill[]> = {
     },
     {
       id: 'shijia-brain', name: '大脑', icon: '🧠',
-      lesson: '大脑在头里，指挥我们想、看、听和动。',
-      activity: { kind: 'anatomy-tap', ask: '身体的指挥中心在哪里？点一点它', path: ['brain'] },
+      lesson: '头里有一个器官，指挥我们想、看、听和动。胸口里有一个器官，一直在跳，把血送到全身。',
+      activity: { kind: 'anatomy-tap', ask: '先点指挥我们想和动的器官，再点胸口里一直在跳的器官', path: ['brain', 'heart'] },
     },
   ],
   dragon: [

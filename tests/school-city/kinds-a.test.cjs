@@ -119,6 +119,6 @@ test('the registry and the skills reach the batch A totals', async () => {
   const schools = Object.values(SKILLS_BY_SCHOOL).filter((l) => l.length).length;
   assert.ok(schools >= 10, `schools: ${schools}`);
   assert.strictEqual(new Set(skills.map((k) => k.id)).size, skills.length, 'skill ids are unique');
-  const used = new Set(skills.map((k) => k.activity.kind));
+  const used = new Set(skills.flatMap((k) => [k.activity.kind, ...(k.activity.kind === 'seq' ? k.activity.stages : []).map((x) => x.kind)]));
   for (const id of kindIds()) assert.ok(used.has(id), `kind ${id} has a skill`);
 });

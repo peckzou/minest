@@ -36,6 +36,7 @@ import { sentenceBuild } from './kinds/sentence-build.js';
 import { strokeTrace } from './kinds/stroke-trace.js';
 import { supplyDemand } from './kinds/supply-demand.js';
 import { timeline } from './kinds/timeline.js';
+import { seq } from './kinds/seq.js';
 import { registerKind } from './registry.js';
 for (const kind of [
     sliderMatch,
@@ -75,6 +76,7 @@ for (const kind of [
     countTap,
     sentenceBuild,
     lighthouseSail,
-    colorPaint
+    colorPaint,
+    seq
 ])registerKind(kind);
 export { getKind, kindIds } from './registry.js';

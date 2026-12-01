@@ -459,22 +459,45 @@ export const UNI_STEM_SKILLS = {
             icon: '🌊',
             lesson: '两列波相遇会叠加：同一位置的高度相加。拖动黄色的波 B 的高度和疏密，让合成波贴住红色虚线。',
             activity: {
-                kind: 'wave-tune',
-                a: {
-                    amp: 1,
-                    freq: 2
-                },
-                target: {
-                    amp: 2,
-                    freq: 3
-                },
-                start: {
-                    amp: 1,
-                    freq: 1
-                },
-                ampMax: 3,
-                freqMax: 5,
-                caption: '调出波 B，使合成波与目标重合'
+                kind: 'seq',
+                stages: [
+                    {
+                        kind: 'wave-tune',
+                        a: {
+                            amp: 1,
+                            freq: 2
+                        },
+                        target: {
+                            amp: 2,
+                            freq: 3
+                        },
+                        start: {
+                            amp: 1,
+                            freq: 1
+                        },
+                        ampMax: 3,
+                        freqMax: 5,
+                        caption: '调出波 B，使合成波与目标重合'
+                    },
+                    {
+                        kind: 'wave-tune',
+                        a: {
+                            amp: 3,
+                            freq: 3
+                        },
+                        target: {
+                            amp: 1,
+                            freq: 5
+                        },
+                        start: {
+                            amp: 2,
+                            freq: 2
+                        },
+                        ampMax: 3,
+                        freqMax: 5,
+                        caption: '波 A 换了，再调出波 B'
+                    }
+                ]
             }
         }
     ],
@@ -604,22 +627,45 @@ export const UNI_STEM_SKILLS = {
             icon: '〰',
             lesson: '振幅是波峰的高度，频率是单位长度里的波数。波 A 已固定，调波 B，让合成波对准目标。',
             activity: {
-                kind: 'wave-tune',
-                a: {
-                    amp: 2,
-                    freq: 1
-                },
-                target: {
-                    amp: 1,
-                    freq: 4
-                },
-                start: {
-                    amp: 3,
-                    freq: 2
-                },
-                ampMax: 3,
-                freqMax: 5,
-                caption: '调波 B 对准目标'
+                kind: 'seq',
+                stages: [
+                    {
+                        kind: 'wave-tune',
+                        a: {
+                            amp: 2,
+                            freq: 1
+                        },
+                        target: {
+                            amp: 1,
+                            freq: 4
+                        },
+                        start: {
+                            amp: 3,
+                            freq: 2
+                        },
+                        ampMax: 3,
+                        freqMax: 5,
+                        caption: '调波 B 对准目标'
+                    },
+                    {
+                        kind: 'wave-tune',
+                        a: {
+                            amp: 1,
+                            freq: 5
+                        },
+                        target: {
+                            amp: 3,
+                            freq: 2
+                        },
+                        start: {
+                            amp: 1,
+                            freq: 1
+                        },
+                        ampMax: 3,
+                        freqMax: 5,
+                        caption: '波 A 换了，再调波 B 对准目标'
+                    }
+                ]
             }
         }
     ],
@@ -685,19 +731,39 @@ export const UNI_STEM_SKILLS = {
             icon: '🐅',
             lesson: '隐藏的袋子重 x，右盘有 4 千克。往两边放砝码，找到平衡。',
             activity: {
-                kind: 'balance-scale',
-                left: [],
-                right: [
-                    4
-                ],
-                hidden: 9,
-                weights: [
-                    1,
-                    3,
-                    5,
-                    7
-                ],
-                caption: '9 + ? 和 4 + ? 平衡'
+                kind: 'seq',
+                stages: [
+                    {
+                        kind: 'balance-scale',
+                        left: [],
+                        right: [
+                            4
+                        ],
+                        hidden: 9,
+                        weights: [
+                            1,
+                            3,
+                            5,
+                            7
+                        ],
+                        caption: '9 + ? 和 4 + ? 平衡'
+                    },
+                    {
+                        kind: 'balance-scale',
+                        left: [],
+                        right: [
+                            1
+                        ],
+                        hidden: 8,
+                        weights: [
+                            2,
+                            3,
+                            4,
+                            6
+                        ],
+                        caption: '再换一袋：8 + ? 和 1 + ? 平衡'
+                    }
+                ]
             }
         },
         {
@@ -851,22 +917,45 @@ export const UNI_STEM_SKILLS = {
             icon: '🔊',
             lesson: '声音的振幅越大越响，频率越高音调越高。让合成波对准目标。',
             activity: {
-                kind: 'wave-tune',
-                a: {
-                    amp: 1,
-                    freq: 3
-                },
-                target: {
-                    amp: 3,
-                    freq: 5
-                },
-                start: {
-                    amp: 2,
-                    freq: 2
-                },
-                ampMax: 4,
-                freqMax: 6,
-                caption: '调波 B 对准目标'
+                kind: 'seq',
+                stages: [
+                    {
+                        kind: 'wave-tune',
+                        a: {
+                            amp: 1,
+                            freq: 3
+                        },
+                        target: {
+                            amp: 3,
+                            freq: 5
+                        },
+                        start: {
+                            amp: 2,
+                            freq: 2
+                        },
+                        ampMax: 4,
+                        freqMax: 6,
+                        caption: '调波 B 对准目标'
+                    },
+                    {
+                        kind: 'wave-tune',
+                        a: {
+                            amp: 4,
+                            freq: 2
+                        },
+                        target: {
+                            amp: 2,
+                            freq: 6
+                        },
+                        start: {
+                            amp: 1,
+                            freq: 1
+                        },
+                        ampMax: 4,
+                        freqMax: 6,
+                        caption: '波 A 换了，再调波 B 对准目标'
+                    }
+                ]
             }
         }
     ],

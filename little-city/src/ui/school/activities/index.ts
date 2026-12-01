@@ -38,13 +38,14 @@ import { sentenceBuild } from './kinds/sentence-build';
 import { strokeTrace } from './kinds/stroke-trace';
 import { supplyDemand } from './kinds/supply-demand';
 import { timeline } from './kinds/timeline';
+import { seq } from './kinds/seq';
 import { registerKind } from './registry';
 
 for (const kind of [
   sliderMatch, dragSort, pairConnect, launch,
   balanceScale, blockCode, bits, circuit, clockSet, fractionCut, geometryDrag, graphPlot, leverPulley, probability, sortAlgo, waveTune,
   labelDrag, foodWeb, atomBalance, mixer, orbitSim, cycleOrder, growSim, elementMerge, anatomyTap, dnaPair, weatherDraw, energyFlow,
-  timeline, mapPin, supplyDemand, pianoRhythm, strokeTrace, memoryFlip, countTap, sentenceBuild, lighthouseSail, colorPaint,
+  timeline, mapPin, supplyDemand, pianoRhythm, strokeTrace, memoryFlip, countTap, sentenceBuild, lighthouseSail, colorPaint, seq,
 ]) registerKind(kind);
 
 export { getKind, kindIds } from './registry';

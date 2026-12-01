@@ -90,3 +90,13 @@ and the node:test suite. schools.test.ts (vitest) was updated but has not been r
 mounted all skills of the batch C kinds at widths 340 and 760 with random pointer input and found no throws. Not seen in a real
 browser: layouts at 340px (long captions shrink with fitText), map outline looks, stroke tracing feel, the piano keys at 340px,
 the compass dial drag, and the Web Audio sound.
+
+Follow-up 1: guess-and-retry skills (review issue 2)
+Rule (tests/school-city/brute.test.cjs): a skill is brute-forceable when its shortest win is one action and the number of single
+actions a player could try is 50 or less (anatomy-tap 7 organs, orbit-sim 8 or 4 positions, wave-tune amp x freq, balance-scale
+2 x weights, clock-set 720 / step). Kinds with a continuous search or a live readout (sliders, drawing, firing) are not measured.
+19 skills were flagged: hku-lung, fudan-gut, toronto-liver, shijia-brain (anatomy-tap), mcgill-moon, harrow-lastquarter,
+rdfx-fullmoon, kaisei-winter, alsacienne-summer, snu-kepler, psl-kepler (orbit-sim), pku-wave, eth-wave, ustc-wave, shs-wave,
+llg-wave (wave-tune), pri-balance, dalton-balance (balance-scale), raf-clock (clock-set).
+Fix: the anatomy skills now ask for two organs without naming them (lessons no longer name the organs). The others became a new
+kind `seq` (kinds/seq.ts): 2 to 4 stages of other kinds played in a row, each with its own target; lessons no longer give the target.
