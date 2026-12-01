@@ -5,6 +5,8 @@
 //
 // A skill is learned when its activity was solved once. The old 'lc:school' (text answers) is not read.
 
+import { deriveGear, learnerOf, masteryOf, scoreOf, type Gear, type Learner, type LevelInfo, type Mastery, type SetBonus } from '@/school/gear';
+import type { Strand } from '@/school/framework';
 import { SCHOOLS, type School, type Skill } from '@/school/schools';
 
 export const SCHOOL_KEY = 'lc:school:v2';
@@ -70,4 +72,59 @@ export function totalProgress(progress: Progress): { done: number; total: number
     total += p.total;
   }
   return { done, total };
+}
+
+// ---- Gear, level and mastery (the learner of the School City) ----
+// All of it is worked out from the record above: nothing more is stored, so old records stay valid and the key stays
+// 'lc:school:v2'.
+
+/** The gear, level, stats, set bonuses and strand mastery of a progress record. */
+export function learnerOfProgress(progress: Progress): Learner {
+  return learnerOf(progress);
+}
+
+/** The piece of gear that learning `skill` gives. */
+export function gearForSkill(skill: Skill): Gear {
+  return deriveGear(skill);
+}
+
+/** Mastery of one strand, 0 to 100. */
+export function strandMastery(progress: Progress, strand: Strand): Mastery {
+  return masteryOf(strand, progress);
+}
+
+export interface LearnOutcome {
+  gear: Gear;
+  before: LevelInfo;
+  after: LevelInfo;
+  newSets: SetBonus[];
+  /** False when the skill was learned before: nothing is earned again. */
+  fresh: boolean;
+}
+
+/** Level before and after a skill is marked done, and the set bonuses it newly completes: for the level-up effect. */
+export function learnOutcome(progress: Progress, skill: Skill): LearnOutcome {
+  const was = progress[skill.id]?.done === true;
+  const before = learnerOf(progress);
+  const setsBefore = new Set(before.bonuses.map((b) => b.strand));
+  const trial: Progress = { ...progress, [skill.id]: { done: true, tries: progress[skill.id]?.tries ?? 0 } };
+  const after = learnerOf(trial);
+  return {
+    gear: deriveGear(skill),
+    before: before.level,
+    after: was ? before.level : after.level,
+    newSets: was ? [] : after.bonuses.filter((b) => !setsBefore.has(b.strand)),
+    fresh: !was,
+  };
+}
+
+/** Mastery of one school, 0 to 100: its skills learned, less a little for wrong tries (the same score as a strand's). */
+export function schoolMastery(progress: Progress, school: School): number {
+  let learnedCount = 0, tries = 0;
+  for (const k of school.skills) {
+    const r = progress[k.id];
+    if (r?.done === true) learnedCount++;
+    if (r) tries += r.tries;
+  }
+  return scoreOf(learnedCount, school.skills.length, tries);
 }

@@ -61,19 +61,31 @@ const KEY_H = 84;
 interface AudioLike {
   currentTime: number;
   destination: unknown;
+  state?: string;
+  resume?(): Promise<void>;
   createOscillator(): { type: string; frequency: { value: number }; connect(n: unknown): void; start(t: number): void; stop(t: number): void };
   createGain(): { gain: { setValueAtTime(v: number, t: number): void; exponentialRampToValueAtTime(v: number, t: number): void }; connect(n: unknown): void };
 }
 
+/** One AudioContext for the page: Replay mounts the activity again, and browsers cap how many contexts may exist. */
+let sharedAudio: AudioLike | null | undefined;
+export function sharedAudioContext(): AudioLike | null {
+  if (sharedAudio === undefined) {
+    const Ctor = (globalThis as { AudioContext?: new () => AudioLike }).AudioContext;
+    try {
+      sharedAudio = Ctor ? new Ctor() : null;
+    } catch {
+      sharedAudio = null;
+    }
+  }
+  return sharedAudio;
+}
+
 function mount(host: HTMLElement, p: PianoRhythmSpec, ctx: ActivityContext): Mounted {
   const cap = p.caption ?? '按下落下来的音符';
-  let audio: AudioLike | null | undefined;
   const beep = (key: number): void => {
     try {
-      if (audio === undefined) {
-        const Ctor = (globalThis as { AudioContext?: new () => AudioLike }).AudioContext;
-        audio = Ctor ? new Ctor() : null;
-      }
+      const audio = sharedAudioContext();
       if (!audio) return;
       const o = audio.createOscillator();
       const g = audio.createGain();

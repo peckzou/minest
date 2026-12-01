@@ -10,13 +10,15 @@ import { EXTRAS_SKILLS } from './extras';
 import { K12_HUMAN_SKILLS } from './k12-human';
 import { K12_LIFE_SKILLS } from './k12-life';
 import { K12_STEM_SKILLS } from './k12-stem';
+import { STRANDS_SKILLS } from './strands';
+import { STRANDS_B_SKILLS } from './strands-b';
 import { UNI_A_SKILLS } from './uni-a';
 import { UNI_HUMAN_SKILLS } from './uni-human';
 import { UNI_LIFE_SKILLS } from './uni-life';
 import { UNI_STEM_SKILLS } from './uni-stem';
 import { US_SKILLS } from './us';
 
-const GROUPS: readonly Record<string, readonly Skill[]>[] = [UNI_A_SKILLS, EXTRAS_SKILLS, UNI_STEM_SKILLS, K12_STEM_SKILLS, UNI_LIFE_SKILLS, K12_LIFE_SKILLS, UNI_HUMAN_SKILLS, K12_HUMAN_SKILLS, EARLY_SKILLS, US_SKILLS];
+const GROUPS: readonly Record<string, readonly Skill[]>[] = [UNI_A_SKILLS, EXTRAS_SKILLS, UNI_STEM_SKILLS, K12_STEM_SKILLS, UNI_LIFE_SKILLS, K12_LIFE_SKILLS, UNI_HUMAN_SKILLS, K12_HUMAN_SKILLS, EARLY_SKILLS, US_SKILLS, STRANDS_SKILLS, STRANDS_B_SKILLS];
 
 export const SKILLS_BY_SCHOOL: Readonly<Record<string, readonly Skill[]>> = (() => {
   const out: Record<string, Skill[]> = {};

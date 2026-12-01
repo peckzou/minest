@@ -15,7 +15,9 @@ import { SCHOOLS, type School, type Skill } from '@/school/schools';
 import { el } from '../dom';
 import { getKind } from './activities';
 import type { Mounted } from './activities/types';
-import { learned, markDone, readProgress, recordMiss, schoolProgress, totalProgress, writeProgress, type Progress } from './progress';
+import { RARITY_INFO, SLOT_INFO, STAT_NAMES } from '@/school/gear';
+import { learned, learnOutcome, markDone, gearForSkill, readProgress, recordMiss, schoolMastery, schoolProgress, totalProgress, writeProgress, type LearnOutcome, type Progress } from './progress';
+import { say, word } from './hero/labels';
 import './school-panel.css';
 
 const LABELS = {
@@ -53,8 +55,17 @@ const GROUPS: readonly { label: Label; has: (s: School) => boolean }[] = [
   { label: 'gOther', has: (s) => s.kind !== 'university' && s.kind !== 'high-school' && s.kind !== 'primary-school' },
 ];
 
+/** What the learner character does for the panel (src/ui/school/hero): plays the unlock sequence, walks to a school. */
+export interface SchoolHooks {
+  /** A skill was won. `from` is the middle of its card on screen; `onEnd` must be called when the sequence is over. */
+  learned(outcome: LearnOutcome, from: { x: number; y: number } | null, onEnd: () => void): void;
+  goToSchool(s: School): boolean;
+}
+
 export interface SchoolPanel {
   readonly el: HTMLElement;
+  /** What the player has learned so far (live: changes as skills are won). */
+  progress(): Progress;
   readonly button: HTMLButtonElement;
   readonly isOpen: boolean;
   open(schoolId?: string): void;
@@ -75,6 +86,8 @@ export function mountSchoolPanel(
   store: Storage | null = storage(),
   /** Moves the camera to a point of the town (map columns and level). Without it the panel shows coordinates only. */
   locateOn?: (x: number, y: number, z: number) => void,
+  /** The learner character. Without it the panel only records what is learned. */
+  hooks?: SchoolHooks,
 ): SchoolPanel {
   const answers: Progress = readProgress(store);
   /** The activities on screen now; all are destroyed when the page or the panel is left. */
@@ -138,6 +151,7 @@ export function mountSchoolPanel(
       ...(panelLang() === 'zh' ? [el('span', { class: 'lc-school-sub', text: s.en })] : []),
       el('span', { class: 'lc-school-sub', text: `${p.done}/${p.total} ${label('skills')}` }),
       bar(p.done, p.total),
+      el('div', { class: 'lc-school-mastery', attrs: { 'data-mastery': String(schoolMastery(answers, s)), title: `${word('total')} ${schoolMastery(answers, s)}` } }, [el('i', { attrs: { style: `width:${schoolMastery(answers, s)}%` } })]),
     ]);
   }
 
@@ -171,17 +185,59 @@ export function mountSchoolPanel(
         }),
       );
     }
+    if (hooks) {
+      row.append(
+        ' ',
+        el('button', {
+          class: 'lc-btn lc-school-locate lc-school-go',
+          text: `🧒 ${word('goSchool')}`,
+          attrs: { type: 'button', 'data-school': 'go' },
+          on: { click: () => (api.close(), hooks.goToSchool(s)) },
+        }),
+      );
+    }
     return [row];
+  }
+
+  /** The sheet steps aside (the town shows through) while the character plays the unlock sequence, then comes back. */
+  let peeking = false;
+  function playUnlock(outcome: LearnOutcome, card: HTMLElement): void {
+    const r = card.getBoundingClientRect();
+    const from = { x: r.left + Math.min(r.width / 2, 160), y: r.top + 24 };
+    const end = (): void => {
+      if (!peeking) return;
+      peeking = false;
+      back.classList.remove('lc-school-peek');
+    };
+    peeking = true;
+    back.classList.add('lc-school-peek');
+    // The sequence ends by itself; if it somehow does not, the sheet is back after a while.
+    const guard = setTimeout(end, 12000);
+    hooks?.learned(outcome, from, () => {
+      clearTimeout(guard);
+      end();
+    });
   }
 
   function skillCard(s: School, k: Skill): HTMLElement {
     const title = (): string => `${k.icon} ${tr(k.name, panelLang())}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
     const heading3 = el('h3', { text: title() });
     const host = el('div', { class: 'lc-act-host', attrs: { 'data-act-host': k.id } });
-    const say = el('div', { class: 'lc-school-say', attrs: { 'aria-live': 'polite' } });
+    const said = el('div', { class: 'lc-school-say', attrs: { 'aria-live': 'polite' } });
     let current: Mounted | null = null;
+    // The gear this skill gives: dashed until it is learned, solid and glowing after.
+    const gear = gearForSkill(k);
+    const chip = el('div', {
+      class: 'lc-school-gear',
+      attrs: { 'data-gear': k.id, 'data-got': learned(answers, k) ? '1' : '0', style: `--rarity:${RARITY_INFO[gear.rarity].color}` },
+    }, [
+      el('span', { text: gear.icon }),
+      el('span', { text: `${learned(answers, k) ? word('gearOf') : word('unlocks')}: ${say(gear.name)}` }),
+      el('span', { class: 'lc-school-gear-stat', text: `${say(RARITY_INFO[gear.rarity])} · ${say(SLOT_INFO[gear.slot])} · +${gear.power} ${say(STAT_NAMES[gear.stat])}` }),
+    ]);
     const card = el('section', { class: 'lc-school-skill', attrs: { 'data-skill': k.id, 'data-learned': learned(answers, k) ? '1' : '0', style: `--school-color:${s.color}` } }, [
       heading3,
+      chip,
       el('p', { class: 'lc-school-lesson', text: tr(k.lesson, panelLang()) }),
       host,
     ]);
@@ -191,7 +247,7 @@ export function mountSchoolPanel(
       attrs: { type: 'button', 'data-act': 'go' },
       on: { click: () => play() },
     });
-    card.append(el('div', { class: 'lc-act-bar' }, [go, say]));
+    card.append(el('div', { class: 'lc-act-bar' }, [go, said]));
 
     function play(): void {
       if (current) {
@@ -200,10 +256,10 @@ export function mountSchoolPanel(
         current = null;
       }
       host.replaceChildren();
-      say.textContent = '';
+      said.textContent = '';
       const kind = getKind(k.activity.kind);
       if (!kind) {
-        say.textContent = label('unknown') + k.activity.kind;
+        said.textContent = label('unknown') + k.activity.kind;
         return;
       }
       try {
@@ -215,19 +271,26 @@ export function mountSchoolPanel(
             save();
           },
           onDone: () => {
+            const outcome = learnOutcome(answers, k);
             markDone(answers, k);
             save();
             card.setAttribute('data-learned', '1');
             heading3.textContent = title();
-            say.textContent = label('right');
+            said.textContent = label('right');
             go.textContent = label('replay');
+            chip.setAttribute('data-got', '1');
+            chip.children[1]!.textContent = `${word('gearOf')}: ${say(gear.name)}`;
+            if (outcome.fresh) {
+              chip.setAttribute('data-new', '1');
+              if (hooks) playUnlock(outcome, card);
+            }
           },
         });
         active.add(current);
         go.textContent = label('replay');
       } catch (e) {
         host.replaceChildren();
-        say.textContent = label('unknown') + (e instanceof Error ? e.message : k.activity.kind);
+        said.textContent = label('unknown') + (e instanceof Error ? e.message : k.activity.kind);
       }
     }
     return card;
@@ -245,6 +308,7 @@ export function mountSchoolPanel(
 
   const api: SchoolPanel = {
     el: pill,
+    progress: () => answers,
     button,
     get isOpen() {
       return !back.hasAttribute('hidden');
@@ -257,6 +321,8 @@ export function mountSchoolPanel(
     },
     close() {
       stopAll();
+      peeking = false;
+      back.classList.remove('lc-school-peek');
       back.setAttribute('hidden', '');
     },
   };

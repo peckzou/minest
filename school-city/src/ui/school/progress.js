@@ -1,3 +1,4 @@
+import { deriveGear, learnerOf, masteryOf, scoreOf } from '../../school/gear.js';
 import { SCHOOLS } from '../../school/schools.js';
 export const SCHOOL_KEY = 'lc:school:v2';
 export function readProgress(storage) {
@@ -58,4 +59,42 @@ export function totalProgress(progress) {
         done,
         total
     };
+}
+export function learnerOfProgress(progress) {
+    return learnerOf(progress);
+}
+export function gearForSkill(skill) {
+    return deriveGear(skill);
+}
+export function strandMastery(progress, strand) {
+    return masteryOf(strand, progress);
+}
+export function learnOutcome(progress, skill) {
+    const was = progress[skill.id]?.done === true;
+    const before = learnerOf(progress);
+    const setsBefore = new Set(before.bonuses.map((b)=>b.strand));
+    const trial = {
+        ...progress,
+        [skill.id]: {
+            done: true,
+            tries: progress[skill.id]?.tries ?? 0
+        }
+    };
+    const after = learnerOf(trial);
+    return {
+        gear: deriveGear(skill),
+        before: before.level,
+        after: was ? before.level : after.level,
+        newSets: was ? [] : after.bonuses.filter((b)=>!setsBefore.has(b.strand)),
+        fresh: !was
+    };
+}
+export function schoolMastery(progress, school) {
+    let learnedCount = 0, tries = 0;
+    for (const k of school.skills){
+        const r = progress[k.id];
+        if (r?.done === true) learnedCount++;
+        if (r) tries += r.tries;
+    }
+    return scoreOf(learnedCount, school.skills.length, tries);
 }
