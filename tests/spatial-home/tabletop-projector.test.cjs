@@ -81,5 +81,7 @@ for (const [page, controller] of [['index.html','v2.js'], ['transmission.html','
   assert.ok(i > scripts.indexOf('../hologram/js/materials.js') && scripts.indexOf(controller) > i);
   for (const asset of scripts) assert.ok(fs.existsSync(path.resolve(dir, asset)), asset);
 }
-assert.match(read('index.html'), /href="transmission\.html"/);
+const relayLink = read('index.html').match(/<a\b[^>]*href="transmission\.html"[^>]*>/)[0];
+assert.match(relayLink, /target="_blank"/, 'the cached Spatial Home gallery frame must not navigate to an exhibit');
+assert.match(relayLink, /rel="noopener"/);
 assert.match(read('transmission.html'), /href="index\.html"/);
