@@ -128,6 +128,7 @@ export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero,
     });
     const withSkills = l.mastery.filter((m) => m.total > 0);
     const overall = withSkills.length ? Math.round(withSkills.reduce((n, m) => n + m.score, 0) / withSkills.length) : 0;
+    const bare = STRANDS.filter((s) => !withSkills.some((m) => m.strand === s.id));
     body.replaceChildren(
       el('div', { class: 'lc-hero-top' }, [
         portrait,
@@ -157,7 +158,7 @@ export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero,
               el('span', { class: 'lc-hero-num', text: String(m.score) }),
             ];
           })),
-          el('p', { class: 'lc-hero-sub', text: STRANDS.filter((s) => !withSkills.some((m) => m.strand === s.id)).map((s) => say(s)).join(' · ') + ' — ' + word('noSkills') }),
+          ...(bare.length ? [el('p', { class: 'lc-hero-sub', text: bare.map((s) => say(s)).join(' · ') + ' - ' + word('noSkills') })] : []),
         ]),
       ]),
     );

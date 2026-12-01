@@ -240,6 +240,7 @@ export function mountHeroPanel(pill, host, hero, learner) {
         });
         const withSkills = l.mastery.filter((m)=>m.total > 0);
         const overall = withSkills.length ? Math.round(withSkills.reduce((n, m)=>n + m.score, 0) / withSkills.length) : 0;
+        const bare = STRANDS.filter((s)=>!withSkills.some((m)=>m.strand === s.id));
         body.replaceChildren(el('div', {
             class: 'lc-hero-top'
         }, [
@@ -331,10 +332,12 @@ export function mountHeroPanel(pill, host, hero, learner) {
                         })
                     ];
                 })),
-                el('p', {
-                    class: 'lc-hero-sub',
-                    text: STRANDS.filter((s)=>!withSkills.some((m)=>m.strand === s.id)).map((s)=>say(s)).join(' · ') + ' — ' + word('noSkills')
-                })
+                ...bare.length ? [
+                    el('p', {
+                        class: 'lc-hero-sub',
+                        text: bare.map((s)=>say(s)).join(' · ') + ' - ' + word('noSkills')
+                    })
+                ] : []
             ])
         ]));
         startPortrait(l);
