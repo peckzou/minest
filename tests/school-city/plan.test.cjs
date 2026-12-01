@@ -127,7 +127,12 @@ test('every school teaches three skills, each with two well-formed questions', (
   assert.equal(ids.size, 36);
 });
 
-test('Spatial Home portal lists the school city', () => {
+test('the school city is a default island of My World (not an Interiors / portal entry)', () => {
   const entry = fs.readFileSync(path.join(ROOT, 'my-world-interiors/entry.js'), 'utf8');
-  assert.match(entry, /'school-city':\{[^}]*school-city\/index\.html/);
+  assert.ok(!/'school-city':\{/.test(entry));
+  for (const page of ['iphone.html', 'ios/Minest/Minest/iphone18.0.html']) {
+    const s = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.ok(s.includes("{ id: 'school', title: 'School City', zh: '学校之城', go: function () { schoolcity(); } }"), page);
+    assert.ok(s.includes("fullApart(SITE + 'school-city/index.html'"), page);
+  }
 });

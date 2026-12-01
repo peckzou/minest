@@ -1,6 +1,6 @@
 /* Minest · 空军一号总统办公区 — the cabin builder.
    Builds the forward main deck of a VC-25A: the curved 747 sidewalls with real window pitch, bezels, shades and wells;
-   the President's office (desk, chair, seal on the forward bulkhead, sofa under the windows, media wall with the
+   the President's office (desk, chair, Minest's flight emblem on the forward bulkhead, sofa under the windows, media wall with the
    Washington / local clocks and the moving map), the conference / dining room (eight-seat table, screen on the aft
    bulkhead), the port-side corridor with the closed doors to the suite and the aft cabins, the starboard wing and
    engines 3 and 4 outside, and the sky at 39,000 ft. Static geometry is merged by surface: a few dozen draw calls. */
@@ -69,66 +69,58 @@
     }, [5, 8]);
   }
 
-  // ---------- The presidential seal, drawn by code ----------
+  // ---------- The flight emblem, drawn by code (2026-12-01) ----------
+  // Minest's own emblem, not the presidential seal (a protected government insignia): a navy disc in a gold ring,
+  // "MINEST ONE · FLIGHT OFFICE" round it, a compass star with swept wings in the middle, a laurel underneath.
   function drawSeal(c, cx, cy, R) {
     c.save();
     c.fillStyle = '#d8b867'; c.beginPath(); c.arc(cx, cy, R, 0, PI * 2); c.fill();
     c.fillStyle = '#f4f1e8'; c.beginPath(); c.arc(cx, cy, R * 0.955, 0, PI * 2); c.fill();
     c.fillStyle = '#d8b867'; c.beginPath(); c.arc(cx, cy, R * 0.76, 0, PI * 2); c.fill();
     c.fillStyle = '#152a5e'; c.beginPath(); c.arc(cx, cy, R * 0.735, 0, PI * 2); c.fill();
-    // Ring text
-    var txt = 'SEAL OF THE PRESIDENT OF THE UNITED STATES', n = txt.length, span = PI * 1.72;
-    c.fillStyle = '#152a5e'; c.font = '700 ' + Math.round(R * 0.13) + 'px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    var txt = 'MINEST ONE · FLIGHT OFFICE', n = txt.length, span = PI * 1.3;
+    c.fillStyle = '#152a5e'; c.font = '700 ' + Math.round(R * 0.14) + 'px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (var i = 0; i < n; i++) {
       var a = -PI / 2 - span / 2 + (i + 0.5) * span / n;
       c.save(); c.translate(cx + Math.cos(a) * R * 0.855, cy + Math.sin(a) * R * 0.855); c.rotate(a + PI / 2); c.fillText(txt[i], 0, 0); c.restore();
     }
-    c.fillText('★', cx, cy + R * 0.855);
-    // Fifty stars
-    function star(x, y, s, col) {
-      c.fillStyle = col; c.beginPath();
-      for (var k = 0; k < 10; k++) { var rr = k % 2 ? s * 0.42 : s, aa = -PI / 2 + k * PI / 5; c.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); }
-      c.closePath(); c.fill();
+    c.font = '700 ' + Math.round(R * 0.1) + 'px Georgia, serif';
+    var low = 'ALTIUS · DISCERE', m = low.length, span2 = PI * 0.55;
+    for (var j = 0; j < m; j++) {
+      var a2 = PI / 2 + span2 / 2 - (j + 0.5) * span2 / m;
+      c.save(); c.translate(cx + Math.cos(a2) * R * 0.855, cy + Math.sin(a2) * R * 0.855); c.rotate(a2 - PI / 2); c.fillText(low[j], 0, 0); c.restore();
     }
-    for (var s = 0; s < 50; s++) { var sa = -PI / 2 + s * PI * 2 / 50; star(cx + Math.cos(sa) * R * 0.66, cy + Math.sin(sa) * R * 0.66, R * 0.032, '#ffffff'); }
-    // Glory: rays and a cloud arc with 13 stars above the eagle
-    c.strokeStyle = 'rgba(232,200,110,.55)'; c.lineWidth = R * 0.006;
-    for (var g = 0; g < 32; g++) { var ga = -PI + g * PI / 31; c.beginPath(); c.moveTo(cx + Math.cos(ga) * R * 0.2, cy - R * 0.2 + Math.sin(ga) * R * 0.2 * 0.6); c.lineTo(cx + Math.cos(ga) * R * 0.5, cy - R * 0.2 + Math.sin(ga) * R * 0.4); c.stroke(); }
-    c.strokeStyle = '#f2f2f2'; c.lineWidth = R * 0.025;
-    c.beginPath(); c.arc(cx, cy - R * 0.08, R * 0.48, PI * 1.18, PI * 1.82); c.stroke();
-    for (var t = 0; t < 13; t++) { var ta = PI * 1.2 + t * PI * 0.6 / 12; star(cx + Math.cos(ta) * R * 0.42, cy - R * 0.08 + Math.sin(ta) * R * 0.42, R * 0.026, '#ffffff'); }
-    // Wings
-    var BR = '#6b4423', BRL = '#8a5a30';
+    // a ring of twelve small gold dots inside the navy
+    c.fillStyle = '#d8b867';
+    for (var d = 0; d < 12; d++) { var da = d * PI / 6; c.beginPath(); c.arc(cx + Math.cos(da) * R * 0.64, cy + Math.sin(da) * R * 0.64, R * 0.022, 0, PI * 2); c.fill(); }
+    // swept wings, three gold feathers a side
     [-1, 1].forEach(function (sd) {
-      for (var f = 0; f < 9; f++) {
-        var fa = -PI / 2 + sd * (0.25 + f * 0.15);
-        c.fillStyle = f % 2 ? BR : BRL;
-        c.beginPath(); c.moveTo(cx + sd * R * 0.06, cy + R * 0.02);
-        c.lineTo(cx + Math.cos(fa) * R * 0.5 + sd * R * 0.04, cy + R * 0.02 + Math.sin(fa) * R * 0.42);
-        c.lineTo(cx + Math.cos(fa + sd * 0.12) * R * 0.46 + sd * R * 0.04, cy + R * 0.06 + Math.sin(fa + sd * 0.12) * R * 0.4);
+      for (var f = 0; f < 3; f++) {
+        c.fillStyle = f % 2 ? '#c9a457' : '#e3c77d';
+        c.beginPath(); c.moveTo(cx + sd * R * 0.1, cy - R * 0.02 + f * R * 0.05);
+        c.quadraticCurveTo(cx + sd * R * (0.36 - f * 0.03), cy - R * (0.16 - f * 0.05), cx + sd * R * (0.56 - f * 0.08), cy - R * (0.12 - f * 0.08));
+        c.quadraticCurveTo(cx + sd * R * (0.32 - f * 0.04), cy + R * (0.02 + f * 0.04), cx + sd * R * 0.1, cy + R * 0.05 + f * R * 0.05);
         c.closePath(); c.fill();
       }
     });
-    // Tail, talons, olive branch (eagle's right = viewer's left), arrows (viewer's right)
-    c.fillStyle = '#f0ece0'; c.beginPath(); c.moveTo(cx - R * 0.08, cy + R * 0.28); c.lineTo(cx + R * 0.08, cy + R * 0.28); c.lineTo(cx + R * 0.12, cy + R * 0.42); c.lineTo(cx - R * 0.12, cy + R * 0.42); c.closePath(); c.fill();
-    c.strokeStyle = '#4f7a2a'; c.lineWidth = R * 0.018;
-    c.beginPath(); c.moveTo(cx - R * 0.14, cy + R * 0.26); c.quadraticCurveTo(cx - R * 0.3, cy + R * 0.32, cx - R * 0.4, cy + R * 0.2); c.stroke();
-    c.fillStyle = '#5f9233';
-    for (var l = 0; l < 7; l++) { var lx = cx - R * (0.17 + l * 0.035), ly = cy + R * (0.29 - l * 0.012); c.beginPath(); c.ellipse(lx, ly + (l % 2 ? -1 : 1) * R * 0.025, R * 0.03, R * 0.013, l % 2 ? -0.6 : 0.6, 0, PI * 2); c.fill(); }
-    c.strokeStyle = '#d9d2bc'; c.lineWidth = R * 0.011;
-    for (var ar = 0; ar < 13; ar++) { var aa2 = -0.2 + ar * 0.05; c.beginPath(); c.moveTo(cx + R * 0.13, cy + R * 0.27); c.lineTo(cx + R * 0.13 + Math.cos(aa2) * R * 0.28, cy + R * 0.27 + Math.sin(aa2) * R * 0.1 - R * 0.06); c.stroke(); }
-    // Shield on the breast
-    c.fillStyle = '#ffffff';
-    c.beginPath(); c.moveTo(cx - R * 0.12, cy - R * 0.05); c.lineTo(cx + R * 0.12, cy - R * 0.05); c.lineTo(cx + R * 0.12, cy + R * 0.12); c.quadraticCurveTo(cx, cy + R * 0.3, cx - R * 0.12, cy + R * 0.12); c.closePath(); c.fill();
-    c.save(); c.clip();
-    c.fillStyle = '#b22234'; for (var sp = 0; sp < 7; sp++) c.fillRect(cx - R * 0.12 + sp * R * 0.0343 * 1.0, cy, R * 0.0172, R * 0.3);
-    c.fillStyle = '#152a5e'; c.fillRect(cx - R * 0.12, cy - R * 0.05, R * 0.24, R * 0.07);
-    c.restore();
-    // Head turned toward the olive branch, beak, scroll
-    c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx - R * 0.03, cy - R * 0.11, R * 0.065, R * 0.06, 0, 0, PI * 2); c.fill();
-    c.fillStyle = '#e0a526'; c.beginPath(); c.moveTo(cx - R * 0.085, cy - R * 0.12); c.lineTo(cx - R * 0.135, cy - R * 0.1); c.lineTo(cx - R * 0.085, cy - R * 0.085); c.closePath(); c.fill();
-    c.fillStyle = '#f4f1e8'; c.beginPath(); c.moveTo(cx - R * 0.3, cy - R * 0.24); c.quadraticCurveTo(cx, cy - R * 0.32, cx + R * 0.3, cy - R * 0.24); c.lineTo(cx + R * 0.3, cy - R * 0.19); c.quadraticCurveTo(cx, cy - R * 0.27, cx - R * 0.3, cy - R * 0.19); c.closePath(); c.fill();
-    c.fillStyle = '#152a5e'; c.font = '700 ' + Math.round(R * 0.042) + 'px Georgia, serif'; c.fillText('E PLURIBUS UNUM', cx, cy - R * 0.235);
+    // the compass star: eight points, lit and shaded halves
+    function point(ang, len, wid, col1, col2) {
+      var tx = cx + Math.cos(ang) * len, ty = cy + Math.sin(ang) * len, lx = cx + Math.cos(ang - PI / 2) * wid, ly = cy + Math.sin(ang - PI / 2) * wid, rx = cx + Math.cos(ang + PI / 2) * wid, ry = cy + Math.sin(ang + PI / 2) * wid;
+      c.fillStyle = col1; c.beginPath(); c.moveTo(cx, cy); c.lineTo(lx, ly); c.lineTo(tx, ty); c.closePath(); c.fill();
+      c.fillStyle = col2; c.beginPath(); c.moveTo(cx, cy); c.lineTo(rx, ry); c.lineTo(tx, ty); c.closePath(); c.fill();
+    }
+    for (var q = 0; q < 4; q++) point(-PI / 4 + q * PI / 2, R * 0.24, R * 0.05, '#9fb3d9', '#6d84b5');
+    for (var q2 = 0; q2 < 4; q2++) point(-PI / 2 + q2 * PI / 2, R * 0.4, R * 0.075, '#ffffff', '#d9dee8');
+    c.fillStyle = '#d8b867'; c.beginPath(); c.arc(cx, cy, R * 0.06, 0, PI * 2); c.fill();
+    c.fillStyle = '#152a5e'; c.beginPath(); c.arc(cx, cy, R * 0.028, 0, PI * 2); c.fill();
+    // laurel under the star
+    c.strokeStyle = '#7fa35a'; c.lineWidth = R * 0.016;
+    [-1, 1].forEach(function (sd) {
+      c.beginPath(); c.arc(cx, cy + R * 0.12, R * 0.4, PI / 2 + sd * 0.15, PI / 2 + sd * 0.95, sd < 0); c.stroke();
+      c.fillStyle = '#8fb867';
+      for (var l = 0; l < 6; l++) { var la = PI / 2 + sd * (0.25 + l * 0.13), lx2 = cx + Math.cos(la) * R * 0.4, ly2 = cy + R * 0.12 + Math.sin(la) * R * 0.4;
+        c.beginPath(); c.ellipse(lx2, ly2, R * 0.035, R * 0.015, la + sd * 0.9, 0, PI * 2); c.fill(); }
+    });
     c.restore();
   }
   function sealTex(T, px) {
@@ -477,10 +469,12 @@
     var MON_RY = Math.atan2(F.chair.x - (dk.x - 0.55), F.chair.z - (dk.z - 0.17));
     K.box('satin', COL.black, 0.56, 0.34, 0.025, -0.55, dk.h + 0.3, -0.17, 0, MON_RY, 0);
     K.box('metal', 0x555a60, 0.04, 0.12, 0.04, -0.55, dk.h + 0.08, -0.2); K.box('metal', 0x555a60, 0.2, 0.01, 0.16, -0.55, dk.h + 0.012, -0.2);
-    K.cyl('gloss', COL.white, 0.04, 0.036, 0.1, 16, 0.3, dk.h + 0.06, 0.25);
-    K.box('matte', COL.white, 0.15, 0.012, 0.22, -0.05, dk.h + 0.02, 0.05, 0, 0.1, 0);
-    K.box('metal', COL.brass, 0.16, 0.03, 0.07, 0.05, dk.h + 0.025, -0.3);
-    K.cyl('metal', 0x222222, 0.006, 0.006, 0.14, 6, 0.02, dk.h + 0.07, -0.3, 0.5, 0, 0); K.cyl('metal', 0x222222, 0.006, 0.006, 0.14, 6, 0.08, dk.h + 0.07, -0.3, 0.5, 0, 0);
+    if (!opts.homeDesk) {   // in Spatial Home the room's own things stand here (typewriter, planner, quill …): no mug, notepad or pen set
+      K.cyl('gloss', COL.white, 0.04, 0.036, 0.1, 16, 0.3, dk.h + 0.06, 0.25);
+      K.box('matte', COL.white, 0.15, 0.012, 0.22, -0.05, dk.h + 0.02, 0.05, 0, 0.1, 0);
+      K.box('metal', COL.brass, 0.16, 0.03, 0.07, 0.05, dk.h + 0.025, -0.3);
+      K.cyl('metal', 0x222222, 0.006, 0.006, 0.14, 6, 0.02, dk.h + 0.07, -0.3, 0.5, 0, 0); K.cyl('metal', 0x222222, 0.006, 0.006, 0.14, 6, 0.08, dk.h + 0.07, -0.3, 0.5, 0, 0);
+    }
     K.pop();
     var mon = new T.Mesh(new T.PlaneGeometry(0.53, 0.31), new T.MeshBasicMaterial({ map: null, toneMapped: false }));
     mon.position.set(dk.x - 0.55 + Math.sin(MON_RY) * 0.014, dk.h + 0.3, dk.z - 0.17 + Math.cos(MON_RY) * 0.014); mon.rotation.y = MON_RY; cabin.add(mon);
@@ -498,7 +492,8 @@
       new T.MeshStandardMaterial({ map: pdbTex, roughness: 0.45 }), new T.MeshStandardMaterial({ color: 0x16264f }),
       new T.MeshStandardMaterial({ color: 0xf3efe4 }), new T.MeshStandardMaterial({ color: 0xf3efe4 })
     ]);
-    pdb.position.set(dk.x - 0.12, dk.h + 0.022, dk.z + 0.02); pdb.rotation.y = PI - 0.08; cabin.add(pdb);
+    if (opts.homeDesk) { pdb.position.set(dk.x - 0.62, dk.h + 0.022, dk.z + 0.26); pdb.rotation.y = PI + 0.12; } else { pdb.position.set(dk.x - 0.12, dk.h + 0.022, dk.z + 0.02); pdb.rotation.y = PI - 0.08; }
+    cabin.add(pdb);
     pdb.userData.hot = 'brief'; picks.push(pdb);
 
     execChair(K, T, F.chair.x, F.chair.z, 0, true);
@@ -592,7 +587,7 @@
     var mmTex = canvasTex(T, 256, 256, function (c, w) {
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, w);
       drawSeal(c, w / 2, w * 0.45, w * 0.34);
-      c.fillStyle = '#152a5e'; c.font = '700 22px Georgia, serif'; c.textAlign = 'center'; c.fillText('THE WHITE HOUSE', w / 2, w * 0.92);
+      c.fillStyle = '#152a5e'; c.font = '700 22px Georgia, serif'; c.textAlign = 'center'; c.fillText('MINEST ONE', w / 2, w * 0.92);
     });
     var mmSide = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), mmTop = new T.MeshStandardMaterial({ map: mmTex, roughness: 0.4 });
     var mmMats = [mmSide, mmSide, mmTop, mmSide, mmSide, mmSide];

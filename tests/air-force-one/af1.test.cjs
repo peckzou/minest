@@ -78,9 +78,24 @@ test('daily brief: five questions, four distinct answers, one right; board cards
   assert.ok(board.every((it) => ['a', 'b', 'c', 'd'].includes(it.right)));
 });
 
-test('Spatial Home portal lists air-force-one and the page loads its three modules', () => {
+test('Air Force One is a Spatial Home room (not an Interiors / portal entry) and the page loads its three modules', () => {
   const entry = fs.readFileSync(path.join(ROOT, 'my-world-interiors/entry.js'), 'utf8');
-  assert.match(entry, /'air-force-one':\{[^}]*air-force-one\/index\.html/);
+  assert.ok(!/'air-force-one':\{/.test(entry), 'not in the Interiors list any more');
+  const env = fs.readFileSync(path.join(ROOT, 'spatial-home/js/env-af1.js'), 'utf8');
+  assert.match(env, /SR\.register\(\{ id: 'air-force-one'/);
+  assert.match(env, /air-force-one\/af\/plan\.js/); assert.match(env, /air-force-one\/af\/build\.js/);
+  assert.match(env, /exterior: \{/, 'the 外景 view');
+  for (const bundle of ['spatial-home/web/room.js', 'ios/Minest/Minest/iphone18.0.html']) {
+    const s = fs.readFileSync(path.join(ROOT, bundle), 'utf8');
+    assert.equal(s.split("SR.register({ id: 'air-force-one'").length - 1, 1, bundle);
+    assert.ok(s.includes("id=\"sh-extBtn\""), bundle + ': the 外景 key');
+  }
   const html = fs.readFileSync(path.join(ROOT, 'air-force-one/index.html'), 'utf8');
   for (const m of ['af/plan.js', 'af/build.js', 'af/app.js', '../vendor/three.min.js']) assert.ok(html.includes(m), m);
+});
+
+test('the emblem is Minest\'s own, not the presidential seal', () => {
+  const b = fs.readFileSync(path.join(ROOT, 'air-force-one/af/build.js'), 'utf8');
+  for (const w of ['SEAL OF THE PRESIDENT', 'E PLURIBUS UNUM', 'THE WHITE HOUSE']) assert.ok(!b.includes(w), w);
+  assert.ok(b.includes('MINEST ONE'));
 });

@@ -9,7 +9,7 @@
     '<canvas id="sh-gl" tabindex="0" aria-label="Santorini Atelier"></canvas><div id="sh-loadcover" hidden aria-hidden="true"><b></b></div><div id="sh-labels" aria-hidden="true"></div>' +
     '<div id="sh-top"><div class="sh-brand"><strong>Minest</strong><span id="sh-brandName">Santorini Atelier</span></div>' +
     '<div class="sh-seg" id="sh-modeSeg" role="tablist" aria-label="模式"><button type="button" data-mode="explore" role="tab">Explore</button><button type="button" data-mode="desk" role="tab">Desk</button></div>' +
-    '<button type="button" class="sh-ic" id="sh-packBtn" title="背包 · 布置">🎒</button><button type="button" class="sh-ic" id="sh-envBtn" title="切换环境">🌐</button><button type="button" class="sh-ic" id="sh-viewsBtn" title="窗外风景">🪟</button><button type="button" class="sh-ic" id="sh-sitBtn" title="坐下 / 起立（C）">🪑</button><button type="button" class="sh-ic" id="sh-viewBtn" title="第一 / 第三人称">👤</button><button type="button" class="sh-ic" id="sh-setBtn" title="设置">⚙</button><button type="button" class="sh-ic" id="sh-dockBtn" title="显示 Dock" aria-label="显示 Dock" aria-controls="mn-main-dock" aria-pressed="false">Dock</button><button type="button" class="sh-ic" id="sh-readingBtn" title="全屏 · 纯净阅览" aria-label="全屏 · 纯净阅览">⛶</button><button type="button" class="sh-ic" id="sh-menuBtn" title="显示 / 收起按钮" aria-expanded="false">≡</button>' +
+    '<button type="button" class="sh-ic" id="sh-packBtn" title="背包 · 布置">🎒</button><button type="button" class="sh-ic" id="sh-envBtn" title="切换环境">🌐</button><button type="button" class="sh-ic" id="sh-viewsBtn" title="窗外风景">🪟</button><button type="button" class="sh-ic" id="sh-extBtn" title="外景 · 从外面看" hidden>🛫</button><button type="button" class="sh-ic" id="sh-sitBtn" title="坐下 / 起立（C）">🪑</button><button type="button" class="sh-ic" id="sh-viewBtn" title="第一 / 第三人称">👤</button><button type="button" class="sh-ic" id="sh-setBtn" title="设置">⚙</button><button type="button" class="sh-ic" id="sh-dockBtn" title="显示 Dock" aria-label="显示 Dock" aria-controls="mn-main-dock" aria-pressed="false">Dock</button><button type="button" class="sh-ic" id="sh-readingBtn" title="全屏 · 纯净阅览" aria-label="全屏 · 纯净阅览">⛶</button><button type="button" class="sh-ic" id="sh-menuBtn" title="显示 / 收起按钮" aria-expanded="false">≡</button>' +
     (EMBED ? '<button type="button" class="sh-ic" id="sh-exitBtn" title="进入完整的 Minest">✕</button>' : '') + '</div>' +
     '<button type="button" id="sh-skip" hidden>跳过动画 ›</button><div id="sh-dock" role="toolbar" aria-label="功能入口"></div><div id="sh-hint"></div><div id="sh-stick" aria-hidden="true"><i></i></div>' +
     '<div id="sh-settings" hidden><h3>Spatial Home</h3>' +
@@ -93,7 +93,7 @@
       var bx = Math.sin(P.yaw), bz = Math.cos(P.yaw), W = room.size.W - 0.22, D = room.size.D - 0.22;
       /* the boom shortens against a wall, and the camera then looks past the head instead of down on the hat */
       var tx = Math.abs(bx) > 1e-4 ? ((bx > 0 ? W : -W) - P.x) / bx : 9, tz = Math.abs(bz) > 1e-4 ? ((bz > 0 ? D : -D) - P.z) / bz : 9;
-      boom = inRoom(P.x, P.z, 0) ? clamp(Math.min(2.3, tx, tz), 0, 2.3) : 2.3;   // out on a terrace: open air
+      boom = room.boom ? clamp(room.boom(P.x, P.z, bx, bz), 0, 2.3) : inRoom(P.x, P.z, 0) ? clamp(Math.min(2.3, tx, tz), 0, 2.3) : 2.3;   // out on a terrace: open air; a room of another shape says itself (Air Force One)
       boom = Math.min(boom, clearBoom(bx, bz, boom));                                   // and in front of furniture behind the figure
       pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);
       v3a.set(P.x - bx * 1.6, 1.15 + P.pitch * 1.2, P.z - bz * 1.6);
@@ -727,6 +727,7 @@
     var dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr.x = e.clientX; ptr.y = e.clientY;
     if (!ptr.drag && Math.abs(e.clientX - ptr.sx) + Math.abs(e.clientY - ptr.sy) > 7) { ptr.drag = true; clearTimeout(ptr.lp); canvas.classList.add('drag'); walkTo = null; if (ptr.grab) try { ptr.grab.grab('start', 0, 0, e); } catch (er) {} }
     if (!ptr.drag) return;
+    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }
     if (ptr.grab) { try { ptr.grab.grab('move', dx, dy, e); } catch (er) {} dirty = true; return; }
     var s = 0.0042 * (camera.fov / 60);
     if (mode === 'desk') { DK.yaw = clamp(DK.yaw + dx * s, -2.2, 2.2); DK.pitch = clamp(DK.pitch + dy * s, -0.45, 0.75); }
@@ -806,7 +807,7 @@
     placeAll();
   });
   function move(dt) {
-    if (mode !== 'explore' || busy) return;
+    if (mode !== 'explore' || busy || EXT) return;
     if (T < AV.standUntil) return;                                                  // getting up from the chair
     if (AV.sitting) {
       var want = keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.ArrowUp || keys.ArrowDown || joy.x || joy.y || walkTo;
@@ -1363,11 +1364,12 @@
 
   function setEnv(id, force) {
     if (busy || (id === room.envId && !force)) return;
+    extSet(false);
     save(); busy = true; body.classList.add('busy');
     veilFade(1, 0.25).then(function () {
       room.dispose(); window.SpatialRoom.parts.deskStyle(S.deskStyle); room = window.SpatialRoom.build(scene, id);
       camera.far = room.far || 900; camera.updateProjectionMatrix(); if (room.setTime) room.setTime(S.tod); wview();
-      placeAll();
+      placeAll(); extBtnShow();
       freshPose(room.envId);
       var sp = S.poses && S.poses[room.envId];
       if (sp && isFinite(sp.x) && inArea(sp.x, sp.z)) { P.x = sp.x; P.z = sp.z; P.yaw = sp.yaw; P.pitch = sp.pitch || 0; }
@@ -1394,6 +1396,23 @@
       .then(function (i) { var v = list[i]; if (!v) return; if (!S.wviews || typeof S.wviews !== 'object') S.wviews = {}; S.wviews[room.envId] = v.id; save(); wview(); toast(v.zh); });
   }
   $('viewsBtn').addEventListener('click', pickView);
+  /* 外景 (2026-12-01, the user): a room that is a vehicle — the train, Air Force One — can be seen from outside. Its
+     room.exterior gives the model (show) and a camera round it (cam(T, st) → { pos, look }); a drag turns the camera,
+     the 🛫 key again goes back in. Rooms without one don't show the key. */
+  var EXT = null, extLook = new THREE.Vector3();
+  function extSet(on) {
+    if (!on === !EXT) return;
+    if (on && (!room.exterior || busy)) return;
+    EXT = on ? { yaw: 0, pitch: 0 } : null;
+    try { if (room.exterior) room.exterior.show(!!on); } catch (e) {}
+    camera.far = on ? (room.exterior.far || camera.far) : (room.far || 900); camera.updateProjectionMatrix();
+    if (!on) camAuto = true;
+    body.classList.toggle('sh-ext', !!on); $('extBtn').classList.toggle('on', !!on);
+    if (on) toast('外景 · 拖动转一转，再点 🛫 回到里面');
+  }
+  function extBtnShow() { var b = $('extBtn'); if (b) b.hidden = !room.exterior; if (!room.exterior && EXT) extSet(false); }
+  $('extBtn').addEventListener('click', function () { extSet(!EXT); });
+  extBtnShow();
   $('optTime').addEventListener('change', function () { S.tod = this.value; save(); if (room.setTime) room.setTime(S.tod); });
   $('skip').addEventListener('click', function (e) { e.stopPropagation(); skipRunAll(); });
   /* Rings: the medal box on the cabinet or the board on the wall — the same entry, swapped in place */
@@ -1484,7 +1503,8 @@
     if (!roomVisible()) return;
     T += dt; move(dt); strollStep(dt);
     if (camAuto) { autoPose(camera.position, camera.quaternion); if (room.shake && !S.motion) { var sh = room.shake(T); camera.position.y += sh.y; camera.rotateZ(sh.roll); } }
-    avatar.visible = mode === 'explore' && S.view === '3p' && boom > 0.7;
+    if (EXT && room.exterior) { var ec = room.exterior.cam(T, EXT); camera.position.fromArray(ec.pos); camera.up.set(0, 1, 0); camera.lookAt(extLook.fromArray(ec.look)); }
+    avatar.visible = !EXT && mode === 'explore' && S.view === '3p' && boom > 0.7;
     if (avatar.visible) { placeFigure(dt); poseNow(dt); }
     XS.forEach(function (x) { if (x.tick) try { x.tick(T, performance.now()/1000); } catch (e) {} });
     if (window.SpatialViews) window.SpatialViews.tick(T, dt, room);

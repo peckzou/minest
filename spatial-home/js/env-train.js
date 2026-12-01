@@ -195,10 +195,57 @@
     var mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }); var m = new THREE.Mesh(v.geometry(), mat); holder.add(m); return { mesh: m, mat: mat };
   }
 
+
+  /* 外景 (2026-12-01, the user): the train from outside — this carriage's underframe, bogies and livery panels, a second
+     carriage behind and the locomotive ahead (+x, the way it runs), in the carriage's green-and-gold. Shown only while
+     the room's 外景 view is on. */
+  function exterior() {
+    var x0 = new THREE.Group(); x0.name = 'train-exterior';
+    var green = new THREE.MeshStandardMaterial({ color: 0x1f4a3c, roughness: 0.45, metalness: 0.25 }), gold = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.35, metalness: 0.6 });
+    var cream = new THREE.MeshStandardMaterial({ color: 0xf1e6cf, roughness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.7, metalness: 0.3 });
+    var glass = new THREE.MeshStandardMaterial({ color: 0x9fc3d6, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.55 });
+    function box(w, h, d, m, x, y, z, p) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); (p || x0).add(b); return b; }
+    function wheel(x, z, r, p) { var w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.12, 22), dark); w.rotation.x = Math.PI / 2; w.position.set(x, RAIL + r, z); (p || x0).add(w); var hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.35, r * 0.35, 0.14, 12), gold); hub.rotation.x = Math.PI / 2; hub.position.copy(w.position); (p || x0).add(hub); }
+    function bogie(x, p) { box(2.4, 0.3, 2.2, dark, x, RAIL + 0.55, 0, p); [-0.75, 0.75].forEach(function (dx) { [-0.78, 0.78].forEach(function (z) { wheel(x + dx, z, 0.42, p); }); }); }
+    function underframe(cx, len, p) {   // skirt, gold lining, bogies under a carriage centred at cx
+      box(len, 0.62, 3.3, green, cx, -0.5, 0, p); box(len, 0.05, 3.34, gold, cx, -0.22, 0, p);
+      bogie(cx - len / 2 + 2.2, p); bogie(cx + len / 2 - 2.2, p);
+    }
+    /* this carriage: the parts you only see from outside */
+    underframe(0, 2 * LEN, x0);
+    [-1, 1].forEach(function (sd) { box(2 * LEN, 0.1, 0.04, gold, 0, 0.83, sd * (WID + 0.18)); });
+    /* the next carriage back: the same shape, closed panelled roof, a row of windows */
+    function coach(cx) {
+      var c = new THREE.Group(); x0.add(c); var len = 2 * LEN;
+      underframe(cx, len, c);
+      box(len, 0.85, 3.3, green, cx, 0.22, 0, c); box(len, 0.06, 3.34, gold, cx, 0.68, 0, c);
+      box(len, 1.75, 3.2, cream, cx, 1.55, 0, c);
+      [-1, 1].forEach(function (sd) { for (var k = 0; k < 7; k++) box(1.25, 1.05, 0.04, glass, cx - len / 2 + 1.0 + k * 1.65, 1.6, sd * 1.61, c); });
+      var roof = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, len, 24, 1, false, -Math.PI / 2, Math.PI), green);   // a half barrel, flattened
+      roof.rotation.set(0, 0, Math.PI / 2); roof.scale.set(0.32, 1, 1); roof.position.set(cx, H - 0.05, 0); c.add(roof);
+      box(0.4, 2.4, 2.2, dark, cx - len / 2 - 0.35, 1.1, 0, c);   // the gangway bellows
+    }
+    coach(-2 * LEN - 0.9);
+    /* the locomotive ahead: long hood, cab with windows, a nose with headlights, red buffer beam */
+    var L0 = LEN + 0.9, lenL = 17, cxL = L0 + lenL / 2, loco = new THREE.Group(); x0.add(loco);
+    underframe(cxL, lenL, loco);
+    box(lenL - 3.6, 2.5, 2.9, green, cxL - 1.0, 1.0, 0, loco);                 // the long hood
+    box(lenL - 3.6, 0.08, 2.94, gold, cxL - 1.0, 0.4, 0, loco); box(lenL - 3.6, 0.08, 2.94, gold, cxL - 1.0, 1.85, 0, loco);
+    box(3.0, 3.2, 3.2, green, L0 + lenL - 3.3, 1.35, 0, loco);                 // the cab
+    [-1, 1].forEach(function (sd) { box(1.1, 0.8, 0.04, glass, L0 + lenL - 3.3, 2.25, sd * 1.61, loco); });
+    box(0.06, 0.9, 2.6, glass, L0 + lenL - 1.78, 2.2, 0, loco);
+    var nose = box(1.6, 1.8, 3.0, green, L0 + lenL - 1.0, 0.65, 0, loco); nose.rotation.z = -0.12;
+    box(0.2, 0.5, 3.3, new THREE.MeshStandardMaterial({ color: 0xa83a2a, roughness: 0.5 }), L0 + lenL - 0.15, -0.35, 0, loco);
+    [-0.9, 0.9].forEach(function (z) { var l = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color: 0xfff2c4 })); l.rotation.y = Math.PI / 2; l.position.set(L0 + lenL - 0.2, 0.55, z); loco.add(l); });
+    for (var f = 0; f < 4; f++) box(1.4, 0.12, 1.6, dark, cxL - 5 + f * 2.2, 2.32, 0, loco);   // the roof fans
+    x0.visible = false;
+    return x0;
+  }
   function build(scene) {
     var holder = new THREE.Group(); holder.name = 'env-train'; scene.add(holder);
     var g = new THREE.Group(); holder.add(g);
     var lamps = carriage(g);
+    var ext = exterior(); holder.add(ext);
     PT.theme(THEME);
     zone(g, 'office', function (s) { PT.desk(s); PT.chair(s); });
     zone(g, 'shelf', function (s) { PT.bookshelf(s); });
@@ -250,6 +297,12 @@
       desk: { pos: [0, 1.34, 0.08], look: [0, 1.2, -1.6] },
       solids: [[-1.1, -1.5, 1.1, -0.5], [-0.26, -0.45, 0.26, 0.08], [5.55, -0.75, 6, 0.75], [-6, -0.75, -5.45, 0.75], [-4.75, -1.6, -3.25, -1.05], [-2.7, -1.6, -2.5, 0.0], [3.35, -1.6, 4.35, -0.75], [2.8, 1.05, 4.9, 1.6]],
       setTime: function (m) { mode = m || 'auto'; apply(); },
+      /* 外景: the train from outside, the camera beside the track, drifting along it (drag turns it) */
+      exterior: {
+        far: 6000,
+        show: function (on) { ext.visible = !!on; },
+        cam: function (t, st) { var a = 0.9 + (st.yaw || 0) + Math.sin(t * 0.05) * 0.5, r = 22; return { pos: [6 + Math.sin(a) * r, 3.2 + (st.pitch || 0) * 20, Math.cos(a) * r], look: [6, 0.8, 0] }; }
+      },
       /* a very small sway: the camera feels the rails, the carriage and its things stay put */
       shake: function (t) { return { y: Math.sin(t * 7.3) * 0.0025 + Math.sin(t * 2.1) * 0.0015, roll: Math.sin(t * 1.3) * 0.0022 }; },
       tick: function (t) {

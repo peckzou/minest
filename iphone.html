@@ -174151,6 +174151,8 @@ button.mn-fx-scan::after {
   /* 施陶巴赫瀑布 Pocket City (staubbach.html, built by pocket-city/build.sh): a 250 m hand-drawn map of a real place */
   function pocketcity() { full(SITE + 'staubbach.html?framed=1', '施陶巴赫瀑布 · Pocket City'); }
   /* RV World (rv-world/): a round-the-world RV trip planner on real map data, with a 3D drive, a globe and a picture book */
+  /* 学校之城 School City (school-city/, Kiro): build schools out of blocks, Little City style, and learn a skill in each */
+  function schoolcity() { fullApart(SITE + 'school-city/index.html', '学校之城 · School City'); }
   function rvworld() { fullApart(SITE + 'rv-world/index.html', 'RV World · 环球房车旅行'); }
   /* 大堡礁潜水 Great Barrier Reef (great-barrier-reef/): a procedural WebGL2 reef to dive through */
   function reefdive() { fullApart(SITE + 'great-barrier-reef/index.html', '大堡礁潜水 · Great Barrier Reef'); }
@@ -174258,7 +174260,8 @@ button.mn-fx-scan::after {
     { id: 'cath', title: 'Cathedrals’ Island', zh: '教堂小岛', go: function () { cathedrals(); } },
     { id: 'rv', title: 'RV World', zh: '环球房车旅行', go: function () { rvworld(); } },
     { id: 'reef', title: 'Great Barrier Reef', zh: '大堡礁潜水', go: function () { reefdive(); } },
-    { id: 'pocket', title: 'Pocket City', zh: '施陶巴赫瀑布', go: function () { pocketcity(); } }
+    { id: 'pocket', title: 'Pocket City', zh: '施陶巴赫瀑布', go: function () { pocketcity(); } },
+    { id: 'school', title: 'School City', zh: '学校之城', go: function () { schoolcity(); } }
   ];
   /* Each built-in island is a sky island drawn for what is on it, in the manner of Zelda's floating islands: a grass
      top with a cliff rim, a rock underside tapering to a point (lit on the left, in shade on the right), roots and
@@ -174400,7 +174403,18 @@ button.mn-fx-scan::after {
         fall(62, 46, 58, 6, 5) + '<ellipse cx="68" cy="105" rx="10" ry="3" fill="#fff" opacity=".75"/>' + fall(69, 110, 94, 8, -4) +
         [[100, 108, 1], [124, 112, .85], [146, 104, .9], [88, 118, .75]].map(function (c) { return '<g transform="translate(' + c[0] + ' ' + c[1] + ') scale(' + c[2] + ')"><rect x="-9" y="-10" width="18" height="10" fill="#f3e7d3"/><rect x="-9" y="-6" width="18" height="2" fill="#a0764e"/><path d="M-12 -10 L0 -19 L12 -10z" fill="#c2410c"/><rect x="-3" y="-7" width="3" height="3" fill="#7dd3fc"/><rect x="3" y="-7" width="3" height="3" fill="#7dd3fc"/></g>'; }).join('') +
         '<g transform="translate(114 98)"><rect x="-4" y="-16" width="8" height="16" fill="#f8fafc"/><path d="M-5 -16 L0 -30 L5 -16z" fill="#475569"/><circle cx="0" cy="-11" r="1.6" fill="#facc15"/></g>' +
-        '<g fill="#2f7a46"><path d="M40 112 l6 -14 l6 14z"/><path d="M162 116 l5 -12 l5 12z"/><path d="M170 110 l4 -10 l4 10z"/></g>'
+        '<g fill="#2f7a46"><path d="M40 112 l6 -14 l6 14z"/><path d="M162 116 l5 -12 l5 12z"/><path d="M170 110 l4 -10 l4 10z"/></g>',
+      // School City: a red-brick school with white trim and a bell tower, a flag, coloured blocks round it (Little City)
+      school:
+        '<g fill="#f59e0b"><rect x="30" y="100" width="14" height="12"/></g><g fill="#3b82f6"><rect x="44" y="104" width="12" height="8"/></g>' +
+        '<g fill="#10b981"><rect x="150" y="102" width="13" height="10"/></g><g fill="#ec4899"><rect x="163" y="98" width="10" height="14"/></g><rect x="156" y="92" width="10" height="10" fill="#facc15"/>' +
+        '<rect x="58" y="70" width="84" height="42" fill="#b4472f"/><rect x="58" y="70" width="84" height="4" fill="#f8f3e6"/>' +
+        '<path d="M52 72 L100 46 L148 72 Z" fill="#6b2d1f"/><path d="M58 72 L100 50 L142 72 Z" fill="#8a3a26"/>' +
+        '<rect x="90" y="26" width="20" height="26" fill="#f8f3e6"/><path d="M86 28 L100 12 L114 28 Z" fill="#475569"/><rect x="95" y="33" width="10" height="11" rx="5" fill="#334155"/><circle cx="100" cy="40" r="3.4" fill="#facc15"/>' +
+        '<rect x="99.2" y="0" width="1.6" height="14" fill="#475569"/><path d="M100.8 1 L114 4.5 L100.8 8 Z" fill="#2563eb"/>' +
+        [66, 80, 112, 126].map(function (x) { return '<rect x="' + x + '" y="80" width="9" height="11" fill="#bfe3f5"/><rect x="' + (x + 4) + '" y="80" width="1" height="11" fill="#f8f3e6"/>'; }).join('') +
+        '<rect x="93" y="92" width="14" height="20" fill="#4a2a1a"/><rect x="90" y="88" width="20" height="4" fill="#f8f3e6"/><rect x="86" y="111" width="28" height="3" fill="#d6cfc0"/>' +
+        '<g fill="#2f7a46"><path d="M24 112 l6 -16 l6 16z"/><path d="M176 114 l5 -13 l5 13z"/></g>'
     }[k] || '';
     return '<svg viewBox="0 0 200 212" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + base + top + '</svg>';
   }
@@ -174464,8 +174478,8 @@ button.mn-fx-scan::after {
     var sea = document.querySelector('.uv[data-island-home="true"] .uv-sea'); if (sea) { [].forEach.call(sea.querySelectorAll('.uv-isle.mn-bi'), function (e) { e.style.left = ''; }); addSats(); }
   }
   // Six places round the middle island, three on each side, like an archipelago seen from the sky
-  var BI_AT = { phil: [-.33, -.30], park: [.33, -.30], cath: [-.40, .04], rv: [.40, .04], reef: [-.26, .34], pocket: [.26, .34] };
-  var BI_AT_N = { phil: -.27, park: -.27, cath: .17, rv: .17, reef: .33, pocket: .33 };   // a tall screen: a pair above the middle island, two pairs below
+  var BI_AT = { phil: [-.33, -.30], park: [.33, -.30], cath: [-.40, .04], rv: [.40, .04], reef: [-.26, .34], pocket: [.26, .34], school: [0, .40] };
+  var BI_AT_N = { phil: -.27, park: -.27, cath: .17, rv: .17, reef: .33, pocket: .33, school: .45 };   // a tall screen: a pair above the middle island, two pairs below
   function biPlace(sea) {
     var W = sea.clientWidth, H = sea.clientHeight; if (!W || !H) return;
     if (document.documentElement.classList.contains('mn-bi-all')) return biPlaceFree(sea, W, H);
@@ -174474,12 +174488,14 @@ button.mn-fx-scan::after {
     var ax = narrow ? .30 : 1, spanX = narrow ? W * 1.0 : W * .98, spanY = H * (narrow ? .92 : 1);
     [].forEach.call(sea.querySelectorAll('.uv-isle.mn-bi'), function (e) {
       var p = BI_AT[e.getAttribute('data-bi')]; if (!p) return;
-      var x = narrow ? W / 2 + (p[0] < 0 ? -1 : 1) * (W / 2 - sw * .58) : cx + p[0] * spanX * ax;
+      var sw0 = sw; if (!p[0]) sw = sw0 * (narrow ? .8 : .9);   /* 学校之城: the middle one, a little smaller */
+      var x = narrow ? (p[0] ? W / 2 + (p[0] < 0 ? -1 : 1) * (W / 2 - sw0 * .58) : W / 2) : cx + p[0] * spanX * ax;
       var y = narrow ? cy + BI_AT_N[e.getAttribute('data-bi')] * H : cy + p[1] * spanY;
       x = Math.max(sw * .5 + 4, Math.min(W - sw * .5 - 4, x)); y = Math.max(sw * .42, Math.min(H - sw * .42, y));
       var L = x.toFixed(0) + 'px', T = y.toFixed(0) + 'px', Wd = sw.toFixed(0) + 'px';
       if (e.style.left !== L) e.style.left = L; if (e.style.top !== T) e.style.top = T; if (e.style.width !== Wd) e.style.width = Wd;
       if (e.style.visibility) e.style.visibility = '';
+      sw = sw0;
     });
   }
   function biPlaceFree(sea, W, H) {   // every island shown: each built-in island takes the freest spot in the sky
@@ -175252,6 +175268,10 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
 /* the Dock in the top layer over the opening (app.js dockTop): the browser's popover defaults put an unset side at 0 and
    the text black — back to the Dock's own (zero specificity: every rule of the Dock still wins) */
 :where(.mn-bdock[popover]) { inset: auto; color: inherit; }
+/* 外景 (2026-12-01): looking at the vehicle from outside — no labels on things, no walking stick */
+#mn-sh.sh-ext .sh-lab, #mn-sh.sh-ext #sh-stick, #mn-sh.sh-ext #sh-hint { opacity: 0 !important; pointer-events: none !important; }
+#mn-sh #sh-extBtn.on { background: var(--sh-blue); color: #fff; }
+#mn-sh .sh-ic[hidden] { display: none !important; }
 </style>
 <script id="mn-spatial-home-support">
 /* Minest · Magical Backpack V1.0 — one place for every thing you can set out in a 3D world.

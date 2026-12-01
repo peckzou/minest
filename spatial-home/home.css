@@ -333,3 +333,7 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
 /* the Dock in the top layer over the opening (app.js dockTop): the browser's popover defaults put an unset side at 0 and
    the text black — back to the Dock's own (zero specificity: every rule of the Dock still wins) */
 :where(.mn-bdock[popover]) { inset: auto; color: inherit; }
+/* 外景 (2026-12-01): looking at the vehicle from outside — no labels on things, no walking stick */
+#mn-sh.sh-ext .sh-lab, #mn-sh.sh-ext #sh-stick, #mn-sh.sh-ext #sh-hint { opacity: 0 !important; pointer-events: none !important; }
+#mn-sh #sh-extBtn.on { background: var(--sh-blue); color: #fff; }
+#mn-sh .sh-ic[hidden] { display: none !important; }

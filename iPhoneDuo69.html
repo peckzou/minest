@@ -173396,6 +173396,10 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
 /* the Dock in the top layer over the opening (app.js dockTop): the browser's popover defaults put an unset side at 0 and
    the text black — back to the Dock's own (zero specificity: every rule of the Dock still wins) */
 :where(.mn-bdock[popover]) { inset: auto; color: inherit; }
+/* 外景 (2026-12-01): looking at the vehicle from outside — no labels on things, no walking stick */
+#mn-sh.sh-ext .sh-lab, #mn-sh.sh-ext #sh-stick, #mn-sh.sh-ext #sh-hint { opacity: 0 !important; pointer-events: none !important; }
+#mn-sh #sh-extBtn.on { background: var(--sh-blue); color: #fff; }
+#mn-sh .sh-ic[hidden] { display: none !important; }
 </style>
 <script id="mn-spatial-home">
 window.__SPATIAL_HOME_EMBEDDED__ = true;
@@ -174777,10 +174781,57 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     var mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }); var m = new THREE.Mesh(v.geometry(), mat); holder.add(m); return { mesh: m, mat: mat };
   }
 
+
+  /* 外景 (2026-12-01, the user): the train from outside — this carriage's underframe, bogies and livery panels, a second
+     carriage behind and the locomotive ahead (+x, the way it runs), in the carriage's green-and-gold. Shown only while
+     the room's 外景 view is on. */
+  function exterior() {
+    var x0 = new THREE.Group(); x0.name = 'train-exterior';
+    var green = new THREE.MeshStandardMaterial({ color: 0x1f4a3c, roughness: 0.45, metalness: 0.25 }), gold = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.35, metalness: 0.6 });
+    var cream = new THREE.MeshStandardMaterial({ color: 0xf1e6cf, roughness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.7, metalness: 0.3 });
+    var glass = new THREE.MeshStandardMaterial({ color: 0x9fc3d6, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.55 });
+    function box(w, h, d, m, x, y, z, p) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); (p || x0).add(b); return b; }
+    function wheel(x, z, r, p) { var w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.12, 22), dark); w.rotation.x = Math.PI / 2; w.position.set(x, RAIL + r, z); (p || x0).add(w); var hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.35, r * 0.35, 0.14, 12), gold); hub.rotation.x = Math.PI / 2; hub.position.copy(w.position); (p || x0).add(hub); }
+    function bogie(x, p) { box(2.4, 0.3, 2.2, dark, x, RAIL + 0.55, 0, p); [-0.75, 0.75].forEach(function (dx) { [-0.78, 0.78].forEach(function (z) { wheel(x + dx, z, 0.42, p); }); }); }
+    function underframe(cx, len, p) {   // skirt, gold lining, bogies under a carriage centred at cx
+      box(len, 0.62, 3.3, green, cx, -0.5, 0, p); box(len, 0.05, 3.34, gold, cx, -0.22, 0, p);
+      bogie(cx - len / 2 + 2.2, p); bogie(cx + len / 2 - 2.2, p);
+    }
+    /* this carriage: the parts you only see from outside */
+    underframe(0, 2 * LEN, x0);
+    [-1, 1].forEach(function (sd) { box(2 * LEN, 0.1, 0.04, gold, 0, 0.83, sd * (WID + 0.18)); });
+    /* the next carriage back: the same shape, closed panelled roof, a row of windows */
+    function coach(cx) {
+      var c = new THREE.Group(); x0.add(c); var len = 2 * LEN;
+      underframe(cx, len, c);
+      box(len, 0.85, 3.3, green, cx, 0.22, 0, c); box(len, 0.06, 3.34, gold, cx, 0.68, 0, c);
+      box(len, 1.75, 3.2, cream, cx, 1.55, 0, c);
+      [-1, 1].forEach(function (sd) { for (var k = 0; k < 7; k++) box(1.25, 1.05, 0.04, glass, cx - len / 2 + 1.0 + k * 1.65, 1.6, sd * 1.61, c); });
+      var roof = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, len, 24, 1, false, -Math.PI / 2, Math.PI), green);   // a half barrel, flattened
+      roof.rotation.set(0, 0, Math.PI / 2); roof.scale.set(0.32, 1, 1); roof.position.set(cx, H - 0.05, 0); c.add(roof);
+      box(0.4, 2.4, 2.2, dark, cx - len / 2 - 0.35, 1.1, 0, c);   // the gangway bellows
+    }
+    coach(-2 * LEN - 0.9);
+    /* the locomotive ahead: long hood, cab with windows, a nose with headlights, red buffer beam */
+    var L0 = LEN + 0.9, lenL = 17, cxL = L0 + lenL / 2, loco = new THREE.Group(); x0.add(loco);
+    underframe(cxL, lenL, loco);
+    box(lenL - 3.6, 2.5, 2.9, green, cxL - 1.0, 1.0, 0, loco);                 // the long hood
+    box(lenL - 3.6, 0.08, 2.94, gold, cxL - 1.0, 0.4, 0, loco); box(lenL - 3.6, 0.08, 2.94, gold, cxL - 1.0, 1.85, 0, loco);
+    box(3.0, 3.2, 3.2, green, L0 + lenL - 3.3, 1.35, 0, loco);                 // the cab
+    [-1, 1].forEach(function (sd) { box(1.1, 0.8, 0.04, glass, L0 + lenL - 3.3, 2.25, sd * 1.61, loco); });
+    box(0.06, 0.9, 2.6, glass, L0 + lenL - 1.78, 2.2, 0, loco);
+    var nose = box(1.6, 1.8, 3.0, green, L0 + lenL - 1.0, 0.65, 0, loco); nose.rotation.z = -0.12;
+    box(0.2, 0.5, 3.3, new THREE.MeshStandardMaterial({ color: 0xa83a2a, roughness: 0.5 }), L0 + lenL - 0.15, -0.35, 0, loco);
+    [-0.9, 0.9].forEach(function (z) { var l = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color: 0xfff2c4 })); l.rotation.y = Math.PI / 2; l.position.set(L0 + lenL - 0.2, 0.55, z); loco.add(l); });
+    for (var f = 0; f < 4; f++) box(1.4, 0.12, 1.6, dark, cxL - 5 + f * 2.2, 2.32, 0, loco);   // the roof fans
+    x0.visible = false;
+    return x0;
+  }
   function build(scene) {
     var holder = new THREE.Group(); holder.name = 'env-train'; scene.add(holder);
     var g = new THREE.Group(); holder.add(g);
     var lamps = carriage(g);
+    var ext = exterior(); holder.add(ext);
     PT.theme(THEME);
     zone(g, 'office', function (s) { PT.desk(s); PT.chair(s); });
     zone(g, 'shelf', function (s) { PT.bookshelf(s); });
@@ -174832,6 +174883,12 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       desk: { pos: [0, 1.34, 0.08], look: [0, 1.2, -1.6] },
       solids: [[-1.1, -1.5, 1.1, -0.5], [-0.26, -0.45, 0.26, 0.08], [5.55, -0.75, 6, 0.75], [-6, -0.75, -5.45, 0.75], [-4.75, -1.6, -3.25, -1.05], [-2.7, -1.6, -2.5, 0.0], [3.35, -1.6, 4.35, -0.75], [2.8, 1.05, 4.9, 1.6]],
       setTime: function (m) { mode = m || 'auto'; apply(); },
+      /* 外景: the train from outside, the camera beside the track, drifting along it (drag turns it) */
+      exterior: {
+        far: 6000,
+        show: function (on) { ext.visible = !!on; },
+        cam: function (t, st) { var a = 0.9 + (st.yaw || 0) + Math.sin(t * 0.05) * 0.5, r = 22; return { pos: [6 + Math.sin(a) * r, 3.2 + (st.pitch || 0) * 20, Math.cos(a) * r], look: [6, 0.8, 0] }; }
+      },
       /* a very small sway: the camera feels the rails, the carriage and its things stay put */
       shake: function (t) { return { y: Math.sin(t * 7.3) * 0.0025 + Math.sin(t * 2.1) * 0.0015, roll: Math.sin(t * 1.3) * 0.0022 }; },
       tick: function (t) {
@@ -174854,6 +174911,214 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     };
   }
   SR.register({ id: 'train', name: 'Rocky Mountain Express · Banff', zh: '班夫 · 落基山脉豪华列车', icon: '🚂', build: build });
+})(window);
+/* Minest · Spatial Home — environment "air-force-one": 空军一号 · 总统办公室 (2026-12-01, the user: Air Force One goes
+   into Spatial Home, in the same family as the Study and the train office).
+   The cabin is Kiro's (air-force-one/af/plan.js + build.js, loaded from the site in the background, like the GLB rooms):
+   the forward main deck of a VC-25A — the President's office, the conference / dining room, the port corridor — with the
+   starboard wing and engines 3 and 4 outside the windows and the sky at 39,000 ft (its far "outside scene" is kept here as
+   one group scaled 1:50 round the cabin, so it reads the same from inside).
+   Spatial Home's own things find their places in it: the desk things on the President's desk (its mug, notepad and pen set
+   make room for them), the bookshelf and the cabinet along the conference room's starboard wall, the EC–6 board on the
+   office partition, the portal at the forward end of the corridor. The avatar walks it in third person like any room.
+   Exterior (外景): the whole aeroplane — fuselage in a blue-and-white livery with Minest's own name and emblem (never the
+   presidential seal or "United States of America"), the upper-deck hump and cockpit windows, both wings with four
+   engines, the tail — shown only while the room's 外景 view is on; the camera then circles outside. */
+(function (root) {
+  'use strict';
+  var THREE = root.THREE, SR = root.SpatialRoom, PT = SR && SR.parts;
+  if (!SR || !PT || !THREE) return;
+  var PI = Math.PI;
+
+  function siteBase() {
+    if (/^https?:$/.test(location.protocol)) return /\/spatial-home\//.test(location.pathname) ? '../' : '';
+    return 'https://minest-app.vercel.app/';
+  }
+  var libP = null;
+  function addScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = siteBase() + src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+  function lib() {
+    if (root.AF1Build && root.AF1Plan) return Promise.resolve();
+    if (!libP) libP = (root.AF1Plan ? Promise.resolve() : addScript('air-force-one/af/plan.js?v=20261201')).then(function () { return root.AF1Build ? null : addScript('air-force-one/af/build.js?v=20261201'); });
+    return libP;
+  }
+
+  /* ---------------------------------------------------------------- where Spatial Home's things go */
+  var DESK = { x: 0.55, z: -4.55, top: 0.815 };                 // the President's desk (plan.js FURN.desk); its chair is on the −z side
+  function onDesk(lx, lz, turn) { return { p: [DESK.x + lx, DESK.top, DESK.z + lz], ry: PI + (turn || 0) }; }   // things face the chair
+  /* the bookshelf and the cabinet: Spatial Home's own pieces against the conference room's starboard wall (x ≈ 2.8) */
+  var ZONE = { wall: { t: [-0.2, 0, 0.3], ry: 0 } };
+  function zone(g, fn) { var z = ZONE.wall, sub = new THREE.Group(); sub.position.fromArray(z.t); sub.rotation.y = z.ry; g.add(sub); fn(sub); }
+  function xf(a) { var z = ZONE.wall; return { p: [a.p[0] + z.t[0], a.p[1] + z.t[1], a.p[2] + z.t[2]], ry: a.ry + z.ry }; }
+  function anchors() {
+    var A = PT.anchors(0.84), out = {};
+    out['desk.left'] = onDesk(-0.02, -0.06);                    // the middle of the blotter, in front of the chair
+    out['desk.right'] = onDesk(0.36, 0.2, -0.2);
+    out['desk.quill'] = onDesk(-0.3, 0.3, 0.25);
+    out['desk.key'] = onDesk(0.28, -0.28, 0.3);
+    out['desk.mochi'] = onDesk(0.06, 0.32, -0.3);
+    out['desk.book'] = onDesk(-0.84, 0.3);
+    out['shelf.mid'] = xf(A['shelf.mid']);
+    ['cabinet.top', 'cabinet.left', 'cabinet.right', 'wall.right'].forEach(function (k) { out[k] = xf(A[k]); });
+    out['wall.left'] = { p: [1.72, 1.5, -2.25], ry: PI };       // the EC–6 board on the office side of the partition
+    out['sill.left'] = { p: [1.35, 0.665, -5.8], ry: PI };      // an ornament on the credenza under the emblem
+    out['corner.window'] = { p: [2.05, 0, 3.0], ry: PI };        // the aquarium in the conference room's aft corner
+    out['floor.pack'] = { p: [1.72, 0, -5.3], ry: -0.6 };       // the backpack on the floor beside the President's chair
+    out['floor.gramo'] = { p: [-1.05, 0, 3.0], ry: PI };
+    out['floor.film'] = { p: [-1.0, 0, -1.65], ry: PI / 2 };      // the film projector in the conference room's forward corner
+    out['floor.portal'] = { p: [-2.25, 0, -5.55], ry: 0 };       // forward end of the corridor, by the suite door
+    out['floor.window'] = { p: [-2.25, 0.3, 3.34], ry: PI, w: 1.0, h: 1.7 };
+    out['floor.holo'] = { p: [2.0, 0, -1.65], ry: -PI / 2 };
+    return out;
+  }
+  /* walking: the corridor, the office, the conference room and the two doorways (plan.js AREAS); furniture is solid */
+  var AREAS = [[-2.5, -5.68, -2.02, 3.08], [-1.38, -5.68, 2.45, -2.52], [-1.38, -1.88, 2.45, 3.08], [-2.3, -3.13, -1.2, -2.77], [-2.3, -0.93, -1.2, -0.57]];
+  var SOLIDS = [[-0.4, -4.98, 1.5, -4.12], [0.21, -5.66, 0.89, -4.98], [-0.6, -6.0, 1.7, -5.64], [-0.28, -3.75, 0.38, -3.09], [0.72, -3.75, 1.38, -3.09],
+    [1.96, -5.27, 2.8, -3.23], [2.17, -3.11, 2.67, -2.61], [-1.69, -5.8, -1.25, -3.7], [0.05, -0.97, 1.25, 2.27], [-1.68, 0.8, -1.28, 2.7],
+    [2.35, -1.26, 2.8, 0.26], [2.35, 0.74, 2.8, 2.26]];         // desk, chair, credenza, guest chairs, sofa, end table, media wall, table, buffet, shelf, cabinet
+  [[-0.2, -0.35], [-0.2, 0.65], [-0.2, 1.65], [1.5, -0.35], [1.5, 0.65], [1.5, 1.65], [0.65, -1.38], [0.65, 2.68]].forEach(function (c) { SOLIDS.push([c[0] - 0.28, c[1] - 0.28, c[0] + 0.28, c[1] + 0.28]); });
+
+  /* ---------------------------------------------------------------- the whole aeroplane, for the 外景 view */
+  function liveryTex() {
+    var W = 1024, H = 2048, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
+    // u (x) runs round the fuselage: 0 / 1 the belly, 0.5 the crown; v (y) runs nose (0) to tail (1), 0.5 m a row
+    function a2u(deg, side) { return 0.5 + side * deg / 360; }
+    c.fillStyle = '#f7f8f6'; c.fillRect(0, 0, W, H);
+    [-1, 1].forEach(function (sd) {
+      var x0 = a2u(76, sd) * W, x1 = a2u(80, sd) * W, x2 = a2u(88, sd) * W, x3 = a2u(128, sd) * W;
+      function band(xa, xb, col) { c.fillStyle = col; c.fillRect(Math.min(xa, xb), 0, Math.abs(xb - xa), H); }
+      band(x0, x1, '#173a6b');                      // the cheatline under the windows' brow
+      band(x2, x3, '#a9cbe0');                      // robin's-egg blue below the windows
+      band(a2u(90, sd) * W, a2u(91.5, sd) * W, '#c9a457');
+      band(x3, a2u(180, sd) * W, '#8f9aa6');        // the belly
+      // the windows: one every 0.5 m (a row of the texture) along the main deck
+      var wu = a2u(84, sd) * W;
+      for (var r = 6; r < 108; r++) { if (r > 50 && r < 56) continue; var y = r * H / 144; c.fillStyle = '#1d2a3a'; c.fillRect(wu - 5, y + 2, 10, 7); }
+      // the name along the upper side, ahead of the wing, reading nose to tail on both sides
+      c.save(); c.translate(a2u(64, sd) * W, H * 0.16); c.rotate(sd > 0 ? -PI / 2 : PI / 2);
+      c.fillStyle = '#173a6b'; c.font = '700 44px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.scale(sd > 0 ? -1 : 1, 1); c.fillText('M I N E S T   O N E', 0, 0); c.restore();
+    });
+    var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.flipY = false; return t;   // canvas top = the nose
+  }
+  function emblemTex() {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    try { root.AF1Build.drawSeal(cv.getContext('2d'), 128, 128, 124); } catch (e) {}
+    var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t;
+  }
+  function radiusAt(z) {                       // the fuselage, nose (z −22) to tail cone (z 49.5)
+    if (z < -17) { var k = (z + 22) / 5; return 3.25 * Math.sqrt(Math.max(0, Math.min(1, k * (2 - k)))); }
+    if (z < 30) return 3.25;
+    var t = (z - 30) / 19.5; return Math.max(0.35, 3.25 * (1 - Math.pow(t, 1.6) * 0.9));
+  }
+  function exterior(T) {
+    var g = new T.Group(); g.name = 'af1-exterior';
+    var skin = new T.MeshStandardMaterial({ color: 0xf2f3f1, roughness: 0.42, metalness: 0.15 });
+    var pts = [], z;
+    for (z = -22; z <= 49.5 + 1e-6; z += 0.5) pts.push(new T.Vector2(radiusAt(z), z));
+    var fus = new T.Mesh(new T.LatheGeometry(pts, 48), new T.MeshStandardMaterial({ map: liveryTex(), roughness: 0.4, metalness: 0.12 }));
+    fus.rotation.x = PI / 2; fus.position.y = 0.95; g.add(fus);
+    // the upper-deck hump and its cockpit
+    var hump = new T.Mesh(new T.SphereGeometry(1, 40, 24), skin); hump.scale.set(2.35, 1.75, 11.5); hump.position.set(0, 3.55, -10.0); g.add(hump);
+    var glassM = new T.MeshStandardMaterial({ color: 0x1b2533, roughness: 0.08, metalness: 0.6 });
+    [-1, 1].forEach(function (sd) {
+      var w = new T.Mesh(new T.BoxGeometry(0.75, 0.42, 0.06), glassM); w.position.set(sd * 0.62, 4.62, -20.35); w.rotation.set(-0.5, sd * 0.35, 0); g.add(w);
+      var w2 = new T.Mesh(new T.BoxGeometry(0.55, 0.38, 0.06), glassM); w2.position.set(sd * 1.32, 4.42, -19.95); w2.rotation.set(-0.35, sd * 0.85, 0); g.add(w2);
+      for (var k = 0; k < 6; k++) { var uw = new T.Mesh(new T.BoxGeometry(0.06, 0.28, 0.2), glassM); uw.position.set(sd * 2.12, 4.05, -15.5 + k * 1.3); g.add(uw); }
+    });
+    var blueM = new T.MeshStandardMaterial({ color: 0x173a6b, roughness: 0.5, metalness: 0.1 });
+    // wings: both sides, the same plan as Kiro's starboard wing (root x 3.1, LE z 4.8, 37.5° sweep, 7° dihedral)
+    var wingM = new T.MeshStandardMaterial({ color: 0xc5cbd3, roughness: 0.5, metalness: 0.35, side: T.DoubleSide });
+    function wing(sd) {
+      var N = 14, M = 18, rootX = 3.1, rootY = -1.75, rootLE = 4.8, semi = 26.7, sweep = Math.tan(37.5 * PI / 180), dih = Math.tan(7 * PI / 180), P = [], I = [];
+      [1, -0.45].forEach(function (top, ti) {
+        var base = P.length / 3;
+        for (var si = 0; si <= N; si++) for (var ci = 0; ci <= M; ci++) {
+          var sp = si / N, cxi = ci / M, chord = 14 - 10 * sp, th = (1.35 - 0.95 * sp) * top, tk = Math.sin(PI * Math.pow(cxi, 0.6)) * th * 0.5;
+          P.push(sd * (rootX + sp * semi), rootY + sp * semi * dih + tk, rootLE + sp * semi * sweep + cxi * chord);
+        }
+        for (var a = 0; a < N; a++) for (var b = 0; b < M; b++) { var i0 = base + a * (M + 1) + b, i1 = i0 + 1, i2 = i0 + M + 1, i3 = i2 + 1; if ((ti === 0) === (sd > 0)) I.push(i0, i1, i3, i0, i3, i2); else I.push(i0, i3, i1, i0, i2, i3); }
+      });
+      var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+      g.add(new T.Mesh(geo, wingM));
+      [[11.6, 1], [21.0, 0.92]].forEach(function (en) {
+        var s = (en[0] - rootX) / semi, x = sd * en[0], y = rootY + s * semi * dih, le = rootLE + s * semi * sweep, k = en[1];
+        var prof = [[1.05, 0.0], [1.3, 0.25], [1.36, 1.4], [1.25, 3.6], [0.95, 5.1], [0.6, 5.5], [0.45, 6.4]].map(function (p) { return new T.Vector2(p[0] * k, p[1] * k); });
+        var nac = new T.Mesh(new T.LatheGeometry(prof, 28), skin); nac.rotation.x = PI / 2; nac.position.set(x, y - 1.95, le - 4.0 * k); g.add(nac);
+        var fan = new T.Mesh(new T.CircleGeometry(1.1 * k, 28), new T.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.8 })); fan.rotation.y = PI; fan.position.set(x, y - 1.95, le - 3.97 * k); g.add(fan);
+        var py = new T.Mesh(new T.BoxGeometry(0.35, 1.6, 5.2 * k), wingM); py.position.set(x, y - 0.95, le - 0.9 * k); g.add(py);
+      });
+    }
+    wing(1); wing(-1);
+    // the tail: a swept fin with a blue cap and the emblem, and the tailplanes
+    var fin = new T.Shape(); fin.moveTo(0, 0); fin.lineTo(10.5, 0); fin.lineTo(13.6, 10.8); fin.lineTo(9.6, 10.8); fin.lineTo(0, 0);
+    var finM = new T.Mesh(new T.ExtrudeGeometry(fin, { depth: 0.5, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2 }), skin);
+    finM.rotation.y = -PI / 2; finM.position.set(-0.25, 3.6, 36.5); g.add(finM);
+    var cap = new T.Mesh(new T.BoxGeometry(0.8, 1.4, 4.2), blueM); cap.position.set(0, 13.7, 48.4); g.add(cap);
+    var emb = emblemTex();
+    [-1, 1].forEach(function (sd) {
+      var d = new T.Mesh(new T.CircleGeometry(1.25, 40), new T.MeshStandardMaterial({ map: emb, roughness: 0.5, transparent: true })); d.position.set(sd * 0.42, 8.6, 45.2); d.rotation.y = sd * PI / 2; g.add(d);
+      var tp = new T.Shape(); tp.moveTo(0, 0); tp.lineTo(10.8, 4.6); tp.lineTo(10.8, 7.4); tp.lineTo(0, 6.4); tp.lineTo(0, 0);
+      var tm = new T.Mesh(new T.ExtrudeGeometry(tp, { depth: 0.35, bevelEnabled: false }), wingM); tm.rotation.x = PI / 2; tm.scale.x = sd; tm.position.set(sd * 1.2, 2.6, 41.5); g.add(tm);
+      var door = new T.Mesh(new T.PlaneGeometry(1.0, 1.9), new T.MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.5 })); door.position.set(sd * 3.27, 0.95, -15.2); door.rotation.y = sd * PI / 2; g.add(door);
+    });
+    g.visible = false;
+    return g;
+  }
+
+  function build(scene) {
+    var holder = new THREE.Group(); holder.name = 'env-air-force-one'; scene.add(holder);
+    var g = new THREE.Group(); holder.add(g);
+    PT.theme(null);
+    zone(g, function (s) { PT.bookshelf(s); PT.cabinet(s); });
+    var out = new THREE.Group(); out.scale.setScalar(0.02); holder.add(out);   // Kiro's outside scene (sky, sun, cloud decks), 1:50 round the cabin
+    var hemi = new THREE.HemisphereLight(0xf4f1ea, 0x6a5a48, 0.85); holder.add(hemi);
+    var sun = new THREE.DirectionalLight(0xfff1d8, 0.65); sun.position.set(6.2, 4.2, -6.6); holder.add(sun);
+    var fill = new THREE.PointLight(0xffe3bf, 0.35, 9, 2); fill.position.set(0.6, 2.1, -4.2); holder.add(fill);
+    var fill2 = new THREE.PointLight(0xffe3bf, 0.3, 9, 2); fill2.position.set(0.6, 2.1, 0.6); holder.add(fill2);
+    scene.fog = null; scene.background = new THREE.Color(0x9fc4e6);
+
+    var W = null, ext = null, envObj = null, lastSlow = -9, prog0 = 0.18 + 0.6 * ((new Date().getUTCHours() * 60 + new Date().getUTCMinutes()) % 570) / 570;
+    lib().then(function () {
+      if (!holder.parent) return;
+      W = root.AF1Build.build(THREE, holder, out, { homeDesk: true });
+      sun.position.copy(W.sunDir).multiplyScalar(10);
+      ext = exterior(THREE); holder.add(ext);
+      if (envObj) { envObj.ready = true; try { root.dispatchEvent(new CustomEvent('spatialhome:envready', { detail: { env: 'air-force-one', ok: true } })); } catch (e) {} }
+    }).catch(function (e) { if (root.console) console.warn('Spatial Home: Air Force One could not load', e); if (envObj) { envObj.ready = true; envObj.failed = true; } });
+
+    var T0 = 0;
+    return (envObj = {
+      ready: false, id: 'air-force-one', name: 'Air Force One · Presidential Office', group: g, holder: holder, far: 1400, size: { W: 0.6, D: 0.6, H: 2.3 },
+      anchors: anchors(), start: { pos: [1.62, 1.5, -3.85], yaw: 0.62, pitch: -0.08 }, avatar: PT.avatar,
+      desk: { pos: [0.55, 1.24, -5.22], look: [0.55, 0.86, -4.3] }, solids: SOLIDS.slice(), areas: AREAS.slice(),
+      credit: 'Air Force One office — Kiro for Minest · emblem: Minest',
+      /* the third-person camera: how far back it can go before leaving the cabin (the rooms are not one box round 0, 0) */
+      boom: function (x, z, bx, bz) {
+        function inside(px, pz) { for (var i = 0; i < AREAS.length; i++) { var a = AREAS[i]; if (px >= a[0] - 0.12 && px <= a[2] + 0.12 && pz >= a[1] - 0.12 && pz <= a[3] + 0.12) return true; } return false; }
+        for (var d = 0.05; d <= 2.3; d += 0.05) if (!inside(x + bx * d, z + bz * d)) return Math.max(0, d - 0.12);
+        return 2.3;
+      },
+      setTime: function () {},
+      /* cruise: a slow float, now and then light chop (as Kiro's page) */
+      shake: function (t) { var chop = Math.max(0, Math.sin(t * 0.13) - 0.82) * 5; return { y: Math.sin(t * 0.9) * 0.004 + Math.sin(t * 7.3) * 0.0025 * chop, roll: Math.sin(t * 0.31) * 0.0035 + Math.sin(t * 5.1) * 0.002 * chop }; },
+      tick: function (t) {
+        var dt = Math.min(0.1, Math.max(0, t - T0)); T0 = t; if (!W) return;
+        W.decks.forEach(function (d, i) { d.tex.offset.y = (d.tex.offset.y + dt * 280 * (i ? 1.0 : 0.85) / d.tile) % 1; });
+        if (t - lastSlow >= 1) { lastSlow = t; var now = new Date(); W.clocks.forEach(function (ck) { W.drawClock(ck, now); }); try { W.drawMap(Math.min(0.98, prog0 + t / (9.5 * 3600)), root.AF1Plan.flight(t)); } catch (e) {} }
+      },
+      /* 外景: the aeroplane from outside, the camera circling it (drag turns it) */
+      exterior: {
+        far: 1400,
+        show: function (on) { if (ext) ext.visible = !!on; },
+        cam: function (t, st) {
+          var a = (st.yaw || 0) + t * 0.05, r = 58, cy = 7 + 6 * Math.sin(t * 0.07), c = [0, 2, 12];
+          return { pos: [c[0] + Math.sin(a) * r, cy + (st.pitch || 0) * 30, c[2] + Math.cos(a) * r], look: c };
+        }
+      },
+      dispose: function () { SR.disposeTree(holder); scene.background = null; }
+    });
+  }
+  SR.register({ id: 'air-force-one', name: 'Air Force One · Presidential Office', zh: '空军一号 · 总统办公室', icon: '✈', build: build });
 })(window);
 
 /* The Study - an English classical private library (a room to live and read in, not a showpiece).
@@ -184912,7 +185177,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     '<canvas id="sh-gl" tabindex="0" aria-label="Santorini Atelier"></canvas><div id="sh-labels" aria-hidden="true"></div>' +
     '<div id="sh-top"><div class="sh-brand"><strong>Minest</strong><span id="sh-brandName">Santorini Atelier</span></div>' +
     '<div class="sh-seg" id="sh-modeSeg" role="tablist" aria-label="模式"><button type="button" data-mode="explore" role="tab">Explore</button><button type="button" data-mode="desk" role="tab">Desk</button></div>' +
-    '<button type="button" class="sh-ic" id="sh-packBtn" title="背包 · 布置">🎒</button><button type="button" class="sh-ic" id="sh-envBtn" title="切换环境">🌐</button><button type="button" class="sh-ic" id="sh-viewsBtn" title="窗外风景">🪟</button><button type="button" class="sh-ic" id="sh-sitBtn" title="坐下 / 起立（C）">🪑</button><button type="button" class="sh-ic" id="sh-viewBtn" title="第一 / 第三人称">👤</button><button type="button" class="sh-ic" id="sh-setBtn" title="设置">⚙</button><button type="button" class="sh-ic" id="sh-dockBtn" title="显示 Dock" aria-label="显示 Dock" aria-controls="mn-main-dock" aria-pressed="false">Dock</button><button type="button" class="sh-ic" id="sh-readingBtn" title="全屏 · 纯净阅览" aria-label="全屏 · 纯净阅览">⛶</button><button type="button" class="sh-ic" id="sh-menuBtn" title="显示 / 收起按钮" aria-expanded="false">≡</button>' +
+    '<button type="button" class="sh-ic" id="sh-packBtn" title="背包 · 布置">🎒</button><button type="button" class="sh-ic" id="sh-envBtn" title="切换环境">🌐</button><button type="button" class="sh-ic" id="sh-viewsBtn" title="窗外风景">🪟</button><button type="button" class="sh-ic" id="sh-extBtn" title="外景 · 从外面看" hidden>🛫</button><button type="button" class="sh-ic" id="sh-sitBtn" title="坐下 / 起立（C）">🪑</button><button type="button" class="sh-ic" id="sh-viewBtn" title="第一 / 第三人称">👤</button><button type="button" class="sh-ic" id="sh-setBtn" title="设置">⚙</button><button type="button" class="sh-ic" id="sh-dockBtn" title="显示 Dock" aria-label="显示 Dock" aria-controls="mn-main-dock" aria-pressed="false">Dock</button><button type="button" class="sh-ic" id="sh-readingBtn" title="全屏 · 纯净阅览" aria-label="全屏 · 纯净阅览">⛶</button><button type="button" class="sh-ic" id="sh-menuBtn" title="显示 / 收起按钮" aria-expanded="false">≡</button>' +
     (EMBED ? '<button type="button" class="sh-ic" id="sh-exitBtn" title="进入完整的 Minest">✕</button>' : '') + '</div>' +
     '<button type="button" id="sh-skip" hidden>跳过动画 ›</button><div id="sh-dock" role="toolbar" aria-label="功能入口"></div><div id="sh-hint"></div><div id="sh-stick" aria-hidden="true"><i></i></div>' +
     '<div id="sh-settings" hidden><h3>Spatial Home</h3>' +
@@ -184995,7 +185260,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       var bx = Math.sin(P.yaw), bz = Math.cos(P.yaw), W = room.size.W - 0.22, D = room.size.D - 0.22;
       /* the boom shortens against a wall, and the camera then looks past the head instead of down on the hat */
       var tx = Math.abs(bx) > 1e-4 ? ((bx > 0 ? W : -W) - P.x) / bx : 9, tz = Math.abs(bz) > 1e-4 ? ((bz > 0 ? D : -D) - P.z) / bz : 9;
-      boom = inRoom(P.x, P.z, 0) ? clamp(Math.min(2.3, tx, tz), 0, 2.3) : 2.3;   // out on a terrace: open air
+      boom = room.boom ? clamp(room.boom(P.x, P.z, bx, bz), 0, 2.3) : inRoom(P.x, P.z, 0) ? clamp(Math.min(2.3, tx, tz), 0, 2.3) : 2.3;   // out on a terrace: open air; a room of another shape says itself (Air Force One)
       boom = Math.min(boom, clearBoom(bx, bz, boom));                                   // and in front of furniture behind the figure
       pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);
       v3a.set(P.x - bx * 1.6, 1.15 + P.pitch * 1.2, P.z - bz * 1.6);
@@ -185628,6 +185893,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     var dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr.x = e.clientX; ptr.y = e.clientY;
     if (!ptr.drag && Math.abs(e.clientX - ptr.sx) + Math.abs(e.clientY - ptr.sy) > 7) { ptr.drag = true; clearTimeout(ptr.lp); canvas.classList.add('drag'); walkTo = null; if (ptr.grab) try { ptr.grab.grab('start', 0, 0, e); } catch (er) {} }
     if (!ptr.drag) return;
+    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }
     if (ptr.grab) { try { ptr.grab.grab('move', dx, dy, e); } catch (er) {} dirty = true; return; }
     var s = 0.0042 * (camera.fov / 60);
     if (mode === 'desk') { DK.yaw = clamp(DK.yaw + dx * s, -2.2, 2.2); DK.pitch = clamp(DK.pitch + dy * s, -0.45, 0.75); }
@@ -185707,7 +185973,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     placeAll();
   });
   function move(dt) {
-    if (mode !== 'explore' || busy) return;
+    if (mode !== 'explore' || busy || EXT) return;
     if (T < AV.standUntil) return;                                                  // getting up from the chair
     if (AV.sitting) {
       var want = keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.ArrowUp || keys.ArrowDown || joy.x || joy.y || walkTo;
@@ -186264,11 +186530,12 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
 
   function setEnv(id, force) {
     if (busy || (id === room.envId && !force)) return;
+    extSet(false);
     save(); busy = true; body.classList.add('busy');
     veilFade(1, 0.25).then(function () {
       room.dispose(); window.SpatialRoom.parts.deskStyle(S.deskStyle); room = window.SpatialRoom.build(scene, id);
       camera.far = room.far || 900; camera.updateProjectionMatrix(); if (room.setTime) room.setTime(S.tod); wview();
-      placeAll();
+      placeAll(); extBtnShow();
       freshPose(room.envId);
       var sp = S.poses && S.poses[room.envId];
       if (sp && isFinite(sp.x) && inArea(sp.x, sp.z)) { P.x = sp.x; P.z = sp.z; P.yaw = sp.yaw; P.pitch = sp.pitch || 0; }
@@ -186295,6 +186562,23 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       .then(function (i) { var v = list[i]; if (!v) return; if (!S.wviews || typeof S.wviews !== 'object') S.wviews = {}; S.wviews[room.envId] = v.id; save(); wview(); toast(v.zh); });
   }
   $('viewsBtn').addEventListener('click', pickView);
+  /* 外景 (2026-12-01, the user): a room that is a vehicle — the train, Air Force One — can be seen from outside. Its
+     room.exterior gives the model (show) and a camera round it (cam(T, st) → { pos, look }); a drag turns the camera,
+     the 🛫 key again goes back in. Rooms without one don't show the key. */
+  var EXT = null, extLook = new THREE.Vector3();
+  function extSet(on) {
+    if (!on === !EXT) return;
+    if (on && (!room.exterior || busy)) return;
+    EXT = on ? { yaw: 0, pitch: 0 } : null;
+    try { if (room.exterior) room.exterior.show(!!on); } catch (e) {}
+    camera.far = on ? (room.exterior.far || camera.far) : (room.far || 900); camera.updateProjectionMatrix();
+    if (!on) camAuto = true;
+    body.classList.toggle('sh-ext', !!on); $('extBtn').classList.toggle('on', !!on);
+    if (on) toast('外景 · 拖动转一转，再点 🛫 回到里面');
+  }
+  function extBtnShow() { var b = $('extBtn'); if (b) b.hidden = !room.exterior; if (!room.exterior && EXT) extSet(false); }
+  $('extBtn').addEventListener('click', function () { extSet(!EXT); });
+  extBtnShow();
   $('optTime').addEventListener('change', function () { S.tod = this.value; save(); if (room.setTime) room.setTime(S.tod); });
   $('skip').addEventListener('click', function (e) { e.stopPropagation(); skipRunAll(); });
   /* Rings: the medal box on the cabinet or the board on the wall — the same entry, swapped in place */
@@ -186375,7 +186659,8 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     if (paused || document.hidden || body.hidden || (BP && BP.isOpen && BP.isOpen()) || window.SpatialRoom.hold) return;   // hold: Scenic World is fully immersive over the room (scenic-window.js)
     T += dt; move(dt); strollStep(dt);
     if (camAuto) { autoPose(camera.position, camera.quaternion); if (room.shake && !S.motion) { var sh = room.shake(T); camera.position.y += sh.y; camera.rotateZ(sh.roll); } }
-    avatar.visible = mode === 'explore' && S.view === '3p' && boom > 0.7;
+    if (EXT && room.exterior) { var ec = room.exterior.cam(T, EXT); camera.position.fromArray(ec.pos); camera.up.set(0, 1, 0); camera.lookAt(extLook.fromArray(ec.look)); }
+    avatar.visible = !EXT && mode === 'explore' && S.view === '3p' && boom > 0.7;
     if (avatar.visible) { placeFigure(dt); poseNow(dt); }
     XS.forEach(function (x) { if (x.tick) try { x.tick(T, performance.now()/1000); } catch (e) {} });
     if (window.SpatialViews) window.SpatialViews.tick(T, dt, room);
