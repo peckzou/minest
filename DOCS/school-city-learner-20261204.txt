@@ -26,3 +26,10 @@ SCHOOL CITY: LEARNER CHARACTER AND GEAR (FEAT-002)
   (walk, camera follow, study), tap-to-walk.
   Not checked: persistence across a page reload in this browser (it clears localStorage on reload; the read/write is covered by
   the node tests), touch input, the low tier and reduced-motion paths in a browser, fly mode, sound.
+
+Review follow-up
+- Radar lists only stats a skill can raise (gear.earnableStats); Teamwork stays off until a skill trains collaboration.
+- Empty strands (calculus, writing, civics, digital) keep the "skills are on their way" line; adding skills needs new activities and is out of scope here.
+- Hero.setTown now re-checks each new graph: a figure more than 2.5 cells from any node (or on another level) is stood still and moved to the town centre. hero.dispose() is not called on open(): the hero lives as long as the page and is re-placed instead.
+- chime resumes a suspended shared AudioContext.
+- The five HS-PS1-7 chemistry skills are now approx (topic fit only). Codes are still unchecked against the published lists (offline); treat "exact" as from memory.

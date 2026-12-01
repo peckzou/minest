@@ -149,6 +149,7 @@ export function createHero(deps: HeroDeps): Hero {
 
   // ---- where it is ----
   let placed = false;
+  let checkedNav: NavGraph | null = null;
   let px = 0, py = 0, pz = 0, heading = 0, speed = 0;
   let path: Path | null = null;
   let pathS = 0;
@@ -835,6 +836,8 @@ export function createHero(deps: HeroDeps): Hero {
     try {
       const audio = sharedAudioContext();
       if (!audio) return;
+      // A context that started suspended (iOS Safari) stays silent until it is resumed.
+      if (audio.state === 'suspended') void audio.resume?.().catch(() => undefined);
       freqs.forEach((f, i) => {
         const o = audio.createOscillator();
         const g = audio.createGain();
@@ -883,6 +886,19 @@ export function createHero(deps: HeroDeps): Hero {
       setGraph(dressing.nav);
       if (!nodes) return;
       if (!placed) firstPlace();
+      else if (checkedNav !== nav) {
+        // A new town or an edit: a figure that no longer stands on the graph is moved to the nearest node.
+        const here = nearestNode(px, pz, nx, nz, nodes);
+        if (here < 0 || Math.hypot(nx[here]! - px, nz[here]! - pz) > 2.5 || Math.abs(ny[here]! - py) > 1.3) {
+          stand();
+          studying = 0;
+          studyAt = null;
+          place(AVENUE_X + 0.5, MAIN_STREET_Z + 0.5);
+          saved = false;
+          lastSave = 0;
+        }
+      }
+      checkedNav = nav;
     },
     frame(dt) {
       if (!placed || !handles) return;

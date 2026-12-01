@@ -1,5 +1,5 @@
 import { STRANDS, domainInfo, strandInfo } from '../../../school/framework.js';
-import { RARITY_INFO, SLOTS, SLOT_INFO, STAT_NAMES } from '../../../school/gear.js';
+import { RARITY_INFO, SLOTS, SLOT_INFO, STAT_NAMES, earnableStats } from '../../../school/gear.js';
 import { radarAxis, radarPoints } from '../../../school/hero-logic.js';
 import { el } from '../../dom.js';
 import { accentOf, tierOf } from './gear-art.js';
@@ -148,7 +148,7 @@ export function mountHeroPanel(pill, host, hero, learner) {
             })
         ]);
     function radar(l) {
-        const stats = Object.keys(STAT_NAMES);
+        const stats = earnableStats();
         const values = stats.map((s)=>l.stats[s]);
         const max = Math.max(8, ...values);
         const W = 250, H = 190, cx = W / 2, cy = H / 2 + 4, r = 62;

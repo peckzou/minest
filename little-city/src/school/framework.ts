@@ -14,8 +14,9 @@
 // given, and `approx` says how far to trust an entry:
 //   approx = false: the code is a real code and the skill is a direct example of it (Common Core K.CC.B.5, K.G.A.2,
 //     K.MD.A.2, 2.OA.C.3, 2.MD.C.7, 3.NF.A.1, 3.MD.A.1, 4.OA.B.4, 6.RP.A.1, 6.EE.B.7, 6.G.A.1, 7.SP.C.7, 8.EE.B.5,
-//     8.F.B.4, 8.G.B.6, HSF-IF.C.7a; NGSS 3-LS1-1, 4-PS3-2, 5-LS2-1, MS-LS1-2, MS-PS4-1, MS-ESS1-1, HS-PS1-7,
+//     8.F.B.4, 8.G.B.6, HSF-IF.C.7a; NGSS 3-LS1-1, 4-PS3-2, 5-LS2-1, MS-LS1-2, MS-PS4-1, MS-ESS1-1,
 //     HS-PS2-1, HS-LS1-1, HS-ESS1-4; ISTE 1.5 Computational Thinker; ELA L.1.1, L.K.4).
+//   (HS-PS1-7, conservation of mass, was first given to five chemistry skills it only loosely fits; they are approx now.)
 //   approx = true: the skill is placed by topic. Where a code is shown it is a nearby code or only a category (a C3
 //     dimension such as D2.His), so do not quote it as a precise alignment. Where there is none, none is invented.
 
@@ -150,7 +151,7 @@ const ROWS: readonly Row[] = [
   ['har-unknown', 'algebra', '6-8', '6.EE.B.7', 0, E], ['har-points', 'algebra', '6-8', '8.EE.B.5', 1, E], ['har-fraction', 'fractions', '3-5', '3.NF.A.1', 0, E],
   ['oxf-balance', 'algebra', '6-8', '6.EE.B.7', 0, E], ['oxf-lever', 'engineering', '6-8', E, 1, E], ['oxf-triangle', 'geometry', '6-8', '8.G.B.6', 0, E],
   ['sta-loop', 'computing', '3-5', 'ISTE 1.5', 0, E], ['sta-line', 'algebra', '6-8', '8.F.B.4', 0, E], ['sta-clock', 'measurement', 'K-2', '2.MD.C.7', 0, E],
-  ['stanford-sodium', 'physical', '9-12', 'HS-PS1-7', 0, E],
+  ['stanford-sodium', 'physical', '9-12', 'HS-PS1-7', 1, E],
   ['thu-points', 'algebra', '6-8', '8.F.B.4', 0, E], ['thu-robot', 'computing', '3-5', 'ISTE 1.5', 0, E],
   ['imp-bulb', 'physical', '3-5', '4-PS3-2', 0, E], ['imp-geo', 'geometry', '6-8', '6.G.A.1', 0, E],
   ['eth-bits', 'computing', '6-8', 'ISTE 1.5', 0, E], ['eth-parabola', 'algebra', '9-12', 'HSF-IF.C.7a', 0, E], ['eth-wave', 'physical', '6-8', 'MS-PS4-1', 0, E],
@@ -176,8 +177,8 @@ const ROWS: readonly Row[] = [
   ['yale-water', 'physical', '6-8', E, 1, E], ['yale-world-line', 'history', '6-8', 'D2.His', 1, E],
   ['umich-carbonic', 'physical', '9-12', E, 1, E], ['umich-mars-shot', 'physical', '9-12', 'HS-PS2-1', 0, E],
   ['chicago-ecoli', 'life-science', '9-12', E, 1, E], ['chicago-demand-up', 'economics', '9-12', 'D2.Eco', 1, E],
-  ['columbia-methane', 'physical', '9-12', 'HS-PS1-7', 0, E], ['columbia-supply-down', 'economics', '9-12', 'D2.Eco', 1, E],
-  ['epfl-haber', 'physical', '9-12', 'HS-PS1-7', 0, E], ['epfl-peroxide', 'physical', '9-12', 'HS-PS1-7', 0, E],
+  ['columbia-methane', 'physical', '9-12', 'HS-PS1-7', 1, E], ['columbia-supply-down', 'economics', '9-12', 'D2.Eco', 1, E],
+  ['epfl-haber', 'physical', '9-12', 'HS-PS1-7', 1, E], ['epfl-peroxide', 'physical', '9-12', 'HS-PS1-7', 1, E],
   ['mcgill-neutral', 'physical', '9-12', E, 1, E], ['mcgill-moon', 'earth-space', '6-8', 'MS-ESS1-1', 0, E],
   ['toronto-liver', 'life-science', '6-8', E, 1, E], ['toronto-continents', 'geography', '3-5', 'D2.Geo', 1, E],
   ['cornell-meadow', 'life-science', '3-5', '5-LS2-1', 0, E],
@@ -197,7 +198,7 @@ const ROWS: readonly Row[] = [
   ['duke-oxygen', 'life-science', '6-8', E, 1, E],
   ['nw-us-timeline', 'history', '6-8', 'D2.His', 1, E], ['cmu-binary', 'computing', '6-8', 'ISTE 1.5', 0, E], ['cmu-sort', 'computing', '6-8', 'ISTE 1.5', 0, E],
   ['brown-line', 'algebra', '6-8', '8.F.B.4', 0, E], ['dart-computing', 'history', '9-12', 'D2.His', 1, 'technology'],
-  ['rice-moon-shot', 'physical', '9-12', 'HS-PS2-1', 0, E], ['vandy-buns', 'music', 'K-2', E, 1, E], ['andover-rust', 'physical', '9-12', 'HS-PS1-7', 0, E],
+  ['rice-moon-shot', 'physical', '9-12', 'HS-PS2-1', 0, E], ['vandy-buns', 'music', 'K-2', E, 1, E], ['andover-rust', 'physical', '9-12', 'HS-PS1-7', 1, E],
   ['blatin-revolution', 'history', '6-8', 'D2.His', 1, E], ['tj-circuit', 'physical', '3-5', '4-PS3-2', 0, E], ['bxsci-triangle', 'geometry', '6-8', '6.G.A.1', 0, E],
   ['lowell-sea-breeze', 'earth-space', '3-5', E, 1, E], ['lakeside-seattle', 'earth-space', '3-5', E, 1, E],
   ['mather-apples', 'counting', 'K-2', 'K.CC.B.5', 0, E], ['parker-seasons', 'earth-space', 'K-2', '1-ESS1-2', 1, E], ['lrsh-paint', 'visual', 'K-2', E, 1, E],

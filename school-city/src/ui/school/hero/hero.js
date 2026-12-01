@@ -135,6 +135,7 @@ export function createHero(deps) {
     let walk = new Uint8Array(0);
     let interior = new Set();
     let placed = false;
+    let checkedNav = null;
     let px = 0, py = 0, pz = 0, heading = 0, speed = 0;
     let path = null;
     let pathS = 0;
@@ -925,6 +926,7 @@ export function createHero(deps) {
         try {
             const audio = sharedAudioContext();
             if (!audio) return;
+            if (audio.state === 'suspended') void audio.resume?.().catch(()=>undefined);
             freqs.forEach((f, i)=>{
                 const o = audio.createOscillator();
                 const g = audio.createGain();
@@ -967,6 +969,18 @@ export function createHero(deps) {
             setGraph(dressing.nav);
             if (!nodes) return;
             if (!placed) firstPlace();
+            else if (checkedNav !== nav) {
+                const here = nearestNode(px, pz, nx, nz, nodes);
+                if (here < 0 || Math.hypot(nx[here] - px, nz[here] - pz) > 2.5 || Math.abs(ny[here] - py) > 1.3) {
+                    stand();
+                    studying = 0;
+                    studyAt = null;
+                    place(AVENUE_X + 0.5, MAIN_STREET_Z + 0.5);
+                    saved = false;
+                    lastSave = 0;
+                }
+            }
+            checkedNav = nav;
         },
         frame (dt) {
             if (!placed || !handles) return;

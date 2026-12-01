@@ -61,6 +61,8 @@ const KEY_H = 84;
 interface AudioLike {
   currentTime: number;
   destination: unknown;
+  state?: string;
+  resume?(): Promise<void>;
   createOscillator(): { type: string; frequency: { value: number }; connect(n: unknown): void; start(t: number): void; stop(t: number): void };
   createGain(): { gain: { setValueAtTime(v: number, t: number): void; exponentialRampToValueAtTime(v: number, t: number): void }; connect(n: unknown): void };
 }

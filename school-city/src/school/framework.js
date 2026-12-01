@@ -609,7 +609,7 @@ const ROWS = [
         'physical',
         '9-12',
         'HS-PS1-7',
-        0,
+        1,
         E
     ],
     [
@@ -1057,7 +1057,7 @@ const ROWS = [
         'physical',
         '9-12',
         'HS-PS1-7',
-        0,
+        1,
         E
     ],
     [
@@ -1073,7 +1073,7 @@ const ROWS = [
         'physical',
         '9-12',
         'HS-PS1-7',
-        0,
+        1,
         E
     ],
     [
@@ -1081,7 +1081,7 @@ const ROWS = [
         'physical',
         '9-12',
         'HS-PS1-7',
-        0,
+        1,
         E
     ],
     [
@@ -1393,7 +1393,7 @@ const ROWS = [
         'physical',
         '9-12',
         'HS-PS1-7',
-        0,
+        1,
         E
     ],
     [

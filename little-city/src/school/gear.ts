@@ -170,6 +170,12 @@ export function scoreOf(learned: number, total: number, tries: number): number {
 
 export const allMastery = (progress: ProgressLike): Mastery[] => STRANDS.map((s) => masteryOf(s.id, progress));
 
+/** The stats some skill can raise. A stat nobody can earn (Teamwork, until a skill trains it) is left off the radar. */
+export function earnableStats(skills: readonly Skill[] = ALL_SKILLS): Stat[] {
+  const seen = new Set<Stat>(skills.map((k) => deriveGear(k).stat));
+  return (Object.keys(STAT_NAMES) as Stat[]).filter((s) => seen.has(s));
+}
+
 // ---- Set bonuses ----
 
 export interface SetBonus {

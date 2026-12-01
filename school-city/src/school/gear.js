@@ -205,6 +205,10 @@ export function scoreOf(learned, total, tries) {
     return Math.round(Math.max(0, base - Math.min(base / 4, tries * 2)));
 }
 export const allMastery = (progress)=>STRANDS.map((s)=>masteryOf(s.id, progress));
+export function earnableStats(skills = ALL_SKILLS) {
+    const seen = new Set(skills.map((k)=>deriveGear(k).stat));
+    return Object.keys(STAT_NAMES).filter((s)=>seen.has(s));
+}
 export function setBonusOf(strand) {
     const entries = strandEntries(strand);
     if (!entries.length) return null;

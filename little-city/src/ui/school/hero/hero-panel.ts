@@ -4,7 +4,7 @@
 // Everything on the sheet is worked out from the progress record (src/school/gear.ts); nothing is stored here.
 
 import { STRANDS, domainInfo, strandInfo, type Domain } from '@/school/framework';
-import { RARITY_INFO, SLOTS, SLOT_INFO, STAT_NAMES, type Learner, type Stat } from '@/school/gear';
+import { RARITY_INFO, SLOTS, SLOT_INFO, STAT_NAMES, earnableStats, type Learner, type Stat } from '@/school/gear';
 import { radarAxis, radarPoints } from '@/school/hero-logic';
 import { el } from '../../dom';
 import { accentOf, tierOf } from './gear-art';
@@ -87,7 +87,7 @@ export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero,
   const bar = (value: number, color: string): HTMLElement => el('div', { class: 'lc-hero-bar' }, [el('i', { attrs: { style: `width:${Math.max(0, Math.min(100, value))}%;--bar:${color}` } })]);
 
   function radar(l: Learner): SVGElement {
-    const stats = Object.keys(STAT_NAMES) as Stat[];
+    const stats: Stat[] = earnableStats();
     const values = stats.map((s) => l.stats[s]);
     const max = Math.max(8, ...values);
     const W = 250, H = 190, cx = W / 2, cy = H / 2 + 4, r = 62;
