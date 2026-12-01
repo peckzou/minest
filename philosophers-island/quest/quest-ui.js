@@ -187,10 +187,11 @@
   };
 
   // ------------------------------------------------------------------ the bridge to Minest's five cards
-  var TKURLS = ['/tools/toolkit/index.html', '../tools/toolkit/index.html'], tk = { frame: null, ready: false, failed: false, ko: null, waiters: [] };
+  var TKURLS = ['/tools/toolkit/index.html', '/toolkit.html', '../tools/toolkit/index.html'], tk = { frame: null, ready: false, failed: false, ko: null, waiters: [] };
   try { tk.ko = root.localStorage.getItem('minest.pi.quest.ko') || null; } catch (e) {}
   function resolveTKUrl() {
-    return fetch(TKURLS[0], { method: 'HEAD' }).then(function (r) { return r.ok ? TKURLS[0] : TKURLS[1]; }).catch(function () { return TKURLS[1]; });
+    var head = function (u) { return fetch(u, { method: 'HEAD' }).then(function (r) { return r.ok; }).catch(function () { return false; }); };   /* the deployed site carries the cards as one built page, /toolkit.html */
+    return head(TKURLS[0]).then(function (ok) { return ok ? TKURLS[0] : head(TKURLS[1]).then(function (ok2) { return ok2 ? TKURLS[1] : TKURLS[2]; }); });
   }
   function toolkit(cb) {   // cb(TK or null): the toolkit's own window.MinestToolkit, loaded once in a frame
     if (tk.ready) return cb(tk.frame.contentWindow.MinestToolkit); if (tk.failed) return cb(null); tk.waiters.push(cb); if (tk.frame) return;
