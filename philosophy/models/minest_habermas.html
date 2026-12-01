@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,"PingFa
 #side .core{padding:5px 10px;background:#fff7e0;border-bottom:1px solid #f0d08a;font-size:12.5px;color:#5a4300}
 #side .bound{padding:5px 10px;font-size:11.5px;color:#667;border-top:1px dashed #ccd;margin-top:4px}
 </style>
+<!-- mn-theme:start --><link rel="stylesheet" href="theme/minest-theme.css?v=9dc78ab99f"><!-- mn-theme:end -->
 </head>
 <body>
 <div id="tabs">
@@ -210,5 +211,6 @@ let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,0.05);last=now;T+=dt;ctx.clearRect(0,0,W,H);TICK[L](dt);requestAnimationFrame(loop);}
 go(SAVE.level||1);tabs();requestAnimationFrame(loop);
 </script>
-<a href="index.html" style="position:fixed;right:10px;bottom:198px;z-index:99;background:#f3a52b;color:#222;padding:6px 12px;border-radius:14px;font:13px sans-serif;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.3)">← 总目录</a></body>
+<a href="index.html" style="position:fixed;right:10px;bottom:198px;z-index:99;background:#f3a52b;color:#222;padding:6px 12px;border-radius:14px;font:13px sans-serif;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.3)">← 总目录</a><!-- mn-theme:start --><script src="theme/minest-theme.js?v=9dc78ab99f"></script><!-- mn-theme:end -->
+</body>
 </html>
