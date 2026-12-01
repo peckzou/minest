@@ -1,30 +1,37 @@
 // The School City's skills panel (minest; not upstream Little City). A button at the top centre opens a sheet
 // that lists the schools in four groups (universities, high schools, primary schools, others; the list scrolls); a school
-// shows how to build it in the town and its skills, and a skill
-// shows its lesson and two questions with right or wrong feedback. Answers are kept in localStorage
-// (./progress.ts). Nothing here touches a town. Mounted by one line in src/app/main.ts.
+// shows how to build it in the town and its skills, and a skill shows its lesson and an activity (an animation
+// the player works with the pointer, ./activities) that starts on a button and is torn down when the page or the
+// panel is left. What is learned is kept in localStorage (./progress.ts). Nothing here touches a town.
+// Mounted by one line in src/app/main.ts.
 //
-// The lessons are Chinese (src/school/schools.ts); the labels here follow the player's language: Chinese,
-// or English for any other.
+// The skills are written in Chinese (src/school/skills); the labels here follow the player's language: Chinese,
+// or English for any other, and so do the skill names, the lessons and the activities (src/school/i18n-en.ts).
 
 import { currentLang } from '@/i18n';
+import { tr } from '@/school/i18n-en';
 import { centerOf, slotOf } from '@/school/school-town';
 import { SCHOOLS, type School, type Skill } from '@/school/schools';
 import { el } from '../dom';
-import { answer, isRight, learned, readAnswers, schoolProgress, totalProgress, writeAnswers, type Answers } from './progress';
+import { getKind } from './activities';
+import type { Mounted } from './activities/types';
+import { learned, markDone, readProgress, recordMiss, schoolProgress, totalProgress, writeProgress, type Progress } from './progress';
 import './school-panel.css';
 
 const LABELS = {
   open: { zh: '学校', en: 'Schools' },
   title: { zh: '学校之城', en: 'School City' },
-  hint: { zh: '点一所学校，学它的技能，答对两道题就学会了。', en: 'Pick a school, learn its skills, answer both questions to learn one.' },
+  hint: { zh: '点一所学校，学它的技能，完成小互动就学会了。', en: 'Pick a school, learn its skills, finish the little activity to learn one.' },
   close: { zh: '关闭', en: 'Close' },
   back: { zh: '返回学校', en: 'All schools' },
   build: { zh: '怎么搭', en: 'How to build it' },
   where: { zh: '小城里的位置', en: 'In the town at' },
   locate: { zh: '定位', en: 'Show on map' },
-  right: { zh: '答对了！', en: 'Right!' },
-  wrong: { zh: '不对，再想想。', en: 'Not quite. Try again.' },
+  right: { zh: '做到了！', en: 'Done!' },
+  start: { zh: '开始', en: 'Start' },
+  replay: { zh: '再玩一次', en: 'Replay' },
+  unknown: { zh: '这个互动暂时打不开：', en: 'This activity cannot open: ' },
+  none: { zh: '这所学校的技能还在准备中。', en: 'The skills of this school are on their way.' },
   learned: { zh: '已学会', en: 'Learned' },
   skills: { zh: '个技能', en: 'skills' },
   gUni: { zh: '大学', en: 'Universities' },
@@ -33,7 +40,10 @@ const LABELS = {
   gOther: { zh: '其他', en: 'Others' },
 } as const;
 type Label = keyof typeof LABELS;
-const label = (k: Label): string => LABELS[k][currentLang() === 'zh' ? 'zh' : 'en'];
+const panelLang = (): 'zh' | 'en' => (currentLang() === 'zh' ? 'zh' : 'en');
+/** The school's name in the player's language (English: the English name, which every school has). */
+const schoolName = (s: School): string => (panelLang() === 'zh' ? s.name : s.en);
+const label = (k: Label): string => LABELS[k][panelLang()];
 
 /** The groups of the list, in order. */
 const GROUPS: readonly { label: Label; has: (s: School) => boolean }[] = [
@@ -66,7 +76,13 @@ export function mountSchoolPanel(
   /** Moves the camera to a point of the town (map columns and level). Without it the panel shows coordinates only. */
   locateOn?: (x: number, y: number, z: number) => void,
 ): SchoolPanel {
-  const answers: Answers = readAnswers(store);
+  const answers: Progress = readProgress(store);
+  /** The activities on screen now; all are destroyed when the page or the panel is left. */
+  const active = new Set<Mounted>();
+  const stopAll = (): void => {
+    for (const m of active) m.destroy();
+    active.clear();
+  };
   const body = el('div', { class: 'lc-school-body', attrs: { 'data-ui': 'school-body' } });
   const heading = el('h2');
   const sub = el('small');
@@ -86,10 +102,11 @@ export function mountSchoolPanel(
     if (e.key === 'Escape') api.close();
   });
 
-  const save = (): void => writeAnswers(store, answers);
+  const save = (): void => writeProgress(store, answers);
   const bar = (done: number, total: number): HTMLElement => el('div', { class: 'lc-school-bar' }, [el('i', { attrs: { style: `width:${total ? (done / total) * 100 : 0}%` } })]);
 
   function showList(): void {
+    stopAll();
     const all = totalProgress(answers);
     heading.textContent = `${label('title')}  ${all.done}/${all.total}`;
     sub.textContent = label('hint');
@@ -117,21 +134,22 @@ export function mountSchoolPanel(
       on: { click: () => showSchool(s) },
     }, [
       el('span', { class: 'lc-school-icon', text: s.icon }),
-      el('span', { class: 'lc-school-name', text: s.name }),
-      el('span', { class: 'lc-school-sub', text: s.en }),
+      el('span', { class: 'lc-school-name', text: schoolName(s) }),
+      ...(panelLang() === 'zh' ? [el('span', { class: 'lc-school-sub', text: s.en })] : []),
       el('span', { class: 'lc-school-sub', text: `${p.done}/${p.total} ${label('skills')}` }),
       bar(p.done, p.total),
     ]);
   }
 
   function showSchool(s: School): void {
-    heading.textContent = `${s.icon} ${s.name}`;
-    sub.textContent = `${s.en} · ${s.motto}`;
+    stopAll();
+    heading.textContent = `${s.icon} ${schoolName(s)}`;
+    sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
     upBtn.removeAttribute('hidden');
     body.replaceChildren(
       ...whereRow(s),
-      el('p', { class: 'lc-school-build', text: `${label('build')}：${s.build}` }),
-      ...s.skills.map((k) => skillCard(s, k)),
+      el('p', { class: 'lc-school-build', text: panelLang() === 'zh' ? `${label('build')}：${s.build}` : `${label('build')}: ${tr(s.build, 'en')}` }),
+      ...(s.skills.length ? s.skills.map((k) => skillCard(s, k)) : [el('p', { class: 'lc-school-say', text: label('none') })]),
     );
     body.scrollTop = 0;
   }
@@ -157,39 +175,61 @@ export function mountSchoolPanel(
   }
 
   function skillCard(s: School, k: Skill): HTMLElement {
+    const title = (): string => `${k.icon} ${tr(k.name, panelLang())}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
+    const heading3 = el('h3', { text: title() });
+    const host = el('div', { class: 'lc-act-host', attrs: { 'data-act-host': k.id } });
+    const say = el('div', { class: 'lc-school-say', attrs: { 'aria-live': 'polite' } });
+    let current: Mounted | null = null;
     const card = el('section', { class: 'lc-school-skill', attrs: { 'data-skill': k.id, 'data-learned': learned(answers, k) ? '1' : '0', style: `--school-color:${s.color}` } }, [
-      el('h3', { text: `${k.icon} ${k.name}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}` }),
-      el('p', { class: 'lc-school-lesson', text: k.lesson }),
+      heading3,
+      el('p', { class: 'lc-school-lesson', text: tr(k.lesson, panelLang()) }),
+      host,
     ]);
-    k.quiz.forEach((q, qi) => {
-      const say = el('div', { class: 'lc-school-say', attrs: { 'aria-live': 'polite' } });
-      const opts = q.options.map((text, oi) =>
-        el('button', {
-          class: 'lc-school-opt',
-          text,
-          attrs: { type: 'button', 'data-q': String(qi), 'data-o': String(oi) },
-          on: {
-            click: (ev) => {
-              const ok = answer(answers, k, qi, oi);
-              save();
-              for (const b of opts) b.removeAttribute('data-state');
-              (ev.currentTarget as HTMLElement).setAttribute('data-state', ok ? 'right' : 'wrong');
-              say.textContent = ok ? label('right') : label('wrong');
-              if (ok && learned(answers, k)) {
-                card.setAttribute('data-learned', '1');
-                card.querySelector('h3')!.textContent = `${k.icon} ${k.name}  ✓ ${label('learned')}`;
-              }
-            },
-          },
-        }),
-      );
-      // A question already answered right shows it.
-      if (isRight(answers, k, qi)) {
-        opts[q.a]!.setAttribute('data-state', 'right');
-        say.textContent = label('right');
-      }
-      card.append(el('div', { class: 'lc-school-q' }, [el('p', { text: `${qi + 1}. ${q.q}` }), el('div', { class: 'lc-school-opts' }, opts), say]));
+    const go = el('button', {
+      class: 'lc-btn lc-act-go',
+      text: label(learned(answers, k) ? 'replay' : 'start'),
+      attrs: { type: 'button', 'data-act': 'go' },
+      on: { click: () => play() },
     });
+    card.append(el('div', { class: 'lc-act-bar' }, [go, say]));
+
+    function play(): void {
+      if (current) {
+        current.destroy();
+        active.delete(current);
+        current = null;
+      }
+      host.replaceChildren();
+      say.textContent = '';
+      const kind = getKind(k.activity.kind);
+      if (!kind) {
+        say.textContent = label('unknown') + k.activity.kind;
+        return;
+      }
+      try {
+        current = kind.mount(host, k.activity, {
+          lang: panelLang(),
+          reduceMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
+          onMiss: () => {
+            recordMiss(answers, k);
+            save();
+          },
+          onDone: () => {
+            markDone(answers, k);
+            save();
+            card.setAttribute('data-learned', '1');
+            heading3.textContent = title();
+            say.textContent = label('right');
+            go.textContent = label('replay');
+          },
+        });
+        active.add(current);
+        go.textContent = label('replay');
+      } catch (e) {
+        host.replaceChildren();
+        say.textContent = label('unknown') + (e instanceof Error ? e.message : k.activity.kind);
+      }
+    }
     return card;
   }
 
@@ -216,6 +256,7 @@ export function mountSchoolPanel(
       back.removeAttribute('hidden');
     },
     close() {
+      stopAll();
       back.setAttribute('hidden', '');
     },
   };
