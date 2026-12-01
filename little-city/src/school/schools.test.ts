@@ -31,6 +31,17 @@ describe('the School City data', () => {
       expect(kind!.validate(k.activity), k.id).toBeNull();
     }
   });
+  test('every school has a skill, at least 140 in all, more than 30 kinds, each kind used 2 to 12 times', () => {
+    expect(SCHOOLS.filter((s) => s.skills.length === 0).map((s) => s.id)).toEqual([]);
+    expect(skills.length).toBeGreaterThanOrEqual(140);
+    const used = new Map<string, number>();
+    for (const k of skills) used.set(k.activity.kind, (used.get(k.activity.kind) ?? 0) + 1);
+    expect(used.size).toBeGreaterThanOrEqual(30);
+    for (const [kind, n] of used) {
+      expect(n, kind).toBeGreaterThanOrEqual(2);
+      expect(n, kind).toBeLessThanOrEqual(12);
+    }
+  });
   test('the famous universities are there, Chinese ones too', () => {
     for (const id of [...FIRST, 'fudan', 'zju', 'sjtu', 'ustc', 'hku', 'cuhk']) expect(SCHOOL_BY_ID.get(id)?.kind).toBe('university');
   });

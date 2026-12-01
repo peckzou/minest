@@ -35,7 +35,8 @@ test('the data has 73 schools; every skill is an interactive activity of a regis
   assert.strictEqual(ofKind('primary-school'), 15);
   assert.strictEqual(new Set(SCHOOLS.map((s) => s.id)).size, 73);
   const skills = SCHOOLS.flatMap((s) => s.skills);
-  assert.ok(skills.length > 0);
+  assert.ok(skills.length >= 140, `skills: ${skills.length}`);
+  for (const s of SCHOOLS) assert.ok(s.skills.length >= 1, `${s.id} has no skill`);
   assert.strictEqual(new Set(skills.map((k) => k.id)).size, skills.length);
   for (const k of skills) {
     for (const f of ['id', 'name', 'icon', 'lesson']) assert.ok(typeof k[f] === 'string' && k[f].length > 0, `${k.id} ${f}`);

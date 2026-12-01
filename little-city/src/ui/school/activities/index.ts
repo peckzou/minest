@@ -28,12 +28,23 @@ import { labelDrag } from './kinds/label-drag';
 import { mixer } from './kinds/mixer';
 import { orbitSim } from './kinds/orbit-sim';
 import { weatherDraw } from './kinds/weather-draw';
+import { colorPaint } from './kinds/color-paint';
+import { countTap } from './kinds/count-tap';
+import { lighthouseSail } from './kinds/lighthouse-sail';
+import { mapPin } from './kinds/map-pin';
+import { memoryFlip } from './kinds/memory-flip';
+import { pianoRhythm } from './kinds/piano-rhythm';
+import { sentenceBuild } from './kinds/sentence-build';
+import { strokeTrace } from './kinds/stroke-trace';
+import { supplyDemand } from './kinds/supply-demand';
+import { timeline } from './kinds/timeline';
 import { registerKind } from './registry';
 
 for (const kind of [
   sliderMatch, dragSort, pairConnect, launch,
   balanceScale, blockCode, bits, circuit, clockSet, fractionCut, geometryDrag, graphPlot, leverPulley, probability, sortAlgo, waveTune,
   labelDrag, foodWeb, atomBalance, mixer, orbitSim, cycleOrder, growSim, elementMerge, anatomyTap, dnaPair, weatherDraw, energyFlow,
+  timeline, mapPin, supplyDemand, pianoRhythm, strokeTrace, memoryFlip, countTap, sentenceBuild, lighthouseSail, colorPaint,
 ]) registerKind(kind);
 
 export { getKind, kindIds } from './registry';

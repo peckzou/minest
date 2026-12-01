@@ -26,6 +26,16 @@ import { labelDrag } from './kinds/label-drag.js';
 import { mixer } from './kinds/mixer.js';
 import { orbitSim } from './kinds/orbit-sim.js';
 import { weatherDraw } from './kinds/weather-draw.js';
+import { colorPaint } from './kinds/color-paint.js';
+import { countTap } from './kinds/count-tap.js';
+import { lighthouseSail } from './kinds/lighthouse-sail.js';
+import { mapPin } from './kinds/map-pin.js';
+import { memoryFlip } from './kinds/memory-flip.js';
+import { pianoRhythm } from './kinds/piano-rhythm.js';
+import { sentenceBuild } from './kinds/sentence-build.js';
+import { strokeTrace } from './kinds/stroke-trace.js';
+import { supplyDemand } from './kinds/supply-demand.js';
+import { timeline } from './kinds/timeline.js';
 import { registerKind } from './registry.js';
 for (const kind of [
     sliderMatch,
@@ -55,6 +65,16 @@ for (const kind of [
     anatomyTap,
     dnaPair,
     weatherDraw,
-    energyFlow
+    energyFlow,
+    timeline,
+    mapPin,
+    supplyDemand,
+    pianoRhythm,
+    strokeTrace,
+    memoryFlip,
+    countTap,
+    sentenceBuild,
+    lighthouseSail,
+    colorPaint
 ])registerKind(kind);
 export { getKind, kindIds } from './registry.js';

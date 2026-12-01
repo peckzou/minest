@@ -25,3 +25,68 @@ Canvas heights stay at or under 310px. Notes on the rules: label-drag draws each
 skill are given in that square; anatomy-tap takes organ keys from ORGANS in kinds/anatomy-tap.ts; weather-draw has the town
 at square [2, 1] of a 5 by 3 map; energy-flow counts CO2 per plant that is on (coal 2, gas 1).
 The clock skills no longer share target times (nsfx-clock is 5:45, jing-clock 5:33).
+
+Batch C (humanities, economics, music, geography, language, early childhood) adds 10 kinds: timeline, map-pin, supply-demand,
+piano-rhythm, stroke-trace, memory-flip, count-tap, sentence-build, lighthouse-sail, color-paint (38 kinds in all). Skills are in
+skills/uni-human.ts, skills/k12-human.ts and skills/early.ts. 165 skills in all, and every one of the 73 schools has at least one.
+timeline and sentence-build share activities/cards.ts (placeSession for the rules, CardLayer for the dragging cards).
+
+Overview
+  A skill is data: { id, name, icon, lesson, activity: { kind, ...params } }. The panel shows the lesson and mounts the
+  activity on a canvas (a 760px sheet down to 340px wide, canvas heights 250 to 316px). A kind has a pure part (validate,
+  create a Session, solve) that runs in Node, and a mount() that draws and listens to the pointer. A Session's act() returns
+  'ok', 'miss' or 'ignored'. Solving it marks the skill learned; each miss is counted in the progress record.
+  Progress: localStorage 'lc:school:v2'.
+
+How to add a skill: one object in an array in skills/*.ts under the school id. How to add a kind: kinds/<id>.ts exporting
+{ id, validate, create, solve, mount } (no DOM at import time, no enums or parameter properties, import type for types),
+one import and one name in the list in activities/index.ts, then a case in tests/school-city/kinds-*.test.cjs (a good spec,
+a broken one, a wrong play, and that solve() wins). tests/school-city/activities.test.cjs replays solve() for every skill.
+The suite asserts: every school has a skill, at least 140 skills, 38 or more kinds, every kind used by 2 to 12 skills.
+
+Kinds and how many skills use each (165 skills)
+  Batch 0: slider-match 2, drag-sort 2, pair-connect 2, launch 2
+  Batch A: circuit 5, balance-scale 5, fraction-cut 7, clock-set 6, bits 8, block-code 4, graph-plot 8, geometry-drag 5,
+           sort-algo 6, probability 5, wave-tune 5, lever-pulley 6
+  Batch B: label-drag 5, food-web 3, atom-balance 5, mixer 5, orbit-sim 7, cycle-order 4, grow-sim 4, element-merge 3,
+           anatomy-tap 5, dna-pair 3, weather-draw 3, energy-flow 3
+  Batch C: timeline 4, map-pin 3, supply-demand 3, piano-rhythm 3, stroke-trace 7, memory-flip 4, count-tap 3,
+           sentence-build 4, lighthouse-sail 3, color-paint 3
+
+Rules of the batch C kinds
+  timeline: events are given earliest first; the tray is shuffled; card i fits slot i only. Years appear when a card lands.
+  map-pin: world and china sketches in longitude/latitude (rough coastlines, for finding places). A pin counts when within
+    `tol` degrees of the target; targets are asked one by one. A far pin shows a dashed line to the true place.
+  supply-demand: demand price = 10 - q + 2d, supply price = q - 2s, so quantity = 5 + d + s and price = 5 + d - s. Moving a
+    curve the wrong way (or one that should stay) is a miss; the goal is the exact pair of shifts.
+  piano-rhythm: eight white keys (do to high do), the next note waits on the hit line, a wrong key is a miss. Tones come from
+    Web Audio when the browser has it. Melodies: Ode to Joy (E E F G G F E D C C D E E D D), Twinkle Twinkle (C C G G A A G F F E E D D C),
+    Mary Had a Little Lamb (E D C D E E E D D D E G G).
+  stroke-trace: strokes are polylines in a unit square, in the standard writing order (horizontal before vertical, left-falling
+    before right-falling, outside before inside, close the box last). A trace must start and end near the stroke's ends, stay
+    near it and cover it (matchScore); a right stroke written out of turn is a miss, a sloppy one is only redrawn.
+  memory-flip: a wrong pair stays face up until the next flip (the picture turns back after 0.9s).
+  count-tap: items drift in four lanes; only the listed ones count; a wrong one is a miss.
+  sentence-build: equal words may take each other's place.
+  lighthouse-sail: the heading is clockwise from north in 5 degree steps, right within `tol` (12) degrees of the buoy bearing.
+  color-paint: dabs of [red, yellow, blue, white] must match the recipe exactly; one dab too many drains the outline (a miss).
+    The colour of a mix is shown by interpolating the corners of a red-yellow-blue cube, with white lightening it.
+
+Facts and their basis (the same bar as the old lessons: textbook facts only)
+  History dates: Qin unifies China 221 BC, Tang 618, Northern Song 960, Ming 1368, Xinhai Revolution 1911; Copernicus 1543,
+  Newton's Principia 1687, Darwin 1859, special relativity 1905, DNA double helix 1953; fall of the Western Roman Empire 476,
+  Columbus 1492, French Revolution 1789, First World War 1914, end of the Second World War 1945; PRC 1949, reform and opening
+  1978, Hong Kong 1997, WTO 2001, Beijing Olympics 2008. Capitals: Beijing, Tokyo, Paris, Cairo, Brasilia, Canberra. Element
+  symbols: Na, Fe, Au, Ag, Cu, K. Mars gravity about 3.7 m/s2. Poems: Li Bai (Quiet Night Thought), Meng Haoran (Spring Dawn),
+  Wang Zhihuan (On the Stork Tower), all Tang. Bearings: N 0, E 90, S 180, W 270, reverse is +180.
+  City positions on the maps are standard coordinates, with generous tolerance.
+
+What happened to the old 156 text skills: removed (the multiple-choice quiz model is gone from the code, tests and docs).
+Their topics were reused where an activity fits (clocks, fractions, circuits, cells, capitals and so on); the old questions
+were not carried over.
+
+Unverified in this environment (no npm, so no tsc, eslint or vitest): the TypeScript is only checked by Node's type stripping
+and the node:test suite. schools.test.ts (vitest) was updated but has not been run. A fake-DOM smoke run (not committed)
+mounted all skills of the batch C kinds at widths 340 and 760 with random pointer input and found no throws. Not seen in a real
+browser: layouts at 340px (long captions shrink with fitText), map outline looks, stroke tracing feel, the piano keys at 340px,
+the compass dial drag, and the Web Audio sound.
