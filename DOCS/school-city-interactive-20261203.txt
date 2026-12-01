@@ -1,0 +1,22 @@
+School City, English panel header (FEAT-001)
+
+- In English mode the school panel shows the English name (School.en) as the heading and on the cards, the English motto,
+  and the English "How to build it" text. Chinese mode is unchanged.
+- English data: little-city/src/school/i18n-en-data/schools.ts. EN_SCHOOL_MOTTOS is keyed by the exact motto string,
+  EN_SCHOOL_BUILDS by the exact build string (the 3 generic BUILD strings in schools-kit.ts plus every custom one).
+  Both are merged into the dictionary in i18n-en.ts, so tr(text, 'en') finds them.
+- Latin mottos keep the Latin and add an English gloss. Chinese mottos are translated, with pinyin for the famous ones.
+- A new school (or a changed motto or build text) needs an entry here; tests/school-city/i18n.test.cjs fails otherwise.
+
+Five Chinese schools, the rest American (FEAT-002)
+
+- Real Chinese schools left: Tsinghua, PKU (universities), RDFZ and Beijing No. 4 (high schools), Tsinghua Primary (primary).
+  The kindergarten, music school and sea school are generic extras and do not count. Still 73 schools: 40 / 15 / 15 by type.
+- Removed (19): fudan zju sjtu ustc hku cuhk hkust; thufz shs nankai yali cd7 szms; pkufx rdfx bsdsx shijia jingshan nsfx.
+  Their skills and English entries are gone. The new schools stand in the same list positions.
+- New: universities duke, northwestern, cmu, brown, dartmouth, rice, vanderbilt; high schools andover, blatin, tjhsst, bxsci,
+  lowell, lakeside; primary schools mather, parker, lrsh, ethical, hunter, gfs.
+- Their skills are in little-city/src/school/skills/us.ts, their English in i18n-en-data/skills-us.ts (that file also holds
+  the organ and weather words the kinds draw, which only the removed skills used to supply).
+- Every activity kind is still used 2 to 16 times; weather-draw and anatomy-tap needed new skills to stay at 2 or more.
+- tests/school-city/rules.test.cjs asserts the 5 Chinese schools and that the removed ids are gone.

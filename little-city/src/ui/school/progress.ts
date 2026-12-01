@@ -1,25 +1,32 @@
-// What the player has answered in the School City's skills panel (minest). Pure apart from the Storage it is
-// given, so it runs in Node tests. Kept in localStorage under 'lc:school', never part of a town.
+// What the player has learned in the School City's skills panel (minest). Pure apart from the Storage it is
+// given, so it runs in Node tests. Kept in localStorage under 'lc:school:v2', never part of a town.
 //
-//   { "<skill id>": [<index of the choice made for question 0 or null>, <... question 1>] }
+//   { "<skill id>": { "done": true, "tries": <wrong tries so far> } }
 //
-// A skill is learned when both of its questions have been answered right.
+// A skill is learned when its activity was solved once. The old 'lc:school' (text answers) is not read.
 
 import { SCHOOLS, type School, type Skill } from '@/school/schools';
 
-export const SCHOOL_KEY = 'lc:school';
+export const SCHOOL_KEY = 'lc:school:v2';
 
-export type Answers = Record<string, (number | null)[]>;
+export interface SkillRecord {
+  done: boolean;
+  tries: number;
+}
+export type Progress = Record<string, SkillRecord>;
 
 type Store = Pick<Storage, 'getItem' | 'setItem'> | null;
 
-export function readAnswers(storage: Store): Answers {
+export function readProgress(storage: Store): Progress {
   try {
     const v = JSON.parse(storage?.getItem(SCHOOL_KEY) ?? '{}') as unknown;
     if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
-    const out: Answers = {};
-    for (const [id, list] of Object.entries(v)) {
-      if (Array.isArray(list)) out[id] = list.map((x) => (typeof x === 'number' && Number.isInteger(x) ? x : null));
+    const out: Progress = {};
+    for (const [id, rec] of Object.entries(v)) {
+      if (typeof rec !== 'object' || rec === null) continue;
+      const r = rec as { done?: unknown; tries?: unknown };
+      const tries = typeof r.tries === 'number' && Number.isInteger(r.tries) && r.tries >= 0 ? r.tries : 0;
+      out[id] = { done: r.done === true, tries };
     }
     return out;
   } catch {
@@ -27,40 +34,38 @@ export function readAnswers(storage: Store): Answers {
   }
 }
 
-export function writeAnswers(storage: Store, answers: Answers): void {
+export function writeProgress(storage: Store, progress: Progress): void {
   try {
-    storage?.setItem(SCHOOL_KEY, JSON.stringify(answers));
+    storage?.setItem(SCHOOL_KEY, JSON.stringify(progress));
   } catch {
-    // A full or blocked store: the answers last for this visit only.
+    // A full or blocked store: the progress lasts for this visit only.
   }
 }
 
-/** Records a choice for a question of a skill; returns whether it was right. */
-export function answer(answers: Answers, skill: Skill, question: number, choice: number): boolean {
-  const q = skill.quiz[question];
-  if (!q || !Number.isInteger(choice) || choice < 0 || choice >= q.options.length) return false;
-  const list = (answers[skill.id] ??= skill.quiz.map(() => null));
-  list[question] = choice;
-  return choice === q.a;
+/** The skill was solved. */
+export function markDone(progress: Progress, skill: Skill): void {
+  const rec = (progress[skill.id] ??= { done: false, tries: 0 });
+  rec.done = true;
 }
 
-/** Is this question answered right? */
-export function isRight(answers: Answers, skill: Skill, question: number): boolean {
-  return answers[skill.id]?.[question] === skill.quiz[question]?.a;
+/** A wrong try at the skill's activity. */
+export function recordMiss(progress: Progress, skill: Skill): void {
+  const rec = (progress[skill.id] ??= { done: false, tries: 0 });
+  rec.tries++;
 }
 
-export function learned(answers: Answers, skill: Skill): boolean {
-  return skill.quiz.every((_, i) => isRight(answers, skill, i));
+export function learned(progress: Progress, skill: Skill): boolean {
+  return progress[skill.id]?.done === true;
 }
 
-export function schoolProgress(answers: Answers, school: School): { done: number; total: number } {
-  return { done: school.skills.filter((k) => learned(answers, k)).length, total: school.skills.length };
+export function schoolProgress(progress: Progress, school: School): { done: number; total: number } {
+  return { done: school.skills.filter((k) => learned(progress, k)).length, total: school.skills.length };
 }
 
-export function totalProgress(answers: Answers): { done: number; total: number } {
+export function totalProgress(progress: Progress): { done: number; total: number } {
   let done = 0, total = 0;
   for (const s of SCHOOLS) {
-    const p = schoolProgress(answers, s);
+    const p = schoolProgress(progress, s);
     done += p.done;
     total += p.total;
   }
