@@ -171,7 +171,12 @@
       var t = doc.createElement('button'); t.type = 'button'; t.className = 'mn-bapp mdk-tile mdk-t';
       t.setAttribute('data-spatial-home-dock', ''); t.setAttribute('data-spatial-home-entry', '');
       t.title = 'Spatial Home · 我的房间'; t.setAttribute('aria-label', 'Spatial Home · 我的房间'); t.innerHTML = SVG;
-      t.addEventListener('click', function (e) { e.stopPropagation(); root.MinestSpatialHome.open(); });   // straight into the room (the facade loads the package first)
+      t.addEventListener('click', function (e) {   // straight into the room (the facade loads the package first); over the opening, through its own way in
+        e.stopPropagation();
+        var splash = doc.getElementById('mn-clun-splash');
+        if (splash) { splash.dispatchEvent(new Event('minest:enter-room')); return; }
+        root.MinestSpatialHome.open();
+      });
       side.insertBefore(t, side.firstChild);
     }
     var q = false;
