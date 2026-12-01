@@ -24418,7 +24418,7 @@ var De = function(props) {
                 title: "Switch or manage boards",
                 children: [
                   (0, P.jsx)('div', { className: "board-version", children: "53.8241" }),
-                  (0, P.jsx)('span', { className: "font-semibold text-xs md:text-sm tracking-tight max-w-[140px] sm:max-w-[200px] truncate", children: activeBoard.title }),
+                  (0, P.jsx)('span', { className: "font-semibold text-xs md:text-sm tracking-tight max-w-[140px] sm:max-w-[200px] truncate", children: minestLT(activeBoard) }),
                   (0, P.jsx)(ie, { className: "w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity duration-200 " + (isBoardPickerOpen ? "rotate-180" : "") })
                 ]
               }),
@@ -32511,7 +32511,7 @@ var Oe = function(props) {
                             children: (0, P.jsx)('h3', {
                               className: (isLandscape ? "text-lg md:text-xl font-bold line-clamp-3 max-w-[180px]" : "text-xl md:text-2xl font-bold line-clamp-4 max-w-[220px]") + " tracking-tight leading-snug " + (isDark ? "text-white" : "text-slate-800") + " " + (card.complete ? "line-through opacity-50" : ""),
                               style: { opacity: titleOpacity, transition: "opacity 0.3s ease" },
-                              children: card.title
+                              children: minestLT(card)
                             })
                           })
                         ]
@@ -32631,7 +32631,7 @@ var Oe = function(props) {
                               }),
                               (0, P.jsx)('h4', {
                                 className: "text-xs md:text-sm font-bold tracking-tight line-clamp-2 leading-tight flex-1 " + (card.complete ? "line-through opacity-50" : ""),
-                                children: card.title
+                                children: minestLT(card)
                               })
                             ]
                           }),
@@ -32788,7 +32788,7 @@ var Oe = function(props) {
                             marginTop: reflectionTextMarginTop,
                             filter: "blur(0.35px)"
                           },
-                          children: card.title
+                          children: minestLT(card)
                         })
                       ]
                     })
@@ -38743,7 +38743,7 @@ var isDark = themeMode === 'dark';
                               (0, P.jsx)('h2', {
                                 className: "font-bold text-sm md:text-base tracking-tight truncate hover:opacity-80",
                                 title: col.titleBilingual || (col.titleZh ? (col.title + " · " + col.titleZh) : "Click to rename list"),
-                                children: col.title
+                                children: minestLT(col)
                               }),
                               (0, P.jsx)('button', {
                                 type: "button",
@@ -39826,7 +39826,7 @@ var isDark = themeMode === 'dark';
                                     className: "font-normal md:font-medium text-sm leading-snug tracking-normal flex-1 break-words whitespace-normal " + (card.complete ? "line-through opacity-70" : (isFullCover ? "text-white font-bold drop-shadow-md" : (isDark ? "text-white" : "text-slate-900"))),
                                     style: { wordBreak: "break-word", overflowWrap: "anywhere", whiteSpace: "normal" },
                                     title: card.titleBilingual || card.title_bilingual || card.term || (card.titleZh ? (card.titleZh + " · " + card.title) : (card.ec6 && card.ec6.title_zh ? (card.ec6.title_zh + " · " + card.title) : card.title)),
-                                    children: card.title
+                                    children: minestLT(card)
                                   }),
                                   // 41.4: latest pronunciation score
                                   false && card.pron && typeof card.pron.latest === 'number' ? (0, P.jsx)('span', {
@@ -42420,7 +42420,7 @@ var Ne = function(props) {
                       }),
                       (0, P.jsx)('p', {
                         className: "text-[11px] opacity-60 leading-relaxed -mt-1",
-                        children: ["看板默认是纯净模式：收起卡片封面、标签、清单进度、外链与优先级指示灯，让看板极简专注；打开卡片仍能看到全部细节。这两个按钮对本设备的所有看板生效。 ", (0, P.jsx)('button', { type: "button", onClick: function() { if (pureMode) togglePureMode(); }, className: "mt-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm " + (pureMode ? (isDark ? "bg-white/10 hover:bg-white/15 text-white" : "bg-slate-200 hover:bg-slate-300 text-slate-800") : "text-white"), style: pureMode ? undefined : { background: "#6366f1" }, children: pureMode ? "进入原始设计 · 显示全部数据" : "✓ 原始设计 · 全部数据已显示" })]
+                        children: ["看板默认是纯净模式：收起卡片封面、标签、清单进度、外链与优先级指示灯，让看板极简专注；打开卡片仍能看到全部细节。这两个按钮对本设备的所有看板生效。 ", (0, P.jsx)('button', { type: "button", onClick: function() { if (pureMode) togglePureMode(); }, className: "mt-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm " + (pureMode ? (isDark ? "bg-white/10 hover:bg-white/15 text-white" : "bg-slate-200 hover:bg-slate-300 text-slate-800") : "text-white"), style: pureMode ? undefined : { background: "#6366f1" }, children: pureMode ? "进入原始设计 · 显示全部数据" : "✓ 原始设计 · 全部数据已显示" }), (0, P.jsxs)('span', { className: "mt-3 flex items-center gap-1.5 flex-wrap", children: [(0, P.jsx)('span', { className: "text-[11px] font-bold opacity-80 mr-1", children: "🌐 看板语言 · Language" }), (0, P.jsx)('button', { type: "button", onClick: function() { if (window.MinestAI && window.MinestAI.setKanbanLang) window.MinestAI.setKanbanLang("auto"); }, className: "px-2.5 py-1 rounded-lg text-xs font-bold transition-all " + (minestKanbanLangSetting() === "auto" ? "text-white" : (isDark ? "bg-white/10 hover:bg-white/15 text-white/80" : "bg-slate-200 hover:bg-slate-300 text-slate-700")), style: minestKanbanLangSetting() === "auto" ? { background: "#10b981" } : undefined, children: "跟随系统" }), (0, P.jsx)('button', { type: "button", onClick: function() { if (window.MinestAI && window.MinestAI.setKanbanLang) window.MinestAI.setKanbanLang("zh"); }, className: "px-2.5 py-1 rounded-lg text-xs font-bold transition-all " + (minestKanbanLangSetting() === "zh" ? "text-white" : (isDark ? "bg-white/10 hover:bg-white/15 text-white/80" : "bg-slate-200 hover:bg-slate-300 text-slate-700")), style: minestKanbanLangSetting() === "zh" ? { background: "#10b981" } : undefined, children: "中文" }), (0, P.jsx)('button', { type: "button", onClick: function() { if (window.MinestAI && window.MinestAI.setKanbanLang) window.MinestAI.setKanbanLang("en"); }, className: "px-2.5 py-1 rounded-lg text-xs font-bold transition-all " + (minestKanbanLangSetting() === "en" ? "text-white" : (isDark ? "bg-white/10 hover:bg-white/15 text-white/80" : "bg-slate-200 hover:bg-slate-300 text-slate-700")), style: minestKanbanLangSetting() === "en" ? { background: "#10b981" } : undefined, children: "English" })] })]
                       }),
 
                       // Row 1: Card Covers
@@ -85087,6 +85087,15 @@ function splitBilingualTitle(t) {
 /* 看板显示模式 (tools/kanban-view, 2026-12-01): 默认「纯净」——卡片封面、标签、清单进度、外链与优先级角标都收起；
    「原始设计」显示全部数据。一台设备一个选择；在看板设置里单独调过的项目按设备记住（minest.displayPrefs.v1.*），
    切换模式时这些单独设置清空，所有看板一起换。保存在看板数据里的旧开关不再决定显示。 */
+/* 看板内容语言 (tools/kanban-lang, 2026-12-01): auto（跟随系统，默认）/ zh / en —— 看板、列表、卡片标题显示中文或英文。 */
+var MINEST_KANBAN_LANG_KEY = 'minest.kanban.lang.v1';
+function minestKanbanLangSetting() { try { var v = localStorage.getItem(MINEST_KANBAN_LANG_KEY); return v === 'zh' || v === 'en' ? v : 'auto'; } catch (e) { return 'auto'; } }
+function minestKanbanLang() { var s = minestKanbanLangSetting(); return s !== 'auto' ? s : (/^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en'); }
+function minestLT(o) {   // a board / list / card title in the chosen language, the other one when it is missing
+  if (!o) return '';
+  var zh = o.titleZh || (o.ec6 && o.ec6.title_zh) || '';
+  return minestKanbanLang() === 'zh' ? (zh || o.title || '') : (o.title || zh || '');
+}
 var MINEST_KANBAN_VIEW_KEY = 'minest.kanban.view.v1';
 var MINEST_KANBAN_VIEW_FLAGS = ['pureMode', 'hideCovers', 'hideLabels', 'hideChecklists', 'hideLinks', 'hideBadges'];
 function minestKanbanView() { try { return localStorage.getItem(MINEST_KANBAN_VIEW_KEY) === 'original' ? 'original' : 'pure'; } catch (e) { return 'pure'; } }
@@ -85704,6 +85713,9 @@ var Be = function() {
       viewMode: function() { return viewMode; },
       // 看板显示模式: 'pure' (default) or 'original' (all data on the cards) — every board at once
       kanbanView: function() { return minestKanbanView(); },
+      // 看板内容语言: auto (the device's language) · zh · en — every title redraws
+      kanbanLang: function() { return minestKanbanLang(); },
+      setKanbanLang: function(mode) { try { if (mode === "zh" || mode === "en") localStorage.setItem(MINEST_KANBAN_LANG_KEY, mode); else localStorage.removeItem(MINEST_KANBAN_LANG_KEY); } catch (e) {} setBoards(function(list) { return list.map(function(b) { return Object.assign({}, b); }); }); },
       setKanbanView: function(mode) {
         mode = minestSetKanbanView(mode);
         if (mode === 'original' && window.MinestCovers821) boards.forEach(function(b) { try { if (!window.MinestCovers821.anyVisible(b)) window.MinestCovers821.toggleBoard(b); } catch (e) {} });
