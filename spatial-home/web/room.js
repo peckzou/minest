@@ -10592,7 +10592,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       if (opened) return;
       opened = true;
       clearTimeout(to); window.removeEventListener('message', on); window.removeEventListener('resize', fit); if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
-      clearInterval(dockT);
+      clearInterval(dockT); document.removeEventListener('keydown', keyWake, true);
       function remove() { f.remove(); dockTop(false); if (core) core.detach(f); }
       if (leaveOpening) { remove(); return; }
       if (core) core.detach(f);
@@ -10610,6 +10610,14 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       else if (e.data.clun === 'enter') { feature = typeof e.data.feature === 'string' ? e.data.feature : (typeof e.data.action === 'string' && /^(pack|env|views|set)$/.test(e.data.action) ? '@' + e.data.action : null); end(); }   /* 进房间后打开某个功能，或按房间顶栏的同一个按钮（@pack 背包、@env 环境、@views 窗外、@set 设置） */   /* Clun 里点了 ≡ 的某项、或书桌上的打字机 / 羽毛笔：进房间后打开它 */
     }
     window.addEventListener('message', on);
+    /* keys on this page before the opening has the focus (desktop): a movement key tells the opening it was touched and
+       hands it the focus, so the next one walks; other keys (the Dock's) stay here */
+    function keyWake(e) {
+      if (!ready || opened || !/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/i.test(e.key || '')) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+      try { f.contentWindow.postMessage({ clunWake: 1 }, '*'); f.focus(); } catch (er) {}
+    }
+    document.addEventListener('keydown', keyWake, true);
   }
   /* 开屏放着的时候，把要进的房间的模型先下好（扫描房间 8 MB，iOS App 里走网络） */
   function prefetchRoom() { try { var env = settings().env || 'victorian'; if (window.SpatialGLB) setTimeout(function () { SpatialGLB.prefetch(env); }, 600); } catch (e) {} }

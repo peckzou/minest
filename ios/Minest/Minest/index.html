@@ -247,6 +247,29 @@
     trigger.setAttribute('aria-label', 'Spatial Home');
     trigger.addEventListener('click', function () { root.MinestSpatialHome === facade ? preview() : root.MinestSpatialHome.open(); });
     doc.body.appendChild(trigger);
+    dockEntry(trigger);
+  }
+  /* the Dock's Spatial Home key before the full package is here (the room does not open at start, so app.js has not run):
+     the same tile app.js adds — its own mark data-spatial-home-entry, so app.js finds it and adds no second one */
+  function dockEntry(trigger) {
+    var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11a8 8 0 0 1 16 0v9z"/><path d="M9 20v-5a3 3 0 0 1 6 0v5"/><path d="M3 20h18"/><path d="M12 3V1.8"/></svg>';
+    function put() {
+      var side = doc.querySelector && doc.querySelector('.mn-bdock');
+      if (!side || side.querySelector('[data-spatial-home-entry]')) return;
+      var t = doc.createElement('button'); t.type = 'button'; t.className = 'mn-bapp mdk-tile mdk-t';
+      t.setAttribute('data-spatial-home-dock', ''); t.setAttribute('data-spatial-home-entry', '');
+      t.title = 'Spatial Home · 我的房间'; t.setAttribute('aria-label', 'Spatial Home · 我的房间'); t.innerHTML = SVG;
+      t.addEventListener('click', function (e) {   // straight into the room (the facade loads the package first); over the opening, through its own way in
+        e.stopPropagation();
+        var splash = doc.getElementById('mn-clun-splash');
+        if (splash) { splash.dispatchEvent(new Event('minest:enter-room')); return; }
+        root.MinestSpatialHome.open();
+      });
+      side.insertBefore(t, side.firstChild);
+    }
+    var q = false;
+    if (root.MutationObserver) new root.MutationObserver(function () { if (q) return; q = true; requestAnimationFrame(function () { q = false; put(); }); }).observe(doc.body, { childList: true, subtree: true });
+    put();
   }
   doc.addEventListener('DOMContentLoaded', start, { once: true });
 })(window);
