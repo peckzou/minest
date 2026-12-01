@@ -150,3 +150,6 @@ magic-stairs/local/
 magic-potions/local/
 magic-hall/local/
 magic-platform/local/
+
+# Little City source: only the built copy in school-city/ is served
+little-city/
