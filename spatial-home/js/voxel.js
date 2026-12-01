@@ -114,5 +114,5 @@
     }
   };
 
-  root.SpatialVoxel = { VB: VB, PAL: PAL, MAT: MAT, rng: rng, lin: lin };
+  root.SpatialVoxel = { VB: VB, PAL: PAL, MAT: MAT, rng: rng, lin: lin, get grainMap() { return grainTex; } };
 })(window);

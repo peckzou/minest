@@ -55,7 +55,8 @@
   /* ------------------------------------------------------------ scene */
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
   window.SpatialRoom.renderer = renderer;   // rooms that want reflections (env-glb.js) make their environment map with it
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var runtime = window.MinestRenderRuntime;
+  renderer.setPixelRatio(runtime.dpr());
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.05, 900);
@@ -123,6 +124,7 @@
     return new Promise(function (res) {
       if (S.motion || skipRun || dur <= 0) { fn(1); res(); return; }
       tweens.push({ t: 0, d: dur, fn: fn, res: res });
+      roomLoop.sync();
     });
   }
   function stepTweens(dt) {
@@ -1330,7 +1332,7 @@
     THREE: THREE, reduced: function () { return !!S.motion; }, toast: toast,
     hotbarVisible: function () { return !body.hidden && !inFeature && !edit && !busy; },
     functionObjects: function () { return objects.filter(function (o) { return o.id !== 'backpack'; }).map(function (o) { return { id: o.id, name: o.name, icon: o.icon, featureId: o.feature, feature: (B.FEATURES[o.feature] || {}).title || o.feature, place: placeType(o), group: o.group }; }); },
-    onClose: function (placing) { closeLocal(placing); },
+    onClose: function (placing) { closeLocal(placing); roomLoop.sync(); },
     status: function (it) {
       if (it.kind === 'function') { var o = objects.filter(function (q) { return q.id === it.ref.fn; })[0]; return o && o.stashed ? { badge: '在背包', cls: 'bag', text: '在背包里（功能仍可从下方入口进入）', placed: false } : { badge: '摆放中', cls: '', text: '摆在 ' + room.name, placed: true }; }
       if (it.kind === 'owned') { var f = findOwned(it.ref); if (f && f.oia) return { badge: '别处', cls: '', text: '摆在 My World 的岛上（放到这里会从那里移过来，不会多出一件）', placed: false }; return f ? { badge: f.env === room.envId ? '摆放中' : '别处', cls: '', text: '摆在 ' + envName(f.env) + (f.env === room.envId ? '' : '（放到这里会从那里移过来，不会多出一件）'), placed: f.env === room.envId } : { badge: '', cls: '', text: '在背包里', placed: false }; }
@@ -1448,8 +1450,16 @@
   $('optMotion').addEventListener('change', function () { S.motion = this.checked; save(); });
   if ($('optPreload')) $('optPreload').addEventListener('change', function () { S.preload = this.checked; save(); if (S.preload) B.load().then(renderSettings); renderSettings(); });
   if ($('optBoot')) $('optBoot').addEventListener('change', function () { S.boot = this.checked; save(); });
-  function exitHome(force) { if (busy && force !== true) return; snapSave(); if (window.SpatialMedia) window.SpatialMedia.audio.suspend(); save(); setEl.hidden = true; closeCard(); B.release(); inFeature = null; body.hidden = true; paused = true; }
-  if ($('exitBtn')) $('exitBtn').addEventListener('click', exitHome);
+  function exitHome(force) { if (busy && force !== true) return; snapSave(); if (window.SpatialMedia) window.SpatialMedia.audio.suspend(); save(); setEl.hidden = true; if (askOut) askOut(); B.release(); inFeature = null; body.hidden = true; paused = true; }
+  function exitRoom() {
+    var core = window.MinestCoreNav;
+    exitHome(!!core);
+    if (core) core.showToday();
+  }
+  if ($('exitBtn')) {
+    if (window.MinestCoreNav && window.MinestCoreNav.fixed) $('exitBtn').setAttribute('aria-label', 'Today · Return to daily tasks');
+    $('exitBtn').addEventListener('click', exitRoom);
+  }
   if ($('setExit')) $('setExit').addEventListener('click', exitHome);
 
   /* ------------------------------------------------------------ loop */
@@ -1464,12 +1474,14 @@
     else camera.clearViewOffset();
   }
   window.addEventListener('resize', resize); window.addEventListener('minest:fold', function () { resize(); dirty = true; }); resize();
-  var clock = new THREE.Clock(), T = 0, lastSave = 0;
-  function frame() {
-    requestAnimationFrame(frame);
-    var dt = Math.min(0.05, clock.getDelta());
+  var T = 0, lastSave = 0, frames = 0;
+  function roomVisible() {
+    return !paused && !body.hidden && !(BP && BP.isOpen && BP.isOpen()) && !window.SpatialRoom.hold;
+  }
+  function frame(now, delta) {
+    var dt = delta / 1000;
     stepTweens(dt);
-    if (paused || document.hidden || body.hidden || (BP && BP.isOpen && BP.isOpen()) || window.SpatialRoom.hold) return;   // hold: Scenic World is fully immersive over the room (scenic-window.js)
+    if (!roomVisible()) return;
     T += dt; move(dt); strollStep(dt);
     if (camAuto) { autoPose(camera.position, camera.quaternion); if (room.shake && !S.motion) { var sh = room.shake(T); camera.position.y += sh.y; camera.rotateZ(sh.roll); } }
     avatar.visible = mode === 'explore' && S.view === '3p' && boom > 0.7;
@@ -1480,9 +1492,17 @@
     for (var di = 0; di < DTICK.length; di++) try { DTICK[di](T); } catch (e) {}
     tickSwitches();
     room.tick(T); objects.forEach(function (o) { o.idle(T); var s = (o === hot ? 1.035 : 1) * (o.baseScale || 1); o.group.scale.setScalar(o.group.scale.x + (s - o.group.scale.x) * Math.min(1, dt * 12)); });
-    SPK(T); renderer.render(cineScene || scene, camera);
+    SPK(T); renderer.render(cineScene || scene, camera); frames++;
     if (dirty && T - lastSave > 2) { lastSave = T; save(); }
   }
+  var roomLoop = runtime.visibleLoop(frame, document.documentElement, function () { return tweens.length > 0 || roomVisible(); });
+  new MutationObserver(roomLoop.sync).observe(body, { attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('spatialhome:visibility', roomLoop.sync);
+  runtime.observe('room', function () {
+    return { id: room.envId, dpr: renderer.getPixelRatio(), running: roomLoop.running(), frames: frames,
+      geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls,
+      released: window.SpatialRoom.releaseStats(), models: window.SpatialGLB ? window.SpatialGLB.stats() : null };
+  });
   $('brandName').textContent = room.name; $('credit').textContent = room.credit || '';   // a scanned room's licence credit stays on screen
   setMode(mode, true); autoPose(camera.position, camera.quaternion);
   window.addEventListener('pagehide', save);
@@ -1496,7 +1516,7 @@
     if (S.audio && S.audio.playing) MA.resume();
   }
   markAvailability();
-  frame();
+  roomLoop.sync();
 
   /* 2026-11-26 打开慢 / 黑边：扫描房间（维多利亚书房等）的模型还在路上时，画面只有桌上几件东西浮在一片黑里。现在先盖上
      上次离开这个房间时的画面（没有就用暖色底和转圈），模型画出来再淡掉；离开房间时存一张小图（每个房间、横竖屏各一张） */
@@ -1512,7 +1532,7 @@
   }
   function uncover() { if (!LC || LC.hidden) return; clearTimeout(lcT); LC.classList.remove('on'); setTimeout(function () { if (!LC.classList.contains('on')) LC.hidden = true; }, 480); }
   function snapSave() {
-    if (!room || room.ready !== true || body.hidden || paused) return;
+    if (!room || room.ready !== true || document.hidden || !roomVisible()) return;
     try {
       renderer.render(scene, camera);
       var c = renderer.domElement, k = Math.min(1, 640 / Math.max(c.width, c.height, 1)), t = document.createElement('canvas');
@@ -1529,7 +1549,7 @@
   function open() {
     if (inFeature) { B.leave('home'); return; }                                   // a feature is up: the usual way back
     if (!body.hidden) return;
-    body.hidden = false; paused = false; resize(); clock.getDelta(); markAvailability(); cover();
+    body.hidden = false; paused = false; resize(); roomLoop.sync(); markAvailability(); cover();
     if (mode === 'desk') { DK.yaw = 0; DK.pitch = 0; }
     camAuto = true; try { canvas.focus(); } catch (e) {}
     if (third()) gesture('wave', 1.6);
@@ -1580,21 +1600,30 @@
   /* ---------------------------------------------------------------- inside Minest: an entry in the Dock, and the room first if asked */
   var ICON = '🏛';
   var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11a8 8 0 0 1 16 0v9z"/><path d="M9 20v-5a3 3 0 0 1 6 0v5"/><path d="M3 20h18"/><path d="M12 3V1.8"/></svg>';
+  /* the Clun opening may be up (it shows at start, with the Dock over it): go in through its own way in, so it fades and
+     the Dock goes back; without it the room opens as before (Devin Review on #62) */
+  function openFromDock() {
+    var s = document.getElementById('mn-clun-splash');
+    if (s) { s.dispatchEvent(new Event('minest:enter-room')); return; }
+    PUB.open();
+  }
   function entries() {
     if (!document.getElementById('mn-spatial-home-trigger')) {     // a hidden button the Dock / native side can press
       var t = document.createElement('button'); t.type = 'button'; t.id = 'mn-spatial-home-trigger'; t.style.display = 'none'; t.setAttribute('aria-label', 'Spatial Home');
       t.addEventListener('click', function () { PUB.open(); }); document.body.appendChild(t);
     }
     var side = document.querySelector('.mn-bdock');                  // the glass Dock the page shows (as CarFlash does)
-    if (side && !side.querySelector('[data-spatial-home-dock]')) {
-      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
-      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); PUB.open(); });
+    // its own mark: the system keys, page keys and 看板 key carry data-spatial-home-dock too (so the room stays open when they
+    // are pressed), and as they come into the Dock first the tile used to think it was already there (2026-12-01)
+    if (side && !side.querySelector('[data-spatial-home-entry]')) {
+      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.setAttribute('data-spatial-home-entry', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
+      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); openFromDock(); });
       side.insertBefore(t2, side.firstChild);
     }
     var dock = document.querySelector('nav.ios-bottom-tab-bar');
-    if (dock && !dock.querySelector('[data-spatial-home-dock]')) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.title = 'Spatial Home · 我的房间';
-      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { PUB.open(); }; dock.appendChild(b);
+    if (dock && !dock.querySelector('[data-spatial-home-entry]')) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.setAttribute('data-spatial-home-entry', ''); b.title = 'Spatial Home · 我的房间';
+      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { openFromDock(); }; dock.appendChild(b);
     }
   }
   var queued = false;
@@ -1603,7 +1632,7 @@
   /* 开屏：先在 Clun（劳特布龙嫩山谷里的那栋房子）门前，点房门进屋、上二楼进书房，再进房间（书房暂时接到圣托里尼）。
      Clun 是单独的页面，放在一个全屏 iframe 里；iOS 包里没有它的文件，走线上地址。?clun=0 或载入失败时直接进房间。 */
   function clunSrc(inside) {
-    var q = '?scene=valley&entry=1' + (inside ? '&inside=1' : '');
+    var q = '?scene=valley&entry=1' + (window.MinestCoreNav ? '&core=1' : '') + (inside ? '&inside=1' : '');
     return location.protocol === 'file:' ? 'https://minest-app.vercel.app/spatial-home/clun/' + q : 'spatial-home/clun/index.html' + q;
   }
   function clunFirst(done, force, inside) {
@@ -1634,6 +1663,8 @@
       } catch (e) {}
     }
     dockTop(true); var dockT = setInterval(function () { dockTop(true); }, 700);
+    var core = window.MinestCoreNav;
+    if (core) core.attach(f);
     function fit() {                                                         /* 按看得见的区域（visualViewport）定大小：App 里页面的布局宽度可能比屏幕宽 */
       var v = window.visualViewport, w = v ? v.width : window.innerWidth, h = v ? v.height : window.innerHeight;
       f.style.left = (v ? v.offsetLeft : 0) + 'px'; f.style.top = (v ? v.offsetTop : 0) + 'px'; f.style.right = 'auto'; f.style.bottom = 'auto';
@@ -1642,25 +1673,41 @@
     fit(); window.addEventListener('resize', fit); if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
     /* 9 秒还没加载好（离线等）：直接进房间。框里的页面已经到了、只是还在搭（手机慢、后台忙）就再等等，最多 30 秒 */
     var to = 0; (function wait(ms) { to = setTimeout(function () { if (ready) return; if (loaded && Date.now() - t0 < 30000) { wait(1500); return; } end(); }, ms); })(9000);
-    function room() { if (opened) return; opened = true; done(feature); }
-    function end() {
-      room(); clearTimeout(to); window.removeEventListener('message', on); window.removeEventListener('resize', fit); if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
-      clearInterval(dockT);
-      setTimeout(function () { f.style.transition = 'opacity .7s ease'; f.style.opacity = '0'; setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); dockTop(false); }, 800); }, 250);
+    function end(leaveOpening) {
+      if (opened) return;
+      opened = true;
+      clearTimeout(to); window.removeEventListener('message', on); window.removeEventListener('resize', fit); if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
+      clearInterval(dockT); document.removeEventListener('keydown', keyWake, true);
+      function remove() { f.remove(); dockTop(false); if (core) core.detach(f); }
+      if (leaveOpening) { remove(); return; }
+      if (core) core.detach(f);
+      done(feature);
+      setTimeout(function () { f.style.transition = 'opacity .7s ease'; f.style.opacity = '0'; setTimeout(remove, 800); }, 250);
     }
+    f.addEventListener('minest:leave-opening', function () { end(true); });
     f.addEventListener('minest:open-web', function () { feature = '@mac-web'; end(); });
+    f.addEventListener('minest:enter-room', function () { end(); });   // the Dock's Spatial Home key over the opening: in, as the door does
     function on(e) {
       if (e.source !== f.contentWindow || !e.data || typeof e.data.clun !== 'string') return;
-      if (e.data.clun === 'ready') { ready = true; clearTimeout(to); prefetchRoom(); }
+      if (e.data.clun === 'ready') { ready = true; clearTimeout(to); if (!window.Minest3D) prefetchRoom(); }
       else if (e.data.clun === 'web') { feature = '@mac-web'; end(); }
+      else if (e.data.clun === 'close' && core) core.closeOpening();
       else if (e.data.clun === 'enter') { feature = typeof e.data.feature === 'string' ? e.data.feature : (typeof e.data.action === 'string' && /^(pack|env|views|set)$/.test(e.data.action) ? '@' + e.data.action : null); end(); }   /* 进房间后打开某个功能，或按房间顶栏的同一个按钮（@pack 背包、@env 环境、@views 窗外、@set 设置） */   /* Clun 里点了 ≡ 的某项、或书桌上的打字机 / 羽毛笔：进房间后打开它 */
     }
     window.addEventListener('message', on);
+    /* keys on this page before the opening has the focus (desktop): a movement key tells the opening it was touched and
+       hands it the focus, so the next one walks; other keys (the Dock's) stay here */
+    function keyWake(e) {
+      if (!ready || opened || !/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/i.test(e.key || '')) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+      try { f.contentWindow.postMessage({ clunWake: 1 }, '*'); f.focus(); } catch (er) {}
+    }
+    document.addEventListener('keydown', keyWake, true);
   }
   /* 开屏放着的时候，把要进的房间的模型先下好（扫描房间 8 MB，iOS App 里走网络） */
   function prefetchRoom() { try { var env = settings().env || 'victorian'; if (window.SpatialGLB) setTimeout(function () { SpatialGLB.prefetch(env); }, 600); } catch (e) {} }
   function boot() {
-    if (!bootsFirst()) return;
+    if (window.Minest3D || !bootsFirst()) return;
     clunFirst(enterRoom);
   }
   /* 🌐 里的 Home：关掉房间（不再渲染），重新放一遍 Clun 开屏；点门进屋后照常回到房间 */
@@ -1670,6 +1717,7 @@
     clunFirst(enterRoom, true);
   };
   PUB.house = function () { if (document.getElementById('mn-clun-splash')) return; try { PUB.close(true); } catch (e) {} clunFirst(enterRoom, true, true); };
+  if (window.Minest3D) PUB.enter = enterRoom;
   function enterRoom(feature) {
     if (feature === '@mac-web') {
       try { PUB.close(); if (window.SpatialBridge) SpatialBridge.release(); if (window.MinestStartControls) MinestStartControls.showBoardDock(); } catch (e) {}
@@ -1691,5 +1739,5 @@
   }
   /* 2026-11-26：开屏不再等整页（几十 MB）的 load 事件，DOM 好了就放；页面 load 之后在后台把模型解码脚本预热 */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 0); }, { once: true }); else setTimeout(boot, 0);
-  (function () { function go() { setTimeout(function () { try { if (window.SpatialGLB) SpatialGLB.warm(); } catch (e) {} }, 2500); } if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); })();
+  if (!window.Minest3D) (function () { function go() { setTimeout(function () { try { if (window.SpatialGLB) SpatialGLB.warm(); } catch (e) {} }, 2500); } if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); })();
 })();

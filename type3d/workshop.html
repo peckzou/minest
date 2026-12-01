@@ -132,13 +132,158 @@ body.tkb #line{bottom:calc(var(--tkbh,0px) + 14px)} body.tkb #tgt{bottom:calc(va
 .sw-brass::before{left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#ffe7a0,#9a6a1a 70%);box-shadow:0 3px 0 #4a3216}
 .sw-go::before{left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#9dffb0,#1a7a3a 70%);box-shadow:0 3px 0 #0a3a14}
 #flow button:active i.sw::before{filter:brightness(1.15)}
+/* 2026-11-30 · controls and readouts, second pass. Every control is a plate you can hit (38 px, 44 on a touch screen);
+   the three tabs read as the line the work moves along (list › shelf › gallery) and carry its counts; the station's
+   controls are larger, each with a lamp and the key that works it; what is next is on a readout with a pip per word. */
+:root{--brass:#c9a24a;--plate:linear-gradient(#2e1d12,#150d08);--ctlh:38px}
+@media (pointer:coarse){:root{--ctlh:44px}}
+#top{gap:10px;align-items:center}
+#back,#viewBtn,#tabs .b{display:inline-flex;align-items:center;gap:8px;min-height:var(--ctlh);padding:0 13px;box-sizing:border-box;border:1px solid rgba(201,162,74,.42);border-radius:9px;
+  background:var(--plate);color:var(--ink);box-shadow:0 2px 0 #2a190c,0 6px 14px rgba(0,0,0,.35);transition:border-color .15s,box-shadow .15s}
+#back:hover,#viewBtn:hover,#tabs .b:hover{border-color:var(--brass)}
+#back:active,#viewBtn:active,#tabs .b:active,.panel .b:active{transform:translateY(1px)}
+#tabs{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 10px);gap:0}
+#tabs .b.on{border-color:var(--g);box-shadow:0 2px 0 #2a190c,0 0 14px color-mix(in srgb,var(--g) 45%,transparent)}
+#tabs .b + .b{margin-left:20px;position:relative}
+#tabs .b + .b::before{content:'›';position:absolute;left:-14px;top:50%;transform:translateY(-52%);color:var(--dim);font-size:14px;pointer-events:none}
+#tabs .b span{min-width:19px;padding:1px 6px;border-radius:9px;background:rgba(201,162,74,.22);color:var(--ink);font-size:10px;letter-spacing:.04em;text-align:center}
+#tabs .b span:empty{display:none}
+#badge{border-radius:6px;padding:2px 7px}
+#ctl{gap:8px}
+.panel{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 22px);width:min(396px,calc(100vw - 24px));max-height:calc(100vh - var(--ctlh)*2 - 210px);padding:14px 16px 16px;border-radius:12px;
+  border-color:rgba(201,162,74,.3);font-size:11.5px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.panel h3{font-size:12.5px;letter-spacing:.2em;margin-bottom:10px;align-items:center}
+.panel .b{display:inline-flex;align-items:center;justify-content:center;min-height:calc(var(--ctlh) - 2px);padding:0 12px;box-sizing:border-box;border:1px solid rgba(201,162,74,.38);border-radius:8px;
+  background:rgba(255,236,200,.05);color:var(--ink);letter-spacing:.1em;transition:background .15s,border-color .15s}
+.panel .b:hover{background:rgba(255,236,200,.11);border-color:var(--brass)}
+.panel .b.on{border-color:var(--g);box-shadow:inset 0 0 0 1px var(--g)}
+.panel .b:disabled{opacity:.38;background:none}
+.panel h3 .b{min-width:calc(var(--ctlh) - 2px);padding:0;font-size:17px;letter-spacing:0}
+.acts{gap:8px;margin-top:8px}
+.item{padding:10px 0 10px 4px}.item.sel{padding-left:10px;border-radius:0 8px 8px 0}
+.item .w{font-size:13px}
+.muted,.item .s{font-size:12px;line-height:1.5}
+.sec>div:first-child{color:var(--ink);letter-spacing:.2em;margin-bottom:6px}
+.panel input,.panel textarea,.panel select{min-height:var(--ctlh);border-radius:8px;padding:8px 10px;font-size:13px;border-color:rgba(201,162,74,.3)}
+@media (pointer:coarse){.panel input,.panel textarea,.panel select{font-size:16px}}     /* a smaller field makes a phone zoom the page in */
+.lst{min-height:var(--ctlh);align-items:center}
+.chips{gap:6px}.chip{padding:5px 9px;border:1px solid var(--faint);border-radius:7px}.chip.tgt{border-color:var(--g);border-bottom-color:var(--g)}
+/* the station's controls */
+/* from the bottom up: what is typed, the readout, then the controls — none over another */
+#flow{gap:10px;bottom:calc(max(126px,calc(env(safe-area-inset-bottom) + 102px)) + var(--tkbh,0px))}
+#flow button{position:relative;min-width:80px;height:92px;padding:9px 10px 7px;border-radius:13px;gap:5px}
+#flow button.wide{min-width:118px;height:92px}
+#flow i.sw{transform:scale(1.22);margin:4px 0 5px}
+#flow button small{font-size:10px;padding:2px 6px}
+#flow button kbd{font:600 9px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.1em;color:rgba(241,231,216,.5);text-transform:uppercase}
+@media (hover:none){#flow button kbd{display:none}#flow button{height:84px}#flow button.wide{height:84px}}
+#flow button::after{content:'';position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:#3a1d10;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5);transition:background .15s,box-shadow .15s}
+#flow button.on::after{background:#ffb36b;box-shadow:0 0 9px rgba(255,170,80,.9)}
+#flow button.ready::after{background:#6dff8e;box-shadow:0 0 10px rgba(80,255,120,.9);animation:lamp 1.1s ease-in-out infinite}
+@keyframes lamp{50%{opacity:.35}}
+#flow .walk{padding:12px 18px;border:1px solid rgba(201,162,74,.3);border-radius:10px;background:rgba(18,12,8,.72);font-size:12px}
+#hint{bottom:calc(230px + var(--tkbh,0px))!important}
+/* readouts */
+#tgt{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 18px 9px;border:1px solid rgba(201,162,74,.3);border-radius:10px;
+  background:rgba(18,12,8,.72);font-size:11.5px;bottom:max(50px,calc(env(safe-area-inset-bottom) + 30px))}
+#tgt:empty{display:none}
+#tgt b{font-size:14px}
+.pips{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:7px;max-width:min(520px,calc(100vw - 60px))}
+.pips i{width:9px;height:9px;border-radius:2px;background:rgba(241,231,216,.16);box-shadow:inset 0 0 0 1px rgba(241,231,216,.18)}
+.pips i.d{background:var(--brass);box-shadow:none}
+.pips i.g{background:#6dff8e;box-shadow:none}
+.pips i.n{background:none;box-shadow:inset 0 0 0 1.5px var(--g);animation:lamp 1.1s ease-in-out infinite}
+#line{font-size:15px;bottom:max(20px,env(safe-area-inset-bottom))}
+#note{top:30%;padding:11px 18px;border-radius:11px;border-color:rgba(201,162,74,.45);font-size:13px;line-height:1.45;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+#msw{top:calc(max(14px,env(safe-area-inset-top)) + 4px)}
+#msw button{min-width:40px;min-height:38px;padding:0 6px;text-align:center;font-size:16px}
+#msw .nm{font-size:13.5px;min-width:8.5em}#msw .sub{font-size:11px}
+@media (max-width:560px){
+  /* a phone: back and the craft on the first row, the three tabs on the second, the view key under them at the right */
+  #top{flex-direction:row;flex-wrap:nowrap;gap:6px;max-width:56vw}
+  #badge{font-size:8px;letter-spacing:.04em;white-space:nowrap}
+  #msw{top:calc(max(14px,env(safe-area-inset-top)) - 2px);left:auto;right:max(4px,env(safe-area-inset-right));transform:none;align-items:flex-end;gap:0}
+  #msw button{min-width:40px;min-height:40px;padding:0;text-align:center;font-size:16px}#msw .nm{font-size:12.5px;min-width:5.4em}#msw .sub{margin-top:-8px}
+  #top{max-width:52vw}#badge{min-width:0;overflow:hidden;text-overflow:ellipsis}     /* a long save state is cut short here; it is whole on a wider screen */
+  #tabs{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 14px);left:max(10px,env(safe-area-inset-left));right:8px;flex-wrap:nowrap}
+  #tabs .b{padding:0 9px;letter-spacing:.09em;gap:6px}#tabs .b + .b{margin-left:15px}#tabs .b + .b::before{left:-11px}
+  #ctl,#hudKeys{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 22px)}#hudKeys{right:10px}#ctl{right:calc(10px + var(--ctlh)*2 + 16px)}
+  .panel{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 22px);left:10px;width:calc(100vw - 20px);max-height:44vh}
+  #flow{gap:5px;padding:0 8px;flex-wrap:nowrap}
+  #flow button{min-width:0;flex:1 1 0;max-width:86px;height:80px;padding:8px 3px 6px}#flow button.wide{max-width:130px}
+  #flow i.sw{transform:none;margin:0}#flow button small{font-size:8.5px;padding:2px 3px;letter-spacing:.08em}
+  #tgt{font-size:11px;padding:7px 12px 8px}
+}
+/* 2026-12-01 · less on the picture. Two keys at the top right: ? shows or hides the written hints (off unless it is
+   your first visit), ◐ hides everything but itself — the room alone. The title is gone; the readout only shows when
+   there is a list to read out. */
+#top .ttl{display:none}
+#hudKeys{right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;z-index:7}
+#hudKeys .b{display:inline-flex;align-items:center;justify-content:center;width:var(--ctlh);height:var(--ctlh);box-sizing:border-box;border:1px solid rgba(201,162,74,.42);border-radius:9px;
+  background:var(--plate);color:var(--ink);font-size:15px;letter-spacing:0;box-shadow:0 2px 0 #2a190c,0 6px 14px rgba(0,0,0,.35)}
+#hudKeys .b.on{border-color:var(--g)}
+#hudKeys .b:focus-visible{outline:2px solid #ffb36b;outline-offset:2px}
+#ctl{right:calc(max(16px,env(safe-area-inset-right)) + var(--ctlh)*2 + 16px)}
+body:not(.hints) #hint,body:not(.hints) .tip{display:none!important}
+body.hud-off .hud:not(#hudKeys):not(#err):not(#note),body.hud-off #msw,body.hud-off #tkb,body.hud-off .film{display:none!important}
+body.hud-off #hudKeys #hintKey{display:none}
+body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
+#flow .walk{font-size:11px;padding:8px 14px;align-self:center}
+#tgt[hidden]{display:none}
+@media (max-width:560px){
+  /* a phone, top to bottom: back · save state · the two keys | the three tabs | the view key at the left, the craft at the right */
+  #hudKeys{top:max(14px,env(safe-area-inset-top));right:10px}
+  #ctl{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 22px);left:max(10px,env(safe-area-inset-left));right:auto;align-items:flex-start}
+  #msw{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 18px);right:max(4px,env(safe-area-inset-right))}
+  #top{max-width:calc(100vw - var(--ctlh)*2 - 40px)}
+  .panel{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 22px)}
+}
+/* between a phone and a wide screen the craft switcher would sit on the Gallery tab: it goes under the view key, at the right */
+@media (max-width:1040px) and (min-width:561px){#msw{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 10px);align-items:flex-end;gap:0}}
+/* a short window: smaller controls, kept at the bottom edge so the bench stays in view */
+@media (max-height:640px){
+  #flow{bottom:calc(max(100px,calc(env(safe-area-inset-bottom) + 84px)) + var(--tkbh,0px))}
+  #flow button,#flow button.wide{height:70px;min-width:70px;padding:6px 8px 5px}#flow button kbd{display:none}#flow i.sw{transform:none;margin:0}
+  #hint{display:none}#tgt{padding:5px 14px 6px;bottom:max(40px,calc(env(safe-area-inset-bottom) + 26px))}.pips{margin-top:4px}#line{bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){#flow button.ready::after,.pips i.n{animation:none}#back,#viewBtn,#tabs .b,.panel .b{transition:none}}
+/* 2026-12-01 · barer still. No Back key; no frames or plates round the keys — lettering on the picture, with a shadow to
+   read by; the three tabs are the top row, without the arrows between them; the readout (what is next, a pip per word)
+   comes up for a few seconds when it changes and goes again — it stays only while the hints (?) are on. */
+#back{display:none!important}
+#tabs{top:max(14px,env(safe-area-inset-top))}
+#top{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 4px)}
+#badge{border:0;padding:0;opacity:.8}
+#viewBtn,#tabs .b,#hudKeys .b,#flow button,#flow button.on,#flow button.ready{border:0;background:none;box-shadow:none}
+#viewBtn,#tabs .b,#hudKeys .b,#flow button,#flow .walk,#tgt,#badge{text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.85)}
+#viewBtn,#tabs .b{padding:0 6px;color:var(--dim)}#viewBtn:hover,#tabs .b:hover,#hudKeys .b:hover{color:var(--ink)}
+#tabs .b + .b{margin-left:14px}#tabs .b + .b::before{content:none}
+#tabs .b.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--g)}
+#tabs .b span{background:none;padding:0;min-width:0;color:var(--brass)}
+#hudKeys .b{color:var(--dim)}#hudKeys .b.on{color:var(--g)}
+#flow button i.sw{filter:drop-shadow(0 2px 5px rgba(0,0,0,.8))}
+#flow button small{border:0}
+#flow button:not(.on):not(.ready)::after{background:none;box-shadow:none}
+#flow .walk,#tgt{border:0;background:none}
+.panel{border:0}
+#tgt{opacity:0;transition:opacity .7s;pointer-events:none}
+#tgt.fresh,body.hints #tgt{opacity:1;transition-duration:.15s}
+.panel{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 26px);max-height:calc(100vh - var(--ctlh) - 200px)}
+@media (max-width:560px){
+  #tabs{top:max(14px,env(safe-area-inset-top));right:calc(var(--ctlh)*2 + 24px)}#tabs .b{padding:0 4px}#tabs .b + .b{margin-left:8px}
+  #top{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 2px)}
+  #ctl,#msw{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 22px)}
+  .panel{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 30px)}
+}
+@media (prefers-reduced-motion:reduce){#tgt{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div class="film"></div>
 <div class="hud i" id="top"><button class="b" id="back" type="button" tabindex="-1">⟵ Back</button><span class="ttl"><b>Magic Type Workshop</b></span><span id="badge" hidden>local only</span></div>
-<div class="hud i" id="tabs"><button class="b" id="tabLists" type="button" tabindex="-1">Lists</button><button class="b" id="tabInv" type="button" tabindex="-1">Inventory <span id="invN"></span></button></div>
+<div class="hud i" id="tabs"><button class="b" id="tabLists" type="button" tabindex="-1">Lists <span id="listN"></span></button><button class="b" id="tabInv" type="button" tabindex="-1">Inventory <span id="invN"></span></button><button class="b" id="tabGal" type="button" tabindex="-1">Gallery <span id="galN"></span></button></div>
+<div class="hud i" id="hudKeys"><button class="b" id="hintKey" type="button" tabindex="-1" aria-pressed="false" aria-label="Show hints" title="Hints">?</button><button class="b" id="hudKey" type="button" tabindex="-1" aria-pressed="false" aria-label="Hide the controls" title="Hide / show the controls">◐</button></div>
 <div class="hud i" id="ctl">
   <div class="row"><button class="b" id="viewBtn" type="button" tabindex="-1" title="Tab">View · 3rd</button></div>
   <div class="row" id="modes"><span class="lab">Pipe wall</span></div>
@@ -146,6 +291,7 @@ body.tkb #line{bottom:calc(var(--tkbh,0px) + 14px)} body.tkb #tgt{bottom:calc(va
 </div>
 <section class="panel hud i" id="pLists" hidden></section>
 <section class="panel hud i" id="pInv" hidden></section>
+<section class="panel hud i" id="pGal" hidden></section>
 <div class="hud" id="hint">Tap the typewriter to type · Return after each word · Tab switches the view</div>
 <div class="hud" id="tgt"></div>
 <div class="hud" id="line"><span id="txt"></span><span class="caret"></span></div>
@@ -171,6 +317,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { strokeGlyph, strokeAdvance, STROKE_CHARS } from './strokefont.js';
+import { installGallery } from './gallery-bay.js';
+import { installToolkits } from './toolkits.js';        // the tool wall: a set of tools for each craft (2026-12-01)     // the display bay and the gallery door (2026-11-30)
 
 /* ==== PURE:BEGIN — no DOM, no three.js: this block is unit-tested in node ==== */
 const SIZE = 1.5, GAP = 0.34, BASE_Y = 0.42, STAND_Z = -0.52;        // letter units, as in neon.html
@@ -280,7 +428,7 @@ function normalizeItems(items, shelves = SHELVES) {
   }
   for (const it of items) {
     const kind = it.loc && it.loc.kind;
-    if (kind === 'room' || kind === 'city') continue;
+    if (kind === 'room' || kind === 'city' || kind === 'gallery') continue;      // 'gallery': on a display (gallery.js)
     if (it.use === 'out') { if (kind !== 'bench') { it.loc = { kind: 'bench' }; changed.add(it); } if (it.pack !== 'open') { it.pack = 'open'; changed.add(it); } continue; }
     if (it.use !== 'stored') continue;
     if (it.pack !== 'boxed') { it.pack = 'boxed'; changed.add(it); }
@@ -376,6 +524,9 @@ const DISPLAY = { x: -1.2, y: 0.817 };                              // bench dis
 const PACK_X = 1.72, CRATE_T = 0.012;
 const CONV_X0 = 2.24, CONV_X1 = 3.14, BELT_V = 0.42;
 const SHELF = { x0: 3.3, colW: 0.36, rowH: 0.26, y0: 0.11, z: -0.93, cols: SHELVES[0].cols, rows: SHELVES[0].rows };
+const ROOM = { x0: -4.3, x1: 9.6 };                                   // the side walls
+const GDOOR = { x: 7.45, w: 1.92, h: 2.32 };                          // the opening in the back wall: the gallery door
+const HALL = { x0: 2.9, x1: 12.1, z0: -10.7, z1: -1.5, h: 3.9 };       // the gallery hall behind the back wall (type3d/gallery-bay.js builds it)
 const NEON_LIGHTS = 3, LIGHT_K = 0.5;
 const GASES = {
   neon:   { tag: 'NE', css: '#ff5a2a', core: [1.0, 0.40, 0.11], edge: [1.0, 0.10, 0.025], end: [1.0, 0.58, 0.24], light: [1.0, 0.20, 0.05] },
@@ -502,13 +653,19 @@ const legs4 = (cx, cz, w, d, h, r, mat, inset = 0.05) => { for (const sx of [-1,
 
 /* ───────────── the room ───────────── */
 {
-  S(new THREE.PlaneGeometry(11, 7), M.floor, 1.2, 0, 0.6, -Math.PI / 2);
-  S(new THREE.PlaneGeometry(11, 3.6), M.wall, 1.2, 1.8, -1.35);
-  S(new THREE.PlaneGeometry(7, 3.6), M.wall, -4.3, 1.8, 0.6, 0, Math.PI / 2);
-  S(new THREE.PlaneGeometry(7, 3.6), M.wall, 6.7, 1.8, 0.6, 0, -Math.PI / 2);
-  S(new THREE.PlaneGeometry(11, 7), M.walnut, 1.2, 3.6, 0.6, Math.PI / 2);
-  for (const z of [-0.6, 0.9, 2.4]) S(B(11, 0.16, 0.2), M.walnut, 1.2, 3.5, z);
-  S(B(11, 0.05, 0.04), M.walnut, 1.2, 0.95, -1.33); S(B(11, 0.12, 0.03), M.walnut, 1.2, 0.06, -1.335);
+  // 2026-11-30: the room is 2.9 m wider to the right (x −4.3 … 9.6) — the display bay and the gallery door have a floor of their own
+  const RW = ROOM.x1 - ROOM.x0, RC = (ROOM.x0 + ROOM.x1) / 2;
+  S(new THREE.PlaneGeometry(RW, 7), M.floor, RC, 0, 0.6, -Math.PI / 2);
+  // the back wall, with the gallery door cut out of it (the planks run on across the pieces)
+  const wallSeg = (xa, xb, ya, yb) => { const g = new THREE.PlaneGeometry(xb - xa, yb - ya), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (xa + uv.getX(i) * (xb - xa) - ROOM.x0) / RW, (ya + uv.getY(i) * (yb - ya)) / 3.6); S(g, M.wall, (xa + xb) / 2, (ya + yb) / 2, -1.35); };
+  const DL = GDOOR.x - GDOOR.w / 2, DR = GDOOR.x + GDOOR.w / 2;
+  wallSeg(ROOM.x0, DL, 0, 3.6); wallSeg(DR, ROOM.x1, 0, 3.6); wallSeg(DL, DR, GDOOR.h, 3.6);
+  S(new THREE.PlaneGeometry(7, 3.6), M.wall, ROOM.x0, 1.8, 0.6, 0, Math.PI / 2);
+  S(new THREE.PlaneGeometry(7, 3.6), M.wall, ROOM.x1, 1.8, 0.6, 0, -Math.PI / 2);
+  S(new THREE.PlaneGeometry(RW, 7), M.walnut, RC, 3.6, 0.6, Math.PI / 2);
+  for (const z of [-0.6, 0.9, 2.4]) S(B(RW, 0.16, 0.2), M.walnut, RC, 3.5, z);
+  for (const [xa, xb] of [[ROOM.x0, DL], [DR, ROOM.x1]]) { S(B(xb - xa, 0.05, 0.04), M.walnut, (xa + xb) / 2, 0.95, -1.33); S(B(xb - xa, 0.12, 0.03), M.walnut, (xa + xb) / 2, 0.06, -1.335); }
   // a night window on the left wall
   S(new THREE.PlaneGeometry(1.0, 1.2), M.windowPane, -4.29, 1.9, 0.4, 0, Math.PI / 2);
   for (const [w, h, y, z] of [[0.06, 1.3, 1.9, -0.13], [0.06, 1.3, 1.9, 0.93], [0.06, 1.3, 1.9, 0.4], [0.06, 0.06, 2.53, 0.4], [0.06, 0.06, 1.27, 0.4], [0.06, 0.04, 1.9, 0.4]])
@@ -589,7 +746,7 @@ function pendant(x, z, int) {
   S(new THREE.SphereGeometry(0.035, 14, 10), M.bulb, x, y, z);
   const l = new THREE.PointLight(0xffb070, int, 0, 2); l.position.set(x, y - 0.03, z); scene.add(l); return l;
 }
-pendant(0.15, -0.15, 6.5); pendant(3.7, -0.25, 5.0); pendant(-2.6, -0.6, 3.2);
+pendant(0.15, -0.15, 6.5); pendant(3.7, -0.25, 5.0); pendant(-2.6, -0.6, 3.2); pendant(7.4, 0.35, 5.6);   // the last one hangs over the display bay
 const deskLamp = (() => {
   const b = V(-0.62, TOP_Y, 0.16), el = V(-0.7, 1.08, 0.12), hd = V(-0.6, 1.1, 0.4), tg = V(-0.05, TOP_Y, 0.3);   // low on the left: clear of the eye at the chair and at the station   // left of the typewriter: never between the eye and the platform
   S(C(0.075, 0.025, 24), M.iron, b.x, b.y + 0.0125, b.z); rod(V(b.x, b.y + 0.02, b.z), el, 0.009, M.brass); rod(el, hd, 0.008, M.brass);
@@ -867,7 +1024,7 @@ const hero = (() => {
       if (!inited) { setRest(); typeRest[0].copy(arms[0].rest); typeRest[1].copy(arms[1].rest); for (const a of arms) { a.cur.copy(a.rest); a.tgt.copy(a.rest); } inited = true; }
       // walking: stand up first, then cross the floor, then sit (if asked); legs swing while moving
       const dx = goal.x - root.position.x, dz = goal.z - root.position.z, d = Math.hypot(dx, dz);
-      const wantSit = d > 0.03 ? 0 : sitT; sit += clamp(wantSit - sit, -dt / 0.45, dt / 0.45);
+      const wantSit = d > 0.005 ? 0 : sitT; sit += clamp(wantSit - sit, -dt / 0.45, dt / 0.45);
       moving = 0;
       if (d > 0.005 && sit < 0.05) { const step = Math.min(d, dt * 1.1); root.position.x += dx / d * step; root.position.z += dz / d * step; moving = 1;
         const yw = Math.atan2(-dx, -dz); root.rotation.y += Math.atan2(Math.sin(yw - root.rotation.y), Math.cos(yw - root.rotation.y)) * (1 - Math.exp(-dt * 10)); }
@@ -880,8 +1037,9 @@ const hero = (() => {
       // head follows the work
       head.getWorldPosition(_hp); _hp.y += 0.2;
       const fx = focus.x - _hp.x, fy = focus.y - _hp.y, fz = focus.z - _hp.z;
-      const yaw = clamp(Math.atan2(-fx, -fz) - root.rotation.y, -1.1, 1.1), pitch = clamp(Math.atan2(fy, Math.hypot(fx, fz)) - lean, -0.8, 0.45);
-      head.rotation.y += (Math.atan2(Math.sin(yaw), Math.cos(yaw)) - head.rotation.y) * (1 - Math.exp(-dt * 5)); head.rotation.x += (pitch - head.rotation.x) * (1 - Math.exp(-dt * 5));
+      const fd = Math.hypot(fx, fz), far = fd > 0.45 && !moving;     // nothing to look at (or walking): the head sits straight on the shoulders, eyes ahead
+      const yaw = far ? clamp(Math.atan2(Math.sin(Math.atan2(-fx, -fz) - root.rotation.y), Math.cos(Math.atan2(-fx, -fz) - root.rotation.y)), -0.75, 0.75) : 0, pitch = far ? clamp(Math.atan2(fy, fd) - lean, -0.5, 0.4) : -lean;
+      head.rotation.y += (yaw - head.rotation.y) * (1 - Math.exp(-dt * 5)); head.rotation.z = 0; head.rotation.x += (pitch - head.rotation.x) * (1 - Math.exp(-dt * 5));
       root.updateMatrixWorld(true);
       // hands rest on the keys while sitting, at the sides (swinging) while standing
       arms.forEach((a, i) => { if (s > 0.5) a.rest.copy(typeRest[i]); else { _r.set((i ? 1 : -1) * 0.33, 0.33 + 0.02 * (1 - s), 0.06 + (moving ? (i ? -sw : sw) * 0.18 : 0)); a.rest.copy(root.localToWorld(_r)); } });
@@ -2220,7 +2378,7 @@ function recall(id) {
   if (bench.id === id) { const S = bench.S; bench.id = null; bench.S = null; it.use = 'stored'; it.pack = 'boxed'; it.loc = loc; persist(it); inFlight.add(id); enqueue('putback', putBackJob(it, S), id); renderAll(); return true; }
   it.use = 'stored'; it.pack = 'boxed'; it.loc = loc; persist(it); inFlight.add(id);
   enqueue('recall', boxAndShip(null, it, packDims(it.word)), id);
-  renderAll(); return true;
+  gallery.sync(); renderAll(); return true;     // a word recalled from a display leaves it at once
 }
 async function displayItem(id, where, shop = null) {
   const it = byId(id); if (!it) return false;
@@ -2256,7 +2414,7 @@ function tagTexture(it) {
     x.fillStyle = '#9b7231'; x.fillRect(0, 0, w, h); x.strokeStyle = '#5b3d12'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4);
     x.fillStyle = '#2d1c08'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 13px ui-monospace, Menlo, monospace'; x.fillText('ON DISPLAY', w / 2, 20);
     let fs = 24; x.font = `700 ${fs}px ui-monospace, Menlo, monospace`; while (x.measureText(it.word).width > w - 14 && fs > 9) { fs -= 1; x.font = `700 ${fs}px ui-monospace, Menlo, monospace`; }
-    x.fillText(it.word, w / 2, 50); x.font = '600 12px ui-monospace, Menlo, monospace'; x.fillText(it.loc && it.loc.kind === 'city' ? 'ON SHOW · CITY' : 'ON SHOW · ROOM', w / 2, 78);
+    x.fillText(it.word, w / 2, 50); x.font = '600 12px ui-monospace, Menlo, monospace'; x.fillText(it.loc && it.loc.kind === 'city' ? 'ON SHOW · CITY' : it.loc && it.loc.kind === 'gallery' ? (it.loc.shipped ? 'IN THE GALLERY' : 'ON THE DISPLAY') : 'ON SHOW · ROOM', w / 2, 78);
   });
 }
 function syncShelf() {
@@ -2276,7 +2434,7 @@ function syncShelf() {
   const free = []; for (let i = SHELF.cols * SHELF.rows - 1; i >= 0; i--) if (!taken.has(i)) free.push(i);
   const keep = new Set();
   shown.forEach((it, i) => {
-    if (i >= free.length) return; const slot = free[i], key = it.id + ':' + slot + ':' + it.loc.kind + ':' + it.word; keep.add(it.id);
+    if (i >= free.length) return; const slot = free[i], key = it.id + ':' + slot + ':' + it.loc.kind + (it.loc.shipped ? '+' : '') + ':' + it.word; keep.add(it.id);
     let t = tags.get(it.id); if (t && t.key !== key) { t.m.geometry.dispose(); t.m.material.map.dispose(); t.m.material.dispose(); t.m.removeFromParent(); t = null; }
     if (!t) { const m = mesh(new THREE.PlaneGeometry(0.12, 0.09), std({ map: tagTexture(it), roughness: 0.4, metalness: 0.5, envMapIntensity: 0.6 }), scene);
       const c = slot % SHELF.cols, rb = SHELF.rows - 1 - Math.floor(slot / SHELF.cols); m.position.set(SHELF.x0 + SHELF.colW * (c + 0.5), SHELF.y0 + rb * SHELF.rowH + 0.06, SHELF.z - 0.17); m.userData.itemId = it.id;
@@ -2284,6 +2442,7 @@ function syncShelf() {
   });
   for (const [id, t] of tags) if (!keep.has(id)) { t.m.geometry.dispose(); t.m.material.map.dispose(); t.m.material.dispose(); t.m.removeFromParent(); tags.delete(id); }
   for (const [id, c] of shelfBoxes) c.highlight(id === ui.selected);
+  gallery.sync();     // the display bay follows the same data
 }
 function placeDisplay(S, it) { const ds = displayScale(it); S.s = ds; S.root.scale.setScalar(ds); S.root.position.set(DISPLAY.x, DISPLAY.y + PLANK_H * ds, RAIL_Z + 0.52 * ds); }
 function syncBench() {
@@ -2310,8 +2469,19 @@ function renderLine() {
   if (!want) { txt.textContent = t; return; }
   txt.replaceChildren(...[...t].map((c, i) => h('span', c !== want[i] ? { class: 'bad' } : null, c)));
 }
+/** the readout: what is next, and a pip for every word of the list — made, on a display, next, still to make */
+let tgtWas = '', tgtT = 0;
 function renderTarget() {
+  renderTargetText();
+  { const el = $('tgt'), now = el.textContent; if (now !== tgtWas) { tgtWas = now; el.classList.add('fresh'); clearTimeout(tgtT); tgtT = setTimeout(() => el.classList.remove('fresh'), 4500); } }     // shown when it changes, then it goes
+  const l = currentList(); if (!l || !l.entries.length || l.entries.length > 60) return;
+  const made = deriveProgress(DB.items)[l.id] || {}, next = flow.phase === 'type' && (flow.order.length || flow.draft) ? null : nextEntry(l, deriveProgress(DB.items), ui.entryId);
+  $('tgt').append(h('div', { class: 'pips', role: 'img', 'aria-label': `${l.entries.filter(e => made[e.id]).length} of ${l.entries.length} made` },
+    l.entries.map(e => { const it = made[e.id] ? byId(made[e.id]) : null; return h('i', { class: it ? (it.loc && it.loc.kind === 'gallery' ? 'g' : 'd') : next && e.id === next.id ? 'n' : null }); })));
+}
+function renderTargetText() {
   const el = $('tgt'); el.replaceChildren(); const l = currentList();
+  el.classList.toggle('tip', flow.phase === 'type' && !flow.order.length && !(l && targetEntry()));     // 'type the words of your list' is a hint
   if (flow.phase === 'type') { const n = flow.order.length; el.append(h('span', null, n ? `Order sheet · ${n} word${n > 1 ? 's' : ''}` : l && targetEntry() ? `List picked · ${l.title} · ▶ Start to begin` : 'Type the words of your list')); ticket.set('ORDER SHEET', flow.draft || (n ? flow.order[n - 1] : '· · ·'), `${n} on the sheet`); return; }
   if (!l) { el.append(h('span', null, 'Free typing')); ticket.set('FREE TYPING', cur.buf.text.trim() || '· · ·', 'no list selected'); return; }
   const prog = deriveProgress(DB.items), m = prog[l.id] || {}, made = l.entries.filter(e => m[e.id]).length, e = nextEntry(l, prog, ui.entryId);
@@ -2323,9 +2493,9 @@ function renderTarget() {
 }
 function openPanel(name) {
   ui.panel = ui.panel === name ? null : name;
-  $('pLists').hidden = ui.panel !== 'lists'; $('pInv').hidden = ui.panel !== 'inv';
-  $('tabLists').classList.toggle('on', ui.panel === 'lists'); $('tabInv').classList.toggle('on', ui.panel === 'inv');
-  renderLists(); renderInv();
+  $('pLists').hidden = ui.panel !== 'lists'; $('pInv').hidden = ui.panel !== 'inv'; $('pGal').hidden = ui.panel !== 'gal';
+  $('tabLists').classList.toggle('on', ui.panel === 'lists'); $('tabInv').classList.toggle('on', ui.panel === 'inv'); $('tabGal').classList.toggle('on', ui.panel === 'gal');
+  renderLists(); renderInv(); gallery.render();
 }
 const typingIn = p => { const a = document.activeElement; return !!a && p.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
 function renderLists() {
@@ -2355,6 +2525,7 @@ function renderLists() {
 }
 function itemState(it) {
   const k = it.loc && it.loc.kind;
+  if (k === 'gallery') return { t: it.loc.shipped ? 'On show in the gallery' : 'On the display in the bay', acts: ['recall'] };
   if (k === 'room' || k === 'city' || it.use === 'displayed') return { t: 'On display elsewhere' + (k === 'room' ? ' (workshop room)' : k === 'city' ? ' (city sign' + (it.loc.shop ? ' · ' + it.loc.shop : '') + ')' : ''), acts: ['recall'] };
   if (inFlight.has(it.id)) return { t: 'Moving…', acts: [] };
   if (it.use === 'out') return { t: 'Out on the bench', acts: ['room', 'city', 'putBack'] };
@@ -2417,7 +2588,9 @@ async function verifyCloud(id) {
   let r; try { r = await Store.verifyCloud(id); } catch (e) { r = { checked: false, reason: e.message }; }
   ui.verify = Object.assign({ id }, verifyText(r)); renderInv(); return r;
 }
-function renderAll() { renderTarget(); renderLine(); renderLists(); renderInv(); syncShelfGlow(); }
+function renderAll() { renderTarget(); renderLine(); renderLists(); renderInv(); gallery.render(); syncShelfGlow();
+  const onShow = DB.items.filter(it => it.loc && it.loc.kind === 'gallery').length; $('galN').textContent = onShow ? String(onShow) : '';
+  const cl = currentList(), mk = cl ? deriveProgress(DB.items)[cl.id] || {} : null; $('listN').textContent = cl ? `${cl.entries.filter(e => mk[e.id]).length}/${cl.entries.length}` : ''; }
 function syncShelfGlow() { for (const [id, c] of shelfBoxes) c.highlight(id === ui.selected); }
 function selectItem(id, open = false) {
   if (!byId(id)) return false;
@@ -2453,8 +2626,13 @@ function setMode(id) {
   const T = CRAFT_TINT[id]; for (const b of $('gas').children) { const k = b.dataset.gas; b.textContent = T ? T[k][1] : GASES[k].tag; b.title = T ? T[k][1] : k; }
   document.documentElement.style.setProperty('--g', T ? T[ui.gas][0] : GASES[ui.gas].css); savePrefs(); if (window.__mswUpdate) window.__mswUpdate(); return id;
 }
-function savePrefs() { try { ls.setItem('mtw.ui.v1', JSON.stringify({ listId: ui.listId, view: ui.view, gas: ui.gas, mode: ui.mode, auto: flow.auto })); } catch (e) { /* storage full or blocked */ } }
+function savePrefs() { try { ls.setItem('mtw.ui.v1', JSON.stringify({ listId: ui.listId, view: ui.view, gas: ui.gas, mode: ui.mode, auto: flow.auto, hints: hintsChosen ? ui.hints : undefined, hud: ui.hud })); } catch (e) { /* storage full or blocked */ } }
 function loadPrefs() { try { return JSON.parse(ls.getItem('mtw.ui.v1') || '{}') || {}; } catch (e) { return {}; } }
+/** the written hints, and the whole of the controls: shown or hidden (kept with the other choices) */
+let hintsChosen = false;     // until you press ?, the hints show only while nothing has been made yet
+function setHints(on, save = true) { if (save) hintsChosen = true; ui.hints = !!on; document.body.classList.toggle('hints', ui.hints); const k = $('hintKey'); k.classList.toggle('on', ui.hints); k.setAttribute('aria-pressed', String(ui.hints)); k.setAttribute('aria-label', ui.hints ? 'Hide hints' : 'Show hints'); if (save) savePrefs(); return ui.hints; }
+function setHud(on, save = true) { ui.hud = on !== false; document.body.classList.toggle('hud-off', !ui.hud); const k = $('hudKey'); k.classList.toggle('on', !ui.hud); k.setAttribute('aria-pressed', String(!ui.hud)); k.setAttribute('aria-label', ui.hud ? 'Hide the controls' : 'Show the controls');
+  if (!ui.hud) { if (ui.panel) openPanel(ui.panel); setKeys(false); } if (save) savePrefs(); return ui.hud; }
 function setBadge() {
   const b = $('badge'); b.hidden = false;
   if (Store.kind === 'host') { const signed = !!(hostInfo && hostInfo.signedIn); b.textContent = signed ? 'handed to Minest sync (cloud arrival unverified)' : 'Minest · not signed in (this device)'; b.style.color = signed ? 'var(--dim)' : ''; }
@@ -2502,7 +2680,8 @@ function letterPhase(L) { const s = L.state; return s === 'stand' || s === 'form
 const station = (() => {
   const g = new THREE.Group(); g.position.set(STATION.x, 0, STATION.z); scene.add(g);
   mesh(C(0.05, 0.86, 14), M.iron, g, 0, 0.43, 0); mesh(C(0.16, 0.04, 24), M.iron, g, 0, 0.02, 0);
-  const panel = new THREE.Group(); panel.position.set(0, STATION.y - 0.06, 0); panel.rotation.x = -0.6; g.add(panel);
+  const panel = new THREE.Group(); panel.position.set(0, STATION.y - 0.06, 0); panel.rotation.x = 0.6; g.add(panel);     // slanted towards whoever stands at it (it used to slant away, levers and all)
+  panel.scale.setScalar(1.3);      // 2026-11-30: the lever, wheel, switch and PACK lever a third larger — easier to see and to hit
   mesh(B(0.62, 0.05, 0.3), M.walnut, panel, 0, 0, 0); mesh(B(0.64, 0.012, 0.32), M.brass, panel, 0, -0.03, 0);
   const lampMat = () => new THREE.MeshStandardMaterial({ color: 0x220a04, emissive: 0x000000, roughness: 0.3 });
   const plateC = document.createElement('canvas'); plateC.width = 512; plateC.height = 64; const plateTex = new THREE.CanvasTexture(plateC); plateTex.colorSpace = THREE.SRGBColorSpace;
@@ -2535,7 +2714,7 @@ const station = (() => {
     ctl.pack = { arm, knob, a: 0, kick: 0, lamp: mesh(new THREE.SphereGeometry(0.012, 10, 8), lampMat(), panel, 0.23, 0.035, 0.07) };
   }
   // the clipboard on a short mast behind the controls: the order sheet, ticked as words are boxed
-  const mast = new THREE.Group(); mast.position.set(0, STATION.y + 0.02, -0.12); g.add(mast);
+  const mast = new THREE.Group(); mast.position.set(0, STATION.y + 0.05, -0.24); g.add(mast);
   mesh(C(0.008, 0.2, 8), M.steel, mast, 0, 0.1, 0);
   mesh(B(0.2, 0.26, 0.012), M.walnut, mast, 0, 0.32, 0);
   const clipC = document.createElement('canvas'); clipC.width = 256; clipC.height = 320; const clipTex = new THREE.CanvasTexture(clipC); clipTex.colorSpace = THREE.SRGBColorSpace;
@@ -2660,7 +2839,7 @@ function autoStep(dt) {
   if (packReady()) { station.knobWorld('pack', _fw); hero.reach(1, _fw); setTimeout(() => hero.letGo(1), 500); pullPack(); flow.autoT = 1.4; }
 }
 function flowUpdate(dt) {
-  station.update(dt); autoStep(dt);
+  station.update(dt); autoStep(dt); stepPath();
   if (flow.phase === 'walk' && hero.arrived) beginWork();
   if (flow.phase === 'back' && hero.arrived) { flow.phase = 'type'; renderFlow(); draftShow(); }
 }
@@ -2668,7 +2847,8 @@ function flowUpdate(dt) {
 /* the HUD: what to do next, and the station's controls as big touch buttons */
 function renderFlow() {
   const el = $('flow'); if (!el) return; const P = flow.phase, spec = ctlSpec();
-  const btn = (k, label, on, extra = '', sw = 'brass') => `<button type="button" tabindex="-1" data-f="${k}" class="${on ? 'on' : ''} ${extra}" title="${label}"><i class="sw sw-${sw}"></i><small>${label}</small></button>`;
+  const KEY = { lever: 'hold space', valve: '1', sw: '2', pack: 'return' };
+  const btn = (k, label, on, extra = '', sw = 'brass') => `<button type="button" tabindex="-1" data-f="${k}" class="${on ? 'on' : ''} ${extra}" title="${label}"><i class="sw sw-${sw}"></i><small>${label}</small>${KEY[k] ? `<kbd>${KEY[k]}</kbd>` : ''}</button>`;
   let hud = '';
   if (P === 'type') {
     const l = currentList(), canStart = !flow.order.length && !flow.draft && l && targetEntry();
@@ -2679,8 +2859,9 @@ function renderFlow() {
     const lbl = k => `${spec[k][0]}`;
     hud = btn('lever', lbl('lever'), flow.ctl.lever, 'hold', 'lever') + btn('valve', lbl('valve'), flow.ctl.valve, '', 'valve') + btn('sw', lbl('sw'), flow.ctl.sw, '', 'toggle')
       + btn('pack', 'PACK', false, packReady() ? 'ready' : '', 'pack') + btn('auto', 'AUTO', flow.auto, '', 'auto') + btn('stop', 'BACK', false, '', 'key');
-  } else hud = `<span class="walk">${P === 'walk' ? 'Taking the list to the station…' : 'Back to the typewriter…'}</span>`;
-  el.innerHTML = hud; el.dataset.phase = P;
+  } else if (P === 'gallery' && flow.roam) hud = `<span class="walk tip">Tap the floor to walk · drag to look round</span>` + btn('home', 'SIT DOWN', false, 'wide', 'key');
+  else hud = `<span class="walk">${P === 'walk' ? 'Taking the list to the station…' : P === 'gallery' ? flow.awayText || 'At the display bay…' : 'Back to the typewriter…'}</span>`;
+  el.innerHTML = hud; el.dataset.phase = P; $('tgt').hidden = P !== 'type' && P !== 'work';
   $('hint').textContent = P === 'type' ? 'Tap the typewriter to type · Return after each word · Return on an empty line hands the list over'
     : P === 'work' ? 'Hold the lever · turn the valve · flip the switch · pull PACK  (Space · 1 · 2 · Enter)' : '';
   $('hint').classList.toggle('off', P === 'work' && flow.auto);
@@ -2723,6 +2904,7 @@ $('flow').addEventListener('pointerdown', e => {
   if (f === 'hand') return handOver();
   if (f === 'start') return handOver();
   if (f === 'stop') return finishShift();
+  if (f === 'home') return sitDown();
 });
 addEventListener('pointerup', () => { if (flow.heldBy) { flow.heldBy = null; if (!flow.auto) setCtl('lever', false); } });
 addEventListener('pointercancel', () => { if (flow.heldBy) { flow.heldBy = null; if (!flow.auto) setCtl('lever', false); } });
@@ -2739,6 +2921,11 @@ addEventListener('keydown', e => {
     else if (e.key === 'Enter') { e.preventDefault(); pullPack(); }
     return;
   }
+  if (e.key.startsWith('Arrow') && (flow.phase === 'type' || (flow.phase === 'gallery' && flow.roam))) { e.preventDefault(); const p = hero.root.position, st = 0.7;     // the arrows: a step across the floor
+    const kx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, ky = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0, at = path.length && typeof path[path.length - 1] !== 'function' ? path[path.length - 1] : [p.x, p.z];
+    /* as seen on the screen: up is away from the eye, right is to its right — wherever the view has been turned */
+    let fx = cam.look.x - camera.position.x, fz = cam.look.z - camera.position.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    walkTo(at[0] + (-fz * kx + fx * ky) * st, at[1] + (fx * kx + fz * ky) * st); return; }
   if (e.key === 'Backspace') { e.preventDefault(); keyBack(); }
   else if (e.key === 'Enter') { e.preventDefault(); keyReturn(); }
   else if (e.key.length === 1 || e.key === ' ') { e.preventDefault(); keyType(e.key); }
@@ -2749,18 +2936,118 @@ kb.addEventListener('beforeinput', e => { e.preventDefault();
   if (e.inputType === 'deleteContentBackward') keyBack(); else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') keyReturn(); else if (e.data) for (const c of e.data) keyType(c); });
 kb.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); keyReturn(); } });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+const FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+/* where the typist can walk: the open floor in front of the benches, the doorway, and the gallery hall behind it.
+   A walk from one side of the wall to the other goes by the door (two points), never through the wall. */
+const WALK = { x0: ROOM.x0 + 0.5, x1: ROOM.x1 - 0.5, z0: 1.3, z1: 3.5 }, HWALK = { x0: HALL.x0 + 0.7, x1: HALL.x1 - 0.7, z0: HALL.z0 + 0.8, z1: HALL.z1 - 0.5 };
+const inHall = p => p.z < -1.42;
+let path = [];
+/* The floor map: where a person can stand. It is read off the scene itself — every mesh between ankle and chest height
+   blocks the floor under it, plus the width of a body — so benches, shelves, crates and whatever display stands in the bay
+   or the hall are walked round, and anything added to the room later is too. Rebuilt when a walk starts. */
+const NAV = { s: 0.15, r: 0.2, x0: ROOM.x0, z0: HALL.z0, z1: 3.7, nx: 0, nz: 0, grid: null, at: -1e9 };
+const _nb = new THREE.Box3();
+function navBuild() {
+  if (NAV.grid && performance.now() - NAV.at < 400) return; NAV.at = performance.now();
+  const s = NAV.s, nx = NAV.nx = Math.ceil((Math.max(ROOM.x1, HALL.x1) - NAV.x0) / s), nz = NAV.nz = Math.ceil((NAV.z1 - NAV.z0) / s), g = NAV.grid = new Uint8Array(nx * nz).fill(1);
+  const fill = (x0, x1, z0, z1, v) => { for (let j = Math.max(0, Math.floor((z0 - NAV.z0) / s)); j <= Math.min(nz - 1, Math.floor((z1 - NAV.z0) / s)); j++) for (let i = Math.max(0, Math.floor((x0 - NAV.x0) / s)); i <= Math.min(nx - 1, Math.floor((x1 - NAV.x0) / s)); i++) g[j * nx + i] = v; };
+  fill(ROOM.x0 + 0.45, ROOM.x1 - 0.45, -1.15, 3.5, 0); fill(HWALK.x0, HWALK.x1, HWALK.z0, HWALK.z1, 0);     // the workshop floor and the hall floor…
+  const mine = new Set(); hero.root.traverse(o => mine.add(o));
+  scene.traverse(o => {
+    if (!o.isMesh || mine.has(o) || o.userData.noNav) return; for (let q = o; q; q = q.parent) if (!q.visible) return;
+    for (const c of navCells(o)) g[c] = 1;
+  });
+  fill(GDOOR.x - 0.45, GDOOR.x + 0.45, HALL.z1 - 0.7, -1.0, 0);     // …and the doorway between them
+}
+/* the cells one mesh stands on — from its triangles, not its box: the room's furniture is merged into a few big meshes.
+   Kept per mesh until it moves or its geometry changes. */
+const _nv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], _nm = new THREE.Matrix4(), navMemo = new WeakMap();
+function navCells(o) {
+  const geo = o.geometry, pos = geo.attributes.position; if (!pos) return [];
+  const key = geo.uuid + '|' + pos.version + '|' + (o.count || 0) + '|' + o.matrixWorld.elements.map(v => v.toFixed(3)).join(), memo = navMemo.get(o); if (memo && memo.key === key) return memo.cells;
+  const s = NAV.s, nx = NAV.nx, nz = NAV.nz, r = NAV.r, idx = geo.index, n = idx ? idx.count : pos.count, hit = new Set(), dr = geo.drawRange, i0 = dr.start || 0, i1 = Math.min(n, isFinite(dr.count) ? i0 + dr.count : n);
+  for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
+    if (o.isInstancedMesh) { o.getMatrixAt(k, _nm); _nm.premultiply(o.matrixWorld); } else _nm.copy(o.matrixWorld);
+    for (let t = i0; t + 2 < i1; t += 3) {
+      for (let c = 0; c < 3; c++) _nv[c].fromBufferAttribute(pos, idx ? idx.getX(t + c) : t + c).applyMatrix4(_nm);
+      const [a, b, c] = _nv, y0 = Math.min(a.y, b.y, c.y), y1 = Math.max(a.y, b.y, c.y); if (y1 < 0.07 || y0 > 1.35 || !(y1 >= y0)) continue;
+      const xa = Math.min(a.x, b.x, c.x), xb = Math.max(a.x, b.x, c.x), za = Math.min(a.z, b.z, c.z), zb = Math.max(a.z, b.z, c.z);
+      if ((xb - xa) * (zb - za) > 6 && y1 - y0 < 0.3) continue;     // a floor or a ceiling, not a thing
+      for (let j = Math.max(0, Math.floor((za - r - NAV.z0) / s)); j <= Math.min(nz - 1, Math.floor((zb + r - NAV.z0) / s)); j++) for (let i = Math.max(0, Math.floor((xa - r - NAV.x0) / s)); i <= Math.min(nx - 1, Math.floor((xb + r - NAV.x0) / s)); i++) hit.add(j * nx + i);
+    }
+  }
+  const cells = Uint32Array.from(hit); navMemo.set(o, { key, cells }); return cells;
+}
+const navFree = (i, j) => i >= 0 && j >= 0 && i < NAV.nx && j < NAV.nz && !NAV.grid[j * NAV.nx + i];
+const navAt = (x, z) => navFree(Math.floor((x - NAV.x0) / NAV.s), Math.floor((z - NAV.z0) / NAV.s));
+const navXZ = (i, j) => [NAV.x0 + (i + 0.5) * NAV.s, NAV.z0 + (j + 0.5) * NAV.s];
+/** the free cell nearest a point */
+function navNear(x, z) {
+  const ci = Math.floor((x - NAV.x0) / NAV.s), cj = Math.floor((z - NAV.z0) / NAV.s); let best = null, bd = 1e9;
+  for (let r = 0; r < 60 && !(best && r * NAV.s > bd + NAV.s); r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i += (j === cj - r || j === cj + r) ? 1 : Math.max(1, 2 * r)) {
+    if (!navFree(i, j)) continue; const c = navXZ(i, j), d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; best = [i, j]; } }
+  return best;
+}
+function navClear(a, b) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (NAV.s * 0.4)); for (let k = 0; k <= n; k++) if (!navAt(lerp(a[0], b[0], k / n || 0), lerp(a[1], b[1], k / n || 0))) return false; return true; }
+/** a way across the floor from a to b, round the furniture: [[x, z], …] ending at b (or at the nearest spot one can stand) */
+function navPath(ax, az, bx, bz) {
+  navBuild(); const A = navNear(ax, az), Bc = navNear(bx, bz); if (!A || !Bc) return null;
+  const nx = NAV.nx, start = A[1] * nx + A[0], end = Bc[1] * nx + Bc[0], prev = new Int32Array(nx * NAV.nz).fill(-1), q = [start]; prev[start] = start;
+  for (let h = 0; h < q.length && prev[end] < 0; h++) { const c = q[h], i = c % nx, j = (c - i) / nx;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const n = (j + dj) * nx + i + di;
+      if (!navFree(i + di, j + dj) || prev[n] >= 0 || (di && dj && !(navFree(i + di, j) && navFree(i, j + dj)))) continue; prev[n] = c; q.push(n); } }
+  if (prev[end] < 0) return null;
+  const cells = []; for (let c = end; c !== start; c = prev[c]) cells.push(navXZ(c % nx, (c - c % nx) / nx)); cells.push(navXZ(A[0], A[1])); cells.reverse();
+  if (navAt(bx, bz)) cells.push([bx, bz]);
+  const out = []; let cur = [ax, az], k = 0; if (!navAt(ax, az)) { out.push(cells[0]); cur = cells[0]; }     // out of the chair (or from behind a bench) first
+  while (k < cells.length - 1) { let j = cells.length - 1; while (j > k + 1 && !navClear(cur, cells[j])) j--; out.push(cells[j]); cur = cells[j]; k = j; }
+  return out.length ? out : [cells[cells.length - 1]];
+}
+function stepPath() {
+  if (!path.length) return; const p = hero.root.position, g = path[0];
+  if (typeof g === 'function') { path.shift(); g(); return; }
+  if (Math.hypot(p.x - g[0], p.z - g[1]) > 0.06) return;
+  path.shift(); const n = path[0]; if (n && typeof n !== 'function') hero.goTo(n[0], n[1], Math.atan2(-(n[0] - p.x), -(n[1] - p.z)), false);
+}
+function startPath(points) { path = points; const p = hero.root.position, n = path[0]; hero.goTo(n[0], n[1], Math.atan2(-(n[0] - p.x), -(n[1] - p.z)), false); focusObj = hero.root; }
+/** the typist gets up and walks to a spot (only from the typewriter with nothing half typed, or when already up):
+    anywhere on the workshop floor or in the hall, round whatever stands in the way, through the door between them */
+function walkTo(x, z) {
+  if (!(flow.phase === 'type' || (flow.phase === 'gallery' && flow.roam))) return false;
+  const p = hero.root.position, way = navPath(p.x, p.z, x, z); if (!way) return false;
+  if (flow.phase === 'type') { if (!flowAway('Walking · tap the typewriter to sit down again')) { notice('Hand the list over, or clear the line, before walking off'); return false; } flow.roam = true; }
+  startPath(way); renderFlow(); return true;
+}
+function sitDown() {
+  if (flow.phase !== 'gallery' || !flow.roam) return false;
+  const home = () => { flow.roam = false; path = []; if (focusObj === hero.root) focusObj = null; flowBack(); };
+  const p = hero.root.position, way = navPath(p.x, p.z, 0, 1.45) || [];     // back round the benches (and out by the door) to the chair
+  startPath([...way, home]); return true;
+}
+canvas.addEventListener('pointermove', e => {
+  if (!down || !(e.buttons & 1 || e.pointerType === 'touch')) return;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.drag && Math.hypot(dx, dy) < 9) return;
+  if (!down.drag) { down.drag = true; down.lx = e.clientX; down.ly = e.clientY; return; }
+  look.yaw = clamp(look.yaw - (e.clientX - down.lx) * 0.006, -1.25, 1.25); look.pitch = clamp(look.pitch + (e.clientY - down.ly) * 0.004, -0.5, 0.7); down.lx = e.clientX; down.ly = e.clientY;
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); look.zoom = clamp(look.zoom * Math.exp(e.deltaY * 0.0012), 0.45, 1.5); }, { passive: false });
+canvas.addEventListener('dblclick', () => { look.yaw = 0; look.pitch = 0; look.zoom = 1; });
 canvas.addEventListener('pointerdown', e => {
   down = { x: e.clientX, y: e.clientY };
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   if (flow.phase === 'work') { const h0 = ray.intersectObjects(station.knobs, false)[0]; if (h0) { const k = h0.object.userData.ctl; down = null;
     if (k === 'lever') { setCtl('lever', true); flow.heldBy = 'pick'; } else if (k === 'pack') setCtl('pack', true); else toggleCtl(k); return; } }
   if (flow.phase === 'type' && ray.intersectObject(tw.group, true)[0]) { down = null; setKeys(!ui.keys); }   // the typewriter: its keyboard comes up (again: goes away)
+  else if (flow.phase === 'gallery' && flow.roam && ray.intersectObject(tw.group, true)[0]) { down = null; sitDown(); }      // …or, when the typist is up and about, he comes back and sits
 });
 canvas.addEventListener('pointerup', e => {
   if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved > 8) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   const targets = [turntable]; for (const c of shelfBoxes.values()) if (c.solid) targets.push(c.solid); for (const t of tags.values()) targets.push(t.m);
-  const hit = ray.intersectObjects(targets, false)[0]; if (!hit) return;
+  targets.push(...gallery.pickables());
+  const hit = ray.intersectObjects(targets, false)[0];
+  if (!hit) { if (ray.ray.intersectPlane(FLOOR, _fw) && ((_fw.z > -1.3 && _fw.z < 3.9 && _fw.x > ROOM.x0 && _fw.x < ROOM.x1) || (_fw.z < -1.42 && _fw.z > HALL.z0 && _fw.x > HALL.x0 && _fw.x < HALL.x1))) walkTo(_fw.x, _fw.z); return; }     // a tap on open floor, here or in the hall: walk there
+  if (hit.object.userData.gallery) { if (ui.panel !== 'gal') openPanel('gal'); return; }     // the gallery door or the display in the bay
   const id = hit.object === turntable ? bench.id : hit.object.userData.itemId; if (id) selectItem(id, true);
 });
 $('back').addEventListener('click', e => { e.currentTarget.blur(); Bridge.close(); });
@@ -2818,6 +3105,7 @@ function updateLights(dt) {
 /* ───────────── camera: first / third person over one scene ───────────── */
 const _sf = new THREE.Vector3();
 const cam = { blend: 1, focus: V(0, 0.98, -0.45), raw: V(), fp: V(), fpT: V(), tp: V(), tpT: V(), look: V() };
+const look = { yaw: 0, pitch: 0, zoom: 1 };     // how far the view has been turned by hand
 function workFocus(out) {
   if (grip.owner === 'job') return out.set(grip.x, grip.y - 0.12, RAIL_Z);
   if (focusObj) return out.copy(focusObj.position).setY(focusObj.position.y + 0.1);
@@ -2841,6 +3129,24 @@ function updateCamera(dt, time) {
     cam.wk = Math.min(1, (cam.wk || 0) + dt / 1.2);
   } else cam.wk = Math.max(0, (cam.wk || 0) - dt / 1.2);
   if (cam.wk > 0) { const w = sm(cam.wk); _sf.set(-0.38, 0.98, -0.05); cam.tpT.lerp(_sf, w); _sf.set(-0.38 + 1.25 * k, 0.98 + 1.55 * k, -0.05 + 2.95 * k); cam.tp.lerp(_sf, w); }
+  /* at the display bay: a view of its own, from the room's side of it — the display, the door behind it and the end of the shelf */
+  cam.gb = clamp((cam.gb || 0) + (focusObj && focusObj.userData.galleryCam ? dt : -dt) / 1.1, 0, 1);
+  if (cam.gb > 0) { const w = sm(cam.gb), G = gallery.view(Math.min(k, 1.7)); cam.tpT.lerp(G.look, w); cam.tp.lerp(G.eye, w); }
+  /* walking about: the eye follows the typist from behind — in the workshop, and inside the gallery hall (never beyond its walls) */
+  const roamNow = flow.phase === 'gallery' && flow.roam, hallNow = roamNow && inHall(hero.root.position);
+  cam.hl = clamp((cam.hl || 0) + (roamNow ? dt : -dt) / 0.7, 0, 1);
+  if (cam.hl > 0) { const w = sm(cam.hl), hp = hero.root.position, kk = Math.min(k, 1.5);
+    cam.hz = cam.hz === undefined ? (hallNow ? 1 : 0) : clamp(cam.hz + (hallNow ? dt : -dt) / 0.8, 0, 1); const hz = sm(cam.hz);
+    _sf.set(hp.x, 1.05, hp.z - lerp(0.5, 1.6, hz)); cam.tpT.lerp(_sf, w);     // on the typist himself: he stays whole in the frame, and a drag turns the eye about him
+    _sf.set(clamp(hp.x + lerp(0.5, 1.1, hz), (hallNow ? HALL.x0 : ROOM.x0) + 0.5, (hallNow ? HALL.x1 : ROOM.x1) - 0.5), lerp(2.35, 3.1, hz) + 0.4 * (k - 1), Math.min(hp.z + lerp(3.1, 3.6, hz) * kk, hallNow ? HALL.z1 - 0.3 : 4.6)); cam.tp.lerp(_sf, w);
+    const ry = hero.root.rotation.y; _sf.set(cam.fp.x - Math.sin(ry) * 2, cam.fp.y - 0.35, cam.fp.z - Math.cos(ry) * 2); cam.fpT.lerp(_sf, w); }     // first person: the way he faces
+  /* looking round (a drag, the wheel): the third-person eye turns about what it looks at and comes closer; in first person the gaze turns */
+  if (look.yaw || look.pitch || look.zoom !== 1) {
+    _sf.subVectors(cam.tp, cam.tpT); const len = _sf.length() || 1, a = Math.atan2(_sf.x, _sf.z) + look.yaw, el = clamp(Math.asin(clamp(_sf.y / len, -1, 1)) + look.pitch, 0.06, 1.3), d = len * look.zoom;
+    const cz = cam.tpT.z + Math.cos(a) * Math.cos(el) * d;
+    cam.tp.set(clamp(cam.tpT.x + Math.sin(a) * Math.cos(el) * d, hallNow ? HALL.x0 + 0.4 : ROOM.x0 + 0.3, hallNow ? HALL.x1 - 0.4 : 1e3), cam.tpT.y + Math.sin(el) * d, hallNow ? clamp(cz, HALL.z0 + 0.4, HALL.z1 - 0.4) : Math.max(-1.05, cz));     // never through a wall
+    cam.fpT.x -= look.yaw * 1.6; cam.fpT.y -= look.pitch * 1.2;
+  }
   camera.position.lerpVectors(cam.fp, cam.tp, b); cam.look.lerpVectors(cam.fpT, cam.tpT, b); camera.lookAt(cam.look);
   const fov = lerp(64, 48, b); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   hero.headMesh.visible = b > 0.15;
@@ -2876,12 +3182,31 @@ function frame(now) {
     if (bench.S) bench.S.root.rotation.y = reduce ? 0 : 0.32 * Math.sin(time * 0.45);
     if (!reduce) turntable.rotation.y = 0.32 * Math.sin(time * 0.45);
     rig.update(dt, time, ui.gas, !!cur.formingLetter());
-    tw.update(dt); conveyor.update(dt);
+    tw.update(dt); conveyor.update(dt); gallery.update(dt, time); toolkits.update(dt);
     flowUpdate(dt); hero.update(dt, time, cam.focus);
     updateLights(dt); updateCamera(dt, time);
   } catch (e) { if (!frameErr) { frameErr = true; console.warn('workshop frame', e); } }
   composer.render();
 }
+
+/* ───────────── the display bay and the gallery door (type3d/gallery-bay.js) ─────────────
+   The Visual Studio's pipeline in this room: List (typewriter) → word (station) → display (the bay) → gallery (the door).
+   While things happen at the bay the typist walks over, if he was at the typewriter with nothing half typed. */
+function flowAway(text) {
+  if (flow.phase !== 'type' || flow.draft || flow.order.length || flow.packing) return false;
+  flow.phase = 'gallery'; flow.awayText = text; setKeys(false); renderFlow(); renderLine(); return true;
+}
+function flowBack() { if (flow.phase !== 'gallery') return; flow.roam = false; flow.phase = 'back'; hero.goTo(0, 0.95, 0, true); renderFlow(); renderLine(); renderTarget(); }
+const gallery = installGallery({ THREE, scene, M, glassMat, std, canvasTex, mesh, B, C, V, sm, lerp, reduce, DB, byId, listById, inFlight, shelfBoxes, startTraveller, glide, tween, wait,
+  GDOOR, HALL, heroPos: () => hero.root.position, walkTo: (x, z) => walkTo(x, z),
+  persist, notice, allocSlot, SHELVES, crateHome, Crate, packDims, listTitleOf, modeOf, wordUnits, PLANK_H, hero, h, btn, $, openPanel, flowAway, flowBack,
+  focus: o => { focusObj = o; }, focused: () => focusObj, roaming: () => flow.phase === 'gallery' && !!flow.roam, panel: () => ui.panel, idle: () => !job && !jobs.length && flow.phase !== 'work' && flow.phase !== 'walk', refresh: () => { syncShelf(); renderAll(); } });
+const toolkits = installToolkits({ THREE, scene, M, glassMat, std, canvasTex, mesh, B, C, V, sm, reduce, ROOM, MODES,
+  craft: () => (cur.buf.length || flow.phase === 'work' ? cur.mode : ui.mode) });     // the craft in hand: the word on the platform keeps its own
+$('tabGal').addEventListener('click', e => { e.currentTarget.blur(); openPanel('gal'); });
+$('hintKey').addEventListener('click', e => { e.currentTarget.blur(); setHints(!ui.hints); });
+$('hudKey').addEventListener('click', e => { e.currentTarget.blur(); setHud(!ui.hud); });
+for (const id of ['hintKey', 'hudKey']) $(id).addEventListener('mousedown', e => e.preventDefault());
 
 /* ───────────── start ───────────── */
 async function refresh() {
@@ -2904,7 +3229,8 @@ async function init() {
   try { const [lists, items] = await Promise.all([Store.lists(), Store.items()]); DB.lists = lists; DB.items = items; }
   catch (e) { notice('Could not load the workshop data — ' + e.message); }
   for (const it of normalizeItems(DB.items)) persist(it);
-  const prefs = loadPrefs(), q = params.get('list');
+  if (!hintsChosen) setHints(!DB.items.length && !DB.lists.length, false);     // a first visit: the hints are there
+  const prefs = savedPrefs, q = params.get('list');     // (was read again here, after start-up had already saved over it: the list you were on never came back)
   if (q) { if (!selectList(q)) ui.listId = null; } else if (prefs.listId && listById(prefs.listId)) ui.listId = prefs.listId;
   for (const it of [...DB.items].sort((a, b) => (a.made || 0) - (b.made || 0)).slice(-8)) paperLines.push(it.word);
   syncShelf(); syncBench(); ready = true; afterEdit(); renderAll();
@@ -2912,10 +3238,14 @@ async function init() {
   if (t) [...t].forEach((c, i) => setTimeout(() => type(c), 500 + i * 160));
 }
 const params = new URLSearchParams(location.search);
-{ const prefs = loadPrefs(); setGas(params.get('gas') || prefs.gas || 'neon'); setView(params.get('view') || prefs.view || 'third'); setMode(MODES[params.get('mode')] ? params.get('mode') : MODES[prefs.mode] ? prefs.mode : 'neon');
+const savedPrefs = loadPrefs();     // read once, before the setters below save the (still empty) choice of list over it
+{ const prefs = savedPrefs; hintsChosen = typeof prefs.hints === 'boolean'; setHints(prefs.hints === true, false); setHud(prefs.hud !== false, false); setGas(params.get('gas') || prefs.gas || 'neon'); setView(params.get('view') || prefs.view || 'third'); setMode(MODES[params.get('mode')] ? params.get('mode') : MODES[prefs.mode] ? prefs.mode : 'neon');
   setKeys(params.get('keys') === '1'); flow.auto = params.has('auto') ? params.get('auto') !== '0' : !!prefs.auto; renderFlow(); }
 cam.blend = ui.view === 'third' ? 1 : 0;
 window.__workshop = {
+  navMap() { navBuild(); let o = ''; for (let j = 0; j < NAV.nz; j++) { for (let i = 0; i < NAV.nx; i++) o += NAV.grid[j * NAV.nx + i] ? '#' : '.'; o += '\n'; } return o; }, navPath,
+  toolkits, setMode,
+  gallery, setHints, setHud, get hud() { return { hints: ui.hints, shown: ui.hud }; }, walkTo, sitDown, look, get heroAt() { return [+hero.root.position.x.toFixed(2), +hero.root.position.z.toFixed(2)]; },
   type: s => { let any = false; for (const c of String(s)) any = keyType(c) || any; return any; }, backspace: keyBack, enter: keyReturn, build: { type, backspace, enter }, flow: { get phase() { return flow.phase; }, get ctl() { return { ...flow.ctl }; }, handOver, setCtl, toggleCtl, pullPack, setAuto, get packReady() { return packReady(); } }, setView, selectList, useSampleList, takeOut, putBack, recall, display: displayItem, verifyCloud, remove: removeItem, setGas, store: Store,
   get letters() { return cur.tubes.map(L => ({ ch: L.ch, state: L.state, p: +(L.p ?? (L.u && L.u.uGrow.value) ?? 0).toFixed(2), t: +L.t.toFixed(2), dur: L.formDur, boost: +(L.boost || 0).toFixed(2), lum: +(L.lum || 0).toFixed(3) })); },
   get state() { const e = targetEntry(); return { typed: cur.buf.text, view: ui.view, listId: ui.listId, entryId: e ? e.id : null, items: DB.items.length, busy: isBusy() }; },

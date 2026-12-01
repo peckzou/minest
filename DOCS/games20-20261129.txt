@@ -1,0 +1,47 @@
+2026-11-29 — Minest Games 20: ten learning games, ten teaching games, the water cycle as the worked example
+
+What it is
+  live-games/games20/core.js        the engine: deck(board), knowledge packs, questions, the game shell, teams, the lobby,
+                                    and the Minest Live bridge
+  live-games/games20/pack-water.js  the water-cycle pack (from 「🌧 水循环 · 全功能示例」, tools/live-perf/teach_sample.js):
+                                    12 words with pictures, categories, sentences, hints, the four steps, 7 cause links,
+                                    8 "spot the mistake" statements, one labelled diagram — in Chinese and in English
+  live-games/games20/learn.js       💧 Droplet Journey 🫧 Bubble Pop 🌧 Rain Catcher 🧺 Sort It 🔗 Chain Reaction
+                                    🔡 Spell It 🔍 Error Detective 🗺 Label It 🎧 Listen Up 🏔 Summit
+  live-games/games20/teach.js       🏆 Quiz Board 🪢 Tug of War ⛵ River Race 🕵️ Clue by Clue 🪑 Hot Seat 🎨 Draw It
+                                    🧭 Four Corners 💣 Pass the Bomb 🎰 Story Slots 🧐 Odd One Out
+  live-games/games20/games20.css    the look, scoped to #mn-g20
+  games.html (/games)               all twenty on the water-cycle list, no sign-in. ?lang=en · ?role=student · ?game=journey
+
+Where they are in the app
+  Student side   the ten learning games are Live levels (k: g20-…, group: 'g20'). The teacher lights them in the level
+                 picker under 「💧 学习游戏」; they start through MinestLiveTeach like the other teaching levels and report
+                 minest:arcade-done / minest:arcade-closed, so stars, coins and unlocks stay Live's own. Each answer is
+                 also sent as minest:study-activity (source 'arcade'), the event Live pays coins on for the Arcade games.
+  Teacher side   「🎓 课堂教学游戏」 in the Live teacher panel opens the lobby on the chosen lists: ten whole-class games for
+                 the big screen (teams, Space = reveal / next, 1–4 = give the point), and the ten learning games to try.
+
+Any word list plays. A card needs a title and a meaning on its back; a list needs three cards (some games four).
+What a pack adds is used when the list has it and replaced when it does not: no categories → Sort It asks "is this
+pair right?"; no steps → Chain Reaction becomes a memory chain; no diagram → Label It uses pictures, then meanings;
+no written statements → Error Detective swaps a word in the card's sentence. A list is matched to a pack by card
+titles (Chinese or English), three or more in common.
+
+What changed in the games that were already there
+  - The board a Live game sends to students now keeps pinyin, English and the example sentence of each card
+    (snapshot() kept id / title / back only, so Build a Bridge, Listen & Order and Unlock never saw them).
+  - Drag Matching (live-games/extra-runtime.js 13.2): dragging works with a finger (it used HTML drag-and-drop, which
+    touch screens do not fire); a wrong pair shakes and a right pair turns green (there was no style for either);
+    pinyin under the term; two rounds for nine cards or more; only the first miss on a term counts; cards with no
+    back are left out when three or more have one.
+  - Level picker: the learning games have their own heading.
+
+Pages: tools/live-games/patch_games20.py (run again any time) → iphone.html, index.html, ipad.html, iPhoneDuo.html,
+ios/Minest/Minest/ipad.html. Version snapshots and the web31 pages are not touched. The other pages in the iOS bundle
+(iphone.html, iphone18.0.html, iPhoneDuo.html, index.html there) do not load the shared Live runtime, so they do not
+have the new games; live-games/ would have to be added to the app bundle first.
+
+Checked: node --test tests/live-games/*.cjs tests/teaching/*.cjs (27 pass). In headless Chrome: every game played to
+its result screen in Chinese and English with no page error; nine learning games played with right answers to three
+stars; inside iphone.html and index.html a Live level starts, reports done / closed, and the teacher button opens the
+lobby. Not checked: a real multi-device Live room, real touch devices, speech on iOS, and nothing is deployed.

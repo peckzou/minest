@@ -147,7 +147,11 @@
 
   // ================================================================== organize = write relationships (one update per board)
   function locate(b, cardId) { var hit = null; (b.columns || []).forEach(function (col) { (col.cards || []).forEach(function (c) { if (c && c.id === cardId) hit = { col: col, card: c }; }); }); return hit; }
-  function written(before) { var t0 = Date.now(); return new Promise(function (done) { (function wait() { if (A().boards() !== before || Date.now() - t0 > 900) done(); else requestAnimationFrame(wait); })(); }); }
+  function written(before, confirm) { var t0 = Date.now(); return new Promise(function (done, fail) { (function wait() {
+    if (A().boards() !== before) return done(confirm && A().flushBoards ? A().flushBoards() : undefined);
+    if (Date.now() - t0 > 900) return confirm ? fail(Error('Board edit not saved')) : done();
+    requestAnimationFrame(wait);
+  })(); }); }
   function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9一-鿿]+/g, ''); }
   // plan: [{item, to:[cardId...], newLists:[topic...]}] ; target world for new lists / the inbox: wbid
   function organize(plan, wbid, src, kind) {
@@ -192,8 +196,9 @@
     // +N / NEW until looked at
     Object.keys(news).forEach(function (cid) { var o = Object.assign({ n: 0, since: Date.now() }, KN().get('wn:' + cid) || {}); o.n += news[cid].n || 0; if (news[cid].isNew) o.isNew = true; side['wn:' + cid] = o; });
     side['wl:' + log.id] = slim(log);
-    KN().setMany(side); prune();
-    return written(before).then(function () { try { window.dispatchEvent(new CustomEvent('minest:kedit', { detail: { bid: wbid } })); } catch (e) {} return log; });
+    var sideSaved = KN().setMany(side); prune();
+    var confirm = src === 'inspiration';
+    return Promise.all([written(before, confirm), confirm ? sideSaved : undefined]).then(function () { try { window.dispatchEvent(new CustomEvent('minest:kedit', { detail: { bid: wbid } })); } catch (e) {} return log; });
   }
   function descOf(it) { var d = it.text && it.text !== it.title ? it.text : ''; if (it.link && d.indexOf(it.link) < 0) d = (d ? d + '\n' : '') + it.link; return d; }
   function slim(log) { return { id: log.id, at: log.at, src: log.src, kind: log.kind, items: log.items.slice(0, 300), lists: log.lists, created: log.created, stacks: log.stacks.slice(0, 900), note: log.note || '' }; }
@@ -218,12 +223,24 @@
     var m = {}; Object.keys(keys).forEach(function (k) { if (k && k !== 'null' && !still[k] && /^ki:cap:/.test(k)) m[k] = null; }); if (Object.keys(m).length) KN().setMany(m);
     return written(before);
   }
-  function undoLog(id) {
+  function undoLog(id, inReceipt) {
     var l = KN().get('wl:' + id); if (!l || l.undone) return Promise.resolve(false);
     var stacks = (l.stacks || []).filter(function (s) { return KN().get('pk:' + s.id); });
+    var created = l.created || [];
+    if (inReceipt) {
+      stacks = stacks.filter(function (s) {
+        if (!inReceipt(s)) return false;
+        var board = boardById(s.bid);
+        return board && (board.columns || []).some(function (c) {
+          return (c.cards || []).some(function (k) { return (k.stack || []).some(function (item) { return item.id === s.id; }); });
+        });
+      });
+      if (!stacks.length) return Promise.resolve(false);
+      created = created.filter(function (c) { return stacks.some(function (s) { return s.bid === c.bid && s.card === c.id; }); });
+    }
     return unlink(stacks).then(function () {
       // lists made by this add go too, but only while still empty
-      var by = {}; (l.created || []).forEach(function (c) { (by[c.bid] = by[c.bid] || []).push(c.id); });
+      var by = {}; created.forEach(function (c) { (by[c.bid] = by[c.bid] || []).push(c.id); });
       var before = A().boards(), any = false;
       Object.keys(by).forEach(function (bid) {
         var b0 = boardById(bid); if (!b0) return; var b = JSON.parse(JSON.stringify(b0));
@@ -232,7 +249,7 @@
         A().updateBoard(bid, function () { return b; });
       });
       var m = {};   // (unlink already took the +N back)
-      (l.created || []).forEach(function (c) { m['wn:' + c.id] = null; });
+      created.forEach(function (c) { m['wn:' + c.id] = null; });
       m['wl:' + id] = Object.assign({}, l, { undone: Date.now() });
       KN().setMany(m);
       return any ? written(before).then(function () { return true; }) : true;

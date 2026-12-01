@@ -46,3 +46,12 @@ tools/keyflow/node_modules/
 tools/keyflow/src/compiled.css
 
 keyflow-preview.html
+
+# the tower with the names from the books: for this machine only, never committed or deployed
+magic-stairs/local/
+magic-potions/local/
+magic-hall/local/
+magic-platform/local/
+
+# downloaded CC0 sources for tools/victorian-cc0 (see its README)
+tools/victorian-cc0/polyhaven/

@@ -2,6 +2,25 @@ const {test}=require('node:test'),a=require('node:assert/strict');
 const D=require('../../tools/storage/durable.js'),E=require('../../tools/routine/envelope.js');
 const seed=()=>({version:1,tasks:[],runs:{},routines:[{id:'main',name:'Main',mode:'timeline'}],currentRoutine:'main'});
 const add=(s,id)=>({...s,routines:[...s.routines,{id,name:id,mode:'timeline'}],tasks:[...s.tasks,{id,title:id,routine:id}]});
+function localStorage(){const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};}
+test('reload before an IndexedDB commit recovers a just-edited or deleted Routine',async()=>{
+ const storage=localStorage(), blocked={read:async()=>undefined,update:()=>new Promise(()=>{})};
+ const make=()=>D.routine({storage,database:blocked,envelope:E,actor:'same-device',notify:()=>{}});
+ const tab=make();await tab.ready;
+ const empty=JSON.stringify(seed());
+ tab.set(JSON.stringify(add(seed(),'offline')),empty);
+ const reload=make();await reload.ready;
+ a.equal(JSON.parse(reload.get()).tasks[0].id,'offline');
+ reload.set(empty,reload.get());
+ const afterDelete=make();await afterDelete.ready;
+ a.deepEqual(JSON.parse(afterDelete.get()).tasks,[]);
+});
+test('Routine can save and reopen on a new device without IndexedDB',async()=>{
+ const storage=localStorage(), fail=async()=>{throw Error('IndexedDB unavailable')};
+ const make=()=>D.routine({storage,database:{read:fail,update:fail},envelope:E,actor:'same-device',notify:()=>{}});
+ const tab=make();await tab.ready;tab.set(JSON.stringify(add(seed(),'fallback')),JSON.stringify(seed()));await tab.flush();
+ const reload=make();await reload.ready;a.equal(JSON.parse(reload.get()).tasks[0].id,'fallback');
+});
 function setup(){let disk=null,fail=false,release=null,events=[];const storage={getItem:()=>null,setItem:()=>{throw Error('QuotaExceededError')}};let chain=Promise.resolve();const db={read:async()=>disk,update:(k,fn)=>{let p=chain.catch(()=>{}).then(async()=>{if(release)await new Promise(r=>release=r);if(fail)throw Error('disk blocked');disk=JSON.parse(JSON.stringify(fn(disk)));return disk;});chain=p;return p;},all:async()=>({})};const client=actor=>D.routine({storage,database:db,envelope:E,actor,notify:()=>{},apply:()=>{},status:s=>events.push(s)});return {client,storage,db,disk:()=>disk,fail:v=>fail=v,events};}
 test('full localStorage still saves durably and survives reopening',async()=>{let f=setup(),c=f.client('mac');await c.ready;c.set(JSON.stringify(add(seed(),'EC6')),JSON.stringify(seed()));await c.flush();let re=f.client('reload');await re.ready;a.ok(JSON.parse(re.get()).tasks.some(t=>t.title==='EC6'));a.equal(re.pending(),true);});
 test('two clients merge atomic commits from stale views',async()=>{let f=setup(),A=f.client('mac'),B=f.client('duo');await Promise.all([A.ready,B.ready]);A.set(JSON.stringify(add(seed(),'A')),JSON.stringify(seed()));B.set(JSON.stringify(add(seed(),'B')),JSON.stringify(seed()));await Promise.all([A.flush(),B.flush()]);a.deepEqual(f.disk().state.tasks.map(t=>t.id).sort(),['A','B']);});

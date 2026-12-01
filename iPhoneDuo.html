@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-<script id="mn-build">window.MINEST_BUILD = {"line": "iPhoneDuo", "version": "2.1", "name": "iPhoneDuo v2.1", "device": "iPhone Duo", "snapshot": "iPhoneDuo-v2.1.html"};</script>
+<script id="mn-build">window.MINEST_BUILD = {"line": "iPhoneDuo", "version": "2.2", "name": "iPhoneDuo v2.2", "device": "iPhone Duo", "snapshot": "iPhoneDuo-v2.2.html"};</script>
 <meta charset="utf-8">
 <script id="mn-polish-mo">
 /* Minest polish · MutationObserver batching (tools/polish/mo-batch.js) — first script in <head>.
@@ -563,7 +563,7 @@ try{if(new URLSearchParams(location.search).get('sync')==='1'){var showSync=func
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focusboard" />
     <meta name="theme-color" content="#0b1117" />
-    <title>Minest · iPhoneDuo v2.1</title>
+    <title>Minest · iPhoneDuo v2.2</title>
     <script>
       /* Student Mode Detection & State Lock */
       window.__isStudentSession = (function () {
@@ -97079,6 +97079,7 @@ var Ve = (function(_Component) {
     return { id: b.id, title: b.title || 'Minest board', columns: (b.columns || []).filter(function (c) { return !colIds || colIds.indexOf(c.id) >= 0; }).map(function (c) {
       return { id: c.id, title: c.title || 'List', color: c.color || '#60a5fa', cards: (c.cards || []).filter(function (k) { return k && k.title; }).map(function (k) {
         var o = { id: String(k.id), title: k.title, desc: k.desc || k.description || '' };
+        ['pinyin', 'en', 'sent', 'sentEn'].forEach(function (f) { if (k[f]) o[f] = String(k[f]).slice(0, 240); });   /* games20: the games read these */
         if (Array.isArray(k.checklistItems) && k.checklistItems.length) o.checklistItems = k.checklistItems.map(function (it) { return { text: it.text || it.title || '' }; });
         if (Array.isArray(k.stack) && k.stack.length) o.stack = k.stack.filter(function (s) { return s && s.title; }).map(function (s) { return { id: String(s.id), title: s.title, desc: s.desc || s.description || '' }; });
         return o;
@@ -98026,7 +98027,7 @@ var Ve = (function(_Component) {
         '.mlv-lvt .ic{font-size:34px;line-height:1.1;filter:grayscale(1);opacity:.6}.mlv-lvt b{font:400 15px "Titan One","Lilita One",Nunito,system-ui,sans-serif;letter-spacing:.02em}.mlv-lvt small{font-size:11.5px;opacity:.9;line-height:1.3}.mlv-lvt em{position:absolute;left:10px;top:8px;font:400 14px "Titan One",Nunito,sans-serif;font-style:normal;opacity:.75}' +
         '.mlv-lvt.on{box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),0 6px 14px rgba(40,0,90,.22)}.mlv-lvt.on .ic{filter:drop-shadow(0 3px 0 rgba(0,0,0,.15));opacity:1}.mlv-lvt.on b{text-shadow:0 2px 0 rgba(0,0,0,.18)}.mlv-lvt:active{transform:translateY(3px)}' +
         '.mlv-lvt.on.c0{background:#0bc2cf}.mlv-lvt.on.c1{background:#7b2ff7}.mlv-lvt.on.c2{background:#ff4f7b}.mlv-lvt.on.c3{background:#ff9f1c}.mlv-lvt.on.c4{background:#22b35e}.mlv-lvt.on.c5{background:#3d8bfd}.mlv-lvt.on.c6{background:#e8505b}</style>' +
-        '<div class="mlv-lvpick">' + LEVELS.map(function (l, i) { return (l.teach && !LEVELS[i - 1].teach ? '<span class="mlv-chip-sep">🎓 教学游戏 · 点亮就放进学生端</span>' : '') + '<button type="button" class="mlv-lvt c' + (i % 7) + (st.levels.indexOf(l.k) >= 0 ? ' on' : '') + '" data-lv="' + l.k + '" aria-pressed="' + (st.levels.indexOf(l.k) >= 0) + '"><em>' + (i + 1) + '</em><span class="ic">' + l.icon + '</span><b>' + esc(l.name) + '</b><small>' + esc(l.tag || '') + '</small></button>'; }).join('') + '</div>' +
+        '<div class="mlv-lvpick">' + LEVELS.map(function (l, i) { return (l.group === 'g20' && LEVELS[i - 1].group !== 'g20' ? '<span class="mlv-chip-sep">💧 学习游戏 · 新十款，点亮就进学生的闯关地图</span>' : l.teach && !LEVELS[i - 1].teach ? '<span class="mlv-chip-sep">🎓 教学游戏 · 点亮就放进学生端</span>' : '') + '<button type="button" class="mlv-lvt c' + (i % 7) + (st.levels.indexOf(l.k) >= 0 ? ' on' : '') + '" data-lv="' + l.k + '" aria-pressed="' + (st.levels.indexOf(l.k) >= 0) + '"><em>' + (i + 1) + '</em><span class="ic">' + l.icon + '</span><b>' + esc(l.name) + '</b><small>' + esc(l.tag || '') + '</small></button>'; }).join('') + '</div>' +
         '<label class="f">Pace</label><div class="mlv-chips">' + [['veryslow', 'Very slow 🐢'], ['slow', 'Slow'], ['easy', 'Easy'], ['normal', 'Normal'], ['fast', 'Fast']].map(function (p) { return '<button type="button" class="mlv-chip' + (st.pace === p[0] ? ' on' : '') + '" data-pace="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
         '<div class="mlv-chips"><button type="button" class="mlv-chip' + (st.spd !== false ? ' on' : '') + '" data-spd>' + (st.spd !== false ? '✓' : '✕') + ' Students can change speed (🐢 / 🐇 in Glass Fruit &amp; Whack-a-Term)</button></div>' +
         '<label class="f">Goal</label><div class="mlv-chips">' +
@@ -98035,7 +98036,7 @@ var Ve = (function(_Component) {
         [10000, 100000, 1000000].map(function (v) { return '<button type="button" class="mlv-chip' + (st.goal === 'money' && st.target === v ? ' on' : '') + '" data-target="' + v + '">🏁 ' + money(v) + '</button>'; }).join('') + '</div>' +
         '<p class="mlv-note"' + (nBack < 4 && st.levels.some(function (k) { return !levelInfo(k).self; }) ? ' style="color:#fcd34d"' : '') + '>' + nCards + ' cards · ' + nBack + ' with an answer on the back · ' + st.levels.length + ' levels.' +
         (nBack < 4 ? ' ⚠️ Levels 3–7 ask for the answer on the back of each card; with fewer than 4 such cards they are skipped. Pick a board whose cards have a meaning on the back (e.g. a vocabulary board).' : '') + '</p>' +
-        '<div class="mlv-row"><button class="mlv-btn" data-host' + (ok ? '' : ' disabled') + '>Create game</button><button class="mlv-btn alt" data-solo' + (ok ? '' : ' disabled') + ' title="Play every level, the shop, chests and the Locker yourself — no students needed">🕹 Solo play</button></div><div class="mlv-err" data-err></div></section>' +
+        '<div class="mlv-row"><button class="mlv-btn" data-host' + (ok ? '' : ' disabled') + '>Create game</button><button class="mlv-btn alt" data-solo' + (ok ? '' : ' disabled') + ' title="Play every level, the shop, chests and the Locker yourself — no students needed">🕹 Solo play</button><button class="mlv-btn alt" type="button" data-g20' + (ok ? '' : ' disabled') + ' title="十款全班一起玩的教学游戏：投到大屏幕，分队抢答">🎓 课堂教学游戏</button></div><div class="mlv-err" data-err></div></section>' +
         '<section class="mlv-card"><h2>🎓 Course room (Web 20)</h2><p class="sub">Assign this board as a guided course: students open the link, learn list by list and play Study Arcade at their own pace. The full card & question editor is in the teacher room.</p>' +
         '<label class="f">Room code</label><div class="mlv-row" style="margin-top:0"><input type="text" data-room maxlength="8" value="' + esc(localStorage.getItem('minest.live.room') || '') + '" placeholder="e.g. 123456" style="flex:1"><button class="mlv-btn alt" data-newroom type="button">New</button></div>' +
         '<div class="mlv-row"><button class="mlv-btn alt" data-publish>Publish this board to the room</button><button class="mlv-btn alt" data-editor>Open teacher editor ↗</button><button class="mlv-btn alt" data-student>Student view ↗</button></div><div class="mlv-err" data-roomnote></div></section>' +
@@ -98047,7 +98048,7 @@ var Ve = (function(_Component) {
         var originalHost=$(o.body,'[data-host]'),originalSolo=$(o.body,'[data-solo]'),settings=originalHost.closest('section'),course=$(o.body,'[data-room]');if(course)course.closest('section').hidden=true;
         var panel=document.createElement('section');panel.className='mlv-card mlv-teaching-launch';panel.setAttribute('data-loaded-teaching-set','');
         panel.innerHTML='<h2>🎮 '+esc(snap.title)+' · Solo / 学生加入</h2><p class="sub">已载入当前词表：'+nCards+' 张词卡 · '+nBack+' 张有对应释义。Solo进入完整单人闯关；生成Code后，学生可用代码或链接加入。</p><div class="mlv-row" data-set-game-actions></div><div data-set-game-error role="status"></div><p class="sub">'+(ok?'选择一种方式开始；关卡、节奏与目标可在下方调整。':'至少需要3张词卡，并保留一个关卡。')+'</p><button class="mlv-btn alt" type="button" data-set-game-back>← 返回 Teaching</button>';
-        originalSolo.textContent='🕹 进入 Solo';originalHost.textContent='🔑 生成 Code · 学生加入';$(panel,'[data-set-game-actions]').append(originalSolo,originalHost);
+        originalSolo.textContent='🕹 进入 Solo';originalHost.textContent='🔑 生成 Code · 学生加入';$(panel,'[data-set-game-actions]').append(originalSolo,originalHost);var g20move=$(o.body,'[data-g20]');if(g20move)$(panel,'[data-set-game-actions]').appendChild(g20move);
         var err=$(o.body,'[data-err]');if(err)$(panel,'[data-set-game-error]').appendChild(err);
         var details=document.createElement('details');details.className='mlv-set-settings';details.innerHTML='<summary>关卡、节奏与目标设置</summary>';if(o.__setOpen)details.open=true;details.addEventListener('toggle',function(){o.__setOpen=details.open;});settings.before(details);details.appendChild(settings);o.body.prepend(panel);
         $(panel,'[data-set-game-back]').onclick=function(){close();if(window.MinestTeachingSets){var saved=MinestTeachingSets.read();MinestTeachingSets.open({board:saved,listId:launchOptions.board.columns[0].id},launchOptions.teachingReturn||{});}};
@@ -98077,6 +98078,7 @@ var Ve = (function(_Component) {
       $$(o.body, '[data-target]').forEach(function (btn) { btn.onclick = function () { st.goal = 'money'; st.target = +btn.getAttribute('data-target'); render(); }; });
       $(o.body, '[data-host]').onclick = function () { host(snap); };
       var sb = $(o.body, '[data-solo]'); if (sb) sb.onclick = function () { solo(snap); };
+      var g20b = $(o.body, '[data-g20]'); if (g20b) { if (!window.MinestGames20) g20b.hidden = true; g20b.onclick = function () { MinestGames20.hub(snap, { role: 'teacher' }); }; }
       var roomIn = $(o.body, '[data-room]'), note = $(o.body, '[data-roomnote]');
       function room() { var c = cleanCode(roomIn.value); roomIn.value = c; try { localStorage.setItem('minest.live.room', c); } catch (e) {} return c; }
       roomIn.oninput = room;
@@ -106950,12 +106952,24 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     var m = {}; Object.keys(keys).forEach(function (k) { if (k && k !== 'null' && !still[k] && /^ki:cap:/.test(k)) m[k] = null; }); if (Object.keys(m).length) KN().setMany(m);
     return written(before);
   }
-  function undoLog(id) {
+  function undoLog(id, inReceipt) {
     var l = KN().get('wl:' + id); if (!l || l.undone) return Promise.resolve(false);
     var stacks = (l.stacks || []).filter(function (s) { return KN().get('pk:' + s.id); });
+    var created = l.created || [];
+    if (inReceipt) {
+      stacks = stacks.filter(function (s) {
+        if (!inReceipt(s)) return false;
+        var board = boardById(s.bid);
+        return board && (board.columns || []).some(function (c) {
+          return (c.cards || []).some(function (k) { return (k.stack || []).some(function (item) { return item.id === s.id; }); });
+        });
+      });
+      if (!stacks.length) return Promise.resolve(false);
+      created = created.filter(function (c) { return stacks.some(function (s) { return s.bid === c.bid && s.card === c.id; }); });
+    }
     return unlink(stacks).then(function () {
       // lists made by this add go too, but only while still empty
-      var by = {}; (l.created || []).forEach(function (c) { (by[c.bid] = by[c.bid] || []).push(c.id); });
+      var by = {}; created.forEach(function (c) { (by[c.bid] = by[c.bid] || []).push(c.id); });
       var before = A().boards(), any = false;
       Object.keys(by).forEach(function (bid) {
         var b0 = boardById(bid); if (!b0) return; var b = JSON.parse(JSON.stringify(b0));
@@ -106964,7 +106978,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
         A().updateBoard(bid, function () { return b; });
       });
       var m = {};   // (unlink already took the +N back)
-      (l.created || []).forEach(function (c) { m['wn:' + c.id] = null; });
+      created.forEach(function (c) { m['wn:' + c.id] = null; });
       m['wl:' + id] = Object.assign({}, l, { undone: Date.now() });
       KN().setMany(m);
       return any ? written(before).then(function () { return true; }) : true;
@@ -116414,9 +116428,10 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     document.body.appendChild(el); L.el = el; L.head = el.querySelector('.ins-head'); L.body = el.querySelector('.ins-body'); L.open = true;
     if (!reduce && el.animate) el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
   }
-  function closeLib() { if (!L.open) return; var el = L.el; L.open = false; L.el = null; el.remove(); rerender(); }
-  function library(tab) { shell(); L.view = 'list'; L.tab = tab || L.tab || 'all'; L.cat = L.cat || ''; draw(); }
-  function growView() { shell(); L.view = 'grow'; draw(); }
+  function closeLib() { if (!L.open) return; var el = L.el; L.open = false; L.el = null; L.trackSave = null; el.remove(); rerender(); }
+  function library(tab, trackSave) { shell(); L.trackSave = trackSave; L.view = 'list'; L.tab = tab || L.tab || 'all'; L.cat = L.cat || ''; draw(); }
+  function growView() { shell(); L.trackSave = null; L.view = 'grow'; draw(); }
+  function trackLibrarySave(save) { if (L.trackSave) L.trackSave(save); return save; }
   function head(title, back) { L.head.innerHTML = (back ? '<button type="button" class="ins-b" data-back aria-label="Back">‹</button>' : '') + '<h2>' + esc(title) + '</h2><button type="button" class="ins-b" data-x aria-label="Close">×</button>'; }
   function draw() {
     if (L.view === 'grow') return drawGrow();
@@ -116457,7 +116472,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (t.closest('[data-grow]')) { L.view = 'grow'; return draw(); }
     if ((g = t.closest('[data-cat]'))) { L.cat = g.getAttribute('data-cat'); return draw(); }
     if ((g = t.closest('[data-open]'))) { L.pid = g.getAttribute('data-open'); try { L.ctx = JSON.parse(g.getAttribute('data-ctx') || 'null'); } catch (x) { L.ctx = null; } L.view = 'detail'; return draw(); }
-    if (t.closest('[data-dsave]')) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); answer(L.pid, tx, { inbox: ib }).then(function () { toast(ib ? 'Saved — also in your Inbox' : 'Saved to your Inspiration journal'); draw(); }); return; }
+    if (t.closest('[data-dsave]')) { var tx = L.body.querySelector('[data-dtext]').value, ib = L.body.querySelector('[data-dinbox]').checked; if (!String(tx).trim()) return toast('Write a word or two first.'); trackLibrarySave(answer(L.pid, tx, { inbox: ib })).then(function () { toast(ib ? 'Saved — also in your Inbox' : 'Saved to your Inspiration journal'); draw(); }); return; }
     if (t.closest('[data-dexplore]')) { var p = prompt(L.pid), c = L.ctx; closeLib(); log(L.pid, 'explore'); setTimeout(function () { explore(p, c); }, 150); return; }
     if (t.closest('[data-dfav]')) { favorite(L.pid, !fav(L.pid)); return draw(); }
     if ((g = t.closest('[data-dela]'))) { var delAt = +g.getAttribute('data-dela'), gone = answers(L.pid).filter(function (a) { return a.at === delAt; })[0]; unanswer(L.pid, delAt); var dt = toast('Answer deleted', { destructive: true }); /* Batch G (B17+B18) */ if (gone && dt && dt.appendChild) { var du = document.createElement('button'); du.type = 'button'; du.textContent = 'Undo'; du.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer;white-space:nowrap;flex:none'; du.addEventListener('click', function (ev) { ev.stopPropagation(); dt.click(); var back = answers(L.pid).slice(); if (!back.some(function (a) { return a.at === gone.at; })) back.push(gone); back.sort(function (a, b) { return a.at - b.at; }); KN().set('ins:ans:' + L.pid, back.slice(-50), true); try { draw(); } catch (e) {} }); dt.appendChild(du); } return draw(); }
@@ -116466,7 +116481,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if ((g = t.closest('[data-gapply]'))) {
       var item = L.grow[+g.getAttribute('data-gapply')]; if (!item) return;
       if (item.kind === 'discover') { closeLib(); setTimeout(function () { applyGrow(item); }, 150); return; }
-      applyGrow(item).then(function (r) {
+      trackLibrarySave(applyGrow(item)).then(function (r) {
         log(item.id, 'grow'); draw();
         var el = toast('Done — ' + item.title.replace(/^Create |^Move /, '').toLowerCase(), { duration: 7000 });
         if (el && el.appendChild && r && r.undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.style.cssText = 'margin-left:10px;font-weight:700;color:#5ac8fa;background:none;border:0;cursor:pointer'; u.addEventListener('click', function (ev) { ev.stopPropagation(); el.click(); Promise.resolve(r.undo()).then(function () { toast('Undone'); if (L.open) draw(); }); }); el.appendChild(u); }
@@ -117655,19 +117670,19 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
   }
   // what changed on the boards while another tool was open → one "Saved → …" with Open · Change · Undo
   function snapshot() { var m = {}; worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { m[s.id] = 1; }); }); }); }); return m; }
-  function arrivals(before) {
+  function arrivals(includes) {
     var out = [];
-    worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { if (!before[s.id]) out.push({ bid: w.bid, col: c.id, card: k.id, list: k.title, world: w.title, sid: s.id, title: s.title }); }); }); }); });
+    worlds().forEach(function (w) { (w.b.columns || []).forEach(function (c) { (c.cards || []).forEach(function (k) { (k.stack || []).forEach(function (s) { if (includes(w.bid, s.id)) out.push({ bid: w.bid, col: c.id, card: k.id, list: k.title, world: w.title, sid: s.id, title: s.title }); }); }); }); });
     return out;
   }
-  function savedFrom(news) {
+  function savedFrom(news, undo) {
     if (!news.length) return;
     var byList = {}; news.forEach(function (x) { (byList[x.card] = byList[x.card] || []).push(x); });
     var lists = Object.keys(byList), first = byList[lists[0]][0], n = news.length;
     var msg = 'Saved ' + (n === 1 ? '“' + first.title + '”' : n + ' things') + ' → ' + (lists.length === 1 ? first.list : lists.length + ' lists');
     saved(msg, [['Open', function () { go([{ t: 'home' }, { t: 'world', bid: first.bid }, { t: 'cat', bid: first.bid, col: first.col }, { t: 'list', bid: first.bid, col: first.col, card: first.card }], null, 'in'); }],
       ['Change', function () { moveSheet(news); }],
-      ['Undo', function () { undoArrivals(news); }]]);
+      ['Undo', undo || function () { undoArrivals(news); }]]);
   }
   function undoArrivals(news) {
     var logs = window.MinestCapture && MinestCapture.logs ? MinestCapture.logs() : [], ids = {}; news.forEach(function (x) { ids[x.sid] = 1; });
@@ -117789,15 +117804,21 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
 
   // ================================================================== actions
   // open another Minest tool on top; come back to the same place when it closes
-  function onTop(fn, quiet) { closeSheet(true); var before = quiet ? null : snapshot(); try { fn(); } catch (e) { toast('✗ That could not open.'); } watchReturn(before); }
+  function onTop(fn, quiet, scopedReceipt) {
+    closeSheet(true);
+    var before = quiet || scopedReceipt ? null : snapshot();
+    try { fn(); } catch (e) { toast('✗ That could not open.'); }
+    watchReturn(scopedReceipt || (before && function () { savedFrom(arrivals(function (bid, id) { return !before[id]; })); }), !!scopedReceipt);
+  }
   var watchT = 0;
-  function watchReturn(before) {
+  function watchReturn(receipt, scoped) {
     clearTimeout(watchT); var seen = false, t0 = Date.now();
+    var layers = '.mw,.wc,' + (scoped ? '.st[role="dialog"]' : '.st') + ',.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins';
     (function poll() {
       if (!ui.open) return;
-      var top = !!document.querySelector('.mw,.wc,.st,.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins');
+      var top = !!document.querySelector(layers);
       if (top) seen = true;
-      if (seen && !top) { var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; if (before) setTimeout(function () { savedFrom(arrivals(before)); }, 350); return; }
+      if (seen && !top) { var y = ui.body.scrollTop; render(); ui.body.scrollTop = y; if (receipt) setTimeout(receipt, 350); return; }
       if (!seen && Date.now() - t0 > 5000) return;
       watchT = setTimeout(poll, 300);
     })();
@@ -117807,6 +117828,32 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (window.MinestStarter && MinestStarter.openItem) return onTop(function () { MinestStarter.openItem(n.bid, sid); }, true);
     var k = cardOf(b, n.card); close(); setTimeout(function () { try { A().openCardIn(n.bid, n.col, k.id); } catch (e) {} }, 200);
   }
+  function openInspiration(tab) {
+    if (!window.MinestInspire) return;
+    var saves = [];
+    onTop(function () {
+      MinestInspire.library(tab, function (save) {
+        saves.push(save.then(function (result) { return result && result.log; }, function () {}));
+      });
+    }, false, function () {
+      Promise.all(saves).then(function (results) {
+        if (!ui.open) return;
+        var ids = new Map(), logs = results.filter(function (log) { return log && log.stacks.length; });
+        logs.forEach(function (log) { log.stacks.forEach(function (s) {
+          if (!ids.has(s.bid)) ids.set(s.bid, new Set());
+          ids.get(s.bid).add(s.id);
+        }); });
+        if (!ids.size) return;
+        var news = arrivals(function (bid, id) { return ids.has(bid) && ids.get(bid).has(id); });
+        savedFrom(news, function () {
+          function inReceipt(stack) { return news.some(function (item) { return item.bid === stack.bid && item.sid === stack.id; }); }
+          logs.slice().reverse().reduce(function (pending, log) {
+            return pending.then(function () { return MinestCapture.undo(log.id, inReceipt); });
+          }, Promise.resolve()).then(function () { toast('Undone'); if (ui.open) setTimeout(render, 250); });
+        });
+      });
+    });
+  }
   function secAction(what) {
     closeSheet(true);
     var n = cur(), bid = n.bid || (worlds()[0] || {}).bid;
@@ -117814,7 +117861,7 @@ window.__MINEST_INSPIRATIONS = {"format":"minest.inspirations/1","version":"1.0.
     if (what === 'discover' && window.MinestDiscover) return onTop(function () { MinestDiscover.open(); }, true);
     if (what === 'frameworks' && window.MinestFrameworks) return onTop(function () { MinestFrameworks.open(); }, true);
     if (what === 'assets') return assetLibrary();
-    if (what === 'inspiration' && window.MinestInspire) return onTop(function () { MinestInspire.library(); });
+    if (what === 'inspiration') return openInspiration();
     if (what === 'grow' && window.MinestInspire) return onTop(function () { MinestInspire.grow(); });
     if (what === 'templates' && window.MinestMyWorld) return onTop(function () { MinestMyWorld.gallery(); });
     if (what === 'activity' && window.MinestCapture) return onTop(function () { MinestCapture.open(); }, true);
@@ -124930,7 +124977,7 @@ function svgSet(g, list) {   // redraw only what changed: a part with the same m
     s.__camTf = tf; var kf = [{ transform: tf }, { transform: tf }]; if (s.__camA) s.__camA.effect.setKeyframes(kf); else s.__camA = s.animate(kf, { duration: 1e9, fill: 'forwards' }); }
   function fit() {
     var r = el.querySelector('.mn-dsp-scene').parentNode.getBoundingClientRect(), b = lbox(), span = (b.x1 - b.x0) + (b.y1 - b.y0), w = span * CW + 24, h = span * CH + 130, c = P((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0);
-    V.cam.z = clamp(Math.max(span > 18 ? .45 : .72, Math.min(r.width / w, r.height / h)), .3, 2.2); V.cam.x = r.width / 2 - c[0] * V.cam.z; V.cam.y = r.height / 2 - c[1] * V.cam.z + 64 * V.cam.z; V.fitZ = V.cam.z; camera();
+    V.cam.z = clamp(Math.max(span > 18 ? .45 : .72, Math.min(r.width / w, r.height / h)), .3, 2.2); V.cam.x = r.width / 2 - c[0] * V.cam.z; V.cam.y = r.height / 2 - c[1] * V.cam.z + (document.documentElement.classList.contains('wf81') ? 12 : 64) * V.cam.z; V.fitZ = V.cam.z; camera();   /* fold console 2.0 */
   }
   function toFloor(cx, cy) {   // a point on the screen → a world cell position on the ground
     var r = el.querySelector('.mn-dsp-scene').parentNode.getBoundingClientRect(), sx = (cx - r.left - V.cam.x) / V.cam.z, sy = (cy - r.top - V.cam.y) / V.cam.z;
@@ -183162,9 +183209,15 @@ html.mn-type3d-on #minest-mini-pet-p0{visibility:hidden!important}
 <script src="spatial-home/js/start-controls.js?v=3"></script>
 
 <!-- Shared 13-level Live runtime: all teacher and student entry points. -->
-<link rel="stylesheet" href="live-games/extra-games.css?v=13-1">
+<link rel="stylesheet" href="live-games/extra-games.css?v=13-2">
 <script src="live-games/extra-drag.js?v=13-1"></script>
-<script src="live-games/extra-runtime.js?v=13-1"></script>
+<script src="live-games/extra-runtime.js?v=13-2"></script>
+<!-- Minest Games 20: ten learning games (Live levels) and ten teaching games (tools/live-games/patch_games20.py). -->
+<link rel="stylesheet" href="live-games/games20/games20.css?v=1">
+<script src="live-games/games20/core.js?v=1"></script>
+<script src="live-games/games20/pack-water.js?v=1"></script>
+<script src="live-games/games20/learn.js?v=1"></script>
+<script src="live-games/games20/teach.js?v=1"></script>
 <!-- mn-toolkit-host:start -->
 <script>
 /* Minest · Cognitive Toolkit — the host side inside the Minest app (window.MinestToolkitHost)
@@ -183977,6 +184030,19 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
 #mn-bp .grid .it { height: 108px !important; min-height: 108px !important; min-width: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 #mn-bp .it img, #mn-bp .it i { flex: none; }
 #mn-bp .it span { flex: none; line-height: 18px; }
+#mn-bp .grid.ixg { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)) !important; }
+#mn-bp .grid.ixg .it { height: 84px !important; min-height: 84px !important; padding: 4px 2px 3px; }
+#mn-bp .grid.ixg .it img { width: 52px; height: 52px; }
+#mn-bp .grid.ixg .it i { height: 52px; line-height: 52px; }
+#mn-bp .grid.ixg .it i.ixw { opacity: .45; }
+#mn-bp .grid.ixg .it i svg.px { width: 36px; height: 36px; margin: 8px auto; }
+#mn-bp .grid.ixg .it span { font-size: 10px; line-height: 14px; padding: 0 2px; }
+#mn-bp .grid.ixg h5.ixh { margin-top: 6px; }
+#mn-bp .grid.ixg .ixc { grid-column: 1 / -1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 2; padding: 0 0 4px; background: #c6c6c6; touch-action: pan-x; }
+#mn-bp .grid.ixg .ixc::-webkit-scrollbar { display: none; }
+#mn-bp .grid.ixg .ixc button { flex: none; min-height: 30px; padding: 3px 9px; border: 2px solid #111; border-radius: 0; background: #8b8b8b; color: #fff; font: inherit; font-size: 11px; font-weight: 700; text-shadow: 1px 1px 0 #3f3f3f; cursor: pointer; white-space: nowrap; }
+#mn-bp .grid.ixg .ixc button.on { background: #fff; color: #111; text-shadow: none; }
+#mn-bp .grid.ixg .ixc button em { font-style: normal; opacity: .75; margin-left: 2px; }
 
 /* the magic piano (2026-11-20): a layer that takes taps on the 3D keys, the bar, the keys on the screen */
 #sh-pianohit { position: absolute; inset: 0; z-index: 11; touch-action: none; cursor: pointer; }
@@ -186153,7 +186219,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
 
 /* Minest · Spatial Home — two rooms made from the interiors' GLBs (interiors-glb/assets, 2026-11-13):
    "kings-hall"  The King's Hall, Skokloster Castle (scan by Erik Lernestål, CC BY 4.0 — credited on screen)
-   "victorian"   The Victorian Study (Fox Dev assets, published with the author's permission per the user)
+   "victorian"   The Victorian Study (Minest's own rebuild: CC0 models from Poly Haven, tools/victorian-cc0)
    Each room gets an office corner with Spatial Home's own desk, chair, shelf and cabinet, so every thing keeps its usual
    place (the same anchor names as the other rooms); the EC–6 board stands on an easel. The rest of the hall is open to
    walk; what you cannot walk through comes from the model itself (triangles between knee and chest height, rasterised
@@ -187603,7 +187669,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
 9502: { p: [-0.85, -3.65], ry: -1.15 }, 9503: { p: [-0.35, -4.95], ry: -1.3 },                // two armchairs in the left foreground
 9500: { p: [-3.2, -10.9], ry: -1.36 }, 9501: { p: [-1.8, -10.4], ry: -0.99 },   // the fireplace pair, in the left foreground facing the fire
     9504: { p: VNT, ry: 0 }, 9506: { p: VNT, ry: 0 } };                                         // the round tables; the pedestal desk
-  var VICT = { realistic: true, id: 'victorian', name: 'EC–6 Victorian Study', finish: victorianFinish, glb: 'interiors-glb/assets/victorian_study.glb', lite: 'interiors-glb/assets/victorian_study_1k.glb', h: 6.5, lit: true, showroom: true,
+  var VICT = { realistic: true, id: 'victorian', name: 'EC–6 Victorian Study', finish: victorianFinish, glb: 'interiors-glb/assets/victorian_study_cc0.glb', lite: 'interiors-glb/assets/victorian_study_cc0_1k.glb', h: 6.5, lit: true, showroom: true,
     offset: [0, -0.2, -5.1], walk: [-8.4, -13.5, 8.4, 3.4], easel: null, far: 600,
     /* v20: each opening is one bay of the west bookcases, inside its uprights (bays: A −5.33…−7.06, B −7.29…−9.04,
        C −9.27…−11.00, D −11.23…−12.98; the front at x −8.36, the back at −8.85): A the rotating bookcase, C the board */
@@ -187628,7 +187694,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     movable: [
       { node: 'Armchair_NE', name: '扶手椅' }, { node: 'Armchair_NW', name: '扶手椅' }, { node: 'Armchair_SE', name: '扶手椅' }, { node: 'Armchair_SW', name: '扶手椅' },
       { node: 'Table_North', name: '圆桌' }, { node: 'Table_South', name: '圆桌 · 书桌' }, { node: 'Vase_North', name: '花瓶' }, { node: 'Vase_South', name: '花瓶' },
-      { node: 'Viola', name: '小提琴' }, { node: 'Rug_Hearth_North', name: '壁炉地毯' }, { node: 'Rug_Reading_South', name: '阅读地毯' },
+      { node: 'Viola', name: '座钟' }, { node: 'Rug_Hearth_North', name: '壁炉地毯' }, { node: 'Rug_Reading_South', name: '阅读地毯' },
       { node: 'Ladder_North', name: '图书梯' }, { node: 'Ladder_West', name: '图书梯' }
     ],
     anchors: {
@@ -187641,7 +187707,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       'floor.film': { p: [3.4, 0, -0.4], ry: -Math.PI / 2 }, 'floor.portal': { p: [VDOOR.x, 0, VDOOR.z], ry: -Math.PI / 2 }, 'floor.holo': { p: [-6.3, 0, 0.9], ry: Math.PI / 2 },
       'floor.window': { p: [VW.x, 0, VW.z], ry: -Math.PI / 2, w: VW.w, h: VW.h }
     },
-    credit: 'Victorian Study — Fox Dev assets, with the author\u2019s permission' };
+    credit: 'Victorian Study — Minest, with CC0 models from Poly Haven' };
 
   /* ───────── Outdoor offices (2026-11-14): argon's four painted 3D landscapes (outdoor-workspace) as places to work ─────────
      Each is argon's scene exactly as made — no stitching — seen from its own projection point (fitted from the mesh's UVs:
@@ -193705,7 +193771,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   }
   /* block-style pixel icon for a thing that has one (pixicons.js), else its emoji */
   function pix(it) { var P = root.SpatialPixIcons, id = it && it.ref && it.ref.fn; return P && id && P.has(id) ? P.svg(id) : (it.icon || ''); }
-  function open(host) {
+  function open(host, cat) {
     css();
     if (!ui) {
       var el = document.createElement('div'); el.id = 'mn-bp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Magical Backpack'); el.setAttribute('popover', 'manual');
@@ -193720,7 +193786,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       });
       el.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(false); } });
     }
-    ui.host = host; ui.el.hidden = false;
+    ui.host = host; if (cat) { ui.cat = cat; ui.sel = null; } ui.el.hidden = false;
     try { if (ui.el.showPopover && !ui.el.matches(':popover-open')) ui.el.showPopover(); } catch (e) {}
     if (!host.reduced || !host.reduced()) { ui.el.classList.remove('opening'); void ui.el.offsetWidth; ui.el.classList.add('opening'); }
     render();
@@ -193754,39 +193820,96 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     summary: '官网介绍 3500+ 免费可商用的 Three.js ES 模块模型。',
     details: '模型可在线调整颜色、比例与部件细节，并按中世纪村庄、城市街区、太空基地等主题套件整理。具体模型许可请以 Polyfork 页面说明为准。'
   }];
+  var LIBPIC = {};
+  function libPic(id) { if (LIBPIC[id]) return LIBPIC[id]; try { var c = LIB && LIB.cached && LIB.cached(id); if (c) LIBPIC[id] = c; return c || ''; } catch (e) { return ''; } }
+  function ixFill(grid) {   // pictures for the slots on screen: library stills four at a time, the backpack's own models one at a time
+    var gen = (ui.gen = (ui.gen || 0) + 1), busy = 0, T = ui.host.THREE, all = items();
+    function step() {
+      if (!ui || ui.gen !== gen || ui.el.hidden || ui.cat !== 'index') return;
+      var bounds = grid.getBoundingClientRect(), slots = grid.querySelectorAll('i[data-th],i[data-lt]');
+      for (var j = 0; j < slots.length && busy < 4; j++) {
+        var slot = slots[j], box = slot.getBoundingClientRect();
+        if (box.bottom < bounds.top - 60 || box.top > bounds.bottom + 60) continue;
+        var k = slot.getAttribute('data-th');
+        if (k != null && busy) return;
+        busy++; run(slot, k, slot.getAttribute('data-lt'));
+        if (k != null) return;
+      }
+    }
+    function run(slot, k, id) {
+      var done = false;
+      slot.removeAttribute('data-th'); slot.removeAttribute('data-lt');
+      var put = function (src) {
+        if (done) return; done = true; busy--;
+        if (src && slot.isConnected) { var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.src = src; slot.replaceWith(im); }
+        setTimeout(step, 0);
+      };
+      if (k != null) {
+        (root.requestIdleCallback || function (fn) { return setTimeout(fn, 60); })(function () {
+          var it = all.filter(function (x) { return x.key === k; })[0], src = '';
+          try { src = it ? thumb(T, it) : ''; } catch (e) {}
+          put(src);
+        }, { timeout: 350 });
+      } else {
+        setTimeout(function () { put(''); }, 6000);
+        try { Promise.resolve(LIB.thumb(id)).then(function (u) { if (u) LIBPIC[id] = u; put(u); }, function () { put(''); }); } catch (e) { put(''); }
+      }
+    }
+    grid.onscroll = step; step();
+  }
   function renderIndex(all, grid) {
     var q = ui.q, hit = function (t) { return !q || String(t).toLowerCase().indexOf(q) >= 0; };
-    var h = '<h5>背包里的物品 · 可以直接放出来</h5>';
-    BP_GROUPS.forEach(function (g) {
-      var list = all.filter(function (it) { return it.cat === g[0] && hit(it.name + ' ' + (it.note || '') + ' ' + (it.en || '')); });
-      if (!list.length) return;
-      h += '<div class="ix"><b>' + g[1] + ' <em>' + list.length + '</em></b>' + list.map(function (it) {
-        return '<button type="button" data-key="' + esc(it.key) + '" class="' + (ui.sel === it.key ? 'sel' : '') + (it.ready === false ? ' off' : '') + '">' + esc(it.name) + (it.ready === false ? ' · 未完成' : '') + '</button>';
-      }).join('') + '</div>';
-    });
-    var sources = EXTERNAL_LIBRARIES.filter(function (a) { return hit(a.name + ' ' + a.summary + ' ' + a.details); });
-    if (sources.length) {
-      h += '<h5>外部 3D 模型库</h5><div class="ix">' + sources.map(function (a) {
-        return '<button type="button" data-lib="' + esc(a.id) + '" class="' + (ui.lib === a.id ? 'sel' : '') + '" title="' + esc(a.summary) + '">' + esc(a.name) + '</button>';
-      }).join('') + '</div>';
-    }
-    if (!LIB) {
-      h += '<h5>My World 3D 库</h5><div class="ix"><span class="ixnote">' + (libWait ? '正在读取建筑库…' : '在 Minest 里打开背包时，这里会列出 My World 所有已上线的建筑、物件、室内和世界。') + '</span></div>';
-      grid.innerHTML = h;
-      lib3d().then(function (L) { if (L && ui && ui.cat === 'index' && !ui.el.hidden) render(); else if (!L && ui && ui.cat === 'index') { var n = grid.querySelector('.ixnote'); if (n) n.textContent = '这个页面里没有 My World 的 3D 库（在 Minest 里打开背包才会列出）。'; } });
+    var scroll = grid.scrollTop, host = ui.host, PV = null; try { PV = previewer(host.THREE); } catch (e) {}
+    var here = !!(ui.host && ui.host.placeLib);   // My World's island: the library is what goes down here, so its categories come first
+    var C = LIB ? (LIB.catalog || {}) : null;
+    var own = BP_GROUPS.map(function (g) {
+      return { id: 'bp:' + g[0], name: g[1], list: all.filter(function (it) { return it.cat === g[0] && hit(it.name + ' ' + (it.note || '') + ' ' + (it.en || '')); }) };
+    }).filter(function (c) { return c.list.length; });
+    var lib = LIB_GROUPS.map(function (g) {
+      return { id: 'lib:' + g[0], name: g[1], lib: true, list: C ? (C[g[0]] || []).filter(function (x) { return hit(x.name + ' ' + (x.subtitle || '') + ' ' + (x.category || '') + ' ' + x.id); }) : null };
+    }).filter(function (c) { return !c.list || c.list.length; });
+    var ext = { id: 'ext', name: '外部 3D 模型库', ext: true, list: EXTERNAL_LIBRARIES.filter(function (x) { return hit(x.name + ' ' + x.summary + ' ' + x.details); }) };
+    var cats = (here ? lib.concat(own) : own.concat(lib)).concat(ext.list.length ? [ext] : []);
+    var cur = cats.filter(function (c) { return c.id === ui.ixc; })[0];
+    if (!cur || (q && cur.list && !cur.list.length)) cur = cats.filter(function (c) { return !q || !c.list || c.list.length; })[0] || cats[0];
+    ui.ixc = cur ? cur.id : null;
+    var h = '<div class="ixc" role="tablist" aria-label="Index 分类">' + cats.map(function (c) {
+      return '<button type="button" role="tab" aria-selected="' + (c === cur) + '" data-ixc="' + c.id + '" class="' + (c === cur ? 'on' : '') + '">' + c.name + (c.list ? ' <em>' + c.list.length + '</em>' : '') + '</button>';
+    }).join('') + '</div>';
+    if (!cur) { grid.innerHTML = h + '<h5>没有找到</h5>'; return; }
+    if (cur.ext) {
+      grid.innerHTML = h + '<h5 class="ixh">外部 3D 模型库</h5>' + cur.list.map(function (x) {
+        return '<button type="button" class="it' + (ui.lib === x.id ? ' sel' : '') + '" data-lib="' + esc(x.id) + '" title="' + esc(x.summary) + '"><i>3D</i><span>' + esc(x.name) + '</span></button>';
+      }).join('');
+      grid.scrollTop = scroll;
       return;
     }
-    var C = LIB.catalog || {}, total = 0;
-    LIB_GROUPS.forEach(function (g) { total += (C[g[0]] || []).length; });
-    h += '<h5>My World 3D 库 · 共 ' + total + ' 件已上线 · 在 My World 的「建造」里摆放</h5>';
-    LIB_GROUPS.forEach(function (g) {
-      var list = (C[g[0]] || []).filter(function (a) { return hit(a.name + ' ' + (a.subtitle || '') + ' ' + (a.category || '') + ' ' + a.id); });
-      if (!list.length) return;
-      h += '<div class="ix"><b>' + g[1] + ' <em>' + list.length + '</em></b>' + list.map(function (a) {
-        return '<button type="button" data-lib="' + esc(a.id) + '" class="' + (ui.lib === a.id ? 'sel' : '') + '" title="' + esc(a.subtitle || a.category || '') + '">' + esc(a.name) + '</button>';
-      }).join('') + '</div>';
-    });
-    grid.innerHTML = h;
+    if (!cur.lib) {
+      h += '<h5 class="ixh">' + (here ? '背包里的物品 · 在 Spatial Home 和圣托里尼里摆放' : '背包里的物品 · 可以直接放出来') + '</h5>' + cur.list.map(function (it) {
+        var ok = it.ready !== false, src = ok && PV ? PV.cache[it.key] : '', st = {}; try { st = host.status(it) || {}; } catch (e) {}
+        var tip = it.name + (ok ? '' : ' · 未完成') + (it.note ? ' — ' + it.note : '');
+        return '<button type="button" class="it' + (ui.sel === it.key ? ' sel' : '') + (ok ? '' : ' off') + '" data-key="' + esc(it.key) + '" title="' + esc(tip) + '">' +
+          (src ? '<img alt="" src="' + src + '">' : '<i' + (ok && PV && src === undefined ? ' data-th="' + esc(it.key) + '"' : '') + '>' + pix(it) + '</i>') + '<span>' + esc(it.name) + '</span>' +
+          (st.badge ? '<b class="' + st.cls + '">' + esc(st.badge) + '</b>' : '') + '</button>';
+      }).join('');
+      grid.innerHTML = h; grid.scrollTop = scroll; ixFill(grid);
+      return;
+    }
+    if (!LIB) {   // the library is read only when one of its categories is opened
+      h += '<h5 class="ixh ixnote">正在读取 My World 3D 库…</h5>';
+      grid.innerHTML = h; grid.scrollTop = 0;
+      lib3d().then(function (L) {
+        if (!ui || ui.cat !== 'index' || ui.el.hidden) return;
+        if (L) render(); else { var n = grid.querySelector('.ixnote'); if (n) n.textContent = '这个页面里没有 My World 的 3D 库（在 Minest 里打开背包才会列出）。'; }
+      });
+      return;
+    }
+    h += '<h5 class="ixh">My World 3D 库 · ' + (here ? '点一件，再点「放到岛上」' : '在 My World 的「建造」里摆放') + '</h5>' + cur.list.map(function (x) {
+      var src = libPic(x.id), tip = x.name + (x.subtitle || x.category ? ' — ' + (x.subtitle || x.category) : '');
+      return '<button type="button" class="it' + (ui.lib === x.id ? ' sel' : '') + '" data-lib="' + esc(x.id) + '" title="' + esc(tip) + '">' +
+        (src ? '<img alt="" decoding="async" src="' + src + '">' : '<i' + (LIB.thumb ? ' data-lt="' + esc(x.id) + '"' : '') + ' class="ixw">·</i>') + '<span>' + esc(x.name) + '</span></button>';
+    }).join('');
+    grid.innerHTML = h; grid.scrollTop = scroll; ixFill(grid);
   }
   function libPreview(pv) {
     var a = null, id = ui.lib;
@@ -193800,14 +193923,18 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     LIB_GROUPS.some(function (g) { row = (C[g[0]] || []).filter(function (x) { return x.id === id; })[0]; return !!row; });
     row = row || a || { id: id, name: id };
     var names = { building: '建筑', object: '物件', diorama: '室内', world: '世界', subisland: '小岛', center: '中心岛样式' };
-    pv.innerHTML = '<div class="ixpic" aria-hidden="true">…</div><h4>' + esc(row.name) + '</h4><dl><dt>类型</dt><dd>' + esc(names[kind] || kind || '') + '</dd>' +
+    var grp = ''; LIB_GROUPS.some(function (g) { if ((C[g[0]] || []).some(function (x) { return x.id === id; })) { grp = g[0]; return true; } return false; });
+    var here = !!(ui.host && ui.host.placeLib), canPut = here && (grp === 'building' || grp === 'object' || grp === 'diorama');
+    var put = canPut ? '<div class="acts"><button type="button" class="pri" data-bp="libplace">放到岛上</button></div>' : '';
+    pv.innerHTML = '<div class="ixpic" aria-hidden="true">…</div><h4>' + esc(row.name) + '</h4>' + put + '<dl><dt>类型</dt><dd>' + esc(names[kind] || names[grp] || kind || '') + '</dd>' +
       (row.subtitle ? '<dt>说明</dt><dd>' + esc(row.subtitle) + '</dd>' : '') + (row.category ? '<dt>分类</dt><dd>' + esc(row.category) + '</dd>' : '') +
-      '<dt>编号</dt><dd>' + esc(id) + '</dd><dt>状态</dt><dd>已上线 · 在 My World 的「建造」里摆放</dd></dl>';
+      '<dt>编号</dt><dd>' + esc(id) + '</dd><dt>状态</dt><dd>' + (canPut ? '已上线 · 可以放到这座岛上' : here ? '已上线 · 岛的外观，在 Island Gallery 里选用' : '已上线 · 在 My World 的「建造」里摆放') + '</dd></dl>';
     if (LIB.thumb) LIB.thumb(id).then(function (src) { var pic = pv.querySelector('.ixpic'); if (pic && src && ui.lib === id) pic.outerHTML = '<img class="ixpic" alt="' + esc(row.name) + '" src="' + src + '">'; else if (pic) pic.textContent = ''; }, function () {});
   }
   function render() {
     var all = items(), host = ui.host, p = pref(), queue = [], grid = ui.el.querySelector('.grid'), scroll = grid.scrollTop;
     ui.el.querySelector('.tabs').innerHTML = CATS.map(function (c) { return '<button type="button" data-cat="' + c[0] + '" class="' + (ui.cat === c[0] ? 'on' : '') + '" title="' + c[2] + '">' + c[1] + '</button>'; }).join('');
+    grid.classList.toggle('ixg', ui.cat === 'index');
     if (ui.cat === 'index') { renderIndex(all, grid); preview(); hotbar(host); return; }
     var list = all.filter(function (it) { return ui.cat === 'all' || (ui.cat === 'fav' ? p.fav.indexOf(it.key) >= 0 : it.cat === ui.cat); })
       .filter(function (it) { return !ui.q || (it.name + ' ' + (it.note || '') + ' ' + (it.en || '')).toLowerCase().indexOf(ui.q) >= 0; });
@@ -193858,7 +193985,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   function preview() {
     var pv = ui.el.querySelector('.pv'), it = selected(), host = ui.host, T = host.THREE;
     cancelAnimationFrame(ui.raf); ui.raf = 0;
-    if (ui.cat === 'index' && ui.lib) return libPreview(pv);
+    if (ui.cat === 'index' && ui.lib && (LIB || ui.lib === 'source:polyfork')) return libPreview(pv);
     if (!it) { pv.innerHTML = '<p style="margin-top:20px">选一件物品：看它的 3D 模型、尺寸和放置要求，然后一键放进世界。</p><p>桌面：R 旋转 · ←→↑↓ 微调 · Enter 放好 · Esc 取消</p>'; return; }
     var st = host.status(it), PLACE = { floor: '地面 / 展台 / 室外', wall: '墙面', surface: '桌面 / 柜面 / 货架 / 展台' };
     var kindName = { template: '模板 · 可以放多个', owned: '实体作品 · 只有一件', function: '功能物件 · 放好后可进入功能' }[it.kind];
@@ -193892,11 +194019,13 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   function onClick(e) {
     var b = e.target.closest('button'); if (!b || !ui) return;
     var host = ui.host;
+    if (b.dataset.ixc) { ui.ixc = b.dataset.ixc; ui.el.querySelector('.grid').scrollTop = 0; render(); return; }
     if (b.dataset.cat) { ui.cat = b.dataset.cat; render(); return; }
     if (b.dataset.key) { ui.sel = b.dataset.key; ui.lib = null; render(); return; }
     if (b.dataset.lib) { ui.lib = b.dataset.lib; ui.sel = null; render(); return; }
     var a = b.dataset.bp, it = selected();
     if (a === 'close') { close(); return; }
+    if (a === 'libplace') { if (host.placeLib && ui.lib && host.placeLib(ui.lib) !== false) close(true); return; }
     if (a === 'open-polyfork') { root.open(EXTERNAL_LIBRARIES[0].url, '_blank', 'noopener,noreferrer'); return; }
     if (!it) return;
     if (a === 'fav') { var on = toggleFav(it.key); host.toast(on ? '★ 加入收藏夹和快捷栏' : '已从收藏夹拿出'); render(); return; }
@@ -195286,8 +195415,8 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     knowledge: { title: 'Knowledge', targets: [{
       id: 'MinestKnowledgeHub', label: 'Knowledge 知识', kind: 'host', entry: 'window.MinestKnowledgeHub.open()',
       test: function (w) { return has(w, 'MinestKnowledgeHub'); },
-      open: function (w) { if (!w.document.querySelector('.kh-bd')) w.MinestKnowledgeHub.open(); },
-      isOpen: function (w) { return !!w.document.querySelector('.kh-bd'); }, close: function (w) { if (w.document.querySelector('.kh-bd')) w.MinestKnowledgeHub.close(); }
+      open: function (w) { if (!w.document.querySelector('.kh')) w.MinestKnowledgeHub.open(); },
+      isOpen: function (w) { return !!w.document.querySelector('.kh'); }, close: function (w) { if (w.document.querySelector('.kh')) w.MinestKnowledgeHub.close(); }
     }], missing: '这个构建里没有 Knowledge（window.MinestKnowledgeHub）。' },
     carplay: { title: 'CarPlay', targets: [{
       id: 'MinestCarFlash', label: '车载闪卡 · CarPlay', kind: 'host', entry: 'window.MinestCarFlash.open()',
@@ -197129,21 +197258,30 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   /* ---------------------------------------------------------------- inside Minest: an entry in the Dock, and the room first if asked */
   var ICON = '🏛';
   var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11a8 8 0 0 1 16 0v9z"/><path d="M9 20v-5a3 3 0 0 1 6 0v5"/><path d="M3 20h18"/><path d="M12 3V1.8"/></svg>';
+  /* the Clun opening may be up (it shows at start, with the Dock over it): go in through its own way in, so it fades and
+     the Dock goes back; without it the room opens as before (Devin Review on #62) */
+  function openFromDock() {
+    var s = document.getElementById('mn-clun-splash');
+    if (s) { s.dispatchEvent(new Event('minest:enter-room')); return; }
+    PUB.open();
+  }
   function entries() {
     if (!document.getElementById('mn-spatial-home-trigger')) {     // a hidden button the Dock / native side can press
       var t = document.createElement('button'); t.type = 'button'; t.id = 'mn-spatial-home-trigger'; t.style.display = 'none'; t.setAttribute('aria-label', 'Spatial Home');
       t.addEventListener('click', function () { PUB.open(); }); document.body.appendChild(t);
     }
     var side = document.querySelector('.mn-bdock');                  // the glass Dock the page shows (as CarFlash does)
-    if (side && !side.querySelector('[data-spatial-home-dock]')) {
-      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
-      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); PUB.open(); });
+    // its own mark: the system keys, page keys and 看板 key carry data-spatial-home-dock too (so the room stays open when they
+    // are pressed), and as they come into the Dock first the tile used to think it was already there (2026-12-01)
+    if (side && !side.querySelector('[data-spatial-home-entry]')) {
+      var t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'mn-bapp mdk-tile mdk-t'; t2.setAttribute('data-spatial-home-dock', ''); t2.setAttribute('data-spatial-home-entry', ''); t2.title = 'Spatial Home · 我的房间'; t2.setAttribute('aria-label', 'Spatial Home · 我的房间');
+      t2.innerHTML = SVG; t2.addEventListener('click', function (e) { e.stopPropagation(); openFromDock(); });
       side.insertBefore(t2, side.firstChild);
     }
     var dock = document.querySelector('nav.ios-bottom-tab-bar');
-    if (dock && !dock.querySelector('[data-spatial-home-dock]')) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.title = 'Spatial Home · 我的房间';
-      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { PUB.open(); }; dock.appendChild(b);
+    if (dock && !dock.querySelector('[data-spatial-home-entry]')) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ios-tab-item'; b.setAttribute('data-spatial-home-dock', ''); b.setAttribute('data-spatial-home-entry', ''); b.title = 'Spatial Home · 我的房间';
+      b.innerHTML = '<span class="ios-tab-icon" aria-hidden="true">' + ICON + '</span><span class="ios-tab-label">房间</span>'; b.onclick = function () { openFromDock(); }; dock.appendChild(b);
     }
   }
   var queued = false;
@@ -197194,10 +197332,11 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     function room() { if (opened) return; opened = true; done(feature); }
     function end() {
       room(); clearTimeout(to); window.removeEventListener('message', on); window.removeEventListener('resize', fit); if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
-      clearInterval(dockT);
+      clearInterval(dockT); document.removeEventListener('keydown', keyWake, true);
       setTimeout(function () { f.style.transition = 'opacity .7s ease'; f.style.opacity = '0'; setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); dockTop(false); }, 800); }, 250);
     }
     f.addEventListener('minest:open-web', function () { feature = '@mac-web'; end(); });
+    f.addEventListener('minest:enter-room', function () { end(); });   // the Dock's Spatial Home key over the opening: in, as the door does
     function on(e) {
       if (e.source !== f.contentWindow || !e.data || typeof e.data.clun !== 'string') return;
       if (e.data.clun === 'ready') { ready = true; clearTimeout(to); prefetchRoom(); }
@@ -197205,6 +197344,14 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       else if (e.data.clun === 'enter') { feature = typeof e.data.feature === 'string' ? e.data.feature : (typeof e.data.action === 'string' && /^(pack|env|views|set)$/.test(e.data.action) ? '@' + e.data.action : null); end(); }   /* 进房间后打开某个功能，或按房间顶栏的同一个按钮（@pack 背包、@env 环境、@views 窗外、@set 设置） */   /* Clun 里点了 ≡ 的某项、或书桌上的打字机 / 羽毛笔：进房间后打开它 */
     }
     window.addEventListener('message', on);
+    /* keys on this page before the opening has the focus (desktop): a movement key tells the opening it was touched and
+       hands it the focus, so the next one walks; other keys (the Dock's) stay here */
+    function keyWake(e) {
+      if (!ready || opened || !/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/i.test(e.key || '')) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+      try { f.contentWindow.postMessage({ clunWake: 1 }, '*'); f.focus(); } catch (er) {}
+    }
+    document.addEventListener('keydown', keyWake, true);
   }
   /* 开屏放着的时候，把要进的房间的模型先下好（扫描房间 8 MB，iOS App 里走网络） */
   function prefetchRoom() { try { var env = settings().env || 'victorian'; if (window.SpatialGLB) setTimeout(function () { SpatialGLB.prefetch(env); }, 600); } catch (e) {} }
@@ -197787,6 +197934,171 @@ html.mn-bd #mn-sh #sh-credit{top:calc(10px + env(safe-area-inset-top));bottom:au
   function soon() { tm.forEach(clearTimeout); tm = [450, 1400, 3500].map(function (ms) { return setTimeout(park, ms); }); }   // the islands come in over a few seconds
   function boot() { new MO(soon).observe(document.body, { childList: true }); addEventListener('resize', soon, { passive: true }); soon(); }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+<style id="mn-fold-console-css">
+/* Minest · Duo fold console 2.0 (2026-11-29) — My World's levels console when the Duo stands half folded: the scene
+   in the top half, the console in the bottom half. Works on what is there (aside.wf: header · tool row · left keys ·
+   centre · right menu); tools/duo-fold/fold-console.js sets the classes and sizes named here.
+   · every key shows its whole label (the left keys had 7 px for an 11 px word)
+   · the left keys stand in two columns when one column would run under the bottom of the screen
+   · the tool row says what each icon is, and drops the keys the left column already has
+   · anything that scrolls shows that it does (a fade on the side that has more)
+   · a pop-out stays inside the console, beside the keys, and scrolls instead of running off the screen */
+html.wf-on aside.wf .wf-acts > button { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 2px !important; padding: 3px 2px !important; box-sizing: border-box !important; min-height: 44px !important; height: var(--wfp-key, 52px) !important; flex: 0 0 auto !important; overflow: hidden !important; }
+html.wf-on aside.wf .wf-acts > button > i { flex: 0 0 auto !important; display: block !important; height: 20px !important; min-height: 0 !important; line-height: 20px !important; font-size: 17px !important; font-style: normal !important; }
+html.wf-on aside.wf .wf-acts > button > i > svg, html.wf-on aside.wf .wf-acts > button > i > img, html.wf-on aside.wf .wf-acts > button > i > canvas { width: 20px !important; height: 20px !important; display: block !important; margin: 0 auto !important; }
+html.wf-on aside.wf .wf-acts > button > span { flex: 0 0 auto !important; display: block !important; height: auto !important; max-height: 2.3em !important; overflow: hidden !important; line-height: 1.15 !important; font-size: 10.5px !important; white-space: normal !important; text-align: center !important; overflow-wrap: anywhere !important; padding: 0 1px !important; }
+html.wf-on aside.wf .wf-acts > button { font-size: 10.5px !important; line-height: 1.15 !important; text-align: center !important; }
+html.wf-on aside.wf.wfp-two .wf-main { grid-template-columns: 136px minmax(0, 1fr) 76px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-auto-rows: var(--wfp-key, 48px) !important; gap: 6px !important; align-content: start !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button { width: auto !important; min-width: 0 !important; padding: 2px 1px !important; gap: 1px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button > i { height: 16px !important; line-height: 16px !important; font-size: 14px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button > i > svg, html.wf-on aside.wf.wfp-two .wf-acts > button > i > img, html.wf-on aside.wf.wfp-two .wf-acts > button > i > canvas { width: 16px !important; height: 16px !important; }
+html.wf-on aside.wf.wfp-two .wf-acts > button, html.wf-on aside.wf.wfp-two .wf-acts > button > span { font-size: 10px !important; line-height: 1.1 !important; }
+html.wf-on aside.wf.wfp-two .wf-pop { left: 144px !important; max-width: calc(100% - 152px) !important; }
+
+/* the tool row: an icon and its word */
+html.wf-on aside.wf .wf81-tools { gap: 5px !important; padding: 5px 8px !important; align-items: stretch !important; scroll-behavior: smooth; }
+html.wf-on aside.wf .wf81-tools > button { flex-direction: column !important; justify-content: center !important; gap: 1px !important; height: 44px !important; min-width: 44px !important; padding: 2px 5px !important; font-size: 16px !important; }
+html.wf-on aside.wf .wf81-tools > button[data-cap]::after { content: attr(data-cap); font: 700 9px/1 system-ui, -apple-system, sans-serif; letter-spacing: 0; white-space: nowrap; opacity: .92; }
+html.wf-on aside.wf .wf81-tools > button[data-cap] > span { display: none !important; }
+html.wf-on aside.wf .wf81-tools > button[data-wfp-dup] { display: none !important; }
+html.wf-on aside.wf .wf81-tools > button.wfp-wide { max-width: 74px !important; overflow: hidden !important; }
+html.wf-on aside.wf .wf81-tools.wfp-tight { gap: 3px !important; padding: 5px 6px !important; }
+html.wf-on aside.wf .wf81-tools.wfp-tight > button { min-width: 40px !important; padding: 2px 3px !important; }
+
+/* the trail of levels: a finger-sized chip */
+html.wf-on aside.wf .wf-crumbs > button { min-height: 40px !important; box-sizing: border-box !important; }
+
+/* what scrolls says so: a fade on the side that has more (classes from fold-console.js) */
+html.wf-on aside.wf .wfp-more-b { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+html.wf-on aside.wf .wfp-more-t { -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px); }
+html.wf-on aside.wf .wfp-more-t.wfp-more-b { -webkit-mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 26px), transparent); }
+html.wf-on aside.wf .wfp-more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+html.wf-on aside.wf .wfp-more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px); mask-image: linear-gradient(90deg, transparent, #000 30px); }
+html.wf-on aside.wf .wfp-more-l.wfp-more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+html.wf-on aside.wf .wf-acts, html.wf-on aside.wf .wf-menu, html.wf-on aside.wf .wf-center, html.wf-on aside.wf .wf-pop { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* a pop-out stays inside the console */
+html.wf-on aside.wf .wf-pop { max-height: calc(100% - 4px) !important; overflow-y: auto !important; box-sizing: border-box !important; max-width: calc(100% - 96px) !important; }
+
+html.wf-on aside.wf button:focus-visible { outline: 3px solid #ffd84a !important; outline-offset: 1px !important; }
+
+/* small keys in the middle (tabs, gallery chips) get a finger's height */
+html.wf-on aside.wf .wf-center button { min-height: 40px; }
+</style>
+<script id="mn-fold-console">
+/* Minest · Duo fold console 2.0 (2026-11-29) — see fold-console.css. The console is drawn by several older modules and
+   redrawn often, so this one only measures and marks what is there, after every redraw (classes, data-cap, data-wfp-dup
+   and one CSS variable — never a title, a label or a handler: other modules find their own keys by those):
+   left keys (one column or two, key height) · tool row (a word under every icon, no key twice) · scroll fades ·
+   pop-outs kept inside the console and put away by a tap outside · the scene fitted once more when the console
+   takes over the map's top bar. */
+(function () {
+  'use strict';
+  var GAP = 6;
+  if (typeof module === 'object' && module.exports) { module.exports = { plan: plan }; return; }   // the pure part, for tests
+  if (window.MinestFoldConsole) return;
+  var R = document.documentElement, queued = false;
+  var CAP = { 'guide and inspiration': 'Guide', 'explore or arrange': 'Explore', 'exhibitions': 'Halls', 'tile mode': 'Tiles', 'arrange for me': 'Arrange', 'reorganize': 'Shuffle', 'back to the main view': 'Main view', 'more land': 'Land', 'live view': 'Live' };
+  function wf() { return document.querySelector('aside.wf'); }
+  function shown(e) { return !!(e && (e.offsetWidth || e.offsetHeight) && !e.hidden); }
+  function words(s) { return String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function labelOf(b) { return words(b.getAttribute('aria-label') || b.title || b.textContent).split(/ (?=—)| - /)[0]; }
+  /* pure: how the left keys stand. n keys in a box h tall → { cols, key } (key height in px); two columns when one would overflow */
+  function plan(n, h) {
+    var one = Math.floor((h - (n - 1) * GAP) / Math.max(1, n));
+    if (one >= 44) return { cols: 1, key: Math.min(56, one) };
+    var rows = Math.ceil(n / 2), two = Math.floor((h - (rows - 1) * GAP) / rows);
+    return { cols: 2, key: Math.max(44, Math.min(56, two)) };
+  }
+  function caption(b) {
+    var raw = (b.getAttribute('aria-label') || b.title || '').trim(), k = words(raw).split(' — ')[0];
+    if (CAP[k]) return CAP[k];
+    var t = raw.replace(/^[^\p{L}\p{N}]+/u, '').split(/\s+[—:·(]\s*|:\s/)[0].trim();
+    if (!t) { var sp = b.querySelector('span'); t = sp ? sp.textContent.trim() : ''; }
+    if (t.length > 9) t = t.split(' ')[0];
+    return t.slice(0, 10);
+  }
+  function fade(el, axis) {
+    if (!el) return;
+    if (axis === 'y') { el.classList.toggle('wfp-more-t', el.scrollTop > 4); el.classList.toggle('wfp-more-b', el.scrollTop + el.clientHeight < el.scrollHeight - 4); }
+    else { el.classList.toggle('wfp-more-l', el.scrollLeft > 4); el.classList.toggle('wfp-more-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 4); }
+    if (!el.__wfpScroll) { el.__wfpScroll = 1; el.addEventListener('scroll', function () { fade(el, axis); }, { passive: true }); }
+  }
+  function tidy() {
+    queued = false;
+    var c = wf(); if (!c || !shown(c)) return;
+    // the left keys
+    var acts = c.querySelector('.wf-acts'), keys = acts ? [].filter.call(acts.children, function (b) { return b.tagName === 'BUTTON' && shown(b); }) : [];
+    if (acts && keys.length) {
+      var p = plan(keys.length, acts.clientHeight || 0), two = p.cols === 2 && c.clientWidth >= 560;   // a narrow side panel keeps one column and scrolls
+      if (c.classList.contains('wfp-two') !== two) c.classList.toggle('wfp-two', two);
+      if (acts.style.getPropertyValue('--wfp-key') !== p.key + 'px') acts.style.setProperty('--wfp-key', p.key + 'px');
+    }
+    // the tool row: a word under every icon; a key the left column already has is not shown twice
+    var row = c.querySelector('.wf81-tools');
+    if (row && shown(row)) {
+      var have = {}; keys.forEach(function (b) { var sp = b.querySelector('span'); have[words(sp ? sp.textContent : b.textContent).replace(/ ?▾/, '')] = 1; });
+      [].forEach.call(row.children, function (b) {
+        if (b.tagName !== 'BUTTON') return;
+        var k = labelOf(b), dup = !!have[k] && !b.classList.contains('wf81-exit');
+        if (b.hasAttribute('data-wfp-dup') !== dup) { if (dup) b.setAttribute('data-wfp-dup', ''); else b.removeAttribute('data-wfp-dup'); }
+        var long = b.textContent.trim().length > 6 && !b.classList.contains('wf81-exit');   // a chip with words of its own (the weather)
+        if (b.classList.contains('wfp-wide') !== long) b.classList.toggle('wfp-wide', long);
+        var cap = long || b.classList.contains('wf81-exit') ? '' : caption(b);
+        if ((b.getAttribute('data-cap') || '') !== cap) { if (cap) b.setAttribute('data-cap', cap); else b.removeAttribute('data-cap'); }
+      });
+      var nKeys = row.querySelectorAll('button:not([data-wfp-dup])').length;   // tighter only when it would not fit; looser again only when the keys change (no flip-flopping between redraws)
+      if (row.__wfpN !== nKeys) { row.__wfpN = nKeys; if (row.classList.contains('wfp-tight')) row.classList.remove('wfp-tight'); }
+      if (!row.classList.contains('wfp-tight') && row.scrollWidth > row.clientWidth + 1) row.classList.add('wfp-tight');
+      fade(row, 'x');
+    }
+    refit();
+    fade(acts, 'y'); fade(c.querySelector('.wf-menu'), 'y'); fade(c.querySelector('.wf-center'), 'y'); fade(c.querySelector('.wf-crumbs'), 'x');
+    // a pop-out: inside the console, whole
+    var pop = c.querySelector('.wf-pop'), main = c.querySelector('.wf-main');
+    if (pop && main) {
+      var room = Math.min(main.clientHeight, window.innerHeight - main.getBoundingClientRect().top) - 4, top = pop.offsetTop;
+      if (pop.offsetHeight > room) pop.style.maxHeight = Math.max(120, room) + 'px';
+      if (top + pop.offsetHeight > room) pop.style.top = Math.max(0, room - pop.offsetHeight) + 'px';
+      fade(pop, 'y');
+    }
+  }
+  /* a pop-out is put away by a tap anywhere outside it (the scene included), not only by its own key */
+  document.addEventListener('pointerdown', function (e) {
+    var c = wf(), pop = c && c.querySelector('.wf-pop'); if (!pop || !e.target.closest || e.target.closest('.wf-pop, [data-wfpop]')) return;
+    setTimeout(function () { var c2 = wf(), still = c2 && c2.querySelector('.wf-pop'), key = c2 && c2.querySelector('[data-wfpop][aria-expanded="true"]'); if (still && key) key.click(); }, 120);   // only if the tap did not already close it
+  }, true);
+  /* the console takes over the map's top bar (html.wf81) a moment after the scene was first fitted: fit once more,
+     unless a finger has already moved the scene. The map's own "See it all" does the fitting. */
+  var bar = null, touched = false;
+  document.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('.mn-dsp-scene')) touched = true; }, true);
+  function refit() {
+    var on = R.classList.contains('wf81'); if (on === bar) return; var first = bar === null; bar = on;
+    if (!wf()) { bar = null; touched = false; return; }
+    if (touched && !first) return;
+    setTimeout(function () { var b = document.querySelector('.mn-dsp [data-cam="fit"]'); if (b && wf() && !touched && !R.classList.contains('wf-walk')) { try { b.click(); } catch (e) {} } }, 200);
+  }
+  /* a key of the console changed the island (tiles, undo, arrange …) and the camera stayed where the old one was:
+     when nothing of the island is left in the scene half, show it all again */
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('aside.wf')) return;
+    setTimeout(function () {
+      var c = wf(), g = document.querySelector('.mn-dsp svg g.cam'), sc = document.querySelector('.mn-dsp'); if (!c || !g || !sc || R.classList.contains('wf-walk')) return;
+      var a = g.getBoundingClientRect(), s = sc.getBoundingClientRect(); if (!a.width || !s.width) return;
+      var seen = Math.max(0, Math.min(a.right, s.right) - Math.max(a.left, s.left)) * Math.max(0, Math.min(a.bottom, s.bottom) - Math.max(a.top, s.top));
+      if (seen < 0.08 * Math.min(a.width * a.height, s.width * s.height)) { var b = document.querySelector('.mn-dsp [data-cam="fit"]'); if (b) try { b.click(); } catch (x) {} }
+    }, 900);
+  }, true);
+  function soon() { if (!queued) { queued = true; requestAnimationFrame(tidy); } }
+  if (window.MutationObserver) new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t === R || t === document.body || (t.closest && t.closest('aside.wf'))) return soon(); }
+  }).observe(R, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  window.addEventListener('resize', soon);
+  soon();
+  window.MinestFoldConsole = { version: '2.0', plan: plan, tidy: tidy };
 })();
 </script>
 </body>

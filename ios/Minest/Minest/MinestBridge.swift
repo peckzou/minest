@@ -283,7 +283,7 @@ public final class MinestBridge: NSObject, WKScriptMessageHandler {
         case "openPage":   // a heavy 3D page (Philosophers' Island, the parks, RV World…) in a web view of its own,
                             // so it gets its own web content process instead of sharing the home page's memory
             if let s = data["url"] as? String, let u = URL(string: s), u.scheme == "https" {
-                MinestPageViewController.present(url: u, title: data["title"] as? String ?? "")
+                MinestPageViewController.present(url: u, title: data["title"] as? String ?? "", home: webView)
             }
 
         case "getMemoryUsage":
@@ -618,14 +618,24 @@ final class MinestPageViewController: UIViewController, WKNavigationDelegate, WK
     private let pageTitle: String
     private var webView: WKWebView!
     private var reloads = 0
+    private weak var home: WKWebView?   // Minest's own page: Living Knowledge reads the boards from it
+    private var authSession: ASWebAuthenticationSession?
 
-    static func present(url: URL, title: String) {
+    /// 活知识 Living Knowledge may ask the app for two things (sign in, the boards); no other page gets this handler's answer.
+    private static let handlerName = "minestPage"
+    private static func isLivingKnowledge(_ u: URL?) -> Bool {
+        guard let u = u else { return false }
+        return u.scheme == "https" && u.host == "minest-app.vercel.app" && u.path.hasPrefix("/living-knowledge")
+    }
+
+    static func present(url: URL, title: String, home: WKWebView? = nil) {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
               let window = scene.windows.first(where: { $0.isKeyWindow }) ?? scene.windows.first,
               var top = window.rootViewController else { return }
         while let p = top.presentedViewController { top = p }
         if top is MinestPageViewController { return }
         let vc = MinestPageViewController(url: url, title: title)
+        vc.home = home
         vc.modalPresentationStyle = .fullScreen
         top.present(vc, animated: true)
     }
@@ -650,6 +660,9 @@ final class MinestPageViewController: UIViewController, WKNavigationDelegate, WK
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
+        if Self.isLivingKnowledge(url) {
+            config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: Self.handlerName)
+        }
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.navigationDelegate = self
         wv.uiDelegate = self
@@ -704,6 +717,8 @@ final class MinestPageViewController: UIViewController, WKNavigationDelegate, WK
     }
 
     @objc private func closeTapped() {
+        authSession?.cancel()
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: Self.handlerName, contentWorld: .page)
         webView.stopLoading()
         webView.loadHTMLString("", baseURL: nil)   // let the page's memory go before the sheet animates away
         dismiss(animated: true)
@@ -728,5 +743,67 @@ final class MinestPageViewController: UIViewController, WKNavigationDelegate, WK
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if navigationAction.targetFrame == nil, let u = navigationAction.request.url { webView.load(URLRequest(url: u)) }
         return nil
+    }
+}
+
+extension MinestPageViewController: WKScriptMessageHandlerWithReply, ASWebAuthenticationPresentationContextProviding {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        let origin = message.frameInfo.securityOrigin
+        guard message.frameInfo.isMainFrame, origin.`protocol` == "https", origin.host == "minest-app.vercel.app",
+              Self.isLivingKnowledge(message.frameInfo.request.url),
+              let action = (message.body as? [String: Any])?["action"] as? String else {
+            replyHandler(nil, "not allowed")
+            return
+        }
+        switch action {
+        case "googleSignIn": signIn(replyHandler)
+        case "boards":       // read only: what Minest shows right now
+            guard let home = home else { replyHandler("[]", nil); return }
+            home.evaluateJavaScript("JSON.stringify((window.MinestAI && MinestAI.boards && MinestAI.boards()) || [])") { v, _ in
+                replyHandler(v as? String ?? "[]", nil)
+            }
+        default: replyHandler(nil, "unknown action")
+        }
+    }
+
+    // The same system sign-in as Minest's own (startGoogleSignIn): Google refuses to sign in inside a web view.
+    private func signIn(_ replyHandler: @escaping (Any?, String?) -> Void) {
+        var answered = false   // the page must be answered exactly once
+        let reply: (Any?, String?) -> Void = { v, e in
+            if answered { return }
+            answered = true
+            replyHandler(v, e)
+        }
+        guard authSession == nil,
+              let bridge = URL(string: "https://focusboard-drab.vercel.app/auth-bridge.html?v=316") else {
+            reply(nil, "busy")
+            return
+        }
+        let session = ASWebAuthenticationSession(url: bridge, callbackURLScheme: "minest") { [weak self] callback, error in
+            DispatchQueue.main.async {
+                self?.authSession = nil
+                if let callback = callback,
+                   let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems {
+                    reply(["idToken": items.first(where: { $0.name == "idToken" })?.value ?? "",
+                           "accessToken": items.first(where: { $0.name == "accessToken" })?.value ?? ""], nil)
+                } else if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
+                    reply(["cancelled": true], nil)
+                } else {
+                    reply(nil, error?.localizedDescription ?? "Sign-in failed")
+                }
+            }
+        }
+        session.presentationContextProvider = self
+        session.prefersEphemeralWebBrowserSession = false
+        authSession = session
+        if !session.start() {
+            authSession = nil
+            reply(nil, "Sign-in could not start")
+        }
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        view.window ?? ASPresentationAnchor()
     }
 }

@@ -3,6 +3,12 @@
 if(window.MinestInteriors)return;
 const current=document.currentScript,base=new URL('./',current.src);
 const rooms={
+ 'platform-934':{name:'魔法火车站台 · 推车穿砖墙',icon:'🚂',note:'推着皮箱与白猫头鹰手推车冲进 9与10号间砖墙 · 登绯红蒸汽特快前往城堡',localCollection:false,page:'../magic-platform/index.html'},
+ 'grand-staircase':{name:'魔法阶梯塔 · 会转的楼梯',icon:'✦',note:'十层石塔 · 伦勃朗油画肖像 · 连通大礼堂与魔药室',localCollection:false,page:'../magic-stairs/index.html'},
+ 'great-hall':{name:'魔法大礼堂 · 悬浮烛火',icon:'🕯',note:'四院橡木长桌 · 280支悬浮蜡烛 · 变幻星空天顶与学院宝石沙漏',localCollection:false,page:'../magic-hall/index.html'},
+ 'potions-dungeon':{name:'地下魔药课教室 · 坩埚熬药',icon:'🧪',note:'哥特肋拱地窖 · 悬吊龙骨与水波光影 · 按词卡配方熬制六锅魔药',localCollection:false,page:'../magic-potions/index.html'},
+ 'air-force-one':{name:'空军一号 · 总统办公室',icon:'✈',note:'VC-25A 主舱前段 · 总统办公桌与徽章 · 八人会议室 · 舷窗外三万九千英尺云海',localCollection:false,page:'../air-force-one/index.html'},
+ 'school-city':{name:'学校之城 · 用方块搭学校',icon:'🏫',note:'七所名校与中小学 · 方块看位置和邻居变成学校 · 进校学 36 项技能',localCollection:false,page:'../school-city/index.html'},
  manor:{name:'翡翠庄园大厅',icon:'⌂',note:'双向楼梯 · 二层收藏长廊',page:'rooms/index.html'},
  castle:{name:'古堡珍藏厅',icon:'♜',note:'石柱 · 绯红挂毯 · 二层回廊',page:'rooms/index.html'},
  library:{name:'双层私人图书馆',icon:'▤',note:'深木书架 · 阅览区 · 二层回廊',page:'rooms/index.html'},

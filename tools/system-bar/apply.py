@@ -16,6 +16,8 @@ PAGES = ['iphone.html', 'index.html', 'ios/Minest/Minest/iphone.html', 'ios/Mine
 BLOCKS = [('style', 'mn-sysbar-css', 'system-bar.css'), ('script', 'mn-sysbar-js', 'system-bar.js'),
           ('style', 'mn-duo-pages-css', 'duo-pages.css'), ('script', 'mn-duo-pages-js', 'duo-pages.js'),
           ('script', 'mn-duo-motion-js', 'duo-motion.js')]   # the Duo's pages (2026-11-26)
+MOTION = ('script', 'mn-motion-gesture', 'motion-gesture.js')
+UNIVERSE = '<script>\n/* Minest · My World 3.0'
 
 
 def one(tag, id_, f):
@@ -31,18 +33,31 @@ def block():
 
 def main():
     check = '--check' in sys.argv
-    missing, add = [], block()
+    missing, add, motion = [], block(), one(*MOTION)
     for rel in PAGES:
         p = ROOT / rel
         if not p.exists():
             continue
         html = p.read_text(encoding='utf-8')
-        if add in html:
+        if add in html and motion in html:
             print('system-bar: %s is up to date' % rel)
             continue
         if check:
             missing.append(rel)
             continue
+        pat = re.compile(r'<script id="mn-motion-gesture">\n.*?\n</script>\n', re.S)
+        m = pat.search(html)
+        if m:
+            html = html[:m.start()] + motion + html[m.end():]
+        else:
+            at = html.find(UNIVERSE)
+            if at < 0:
+                at = html.find('<style id="mn-sysbar-css">')
+            if at < 0:
+                at = html.rfind('</body>')
+            if at < 0:
+                raise SystemExit('system-bar: no </body> in ' + rel)
+            html = html[:at] + motion + html[at:]
         # each block is replaced where it stands (2026-11-26: moving it to the end changed the order of the styles after it);
         # a block the page lacks goes right after the one before it, or before </body>
         after = None

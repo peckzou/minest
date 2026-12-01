@@ -1,0 +1,45 @@
+2026-11-29 — Duo fold console 2.0: My World on the Duo standing half folded (scene on top, console below)
+
+What was wrong (measured with tools/duo-fold/audit.js on iPhoneDuo.html, 669 × 951, half folded, levels 1–4)
+  - Left keys: every label was cut (7 px of height for an 11 px word), and 7 of the 13 keys were under the bottom
+    of the screen, reachable only by a scroll nothing hinted at (Tools, Live view, Run, Voxel World, 3D Display …).
+  - Tool row: 17 icon-only keys, 898 px in a 653 px row; Undo, Redo, Grid and the weather were off the right edge.
+    Four of them repeated left keys, and the row's Live view did nothing when pressed.
+  - Tools pop-out: its last row (Turn left / Turn right / See it all) was below the screen; pop-outs lay on the keys.
+  - The island was pushed down and cut by the console: fit() kept 64 px for the map's top bar, which the console
+    had already taken over.
+  - After Tiles → Undo the camera stayed where the big map had been: an empty scene.
+
+What changed — tools/duo-fold/fold-console.css + fold-console.js (in the page as mn-fold-console-css / mn-fold-console)
+  - Left keys show their whole label; they stand in two columns when one would overflow (13 keys: all visible, no scroll).
+  - Tool row: a word under every icon (Guide, Explore, Halls, Tiles, Arrange, Shuffle, Box, More, Build, Redo, Grid);
+    keys the left column already has are not shown twice; the row now fits without scrolling.
+  - Whatever still scrolls fades on the side that has more.
+  - Pop-outs open beside the keys, stay inside the console, scroll if long, and a tap outside puts them away.
+  - fit() keeps 12 px instead of 64 while the console holds the top bar; the scene is fitted once more when the
+    console takes the bar over, and again when a console key leaves nothing of the island in view.
+  - Crumbs and small centre keys are a finger high (40 px).
+  The module only adds classes, data-cap, data-wfp-dup and one CSS variable. It writes no title, label or handler:
+  other features find their own keys in the left column by those (a first version set titles and the 全息操作台
+  module then took Voxel World for its own key — caught by the click-through, fixed, and now a test).
+
+Pages: python3 tools/duo-fold/patch_fold_console.py → iPhoneDuo.html and ios/Minest/Minest/iPhoneDuo.html.
+iphone.html (its console has the five-key fold of tools/console-fold) and the snapshots are not changed.
+
+Checked in headless Chrome (669 × 951, hinge reported as half folded, EC-6 Science board):
+  - audit at levels 1–4 and with both pop-outs open: no key cut, no label cut, nothing on the scene; what remains
+    reported is the centre under an open pop-out (7 keys, by design) and one 28 px number field at level 2.
+  - every key of the left column (13), the tool row (16) and the right menu (5) pressed at level 1: each one does
+    something, except Undo / Redo with nothing to undo; Tiles → Undo → Redo → Undo changes the island each time.
+  - node --test tests/duo-fold/*.cjs (4).
+  - levels 5 and 6 (tools/duo-fold/walk-levels.cjs: a bookshelf placed in the first room, filled by Smart Display and
+    confirmed, then one card opened by a double tap): no key cut or covered, the scene whole. What is reported:
+    the centre's two-line descriptions end in "…", and the Done checkbox at level 6 is 22 px.
+    At level 6 the left column has other keys, so the tool row keeps Land / Walk in / Undo and scrolls, with its fade.
+  - a pop-out (Tools ▾, Smart ▾) is put away by a real tap on the scene or on the console's header.
+    (The first check said it was not: that check sent a made-up event the page's own handler ignores.)
+In some headless runs Spatial Home came up over the whole screen partway through. That is the app's own start
+(opening screen → Spatial Home, about 30 s after load on the untouched iPhoneDuo-v2.2.html too): the walk skips the
+opening screen and sometimes races it. It is the test's doing, not a key of the console; run the walk again.
+Not checked: a real Duo (touch, the real hinge, safe areas), the bottom-sheet and side-panel forms of the console on
+other devices, and nothing is deployed.

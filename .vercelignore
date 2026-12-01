@@ -14,6 +14,21 @@ badge-source-*/
 *.py
 *.sh
 tools/*
+# web-only features fetched on entry, not as part of the startup document
+!tools/myworld3
+tools/myworld3/*
+!tools/myworld3/dist
+tools/myworld3/dist/*
+!tools/myworld3/dist/assets3d-lib6.js
+!tools/routine
+tools/routine/*
+!tools/routine/minest-routine.js
+!tools/keyflow
+tools/keyflow/*
+!tools/keyflow/minest-keyflow.js
+!tools/hermes
+tools/hermes/*
+!tools/hermes/hermes-3000.html
 # …except the two scripts Holo Lab loads at run time (holo-lab/index.html): the toolkit store (workbench) and wiki-map
 !tools/toolkit
 tools/toolkit/*
@@ -73,6 +88,17 @@ tools/knowledge-rail/*
 tools/knowledge-balloon/*
 !tools/knowledge-balloon/balloon.css
 !tools/knowledge-balloon/balloon.js
+# …and what the Visual Engine fetches as it is when a view asks for it (visual-engine/engine/extras.js): the board's
+# Card FX, and the stylesheet of the image views (its Photos grid and Pins)
+!tools/fx-71
+tools/fx-71/*
+!tools/fx-71/card-fx.js
+!tools/fx-71/fx.css
+!tools/image-views
+tools/image-views/*
+!tools/image-views/source
+tools/image-views/source/*
+!tools/image-views/source/image-views.css
 
 # the Mac desktop pet app (built locally from macos/MinestDesktopPet)
 macos/
@@ -119,3 +145,11 @@ api/models
 !iPhoneDuo.html
 
 keyflow-preview.html
+
+magic-stairs/local/
+magic-potions/local/
+magic-hall/local/
+magic-platform/local/
+
+# Little City source: only the built copy in school-city/ is served
+little-city/

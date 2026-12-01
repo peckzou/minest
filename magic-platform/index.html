@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141112">
+<link rel="icon" href="data:,">
+<title>Minest · 魔法火车站台 — 推车冲进砖墙与蒸汽特快专列</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #141112; color: #f6ebd2;
+    font: 500 15px/1.55 -apple-system, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
+  button, a.chip { font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid #f4d992; outline-offset: 2px; }
+
+  #flash {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle at 50% 50%, #fffbe6 0%, #f5be58 45%, rgba(180, 60, 30, 0) 100%);
+    transition: opacity .12s;
+  }
+
+  .chip {
+    border: 1px solid rgba(244, 217, 146, .36);
+    background: rgba(24, 15, 14, .82);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-radius: 12px; padding: 8px 12px; min-height: 44px; box-sizing: border-box;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  #top { position: fixed; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 10px; align-items: flex-start; pointer-events: none; flex-wrap: wrap; }
+  #top > * { pointer-events: auto; }
+  #title { display: block; }
+  #title b { display: block; font: 600 17px/1.2 "Songti SC", Georgia, serif; color: #f4d992; letter-spacing: .07em; }
+  #title small { font-size: 12px; color: #cbb68a; }
+
+  #right { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+  #chargeBtn { background: linear-gradient(135deg, #9e1b22, #6e1218); border-color: #f4d992; color: #fff6db; font-weight: 700; box-shadow: 0 6px 20px rgba(160, 24, 30, .45); }
+
+  #status {
+    position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%);
+    padding: 6px 15px; border-radius: 999px; background: rgba(24, 15, 14, .88);
+    border: 1px solid rgba(244, 217, 146, .35); font-size: 13.5px; color: #f4e2b8; white-space: nowrap; pointer-events: none;
+  }
+  #prompt {
+    position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    border: 1px solid rgba(244, 217, 146, .65); border-radius: 999px; padding: 11px 22px; min-height: 46px;
+    background: rgba(126, 22, 28, .94); color: #fff4d6; font-weight: 600; white-space: nowrap;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .55);
+  }
+  kbd { font: 600 11.5px/1 ui-monospace, Menlo, monospace; padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,.2); margin-left: 8px; }
+
+  #panel {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(540px, calc(100% - 24px)); max-height: 66vh; overflow-y: auto; box-sizing: border-box;
+    padding: 16px 18px 14px; border-radius: 16px;
+    background: linear-gradient(180deg, #f7edd2, #e8d6ad); color: #2a1c0e;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(120, 82, 30, .45);
+  }
+  #panel .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border: 0; background: none; color: #7a5a2a; font-size: 17px; }
+  #panel b.hd { display: block; margin: 0 36px 4px 0; font: 700 20px/1.25 "Songti SC", Georgia, serif; color: #7a181e; }
+  #panel .q { margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(120, 82, 30, .12); font-weight: 600; font-size: 16px; }
+  #panel .opts { display: grid; gap: 7px; }
+  #panel .opts button {
+    min-height: 46px; padding: 9px 13px; border-radius: 11px;
+    border: 1px solid rgba(90, 50, 20, .4); background: rgba(255, 252, 240, .88);
+    color: #2a1c0e; text-align: left; font-size: 15.5px;
+  }
+  #panel .opts button.no { opacity: .45; text-decoration: line-through; }
+  #panel .opts button.yes { background: #2b6b3e; color: #fff; border-color: #2b6b3e; }
+
+  #tips { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); margin: 0; font-size: 12px; color: #ccb892; pointer-events: none; }
+  #pad { position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 116px; height: 116px; border-radius: 50%; background: rgba(244, 217, 146, .12); border: 1.5px solid rgba(244, 217, 146, .42); touch-action: none; display: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(244, 217, 146, .78); }
+  @media (pointer: coarse) { #pad { display: block; } #tips, kbd { display: none; } }
+  body.talking #pad, body.talking #prompt, body.talking #tips { display: none; }
+  @media (max-width: 760px) { #right { top: calc(max(12px, env(safe-area-inset-top)) + 54px); } #title small { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="魔法火车站台：推着装有皮箱与白猫头鹰鸟笼的行李手推车冲进九号与十号之间的红砖立柱，进入蒸汽特快专列站台。"></canvas>
+<div id="flash"></div>
+<div id="top">
+  <div id="title" class="chip"><b>魔法火车站台</b><small id="sub">推着行李车与雪鸮鸟笼 · 对准 9 与 10 号之间的砖墙冲进去！</small></div>
+</div>
+<div id="right">
+  <button type="button" id="chargeBtn" class="chip" title="自动加速推车冲进砖墙 (Space)">⚡ 推车冲进砖墙！</button>
+  <a class="chip" id="goStairs" href="../magic-stairs/">✦ 大阶梯塔</a>
+  <a class="chip" id="goHall" href="../magic-hall/">🕯 大礼堂</a>
+  <a class="chip" id="goPotions" href="../magic-potions/">🧪 魔药室</a>
+  <a class="chip" href="../material-world/">🏝 物质世界</a>
+  <button type="button" id="sound" class="chip" aria-pressed="true" title="火车汽笛与穿墙音效">🔊</button>
+</div>
+<p id="status" role="status" aria-live="polite" hidden></p>
+<button type="button" id="prompt" hidden></button>
+<section id="panel" aria-live="polite" hidden></section>
+<div id="pad" aria-hidden="true"><i id="knob"></i></div>
+<p id="tips">按住 W（或点右上角「⚡ 推车冲进砖墙！」）推着行李车加速冲向 9 与 10 号之间的砖柱 · 穿墙后走到绯红蒸汽列车门前按 E 登车出发！</p>
+<noscript>这座魔法站台需要 JavaScript。</noscript>
+<script src="../vendor/three.min.js"></script>
+<script src="mpf/plan.js?v=4"></script>
+<script>
+(function () {
+  var rest = ['mpf/build.js?v=4', 'mpf/app.js?v=4'];
+  function load(src, then) { var s = document.createElement('script'); s.src = src; s.onload = s.onerror = then; document.body.appendChild(s); }
+  function next() { var s = rest.shift(); if (s) load(s, next); }
+  if (/[?&]plain=1/.test(location.search)) next(); else load('local/names.js', next);
+})();
+</script>
+</body>
+</html>

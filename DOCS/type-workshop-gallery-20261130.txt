@@ -1,0 +1,185 @@
+2026-11-30 — Type Workshop: the display bay and the gallery door — the Visual Studio's pipeline, in the room
+
+Branch feat/visual-engine-into-display-v2. Not pushed, not deployed.
+Changed files that were on main: type3d/workshop.html (hooks, listed below) and .vercelignore (earlier commit).
+display-v2/ is still untouched (a test fails if it differs from origin/main).
+
+What was asked: upgrade the whole Visual Studio, put it into the Type Workshop (文字工坊, type3d/workshop.html), and
+make each step happen as it would in the real world. Chosen with the user: stations inside the workshop's room;
+workshop.html and config may be changed, display-v2 not.
+
+The pipeline, and where each step happens now
+  List              the typewriter — the order sheet is typed, torn off, carried to the station      (was there)
+  Item              the station — lever, valve, switch; the craft (14 of them) is the word's carrier
+                    and material; PACK boxes it, the conveyor takes the box to the shelf              (was there)
+  Display           NEW: the bay, right of the shelf. MOUNT: the shutter of the gallery door rolls up, an empty
+                    display is wheeled in on its rails (holo wall · modular shelf · orbit); the boxes of the list
+                    leave the shelf one after another, each opens in front of its slot, the word stands up out of
+                    it, the box folds away. The typist walks over while it happens.
+  Arrangement       each word in the next free slot, in the order of its list, scaled to the slot's width. On the
+                    orbit the two rings turn opposite ways and every word keeps facing the room.
+  Exhibition space  NEW: the gallery behind the door. ROLL OUT: shutter up, the loaded display is wheeled through
+                    into the light, shutter down; the sign over the door counts what is on show.
+                    ENTER: the typist walks to the door, it opens, and the gallery itself opens — the Visual Studio
+                    (display-v2-plus: the 3D studio with the flat views), on what was rolled out: the same words by
+                    their own ids, on the displays they were mounted on, each in the carrier and material its craft
+                    stands for (neon → borderless letters of light, carve → oak plaque, orb → crystal sphere,
+                    cardstock → card, stone → stele … the table is CRAFT_LOOK in type3d/gallery.js).
+  And back          BRING BACK wheels a display in again; BACK TO THE SHELF boxes every word and flies it home;
+                    Inventory's "Recall to workshop" takes a single word off a display.
+  A tap on the door or on the display in the room opens the Gallery panel (third tab, beside Lists and Inventory).
+
+How it is kept
+  Nothing new is stored. A mounted word says where it is in its own record:
+    loc = { kind: 'gallery', display, type, slot, shipped }, use 'displayed', pack 'open'
+  so the displays are read back from the items — after a reload, and inside Minest on the other devices the items
+  sync to (the host's saveItem carries the record as it is). A workshop without the new files leaves such records
+  alone (its repair pass only touches 'stored' and 'out'); they show as "on display elsewhere" there.
+
+Files
+  type3d/gallery.js        no DOM, no three.js: display kinds and slots, the mount plan, displays read from items,
+                           craft → look, the scenes the studio is given
+  type3d/gallery-bay.js    the door, the three displays, the jobs (in the workshop's own generator style), the
+                           Gallery panel, the overlay that holds the Visual Studio
+  type3d/workshop.html     one import; the Gallery tab and panel; installGallery({...}) with the room's own parts;
+                           gallery.sync() from syncShelf, gallery.update() in the frame, gallery.render() with the
+                           other panels; the door and display added to what a tap can land on; 'gallery' as a place
+                           an item can be (state text, shelf tag, repair pass); a 'gallery' phase for the typist's walk
+  display-v2-plus/         index.html passes "open these scenes" from the page that holds it to the studio;
+                           addon.js opens them as lists of the studio and shows the studio's own ✕ to go back
+
+Checked
+  node tools/release/check.mjs — all suites, tests/type-workshop/gallery.test.cjs among them: every craft has a look
+    the studio knows; slots do not crowd; mount / roll out / bring back as data; the scenes go through display-v2's
+    own importV2Config; the workshop's repair pass (its PURE block, run in node) leaves mounted words alone.
+  tools/visual-engine/browser-workshop.cjs (headless Chrome 1440 × 860), with ten words seeded as boxed on the shelf:
+    mount on a holo wall (shutter, typist at the bay, ten standing, records right) · recall one word · roll out ·
+    reload: still in the gallery · bring back · back to the shelf: ten boxed, ten slots, words unchanged · orbit,
+    rolled out · enter: the studio shows the same ten ids on one orbit in its museum, DREAM borderless, OCEAN a
+    plaque, LIGHT a sphere, MAGIC a card, WONDER a stele · its ✕ comes back · the typewriter still types.
+    No page errors.
+  Looked at: screenshots of all three displays loaded, the roll-out through the lit door, the studio on the
+    workshop's words, and 390 × 844.
+Not checked
+  - Making the ten words by hand first (they were seeded as boxed; that part of the workshop is unchanged).
+  - A real phone, Safari, the iOS app. Inside Minest (the workshop as an overlay, items through the host): the
+    record shape is the only thing that crosses, but it was not run there.
+  - Frame rate with ten live word sculptures on a display on a slow device (each is a live object, as on the bench).
+Known
+  - One display stands in the bay at a time, and it holds one list (or free typing). 12 / 10 / 10 words.
+  - Gallery → workshop is one way: a look changed in the Visual Studio does not re-make the word here.
+  - The Gallery panel uses the workshop's own small text buttons (as Lists and Inventory do): 19 px high on a phone.
+  - On a narrow screen the open panel covers the bay; close it to watch.
+  - The studio shows what was rolled out, not what still stands in the bay.
+
+Run it:  node tools/visual-engine/serve.cjs 3981 /type3d/workshop.html
+
+------------------------------------------------------------------------------------------------------------------
+Second pass, same day — a larger room; controls and readouts; walking and looking round
+
+Asked: make the workshop larger, and upgrade its buttons, levers and displays. Then reported from the preview:
+the typist cannot walk, the view cannot be turned, Gallery cannot be clicked.
+
+The room
+  2.9 m wider to the right (x −4.3 … 9.6). The gallery door is wider and taller (1.92 × 2.32 m) with a larger sign and
+  its own pendant lamp; the three displays are built a third larger, so the words on them read from across the room;
+  the bay has a camera view of its own (the display, the door behind it, the end of the shelf).
+Controls
+  Every control is a plate: 38 px high, 44 on a touch screen (they were 19 px text links). The three tabs read as the
+  line the work moves along — Lists › Inventory › Gallery — and carry its counts (made / total, boxed, on show).
+  The station's keys are larger, each with a lamp and the key that works it (hold space · 1 · 2 · return); the 3D
+  lever, wheel, switch and PACK lever on the station are a third larger. Fields are 16 px on a phone (a smaller one
+  makes the page zoom).
+Readouts
+  What is next sits on a plate with a pip for every word of the list: made, on a display, next, still to make.
+  From the bottom up: the typed line, the readout, the controls — none over another, also in a short window.
+Walking and looking round (new; the workshop had neither)
+  A tap on the open floor, or the arrow keys, and the typist gets up and walks there (only with nothing half typed);
+  SIT DOWN, or a tap on the typewriter, brings him back. A drag turns the view, the wheel comes closer, a double tap
+  puts it back. In first person the drag turns the gaze.
+
+Found and fixed
+  - Gallery could not be clicked in a window narrower than about 1000 px: the craft switcher at the top, which this
+    pass had made larger, lay over the tab. It now sits under the view key at that width. (My regression.)
+  - In a short window the larger controls sat in the middle of the picture. They now stay at the bottom edge.
+  - The list you were on never came back after a reload: start-up saved the still-empty choice over the stored one
+    before reading it. It is read once, first. (Was so on main.)
+  - Back from the gallery, the first click on a row of a panel was lost: the workshop re-reads its store when the
+    window gets the keyboard back, and redrew the panel under the click. The gallery now hands the keyboard back as
+    it closes. (The redraw-on-focus itself is the workshop's and is unchanged.)
+
+Checked: node tools/release/check.mjs; tools/visual-engine/browser-workshop.cjs with the above added — every HUD
+  control at least 38 px, the tabs' counts, the pips, the list restored after a reload, and at 840 × 533 (the size of
+  the preview pane): no control under another, Gallery opens, the arrows walk, a drag turns the view, a double tap
+  resets it, SIT DOWN returns to the seat and the typewriter types. Looked at 1440 × 860, 840 × 533 and 390 × 844.
+Not checked: touch dragging and pinch on a real phone (the wheel has no touch counterpart yet); walking is in straight
+  lines on the open floor in front of the benches only — the typist does not walk between the furniture.
+
+------------------------------------------------------------------------------------------------------------------
+Third pass, 2026-12-01 — a gallery hall you walk into; a set of tools for each craft; less on the picture
+
+Asked: (1) the workshop larger still, above all the gallery — a hall one can walk into and see everything made;
+(2) the tools laid out set by set, so a word feels made with its set; (3) too much text over the picture: tidy the
+positions, and let it be hidden and shown.
+
+The gallery hall (type3d/gallery-bay.js; the wall and the walking are in workshop.html)
+  The back wall has a real doorway now (it was a painted light). Behind it is a hall 9.2 × 9.2 m, 3.9 m high, pale
+  walls, its own lamps. Every display that was rolled out stands in it with its words — four to a row, two each side
+  of the aisle from the door, three rows (twelve displays; the newest twelve if there are more; at most sixty live
+  words). On the left wall hangs ALL WORKS: every word made, its craft and where it is now (here, the bay, a shelf
+  slot, the bench, the room, the city) — the ones standing in the hall in green.
+  Walking: a tap on the hall's floor, the arrows, or "Walk into the gallery" in the Gallery panel. The way in and out
+  is by the door — a walk from one side of the wall to the other goes through it, and the shutter rolls up as the
+  typist comes near. The eye follows him from behind, in the workshop too, and stays inside the walls.
+  The hall's words are stood up when someone is at the door or inside and put away 2.5 s after — they are live objects.
+  The display bay moved left of the door so the doorway is free; a display is wheeled to the door, then through.
+  "Open in the Visual Studio" (display-v2-plus on what is on show) is still there, as a second key in the panel.
+
+The tool wall (type3d/toolkits.js)
+  On the right-hand wall, a board with a tray for each of the fourteen crafts: its four tools and its name on a brass
+  plate (neon: torch, glass tubes, pliers, electrode bulb · carve: mallet, chisel, gouge, saw · orb: blowpipe, tongs,
+  torch, glass sphere · …; the table is KITS). The tray of the craft in hand leaves the wall — an outline marked
+  IN USE stays — and rests on a slanted cart beside the station; change the craft and the trays change places.
+  A word already on the platform keeps its own craft's tray out until it is packed.
+
+Less on the picture
+  Two keys at the top right. ? shows or hides the written hints (off once anything has been made; on for a first
+  visit). ◐ hides everything but itself — the room alone; the station's own lever, wheel and switch and the keyboard
+  still work. Both are kept. The title is gone; the readout shows only when there is a list to read out and not
+  while walking; on a phone: back and the two keys / the three tabs / the view key left, the craft right.
+
+Checked: node tools/release/check.mjs; tests/type-workshop/gallery.test.cjs (every craft has four tools the wall can
+  draw, no two sets alike); browser-workshop.cjs with: into the hall by the door and never through the wall, the door
+  open, the rolled-out display there with its ten words, the arrows inside, out again and the hall put away; fourteen
+  trays, the craft's tray on the cart, changing with the craft; hints off / on, ◐ leaves only itself and is kept over
+  a reload; no control over another at 1440, 840 and 390 wide. Looked at the hall, the tool wall, the cart, and the
+  three sizes.
+Not checked / known
+  - The typist does not hold a tool in his hand; the set is beside him on the cart.
+  - The hall is plain (walls, lamps, the register, the displays). Words that were never rolled out are in the register
+    only, not standing in the hall — they are still boxed on the shelf.
+  - In the hall the typist walks straight to where you tap: he can pass through a display.
+  - A real phone; frame rate with many displays in the hall on a slow device.
+
+== Polish: the head, the station, the whole floor ==
+- Head: while he walked about, the thing he "looked at" was himself (his own feet), so the head hung down and twisted.
+  With nothing further than 0.45 m to look at, or while walking, the head now sits straight; turn limits are 0.75 / 0.5 rad.
+- Station panel: it slanted away from whoever stood at it (rotation.x -0.6), levers with it. Now +0.6: it faces the
+  operator, the making lever stands up when off and comes down towards him when held.
+- Walking: the floor map (NAV in workshop.html) is read off the scene's triangles between 0.07 and 1.35 m, 15 cm cells,
+  plus a body's width; kept per mesh until it moves. walkTo / sitDown go by a breadth-first way over it, straightened.
+  The whole workshop floor (z -1.15 .. 3.5) and the hall are open; the doorway joins them. __workshop.navMap() prints it.
+- Arrows are as seen on the screen (away / towards / left / right of the eye), wherever the view has been turned.
+- Walking camera looks at the typist (he stays whole in frame, a drag turns about him); first person looks the way he faces.
+- Not done: the hand-over walk to the station and the gallery's own walks still go straight; touch untested on a device.
+
+== The hall's stands are out from the start ==
+- All twelve places in the hall have a stand (holo wall, shelf, orbit in turn), empty until a display is rolled out to
+  that place; the rolled-out display then takes the place of the empty one. gallery.hall.stands counts both.
+- The walking map reads them like any furniture, so he walks round them.
+
+== 2026-12-01 · barer interface ==
+- No Back key (#back is hidden; Bridge.close() is still wired to it for a host that wants it).
+- No frames or plates round the top keys, the station keys, the readout or the panels' edge: lettering with a shadow.
+- The three tabs are the top row, without the arrows between them.
+- The readout (#tgt: what is next, a pip per word) shows for 4.5 s when its text changes, then fades; it stays while hints (?) are on.
