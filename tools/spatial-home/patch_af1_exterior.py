@@ -33,6 +33,8 @@ TRAIN_FN = between(train, "\n  /* 外景 (2026-12-01, the user): the train from 
 TRAIN_API = between(train, "      /* 外景: the train from outside, the camera beside the track", "      /* a very small sway")
 
 APP_OPS = [
+    ('    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n',
+     "    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n    if (room.sitAt && room.sitAt.cam && AV.sitting && mode === 'explore' && S.view === '3p') return;   // the seated view of a cabin chair is fixed: a drag does not turn the walking view behind it\n"),
     ('    if (avatar.visible) { placeFigure(dt); poseNow(dt); }\n',
      '    if (avatar.visible || AV.wantSit || AV.sitting || AV.sitK > 0.01) placeFigure(dt);   // sitting goes on even while the camera hides the figure (a cabin chair)\n    if (avatar.visible) poseNow(dt);\n'),
     ('      pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);\n      if (room.ceil) pos.y = Math.min(pos.y, room.ceil - 0.14);                       // a low room (an aircraft cabin): the camera stays under its ceiling\n',
