@@ -68,15 +68,44 @@
     },
     mount: function (el, ko, opts) {
       var ks = TK.ks, cur = null, inp = {}, runId = null, compare = [];
-      el.innerHTML = '<div class="md-wrap"><aside class="md-side"><button type="button" class="md-island" data-island><span aria-hidden="true">🏛️</span><b>Philosophers’ Island</b><small>Walk to the homes of 20 philosophers — compass teleport, thought experiments</small></button><h3>Suggested for this question</h3><div class="md-rec"></div><h3>All models</h3><div class="md-all"></div><h3>Saved analyses</h3><div class="md-runs"></div></aside><section class="md-main"></section></div>';
+      el.innerHTML = '<div class="md-wrap"><aside class="md-side"><button type="button" class="md-island" data-island><span aria-hidden="true">🏛️</span><b>Philosophers’ Island</b><small>Walk to the homes of 20 philosophers — compass teleport, thought experiments</small></button><h3>Suggested for this question</h3><div class="md-rec"></div><h3>Concept tools for this question</h3><div class="md-crec"></div><button type="button" class="md-call" data-concepts></button><h3>All models</h3><div class="md-all"></div><h3>Saved analyses</h3><div class="md-runs"></div></aside><section class="md-main"></section></div>';
       var main = el.querySelector('.md-main');
 
       function side() {
         var rec = recommend(ks.object(ko.id)), runs = ks.modelRunsOf(ko.id);
         el.querySelector('.md-rec').innerHTML = rec.slice(0, 3).map(function (m) { return btn(m, true); }).join('') || '<p class="dim">No suggestion — pick any model.</p>';
-        el.querySelector('.md-all').innerHTML = TK.data.models.map(function (m) { return btn(m); }).join('');
+        // every model, grouped by the kind of question it answers (data/models.json angles); the group in use stays open
+        el.querySelector('.md-all').innerHTML = (TK.data.angles || []).map(function (a) {
+          var ms = TK.data.models.filter(function (m) { return m.angle === a.id; }); if (!ms.length) return '';
+          return '<details class="md-grp"' + (cur && cur.angle === a.id ? ' open' : '') + '><summary>' + esc(a.label) + ' <small>' + esc(a.hint) + ' · ' + ms.length + '</small></summary>' + ms.map(function (m) { return btn(m); }).join('') + '</details>';
+        }).join('');
+        // concept tools (data/models.json "concepts"): three that fit, and the way into all of them
+        var cs = TK.recommendConcepts ? TK.recommendConcepts(ks.object(ko.id)).slice(0, 3) : [];
+        el.querySelector('.md-crec').innerHTML = cs.map(function (c) { return '<button type="button" class="md-c' + (curC === c.id ? ' on' : '') + '" data-concept="' + c.id + '"><b data-noi18n>' + esc(L(c.title)) + '</b><small data-noi18n>' + esc(L(c.use)) + '</small></button>'; }).join('') || '<p class="dim">No close match — browse them all.</p>';
+        el.querySelector('[data-concepts]').textContent = 'Browse all ' + ((TK.data.concepts || []).length) + ' concept tools';
         el.querySelector('.md-runs').innerHTML = runs.length ? runs.map(function (r) { var m = model(r.model_id); return '<div class="md-run' + (r.id === runId ? ' on' : '') + '"><label><input type="checkbox" data-cmp="' + r.id + '"' + (compare.indexOf(r.id) >= 0 ? ' checked' : '') + '> </label><button type="button" data-run="' + r.id + '"><b>' + esc(m ? m.title : r.model_id) + '</b><small>' + new Date(r.updated_at || r.at).toLocaleString() + '</small></button></div>'; }).join('') +
           '<button type="button" class="small" data-compare' + (compare.length < 2 ? ' disabled' : '') + '>Compare selected (' + compare.length + ')</button>' : '<p class="dim">None yet.</p>';
+      }
+      var curC = null, cFilter = { field: 'all', q: '' };
+      function L(v) { return !v ? '' : typeof v === 'string' ? v : (window.MinestI18n && MinestI18n.lang() === 'zh' ? v.zh || v.en : v.en || v.zh); }
+      function concept(id) { return (TK.data.concepts || []).filter(function (c) { return c.id === id; })[0]; }
+      // the concept tools: a filterable grid, and one card at a time (definition, example, the question to ask, misuse)
+      function showConcepts() {
+        curC = null; side(); var all = TK.data.concepts || [], fields = ['all'].concat(all.map(function (c) { return c.field; }).filter(function (f, i, a) { return a.indexOf(f) === i; }));
+        var q = TK.ks.norm(cFilter.q), list = all.filter(function (c) { return (cFilter.field === 'all' || c.field === cFilter.field) && (!q || TK.ks.norm([c.title.en, c.title.zh, c.definition.en, c.definition.zh, (c.thinker || {}).en, (c.thinker || {}).zh].join(' ')).indexOf(q) >= 0); });
+        main.innerHTML = '<header class="md-hd"><h2>Concept tools</h2><p class="dim">Short, named ideas from philosophy and the social sciences — each with the question it makes you ask, and how it is misused.</p></header>' +
+          '<div class="md-cbar"><input type="search" data-cq placeholder="Search concepts" value="' + esc(cFilter.q) + '"><div class="md-cf">' + fields.map(function (f) { return '<button type="button" data-cfield="' + f + '"' + (cFilter.field === f ? ' class="on"' : '') + '>' + esc(FIELD[f] || f) + '</button>'; }).join('') + '</div></div>' +
+          '<div class="md-cgrid">' + list.map(function (c) { return '<button type="button" class="md-ccard" data-concept="' + c.id + '"><b data-noi18n>' + esc(L(c.title)) + '</b><small data-noi18n>' + esc(L(c.definition)) + '</small><i>' + esc(FIELD[c.field] || c.field) + '</i></button>'; }).join('') + '</div>' + (list.length ? '' : '<p class="dim">Nothing matches.</p>');
+      }
+      function showConcept(c) {
+        curC = c.id; side();
+        var rel = (c.related || []).map(function (id) { var x = concept(id), m = !x && model(id); return x ? '<button type="button" class="chip" data-concept="' + x.id + '" data-noi18n>' + esc(L(x.title)) + '</button>' : m ? '<button type="button" class="chip" data-model="' + m.id + '">' + esc(m.title) + '</button>' : ''; }).join('');
+        main.innerHTML = '<header class="md-hd"><p class="dim"><button type="button" class="ghost small" data-concepts>← All concept tools</button> ' + esc(FIELD[c.field] || c.field) + '</p><h2 data-noi18n>' + esc(L(c.title)) + '</h2>' +
+          ((c.thinker && (c.thinker.en || c.thinker.zh)) || c.source ? '<p class="dim" data-noi18n>' + esc([L(c.thinker), c.source].filter(Boolean).join(' · ')) + '</p>' : '') + '</header>' +
+          '<section class="md-concept"><p class="md-def" data-noi18n>' + esc(L(c.definition)) + '</p>' +
+          '<h4>Example</h4><p data-noi18n>' + esc(L(c.example)) + '</p><h4>Ask yourself</h4><p class="md-ask" data-noi18n>' + esc(L(c.use)) + '</p><h4>Misuse and limits</h4><p data-noi18n>' + esc(L(c.misuse)) + '</p>' +
+          (rel ? '<h4>Related</h4><div class="chips">' + rel + '</div>' : '') + '</section>' +
+          '<div class="row md-save"><button type="button" class="primary" data-cnote="' + c.id + '">Add to my notes on this thought</button><span class="msg dim"></span></div>';
       }
       function btn(m, rec) { return '<button type="button" class="md-m' + (cur && cur.id === m.id && !runId ? ' on' : '') + '" data-model="' + m.id + '"><b>' + esc(m.title) + '</b>' + (rec ? '<small class="md-pr">' + esc(m.principle) + '</small>' : '') + '</button>'; }
 
@@ -147,6 +176,7 @@
         else if (t.matches('[data-case]')) { var p = t.getAttribute('data-case').split(':'); inp[p[0]][+p[1]][p[2]] = t.checked; changed(true); }
         else if (t.matches('[data-cmp]')) { var id = t.getAttribute('data-cmp'); compare = t.checked ? compare.concat([id]) : compare.filter(function (x) { return x !== id; }); side(); }
       });
+      el.addEventListener('input', function (e) { if (e.target.matches('[data-cq]')) { cFilter.q = e.target.value; var pos = e.target.selectionStart; showConcepts(); var f = main.querySelector('[data-cq]'); if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (x) {} } } });
       el.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter') return;
         var t = e.target;
@@ -158,7 +188,15 @@
       el.addEventListener('click', function (e) {
         if (e.target.closest('[data-island]')) return TK.openIsland();   // 哲学家小岛 (philosophers-island/)
         var b = e.target.closest('button'); if (!b) return;
-        if (b.hasAttribute('data-model')) return open(model(b.getAttribute('data-model')));
+        if (b.hasAttribute('data-model')) { curC = null; return open(model(b.getAttribute('data-model'))); }
+        if (b.hasAttribute('data-concepts')) return showConcepts();
+        if (b.hasAttribute('data-cfield')) { cFilter.field = b.getAttribute('data-cfield'); return showConcepts(); }
+        if (b.hasAttribute('data-concept')) { var cc = concept(b.getAttribute('data-concept')); return cc && showConcept(cc); }
+        if (b.hasAttribute('data-cnote')) {   // the user's own choice: the card's question becomes a note on this thought (a Minest summary, not their view)
+          var cn = concept(b.getAttribute('data-cnote')), k0 = ks.object(ko.id);
+          TK.silently(function () { ks.addNote(ko.id, L(cn.title) + ' — ' + L(cn.use), { from: 'Concept tool', kind: 'summary', about: k0.root_concept ? 'cc:' + k0.root_concept : null, ref: 'concept:' + cn.id }); });
+          main.querySelector('.md-save .msg').textContent = 'Added — see it in the Framework Card notes.'; return;
+        }
         if (b.hasAttribute('data-run')) { var r = ks.modelRun(b.getAttribute('data-run')); return open(model(r.model_id), r); }
         if (b.hasAttribute('data-compare')) return showCompare();
         if (b.hasAttribute('data-addbtn')) { var k = b.getAttribute('data-addbtn'); return addItem(k, main.querySelector('[data-addto="' + k + '"]').value); }
@@ -194,16 +232,34 @@
     }
   });
 
+  // a word that many models / concept cards share says little about which one fits: weight each match by rarity
+  var DF = null;
+  function wordWeight(w) {
+    if (!DF) { DF = {}; (TK.data.models || []).concat(TK.data.concepts || []).forEach(function (x) { var seen = {}; ((x.fits || {}).words || []).forEach(function (v) { v = TK.ks.norm(v); if (!seen[v]) { seen[v] = 1; DF[v] = (DF[v] || 0) + 1; } }); }); }
+    return Math.min(1, 3 / (DF[TK.ks.norm(w)] || 1));
+  }
   function fitText(m) { return (m.fits.places || []).filter(function (p) { return p !== '*'; }).map(function (p) { return TK.C.node(p) ? TK.C.node(p).en : p; }).join(', ') || 'most questions'; }
   function recommend(ko) {
     var pl = TK.placement(ko), places = [pl.primary].concat(pl.related || []).filter(Boolean), text = TK.ks.norm(ko.original_input);
     return TK.data.models.map(function (m) {
       var s = 0;
       (m.fits.places || []).forEach(function (p) { if (p === '*') s += 0.2; places.forEach(function (q, i) { var path = TK.C.path(q); if (path.indexOf(p) >= 0) s += (i === 0 ? 2 : 1) * (p.split('.').length); }); });
-      (m.fits.words || []).forEach(function (w) { if (text.indexOf(TK.ks.norm(w)) >= 0) s += 1.5; });
+      (m.fits.words || []).forEach(function (w) { if (text.indexOf(TK.ks.norm(w)) >= 0) s += 1.5 * wordWeight(w); });
       if (ko.content_type === 'concept' && m.angle === 'define') s += 1.5;
       return { m: m, s: s };
     }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.m; });
   }
   TK.recommendModels = recommend;
+  var FIELD = { all: 'All', logic: 'Logic', epistemology: 'Knowledge', science: 'Science', ethics: 'Ethics', politics: 'Politics', economics: 'Economics', sociology: 'Society', psychology: 'Mind', systems: 'Systems' };
+  // the same scoring as the models, for the concept tools (their words are bilingual already)
+  TK.recommendConcepts = function (ko) {
+    var pl = TK.placement(ko), places = [pl.primary].concat(pl.related || []).filter(Boolean), text = TK.ks.norm(ko.original_input || ko.title || '');
+    return (TK.data.concepts || []).map(function (c) {
+      var s = 0, f = c.fits || {};
+      (f.places || []).forEach(function (p) { places.forEach(function (q, i) { if (TK.C.path(q).indexOf(p) >= 0) s += (i === 0 ? 2 : 1) * p.split('.').length; }); });
+      (f.words || []).forEach(function (w) { if (text.indexOf(TK.ks.norm(w)) >= 0) s += 1.5 * wordWeight(w); });
+      [c.title.en, c.title.zh].forEach(function (t) { if (t && text.indexOf(TK.ks.norm(t)) >= 0) s += 3; });
+      return { c: c, s: s };
+    }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.c; });
+  };
 })();

@@ -19,6 +19,11 @@
     'confirmed by you': '已由你确认', 'suggested': '建议', 'Not placed yet': '尚未定位', 'Confirmed': '已确认', 'Suggested': '建议', 'Not placed yet — place it yourself': '尚未定位——请自行定位',
     'Holo map': '全息概览', 'See this concept’s Wikipedia article as a bubble map in Holo Lab’s Knowledge Constellation': '在 Holo Lab 的知识星图里，用气泡图梳理这个概念的维基百科词条', 'Holo Lab is not available here': '这里打不开 Holo Lab', 'The Minest app did not answer': 'Minest 没有响应',
     'Philosophers’ Island': '哲学家小岛', 'Walk to the homes of 20 philosophers — compass teleport, thought experiments': '走进 20 位哲学家的家——罗盘传送、思想实验',
+    'Concept tools for this question': '适合这个问题的概念工具', 'No close match — browse them all.': '没有特别贴合的——浏览全部。', 'Concept tools': '概念工具', 'Search concepts': '搜索概念',
+    'Short, named ideas from philosophy and the social sciences — each with the question it makes you ask, and how it is misused.': '来自哲学与社会科学的简短概念——每个都附有它让你追问的问题，以及常见的误用。',
+    'Nothing matches.': '没有匹配的。', '← All concept tools': '← 全部概念工具', 'Example': '例子', 'Ask yourself': '问问自己', 'Misuse and limits': '误用与局限', 'Related': '相关',
+    'Add to my notes on this thought': '加入这个想法的笔记', 'Added — see it in the Framework Card notes.': '已加入——可在知识框架卡的笔记中查看。', 'Concept tool': '概念工具',
+    'Logic': '逻辑', 'Knowledge': '认识论', 'Science': '科学', 'Ethics': '伦理', 'Politics': '政治', 'Economics': '经济', 'Society': '社会', 'Mind': '心理', 'Systems': '系统',
     'Interactive models': '交互模型', 'Fits this question': '适合这个问题', 'No close match for this thought — browse them all below.': '没有特别贴合这个想法的模型——可以在下面浏览全部。', 'All': '全部', 'Philosophy': '哲学', 'Society & economy': '社会与经济', 'Mind & learning': '心理与学习', 'Systems & complexity': '系统与复杂性', 'Science & method': '科学与方法',
     'Interactive philosophy models': '哲学交互模型', 'Hands-on, real-time models: hold, drag and push the scene; each action lights up the original text it stands for (Chinese, English, source). They show an idea — they don’t prove it.': '动手的实时模型：按住、拖动、推动场景；每个动作都会点亮它对应的原文（中文、英文、出处）。它们帮你看见一个想法，而不是证明它。', '▶ Open model': '▶ 打开模型', 'interactive model': '交互模型', 'This model can’t open here': '这里打不开这个模型',
     // card names + lines
@@ -94,6 +99,7 @@
     '中文': '中文'
   };
   var PAT = [
+    [/^Browse all (\d+) concept tools$/, function (m) { return '浏览全部 ' + m[1] + ' 个概念工具'; }],
     [/^Browse all (\d+) models$/, function (m) { return '浏览全部 ' + m[1] + ' 个模型'; }],
     [/^(\d+) hands-on models from philosophy and the social sciences: hold, drag and push the scene, and each step lights up the text it stands for\. They show an idea — they don’t prove it\.$/, function (m) { return m[1] + ' 个哲学与社会科学的动手模型：按住、拖动、推动场景，每一步都会点亮它对应的原文。它们帮你看见一个想法，而不是证明它。'; }],
     [/^also (.+)$/, function (m) { return '也属于 ' + m[1].split(', ').map(t).join('、'); }],
