@@ -17,7 +17,11 @@ for (const file of ['index.html', 'iphone.html', 'ipad.html', native + 'iphone.h
   assert.ok(start >= 0 && start < html.indexOf('/* Minest · My World 3.0'), file + ': shared spec precedes Universe');
   assert.ok(html.includes(stageMotion), file + ': current Universe navigation');
   assert.ok(html.includes(dockMotion), file + ': current dock behavior');
-  assert.equal(html.match(/<script type="text\/plain" id="mn-assets3d-src">([\s\S]*?)<\/script>/)[1].trim(), read('tools/myworld3/dist/assets3d-lib6.js'));
+  if (file.startsWith(native)) {
+    assert.equal(html.match(/<script type="text\/plain" id="mn-assets3d-src">([\s\S]*?)<\/script>/)[1].trim(), read('tools/myworld3/dist/assets3d-lib6.js'));
+  } else {
+    assert.ok(html.includes('id="mn-assets3d-src" data-src="/tools/myworld3/dist/assets3d-lib6.js"></script>'));
+  }
 }
 
 let now = 100, next = 0, change;
