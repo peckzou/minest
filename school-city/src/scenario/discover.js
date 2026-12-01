@@ -304,18 +304,19 @@ import * as __glob302 from "../../scenarios/rules/U22.ford.scenario.js";
 import * as __glob303 from "../../scenarios/rules/U23.belvedere.scenario.js";
 import * as __glob304 from "../../scenarios/rules/bandstand-ruins.scenario.js";
 import * as __glob305 from "../../scenarios/rules/tall.scenario.js";
-import * as __glob306 from "../../scenarios/seasons/seasons.scenario.js";
-import * as __glob307 from "../../scenarios/terrain2/look-terrain2-archipelago.scenario.js";
-import * as __glob308 from "../../scenarios/terrain2/look-terrain2-gentle.scenario.js";
-import * as __glob309 from "../../scenarios/terrain2/look-terrain2-gorge.scenario.js";
-import * as __glob310 from "../../scenarios/terrain2/look-terrain2-hilly.scenario.js";
-import * as __glob311 from "../../scenarios/terrain2/look-terrain2-one-river.scenario.js";
-import * as __glob312 from "../../scenarios/terrain2/look-terrain2-river-across.scenario.js";
-import * as __glob313 from "../../scenarios/terrain2/look-terrain2-river-hilly.scenario.js";
-import * as __glob314 from "../../scenarios/terrain2/look-terrain2-river-town.scenario.js";
-import * as __glob315 from "../../scenarios/terrain2/look-terrain2-steep.scenario.js";
-import * as __glob316 from "../../scenarios/terrain2/look-terrain2-two-rivers.scenario.js";
-import * as __glob317 from "../../scenarios/ui/ui-playground.scenario.js";
+import * as __glob306 from "../../scenarios/school-city/school-city.scenario.js";
+import * as __glob307 from "../../scenarios/seasons/seasons.scenario.js";
+import * as __glob308 from "../../scenarios/terrain2/look-terrain2-archipelago.scenario.js";
+import * as __glob309 from "../../scenarios/terrain2/look-terrain2-gentle.scenario.js";
+import * as __glob310 from "../../scenarios/terrain2/look-terrain2-gorge.scenario.js";
+import * as __glob311 from "../../scenarios/terrain2/look-terrain2-hilly.scenario.js";
+import * as __glob312 from "../../scenarios/terrain2/look-terrain2-one-river.scenario.js";
+import * as __glob313 from "../../scenarios/terrain2/look-terrain2-river-across.scenario.js";
+import * as __glob314 from "../../scenarios/terrain2/look-terrain2-river-hilly.scenario.js";
+import * as __glob315 from "../../scenarios/terrain2/look-terrain2-river-town.scenario.js";
+import * as __glob316 from "../../scenarios/terrain2/look-terrain2-steep.scenario.js";
+import * as __glob317 from "../../scenarios/terrain2/look-terrain2-two-rivers.scenario.js";
+import * as __glob318 from "../../scenarios/ui/ui-playground.scenario.js";
 import { collectExports } from '../core/discover.js';
 import { isScenario } from './scenario.js';
 const modules = ({
@@ -625,18 +626,19 @@ const modules = ({
   "/scenarios/rules/U23.belvedere.scenario.ts": __glob303,
   "/scenarios/rules/bandstand-ruins.scenario.ts": __glob304,
   "/scenarios/rules/tall.scenario.ts": __glob305,
-  "/scenarios/seasons/seasons.scenario.ts": __glob306,
-  "/scenarios/terrain2/look-terrain2-archipelago.scenario.ts": __glob307,
-  "/scenarios/terrain2/look-terrain2-gentle.scenario.ts": __glob308,
-  "/scenarios/terrain2/look-terrain2-gorge.scenario.ts": __glob309,
-  "/scenarios/terrain2/look-terrain2-hilly.scenario.ts": __glob310,
-  "/scenarios/terrain2/look-terrain2-one-river.scenario.ts": __glob311,
-  "/scenarios/terrain2/look-terrain2-river-across.scenario.ts": __glob312,
-  "/scenarios/terrain2/look-terrain2-river-hilly.scenario.ts": __glob313,
-  "/scenarios/terrain2/look-terrain2-river-town.scenario.ts": __glob314,
-  "/scenarios/terrain2/look-terrain2-steep.scenario.ts": __glob315,
-  "/scenarios/terrain2/look-terrain2-two-rivers.scenario.ts": __glob316,
-  "/scenarios/ui/ui-playground.scenario.ts": __glob317
+  "/scenarios/school-city/school-city.scenario.ts": __glob306,
+  "/scenarios/seasons/seasons.scenario.ts": __glob307,
+  "/scenarios/terrain2/look-terrain2-archipelago.scenario.ts": __glob308,
+  "/scenarios/terrain2/look-terrain2-gentle.scenario.ts": __glob309,
+  "/scenarios/terrain2/look-terrain2-gorge.scenario.ts": __glob310,
+  "/scenarios/terrain2/look-terrain2-hilly.scenario.ts": __glob311,
+  "/scenarios/terrain2/look-terrain2-one-river.scenario.ts": __glob312,
+  "/scenarios/terrain2/look-terrain2-river-across.scenario.ts": __glob313,
+  "/scenarios/terrain2/look-terrain2-river-hilly.scenario.ts": __glob314,
+  "/scenarios/terrain2/look-terrain2-river-town.scenario.ts": __glob315,
+  "/scenarios/terrain2/look-terrain2-steep.scenario.ts": __glob316,
+  "/scenarios/terrain2/look-terrain2-two-rivers.scenario.ts": __glob317,
+  "/scenarios/ui/ui-playground.scenario.ts": __glob318
 });
 export function collectScenarios(mods) {
     const found = collectExports(mods, isScenario).map(({ item, file })=>({

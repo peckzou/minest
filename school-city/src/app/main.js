@@ -17,6 +17,7 @@ import { download, townFromHash, townPicture, townPictures } from '../ui/files.j
 import { dressDue, onlyStartingTrees } from '../ui/growth.js';
 import { isPhone } from '../ui/dom.js';
 import { createInterface } from '../ui/interface.js';
+import { mountSchoolPanel } from '../ui/school/school-panel.js';
 import { decodeTown, encodeTown, isTall, loadTown } from '../world/save.js';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics.js';
 import { setLifeLow } from '../life/quality.js';
@@ -91,6 +92,10 @@ if (shared?.ok) {
 } else if (saved) {
     start = townOf(saved);
     keeper.current = keeper.savedId;
+} else if (seedParam === null && params.get('gen') === null) {
+    const built = buildScenario((await import('../scenario/discover.js')).findScenario('school-city'));
+    start = townOf(built.world);
+    scenarioCamera = built.cameras[0];
 } else {
     start = freshIsland(seedParam !== null ? Number(seedParam) | 0 : newSeed());
 }
@@ -475,6 +480,7 @@ ui = createInterface({
         }
     }
 });
+mountSchoolPanel(ui.el);
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 const gpu = view.gpu?.() ?? '';
 startAnalytics({

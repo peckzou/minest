@@ -47,6 +47,7 @@ import { download, townFromHash, townPicture, townPictures } from '@/ui/files';
 import { dressDue, onlyStartingTrees } from '@/ui/growth';
 import { isPhone } from '@/ui/dom';
 import { createInterface, type Interface } from '@/ui/interface';
+import { mountSchoolPanel } from '@/ui/school/school-panel'; // minest: the School City's skills panel
 import { decodeTown, encodeTown, isTall, loadTown } from '@/world/save';
 import type { PostTown } from '@/ui/forum-button';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics';
@@ -125,6 +126,12 @@ if (shared?.ok) {
 } else if (saved) {
   start = townOf(saved);
   keeper.current = keeper.savedId;
+} else if (seedParam === null && params.get('gen') === null) {
+  // minest: a first visit opens the School City (scenarios/school-city), as a town of the player's own
+  // (saved and editable, unlike ?scenario=). ?seed= still makes a random island, and so does New island.
+  const built = buildScenario((await import('@/scenario/discover')).findScenario('school-city')!);
+  start = townOf(built.world);
+  scenarioCamera = built.cameras[0];
 } else {
   start = freshIsland(seedParam !== null ? Number(seedParam) | 0 : newSeed());
 }
@@ -531,6 +538,7 @@ ui = createInterface({
     },
   },
 });
+mountSchoolPanel(ui.el); // minest
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 
 // ── analytics (src/app/analytics.ts) ─────────────────────────────────────
