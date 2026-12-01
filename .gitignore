@@ -55,3 +55,6 @@ magic-platform/local/
 
 # downloaded CC0 sources for tools/victorian-cc0 (see its README)
 tools/victorian-cc0/polyhaven/
+
+# Local-only build secrets for the iOS app (see ios/Minest/Minest.xcconfig)
+ios/Minest/Secrets.xcconfig

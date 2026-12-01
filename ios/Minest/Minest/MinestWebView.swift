@@ -25,6 +25,18 @@ public struct MinestWebView: UIViewRepresentable {
         }
     }
     
+    /// The site-owner AI token for this build, as a JavaScript string literal ("" when there is none).
+    /// It comes from MINEST_AI_TOKEN in the git-ignored ios/Minest/Secrets.xcconfig, through the Info.plist
+    /// key MinestAIToken. It is never written in the source, so the public repo and App Store builds carry none.
+    static var localAITokenLiteral: String {
+        let raw = (Bundle.main.object(forInfoDictionaryKey: "MinestAIToken") as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let token = raw.hasPrefix("$(") ? "" : raw
+        guard let data = try? JSONEncoder().encode(token),
+              let literal = String(data: data, encoding: .utf8) else { return "\"\"" }
+        return literal
+    }
+    
     public init(url: URL, bridge: MinestBridge = MinestBridge(), onFinishLoading: (() -> Void)? = nil) {
         self.url = url
         self.bridge = bridge
@@ -51,9 +63,15 @@ public struct MinestWebView: UIViewRepresentable {
         window.__isFocusboardNative = true;
         window.__minestAppVersion = '18.0';
         try {
-            if (!localStorage.getItem('minest_ai_token')) {
-                localStorage.setItem('minest_ai_token', '20RhO5zgYapOWCyaL2pm_o1z');
+            // The site-owner AI token is no longer built into the app (it was public in the repo).
+            // Once, drop whatever an older build stored, so the retired value stops being sent.
+            if (!localStorage.getItem('minest_ai_token_retired_2026_12')) {
+                localStorage.removeItem('minest_ai_token');
+                localStorage.setItem('minest_ai_token_retired_2026_12', '1');
             }
+            // A development build can still carry a token from the git-ignored Secrets.xcconfig.
+            var minestLocalToken = \(Self.localAITokenLiteral);
+            if (minestLocalToken) localStorage.setItem('minest_ai_token', minestLocalToken);
         } catch(e) {}
         
         // Disable viewport pinch zoom for native app feel
