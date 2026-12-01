@@ -225,6 +225,16 @@
       "permanent": false
     },
     {
+      "source": "/af1",
+      "destination": "/air-force-one/",
+      "permanent": false
+    },
+    {
+      "source": "/air-force-one",
+      "destination": "/air-force-one/",
+      "permanent": false
+    },
+    {
       "source": "/",
       "destination": "/iphone",
       "permanent": false
