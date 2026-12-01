@@ -1,7 +1,7 @@
-// Build settings for the Minest app target.
+// Debug build settings for the Minest app target (Release and archives do not use this file).
 //
-// The site-owner AI token is never committed. To give your own development build the token,
-// copy Secrets.xcconfig.example to Secrets.xcconfig (next to this file; it is git-ignored)
-// and put the current value of the Vercel variable MINEST_AI_TOKEN in it.
-// Without that file the app ships no token, and the AI asks you to sign in instead.
+// The site-owner AI token is never committed. To give your own Debug build the token, copy
+// Secrets.xcconfig.example to Secrets.xcconfig (next to this file; it is git-ignored) and put the
+// current value of the Vercel variable MINEST_AI_TOKEN in it. Archives for TestFlight or the
+// App Store never carry it, because the Release configuration does not include this file.
 #include? "Secrets.xcconfig"

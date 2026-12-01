@@ -571,8 +571,6 @@
 		</dict>
 		<key>000000000000000112000000</key>
 		<dict>
-			<key>baseConfigurationReference</key>
-			<string>000000000000000000000060</string>
 			<key>buildSettings</key>
 			<dict>
 				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
