@@ -263,34 +263,67 @@
     return b;
   }
   function decorate() {
+    lvHook();
+    [].forEach.call(document.querySelectorAll('.mlv-lvpick'), function (pk) {   // its own heading in Live's level picker
+      var f = pk.querySelector('[data-lv="v3-cards"],[data-lv="v3-drive"]'); if (!f || pk.querySelector('.v3-lvsep')) return;
+      var h = document.createElement('span'); h.className = 'mlv-chip-sep v3-lvsep'; h.textContent = '🧊 动态呈现 · 点亮就进学生的闯关地图'; f.parentNode.insertBefore(h, f);
+    });
     if (window.isStudentMode && window.isStudentMode()) return;
     [].forEach.call(document.querySelectorAll('.tl-row[data-set-row]'), function (r) {
       if (r.querySelector('.v3-entry')) return; var id = r.getAttribute('data-set-row'), ed = r.querySelector('[data-set-edit]');
       var b = entryBtn(ed ? ed.className : 'mlv-btn alt', id); if (ed && ed.parentNode) ed.parentNode.insertBefore(b, ed.nextSibling); else r.appendChild(b);
-    });
-    /* the Teaching list's "Solo / 学生加入" panel (Live's 生成 Code): the 3D 词卡 modes — 动态卡片, Knowledge Drive and the
-       other dynamic views — are this assignment, not Live levels, so it gets its own key there (2026-12-01, the user) */
-    var live = window.MinestLive;
-    if (live && live.openSet && !live.openSet.__v3) {
-      var os = live.openSet; live.openSet = function (board) { liveSet = board || null; return os.apply(this, arguments); }; live.openSet.__v3 = true;
-    }
-    [].forEach.call(document.querySelectorAll('.mlv-teaching-launch [data-set-game-actions]'), function (row) {
-      if (row.querySelector('.v3-entry')) return; var host = row.querySelector('[data-host]');
-      var b = document.createElement('button'); b.type = 'button'; b.className = (host ? host.className : 'mlv-btn') + ' alt v3-entry'; b.textContent = '🧊 动态卡片 · 🚗 Knowledge Drive';
-      b.title = '把这个词表布置给学生：十种 3D 动态卡片、Knowledge Drive 等动态呈现，生成课堂码';
-      b.addEventListener('click', function (e) {
-        e.stopPropagation(); e.preventDefault(); var snap = liveSet, id = snap && snap.columns && snap.columns[0] && snap.columns[0].id, s = sets();
-        if (s && id != null && (s.columns || []).some(function (c) { return String(c.id) === String(id); })) assign(s, { listIds: [id] });
-        else if (snap) assign(snap, { listIds: id != null ? [id] : [] });
-      }, true);
-      row.appendChild(b);
     });
     [].forEach.call(document.querySelectorAll('.teacher-list-card'), function (c) {
       if (c.querySelector('.v3-entry')) return; var sel = c.querySelector('[data-tm-select]'); if (!sel) return;
       var b = entryBtn('teacher-btn teacher-btn-alt', sel.getAttribute('data-tm-select')); sel.parentNode.insertBefore(b, sel.nextSibling);
     });
   }
-  var q = 0, liveSet = null;
+  /* ---------------- Minest Live levels: 动态卡片 and Knowledge Drive light up with the other levels (2026-12-01, the user) ----------------
+     The teacher lights them in Live's level picker like any game; on the student's level map they open the 3D page
+     (vocab3d.html / vocab-drive.html ?live=1) full screen on the game's own words, handed over by postMessage — no code,
+     nothing written to the database by that page. Seeing every word clears the level (minest:arcade-done); leaving
+     early is minest:arcade-closed, so stars, coins and the map stay Live's own. */
+  var LV = [{ k: 'v3-cards', name: '动态卡片 · 3D Cards', icon: '🧊', tag: '十种 3D 动态卡片 · 爆炸学习卡', teach: 'v3-cards', group: 'v3', m: 'cards', page: 'vocab3d.html' },
+    { k: 'v3-drive', name: 'Knowledge Drive', icon: '🚗', tag: '坐车沿路看词', teach: 'v3-drive', group: 'v3', m: 'drive', page: 'vocab-drive.html' }];
+  var lvCur = null;
+  function lvPage(d) { return (/^https?:$/.test(location.protocol) ? location.origin : SITE) + '/' + d.page + '?live=1&m=' + d.m; }
+  function lvClose(done) {
+    var c = lvCur; if (!c) return; lvCur = null; window.removeEventListener('message', c.onMsg);
+    if (c.el && c.el.parentNode) c.el.remove();
+    var p = c.p || { seen: 0, known: 0 }, n = c.n || 1;
+    if (done !== false && p.seen >= n) window.dispatchEvent(new CustomEvent('minest:arcade-done', { detail: { mode: c.key, cleared: true, score: (p.known * 10 + p.seen * 5) * 10, combo: 0, c: p.known, w: 0 } }));
+    else if (done !== false) window.dispatchEvent(new CustomEvent('minest:arcade-closed'));
+  }
+  function lvStart(old, board, mode, levelKey) {
+    var d = LV.filter(function (x) { return x.teach === mode; })[0];
+    if (!d) return old && old.start ? old.start(board, mode, levelKey) : false;
+    var pb = packBoard(board || {}, null, board && board.title), n = pb.columns.reduce(function (s, c) { return s + c.cards.length; }, 0);
+    if (!n) return false;
+    lvClose(false);
+    var o = document.createElement('div'); o.id = 'v3-solo'; o.className = 'v3-live';
+    o.innerHTML = '<iframe title="' + esc(d.name) + '" allow="autoplay; fullscreen"></iframe><div class="v3s-bar"><b>' + d.icon + ' ' + esc(d.name) + '</b><span data-p>看过 0 / ' + n + '</span><button type="button" aria-label="回到关卡地图">✓</button></div>';
+    var f = o.querySelector('iframe'), me = ''; try { me = (JSON.parse(sessionStorage.getItem('minest.live.me') || '{}') || {}).name || ''; } catch (e) {}
+    var c = lvCur = { el: o, key: levelKey || d.k, n: n, p: null };
+    c.onMsg = function (e) {
+      if (e.source !== f.contentWindow || !e.data) return;
+      if (e.data.v3ready) f.contentWindow.postMessage({ v3live: { board: pb, m: d.m, name: me } }, '*');
+      if (e.data.v3progress) { c.p = e.data.v3progress; var sp = o.querySelector('[data-p]'); if (sp) sp.textContent = '看过 ' + Math.min(n, c.p.seen) + ' / ' + n + (c.p.seen >= n ? ' · 全部看过 ✓' : ''); }
+    };
+    window.addEventListener('message', c.onMsg);
+    o.querySelector('button').onclick = function () { lvClose(); };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    f.src = lvPage(d); document.body.appendChild(o);
+    return true;
+  }
+  function lvHook() {
+    var L = window.MinestLive; if (L && Array.isArray(L.levels)) LV.forEach(function (d) { if (!L.levels.some(function (l) { return l.k === d.k; })) L.levels.push(d); });
+    var T = window.MinestLiveTeach; if (!T || T.__v3) return;
+    window.MinestLiveTeach = { start: function (b, m, k) { return lvStart(T, b, m, k); }, stop: function () { lvClose(false); if (T.stop) T.stop(); },
+      active: function () { return !!lvCur || !!(T.active && T.active()); }, __v3: true };
+  }
+  lvHook(); document.addEventListener('DOMContentLoaded', lvHook, { once: true });
+
+  var q = 0;
   new MutationObserver(function () { if (q) return; q = requestAnimationFrame(function () { q = 0; decorate(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 
   window.MinestVocab3D = { assign: assign, manage: manage, pack: pack, roster: roster };
