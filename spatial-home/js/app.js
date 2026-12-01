@@ -97,6 +97,7 @@
       boom = Math.min(boom, clearBoom(bx, bz, boom));                                   // and in front of furniture behind the figure
       pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);
       if (room.ceil) pos.y = Math.min(pos.y, room.ceil - 0.14);                       // a low room (an aircraft cabin): the camera stays under its ceiling
+      if (room.sitAt && room.sitAt.cam && AV.sitK > 0.5) { var sc = room.sitAt.cam; pos.fromArray(sc.pos); v3a.fromArray(sc.look); boom = 2.3; quat.setFromRotationMatrix(m4.lookAt(pos, v3a, UP)); return; }   // seated where there is no room behind: the room's own view of the chair
       v3a.set(P.x - bx * 1.6, 1.15 + P.pitch * 1.2, P.z - bz * 1.6);
       quat.setFromRotationMatrix(m4.lookAt(pos, v3a, UP));
     } else {
@@ -430,7 +431,7 @@
   Object.keys(POSE0).forEach(function (k) { AV.cur[k] = POSE0[k]; });
   function gesture(name, dur) { AV.g = name; AV.g0 = T; AV.gd = dur || 0.9; }
   function third() { return mode === 'explore' && S.view === '3p'; }
-  function seatSpot() { if (room.seat) return room.seat; var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }   // a room whose chair is not where the desk camera says gives its own (Air Force One)
+  function seatSpot() { if (room.sitAt) return room.sitAt; var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }   // a room whose chair is not where the desk camera says gives its own (room.sitAt: Air Force One)
   function sitBtnShow() { var b = $('sitBtn'); if (b) { b.style.display = third() ? '' : 'none'; b.classList.toggle('on', AV.sitting || AV.wantSit); } }
   function sitToggle() {
     if (busy || !third()) return;
@@ -1506,7 +1507,8 @@
     if (camAuto) { autoPose(camera.position, camera.quaternion); if (room.shake && !S.motion) { var sh = room.shake(T); camera.position.y += sh.y; camera.rotateZ(sh.roll); } }
     if (EXT && room.exterior) { var ec = room.exterior.cam(T, EXT); camera.position.fromArray(ec.pos); camera.up.set(0, 1, 0); camera.lookAt(extLook.fromArray(ec.look)); }
     avatar.visible = !EXT && mode === 'explore' && S.view === '3p' && boom > 0.7;
-    if (avatar.visible) { placeFigure(dt); poseNow(dt); }
+    if (avatar.visible || AV.wantSit || AV.sitting || AV.sitK > 0.01) placeFigure(dt);   // sitting goes on even while the camera hides the figure (a cabin chair)
+    if (avatar.visible) poseNow(dt);
     XS.forEach(function (x) { if (x.tick) try { x.tick(T, performance.now()/1000); } catch (e) {} });
     if (window.SpatialViews) window.SpatialViews.tick(T, dt, room);
     if (edit && arrows) placeArrows();

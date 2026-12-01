@@ -33,8 +33,12 @@ TRAIN_FN = between(train, "\n  /* 外景 (2026-12-01, the user): the train from 
 TRAIN_API = between(train, "      /* 外景: the train from outside, the camera beside the track", "      /* a very small sway")
 
 APP_OPS = [
+    ('    if (avatar.visible) { placeFigure(dt); poseNow(dt); }\n',
+     '    if (avatar.visible || AV.wantSit || AV.sitting || AV.sitK > 0.01) placeFigure(dt);   // sitting goes on even while the camera hides the figure (a cabin chair)\n    if (avatar.visible) poseNow(dt);\n'),
+    ('      pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);\n      if (room.ceil) pos.y = Math.min(pos.y, room.ceil - 0.14);                       // a low room (an aircraft cabin): the camera stays under its ceiling\n',
+     "      pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);\n      if (room.ceil) pos.y = Math.min(pos.y, room.ceil - 0.14);                       // a low room (an aircraft cabin): the camera stays under its ceiling\n      if (room.sitAt && room.sitAt.cam && AV.sitK > 0.5) { var sc = room.sitAt.cam; pos.fromArray(sc.pos); v3a.fromArray(sc.look); boom = 2.3; quat.setFromRotationMatrix(m4.lookAt(pos, v3a, UP)); return; }   // seated where there is no room behind: the room's own view of the chair\n"),
     ('  function seatSpot() { var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }',
-     '  function seatSpot() { if (room.seat) return room.seat; var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }   // a room whose chair is not where the desk camera says gives its own (Air Force One)'),
+     '  function seatSpot() { if (room.sitAt) return room.sitAt; var p = room.desk.pos; return { x: p[0], z: p[2] - 0.26, yaw: deskBase.yaw, bx: p[0], bz: p[2] + 0.24 }; }   // a room whose chair is not where the desk camera says gives its own (room.sitAt: Air Force One)'),
     ('    var st = seatSpot(); AV.wantSit = true; walkTo = { x: st.bx, z: st.bz, stuck: 0 }; sitBtnShow();',
      '    var st = seatSpot(); AV.wantSit = true; if (st.jump) { P.x = st.bx; P.z = st.bz; walkTo = null; dirty = true; } else walkTo = { x: st.bx, z: st.bz, stuck: 0 }; sitBtnShow();   // jump: the chair is behind the desk, no straight walk to it'),
     ('      pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);\n',
@@ -54,12 +58,23 @@ APP_OPS = [
     ("    if (!ptr.drag) return;\n    if (ptr.grab) {", "    if (!ptr.drag) return;\n    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n    if (ptr.grab) {"),
 ]
 TRAIN_REG = "  SR.register({ id: 'train', name: 'Rocky Mountain Express · Banff', zh: '班夫 · 落基山脉豪华列车', icon: '🚂', build: build });\n})(window);\n"
+TRAIN_HEAD = "\n  /* 外景 (2026-12-01, the user): the train from outside"
+TRAIN_BUILD = "  function build(scene) {\n    var holder = new THREE.Group(); holder.name = 'env-train';"
 TRAIN_OPS = [
-    ("  function build(scene) {\n    var holder = new THREE.Group(); holder.name = 'env-train';", TRAIN_FN + "  function build(scene) {\n    var holder = new THREE.Group(); holder.name = 'env-train';"),
+    ("        dist += SPEED * dt; world.position.x = -dist; far.position.x = -dist; keep();\n        sleeper", "        dist += SPEED * dt; world.position.x = -dist; far.position.x = -dist; keep();\n        exteriorTick(ext, dist, t);\n        sleeper"),
     ("    var lamps = carriage(g);\n    PT.theme(THEME);", "    var lamps = carriage(g);\n    var ext = exterior(); holder.add(ext);\n    PT.theme(THEME);"),
     ("      setTime: function (m) { mode = m || 'auto'; apply(); },\n      /* a very small sway", "      setTime: function (m) { mode = m || 'auto'; apply(); },\n" + TRAIN_API + "      /* a very small sway"),
 ]
 AF1_HEAD = '/* Minest · Spatial Home — environment "air-force-one"'
+
+
+def put_train_fn(s):
+    """the train's exterior (its model and its tick): any older copy out, the current one in before its build()"""
+    if TRAIN_HEAD in s:
+        i = s.index(TRAIN_HEAD); j = s.index(TRAIN_BUILD, i); s = s[:i] + s[j:]
+    if s.count(TRAIN_BUILD) != 1:
+        raise SystemExit('train build() found %d×' % s.count(TRAIN_BUILD))
+    return s.replace(TRAIN_BUILD, TRAIN_FN + TRAIN_BUILD)
 
 
 def put_af1(s):
@@ -74,6 +89,12 @@ CSS_ADD = ("/* 外景 (2026-12-01): looking at the vehicle from outside — no l
            "#mn-sh.sh-ext .sh-lab, #mn-sh.sh-ext #sh-stick, #mn-sh.sh-ext #sh-hint { opacity: 0 !important; pointer-events: none !important; }\n"
            "#mn-sh #sh-extBtn.on { background: var(--sh-blue); color: #fff; }\n#mn-sh .sh-ic[hidden] { display: none !important; }\n")
 CSS_OPEN = '<style id="mn-spatial-home-css">\n'
+
+
+MIGRATE = [   # an earlier copy of a step, brought up to the current one
+    ("if (room.seat) return room.seat; var p = room.desk.pos;", "if (room.sitAt) return room.sitAt; var p = room.desk.pos;"),
+    ("gives its own (Air Force One)", "gives its own (room.sitAt: Air Force One)"),
+]
 
 
 def apply(s, ops, name):
@@ -94,7 +115,9 @@ def main():
         if not p.exists():
             print(rel, '· missing'); continue
         s = p.read_text(encoding='utf-8')
+        for a0, b0 in MIGRATE: s = s.replace(a0, b0)
         s, a = apply(s, APP_OPS, rel + ' (app)')
+        s = put_train_fn(s)
         s, t = apply(s, TRAIN_OPS, rel + ' (train)')
         s = put_af1(s)
         p.write_text(s, encoding='utf-8')

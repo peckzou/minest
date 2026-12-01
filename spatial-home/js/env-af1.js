@@ -180,7 +180,7 @@
       anchors: anchors(), start: { pos: [1.62, 1.5, -3.85], yaw: 0.62, pitch: -0.08 }, avatar: PT.avatar,
       desk: { pos: [0.55, 1.24, -5.22], look: [0.55, 0.86, -4.3] }, solids: SOLIDS.slice(), areas: AREAS.slice(), surfaces: surfaces, ceil: 2.3,
       /* sitting: the President's chair is behind the desk, out of a straight walk — the figure steps into it and sits facing aft */
-      seat: { x: 0.55, z: -5.3, yaw: PI, bx: 0.55, bz: -5.3, jump: true },
+      sitAt: { x: 0.55, z: -5.3, yaw: PI, bx: 0.55, bz: -5.3, jump: true, cam: { pos: [1.85, 1.75, -3.85], look: [0.5, 1.0, -5.3] } },   // seen from the front right, over the desk
       credit: 'Air Force One office — Kiro for Minest · emblem: Minest',
       /* the third-person camera: how far back it can go before leaving the cabin (the rooms are not one box round 0, 0) */
       boom: function (x, z, bx, bz) {
