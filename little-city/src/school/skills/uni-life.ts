@@ -114,15 +114,21 @@ export const UNI_LIFE_SKILLS: Record<string, Skill[]> = {
     },
     {
       id: 'hku-titrate', name: '酸碱中和', icon: '⚗',
-      lesson: '酸和碱会互相中和，生成盐和水。浓度一样时，几滴酸就要几滴碱。通用指示剂在中性时是绿色。',
-      activity: { kind: 'mixer', mode: 'titrate', acid: 4, caption: '滴入碱，让颜色变成绿色（中性）' },
+      lesson: '酸和碱会互相中和，生成盐和水。碱加得太少，溶液还是酸性；加得太多，就变成碱性。通用指示剂在中性时是绿色。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'mixer', mode: 'titrate', acid: 4, caption: '滴入碱，让颜色变成绿色（中性）' },
+        { kind: 'mixer', mode: 'titrate', acid: 7, caption: '换一杯更浓的酸，再让颜色变成绿色' },
+      ] },
     },
   ],
   mcgill: [
     {
       id: 'mcgill-neutral', name: '中和滴定', icon: '🧫',
       lesson: '滴定时一滴一滴地加，过了头溶液就变成碱性。指示剂变绿的那一滴，是酸刚好被中和的时候。',
-      activity: { kind: 'mixer', mode: 'titrate', acid: 6, caption: '一滴一滴地加，不多不少' },
+      activity: { kind: 'seq', stages: [
+        { kind: 'mixer', mode: 'titrate', acid: 6, caption: '一滴一滴地加，不多不少' },
+        { kind: 'mixer', mode: 'titrate', acid: 3, caption: '换一杯酸，再一滴一滴地加' },
+      ] },
     },
     {
       id: 'mcgill-moon', name: '上弦月在哪里', icon: '🌓',

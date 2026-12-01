@@ -50,7 +50,6 @@ export const EN_SKILLS_UNI_LIFE: Record<string, string> = {
   "我们吸进空气，像两只海绵的器官里有很多小气囊，把氧气送进血液，再把二氧化碳带出来。带着氧气的血，由一个会跳动的器官泵往全身。": "We breathe in air. In an organ like two sponges, many tiny air sacs pass oxygen into the blood and carry carbon dioxide out. The oxygen-rich blood is pumped around the body by an organ that beats.",
   "先点氧气进入血液的地方，再点把血液泵向全身的器官": "First tap where oxygen enters the blood, then tap the organ that pumps blood around the body",
   "酸碱中和": "Neutralizing acid and base",
-  "酸和碱会互相中和，生成盐和水。浓度一样时，几滴酸就要几滴碱。通用指示剂在中性时是绿色。": "Acid and base neutralize each other and make salt and water. At the same strength, as many drops of base are needed as drops of acid. Universal indicator is green when neutral.",
   "滴入碱，让颜色变成绿色（中性）": "Add base until the color turns green (neutral)",
   "中和滴定": "Titration",
   "滴定时一滴一滴地加，过了头溶液就变成碱性。指示剂变绿的那一滴，是酸刚好被中和的时候。": "In titration you add one drop at a time, and if you go too far the solution turns basic. The drop that turns the indicator green is the moment the acid is exactly neutralized.",
@@ -116,4 +115,7 @@ export const EN_SKILLS_UNI_LIFE: Record<string, string> = {
   "风从哪里来": "Where the wind comes from",
   "风从高压吹向低压。小城西边是高压，东边是低压时，吹的是西风（从西边来的风）。": "Wind blows from high pressure to low pressure. With high pressure to the west of the town and low pressure to the east, the wind is a westerly (a wind from the west).",
   "让小城吹西风": "Make a westerly wind blow over the town",
+  "酸和碱会互相中和，生成盐和水。碱加得太少，溶液还是酸性；加得太多，就变成碱性。通用指示剂在中性时是绿色。": "Acid and base neutralize each other and make salt and water. Too little base and the solution is still acidic. Too much and it turns basic. Universal indicator is green when neutral.",
+  "换一杯更浓的酸，再让颜色变成绿色": "Take a stronger cup of acid and make the color green again",
+  "换一杯酸，再一滴一滴地加": "Take a new cup of acid and add drop by drop again",
 };

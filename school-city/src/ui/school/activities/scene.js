@@ -4,7 +4,13 @@ let live = 0;
 export function mountScene(host, height, label, ctx, make) {
     live++;
     setActLang(ctx.lang);
-    const stage = createStage(host, height, label);
+    let stage;
+    try {
+        stage = createStage(host, height, label);
+    } catch (e) {
+        if (--live === 0) setActLang('zh');
+        throw e;
+    }
     let dead = false;
     const party = new Celebration(()=>{
         if (!dead) ctx.onDone();

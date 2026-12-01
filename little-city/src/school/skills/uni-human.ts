@@ -77,15 +77,21 @@ export const UNI_HUMAN_SKILLS: Record<string, Skill[]> = {
   chicago: [
     {
       id: 'chicago-demand-up', name: '需求增加会怎样', icon: '🍦',
-      lesson: '其他条件不变，需求增加，需求曲线向右移动，市场价格上升，成交数量也增加。拖动“需求移动”，把它推到 +1。',
-      activity: { kind: 'supply-demand', goal: [1, 0], story: '夏天来了，人们更想吃冰淇淋，需求增加' },
+      lesson: '其他条件不变，需求增加，需求曲线向右移动，市场价格上升，成交数量也增加；需求减少则相反。看故事里是谁变了，就移动对应的曲线。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'supply-demand', goal: [1, 0], story: '夏天来了，人们更想吃冰淇淋，需求增加' },
+        { kind: 'supply-demand', goal: [-1, 0], story: '冬天来了，没什么人想吃冰淇淋了，需求减少' },
+      ] },
     },
   ],
   columbia: [
     {
       id: 'columbia-supply-down', name: '供给减少会怎样', icon: '☕',
-      lesson: '其他条件不变，供给减少，供给曲线向左移动，价格上升，成交数量下降。拖动“供给移动”，把它拉到 -1。',
-      activity: { kind: 'supply-demand', goal: [0, -1], story: '霜冻让咖啡豆减产，供给减少' },
+      lesson: '其他条件不变，供给减少，供给曲线向左移动，价格上升，成交数量下降；供给增加则相反。看故事里是谁变了，就移动对应的曲线。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'supply-demand', goal: [0, -1], story: '霜冻让咖啡豆减产，供给减少' },
+        { kind: 'supply-demand', goal: [0, 1], story: '第二年风调雨顺，咖啡豆大丰收，供给增加' },
+      ] },
     },
   ],
   upenn: [

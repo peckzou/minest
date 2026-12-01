@@ -18,8 +18,11 @@ export const K12_LIFE_SKILLS: Record<string, Skill[]> = {
   cd7: [
     {
       id: 'cd7-neutral', name: '酸碱指示剂', icon: '🧪',
-      lesson: '通用指示剂遇酸变红，遇碱变蓝紫，中性时是绿色。往酸里滴碱，直到刚好变绿。',
-      activity: { kind: 'mixer', mode: 'titrate', acid: 3, caption: '滴碱，直到颜色变绿' },
+      lesson: '通用指示剂遇酸变红，遇碱变蓝紫，中性时是绿色。往酸里滴碱，刚好中和时才会变绿。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'mixer', mode: 'titrate', acid: 3, caption: '滴碱，直到颜色变绿' },
+        { kind: 'mixer', mode: 'titrate', acid: 5, caption: '换一杯酸，再滴碱，直到变绿' },
+      ] },
     },
   ],
   szms: [
@@ -88,8 +91,11 @@ export const K12_LIFE_SKILLS: Record<string, Skill[]> = {
   bsdsx: [
     {
       id: 'bsdsx-sun', name: '晴天', icon: '☀',
-      lesson: '高压里的空气往下沉，天空没有云，是晴天。把 H 拖到小城上面。',
-      activity: { kind: 'weather-draw', goal: 'clear', start: { H: [0, 0], L: [4, 2] }, caption: '让小城出太阳' },
+      lesson: '高压里的空气往下沉，天空没有云，是晴天；低压里的空气往上升，水汽变成云，会下雨。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'weather-draw', goal: 'clear', start: { H: [0, 0], L: [4, 2] }, caption: '让小城出太阳' },
+        { kind: 'weather-draw', goal: 'rain', start: { H: [0, 1], L: [4, 0] }, caption: '再让小城下雨' },
+      ] },
     },
     {
       id: 'bsdsx-plant', name: '植物的一生', icon: '🌱',
@@ -108,8 +114,11 @@ export const K12_LIFE_SKILLS: Record<string, Skill[]> = {
     },
     {
       id: 'shijia-rain', name: '下雨天', icon: '🌧',
-      lesson: '低压里的空气往上升，水汽变成云，就会下雨。把 L 拖到小城上面。',
-      activity: { kind: 'weather-draw', goal: 'rain', start: { H: [0, 1], L: [4, 0] }, caption: '让小城下雨' },
+      lesson: '低压里的空气往上升，水汽变成云，就会下雨；高压里的空气往下沉，天空没有云，是晴天。',
+      activity: { kind: 'seq', stages: [
+        { kind: 'weather-draw', goal: 'rain', start: { H: [0, 1], L: [4, 0] }, caption: '让小城下雨' },
+        { kind: 'weather-draw', goal: 'clear', start: { H: [0, 0], L: [4, 2] }, caption: '再让小城出太阳' },
+      ] },
     },
     {
       id: 'shijia-brain', name: '大脑', icon: '🧠',

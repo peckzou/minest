@@ -3,8 +3,9 @@
 //   A skill is brute-forceable when its shortest winning play is ONE action and the number of different single
 //   actions the player could try (its "guess space") is at most SPACE_MAX. Guess space per kind:
 //     anatomy-tap: the organs; orbit-sim: the positions of its mode (kepler 8, moon 8, season 4);
-//     wave-tune: amp x freq settings; balance-scale: 2 x weights (put on a pan); clock-set: 720 / step.
-//   Kinds with a continuous or large search (sliders with a live readout, drawing, firing) have no entry and are
+//     wave-tune: amp x freq settings; balance-scale: 2 x weights (put on a pan); clock-set: 720 / step;
+//     supply-demand: 2 sliders x 4 values; mixer titrate: acid + 3; weather-draw: 2 tokens x 15 squares.
+//   Kinds with a continuous or large search (sliders with a live readout, graph drawing, firing) have no entry and are
 //   not measured. A `seq` skill (two or more stages in a row) counts every stage, so it passes.
 //   Also, a one-organ or two-organ anatomy-tap must not name the organs of its path in its ask or lesson.
 const test = require('node:test');
@@ -22,6 +23,9 @@ const SPACE = {
   'wave-tune': (a) => a.ampMax * a.freqMax,
   'balance-scale': (a) => 2 * a.weights.length,
   'clock-set': (a) => 720 / a.step,
+  'supply-demand': () => 2 * 4, // two sliders, four other values each
+  mixer: (a) => (a.mode === 'titrate' ? a.acid + 3 : 50 + 1), // one drop count; colour mixing has three inks and is not measured as small
+  'weather-draw': () => 2 * 5 * 3, // H or L onto one of 15 squares
 };
 
 /** The stages of a skill: itself, or the parts of a seq. */
@@ -59,7 +63,7 @@ test('the rule flags the old one-step skills (it can fail)', async () => {
 test('every stage of a seq skill is a different job', async () => {
   const { skills } = await load();
   for (const k of skills.filter((s) => s.activity.kind === 'seq')) {
-    const keys = k.activity.stages.map((s) => JSON.stringify([s.kind, s.target, s.a, s.left, s.right, s.hidden, s.mode]));
+    const keys = k.activity.stages.map((s) => JSON.stringify([s.kind, s.target, s.a, s.left, s.right, s.hidden, s.mode, s.goal, s.acid, s.start]));
     assert.strictEqual(new Set(keys).size, keys.length, `${k.id} repeats a stage`);
     for (const s of stages(k.activity)) assert.notStrictEqual(s.kind, 'seq');
   }

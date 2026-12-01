@@ -28,7 +28,13 @@ let live = 0;
 export function mountScene(host: HTMLElement, height: number, label: string, ctx: ActivityContext, make: (api: SceneApi) => Scene): Mounted {
   live++;
   setActLang(ctx.lang);
-  const stage = createStage(host, height, label);
+  let stage: ReturnType<typeof createStage>;
+  try {
+    stage = createStage(host, height, label);
+  } catch (e) {
+    if (--live === 0) setActLang('zh');
+    throw e;
+  }
   let dead = false;
   const party = new Celebration(() => {
     if (!dead) ctx.onDone();
