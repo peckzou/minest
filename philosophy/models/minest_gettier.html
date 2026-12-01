@@ -29,7 +29,6 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,"PingFa
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:7px 14px;border-radius:16px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9;max-width:90%;text-align:center}
 @media (max-width:820px){#cv{height:calc(100% - 48px - 34%)}#side{height:34%}#side .bd{grid-template-columns:1fr}#tabs b{display:none}.tab{font-size:12px;padding:6px 8px}}
 </style>
-<!-- mn-theme:start --><link rel="stylesheet" href="theme/minest-theme.css?v=9dc78ab99f"><!-- mn-theme:end -->
 </head>
 <body>
 <div id="tabs">
@@ -210,6 +209,5 @@ let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,0.05);last=now;T+=dt;ctx.clearRect(0,0,W,H);TICK[L](dt);requestAnimationFrame(loop);}
 go(1);requestAnimationFrame(loop);
 </script>
-<a href="index.html" style="position:fixed;right:10px;bottom:198px;z-index:99;background:#f3a52b;color:#222;padding:6px 12px;border-radius:14px;font:13px sans-serif;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.3)">← 总目录</a><!-- mn-theme:start --><script src="theme/minest-theme.js?v=9dc78ab99f"></script><!-- mn-theme:end -->
-</body>
+<a href="index.html" style="position:fixed;right:10px;bottom:198px;z-index:99;background:#f3a52b;color:#222;padding:6px 12px;border-radius:14px;font:13px sans-serif;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.3)">← 总目录</a></body>
 </html>
