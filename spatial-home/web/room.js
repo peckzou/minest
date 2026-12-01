@@ -9973,6 +9973,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     if (!ptr.drag && Math.abs(e.clientX - ptr.sx) + Math.abs(e.clientY - ptr.sy) > 7) { ptr.drag = true; clearTimeout(ptr.lp); canvas.classList.add('drag'); walkTo = null; if (ptr.grab) try { ptr.grab.grab('start', 0, 0, e); } catch (er) {} }
     if (!ptr.drag) return;
     if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }
+    if (room.sitAt && room.sitAt.cam && AV.sitting && mode === 'explore' && S.view === '3p') return;   // the seated view of a cabin chair is fixed: a drag does not turn the walking view behind it
     if (ptr.grab) { try { ptr.grab.grab('move', dx, dy, e); } catch (er) {} dirty = true; return; }
     var s = 0.0042 * (camera.fov / 60);
     if (mode === 'desk') { DK.yaw = clamp(DK.yaw + dx * s, -2.2, 2.2); DK.pitch = clamp(DK.pitch + dy * s, -0.45, 0.75); }

@@ -32,9 +32,8 @@ EXT_BLOCK = between(app, "  /* 外景 (2026-12-01, the user): a room that is a v
 TRAIN_FN = between(train, "\n  /* 外景 (2026-12-01, the user): the train from outside", "  function build(scene) {\n    var holder = new THREE.Group(); holder.name = 'env-train';")
 TRAIN_API = between(train, "      /* 外景: the train from outside, the camera beside the track", "      /* a very small sway")
 
+SEATED_DRAG = "    if (room.sitAt && room.sitAt.cam && AV.sitting && mode === 'explore' && S.view === '3p') return;   // the seated view of a cabin chair is fixed: a drag does not turn the walking view behind it\n"
 APP_OPS = [
-    ('    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n',
-     "    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n    if (room.sitAt && room.sitAt.cam && AV.sitting && mode === 'explore' && S.view === '3p') return;   // the seated view of a cabin chair is fixed: a drag does not turn the walking view behind it\n"),
     ('    if (avatar.visible) { placeFigure(dt); poseNow(dt); }\n',
      '    if (avatar.visible || AV.wantSit || AV.sitting || AV.sitK > 0.01) placeFigure(dt);   // sitting goes on even while the camera hides the figure (a cabin chair)\n    if (avatar.visible) poseNow(dt);\n'),
     ('      pos.set(P.x + bx * boom, 1.5 + 0.26 * boom - P.pitch * 0.5, P.z + bz * boom);\n      if (room.ceil) pos.y = Math.min(pos.y, room.ceil - 0.14);                       // a low room (an aircraft cabin): the camera stays under its ceiling\n',
@@ -57,7 +56,7 @@ APP_OPS = [
     ("camera.rotateZ(sh.roll); } }\n    avatar.visible = mode === 'explore' && S.view === '3p' && boom > 0.7;\n",
      "camera.rotateZ(sh.roll); } }\n    if (EXT && room.exterior) { var ec = room.exterior.cam(T, EXT); camera.position.fromArray(ec.pos); camera.up.set(0, 1, 0); camera.lookAt(extLook.fromArray(ec.look)); }\n    avatar.visible = !EXT && mode === 'explore' && S.view === '3p' && boom > 0.7;\n"),
     ("  function move(dt) {\n    if (mode !== 'explore' || busy) return;\n", "  function move(dt) {\n    if (mode !== 'explore' || busy || EXT) return;\n"),
-    ("    if (!ptr.drag) return;\n    if (ptr.grab) {", "    if (!ptr.drag) return;\n    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n    if (ptr.grab) {"),
+    ("    if (!ptr.drag) return;\n    if (ptr.grab) {", "    if (!ptr.drag) return;\n    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n" + SEATED_DRAG + "    if (ptr.grab) {"),
 ]
 TRAIN_REG = "  SR.register({ id: 'train', name: 'Rocky Mountain Express · Banff', zh: '班夫 · 落基山脉豪华列车', icon: '🚂', build: build });\n})(window);\n"
 TRAIN_HEAD = "\n  /* 外景 (2026-12-01, the user): the train from outside"
@@ -94,6 +93,7 @@ CSS_OPEN = '<style id="mn-spatial-home-css">\n'
 
 
 MIGRATE = [   # an earlier copy of a step, brought up to the current one
+    ('    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n    if (ptr.grab) {', "    if (EXT) { EXT.yaw -= dx * 0.006; EXT.pitch = Math.max(-0.2, Math.min(0.6, EXT.pitch - dy * 0.003)); return; }\n    if (room.sitAt && room.sitAt.cam && AV.sitting && mode === 'explore' && S.view === '3p') return;   // the seated view of a cabin chair is fixed: a drag does not turn the walking view behind it\n    if (ptr.grab) {"),
     ("if (room.seat) return room.seat; var p = room.desk.pos;", "if (room.sitAt) return room.sitAt; var p = room.desk.pos;"),
     ("gives its own (Air Force One)", "gives its own (room.sitAt: Air Force One)"),
 ]
