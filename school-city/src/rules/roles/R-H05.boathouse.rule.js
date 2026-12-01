@@ -1,0 +1,31 @@
+import { defineRule } from '../../resolve/engine/api.js';
+import { facades } from '../../resolve/facts/facades.fact.js';
+import { structureInfo } from '../../resolve/facts/structure.fact.js';
+import { houseStructures } from '../joinery/houses.lib.js';
+const MAX_FOOTPRINT = 4;
+const MAX_STOREYS = 2;
+export default defineRule({
+    id: 'R-H05.boathouse',
+    part: 'roles',
+    tier: 2,
+    priority: 9950,
+    about: 'Reads: structureInfo (footprint, storeys, level, touches a dock), facades (water right outside). Claims: the role. Tags plank-walls.',
+    find (ctx) {
+        const info = structureInfo(ctx.facts);
+        const all = facades(ctx.facts);
+        return houseStructures(ctx).filter((s)=>{
+            const i = info.get(s.id);
+            if (!i || i.footprint > MAX_FOOTPRINT || i.storeys > MAX_STOREYS) return false;
+            if (i.storeys === 2 && i.footprint > 2) return false;
+            if (i.touches.some((t)=>t.kind === 'dock' && t.sides.length > 0)) return true;
+            return i.minY <= 1 && (all.byStructure.get(s.id) ?? []).some((f)=>f.storey === 1 && f.water === 1);
+        }).map((s)=>({
+                anchor: s.cells[0],
+                structure: s.id
+            }));
+    },
+    apply (c, out) {
+        out.role(c.structure, 'boathouse');
+        out.tag(c.structure, 'plank-walls');
+    }
+});
