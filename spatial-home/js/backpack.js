@@ -317,6 +317,10 @@
         for (var i = 0; i < ws.length; i++) { try { if (ws[i] && ws[i].MinestAssets3D) { LIB = ws[i].MinestAssets3D; return res(LIB); } } catch (e) {} }
         for (var j = 0; j < ws.length && !src; j++) { try { src = ws[j] && ws[j].document && ws[j].document.getElementById('mn-assets3d-src'); if (src) w = ws[j]; } catch (e) {} }
         if (!src) { libWait = null; return res(null); }
+        if (w.MinestWebPayload) {
+          w.MinestWebPayload.studio().then(function (lib) { LIB = lib; libWait = null; res(lib); });
+          return;
+        }
         setTimeout(function () { try { var sc = w.document.createElement('script'); sc.textContent = src.textContent; w.document.head.appendChild(sc); LIB = w.MinestAssets3D || null; } catch (e) { LIB = null; } res(LIB); }, 30);
       } catch (e) { res(null); }
     });

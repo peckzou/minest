@@ -5,11 +5,13 @@ const fs = require('fs'), path = require('path'), assert = require('assert'), cp
 const R = path.join(__dirname, '..', '..');
 const PAGES = ['iPhoneDuo.html', 'index.html', 'ipad.html', 'iphone.html', 'ios/Minest/Minest/ipad.html', 'ios/Minest/Minest/iphone.html', 'ios/Minest/Minest/iphone18.0.html'];
 const SRC = ['spatial-home/js/env-glb.js', 'spatial-home/js/app.js', 'spatial-home/js/entries.js'];
+const read = f => fs.readFileSync(path.join(R, f), 'utf8');
+const roomFiles = new Map(PAGES.map(page => [page, read(page).match(/id="mn-spatial-home" data-src="\/([^"]+)"/)?.[1] || page]));
 
 // 1. every page and source file carries the patch, once
-cp.execFileSync('python3', [path.join(R, 'tools/spatial-home-fast/patch_fast_open.py'), ...SRC.concat(PAGES).map(f => path.join(R, f)), '--check'], { stdio: 'pipe' });
+cp.execFileSync('python3', [path.join(R, 'tools/spatial-home-fast/patch_fast_open.py'), ...SRC.concat([...new Set(roomFiles.values())]).map(f => path.join(R, f)), '--check'], { stdio: 'pipe' });
 for (const f of PAGES) {
-  const s = fs.readFileSync(path.join(R, f), 'utf8');
+  const s = read(roomFiles.get(f));
   const once = (needle) => assert.strictEqual(s.split(needle).length - 1, 1, f + ': ' + needle);
   once('root.SpatialGLB = { prefetch');
   once("GL.parse(got[1], url.replace(");                               // the model is parsed from bytes fetched as the room is built

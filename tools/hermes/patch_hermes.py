@@ -10,6 +10,7 @@
 Patched into every copy; safe to re-run (each block is replaced with its current text)."""
 import base64, re
 from pathlib import Path
+from runpy import run_path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -92,13 +93,17 @@ ROUTINE_ITEM = "    { k: 'routine', find: function () { return document.getEleme
 HERMES_ITEM = "\n    { k: 'hermes', find: function () { return document.getElementById('mn-hermes-trigger'); } },   /* Hermes 3000 typewriter */"
 
 SRC = '<script type="text/plain" id="mn-hermes-src">\n' + B64 + '\n</script>\n'
+launch = run_path(str(ROOT / 'tools/web-launch/patch_payload.py'))
 for f in FILES:
     p = ROOT / f
     s = p.read_text(encoding='utf-8')
-    for pat in [r'<style id="mn-hermes-style">.*?</style>\n', r'<script type="text/plain" id="mn-hermes-src">.*?</script>\n', r'<script id="mn-hermes-run">.*?</script>\n']:
+    web = launch['MARKER'] in s
+    for pat in [r'<style id="mn-hermes-style">.*?</style>\n', launch['script']('mn-hermes-src') + r'\n', r'<script id="mn-hermes-run">.*?</script>\n']:
         s = re.sub(pat, '', s, flags=re.S)
     s = s.replace('</head>', CSS + '</head>', 1)
-    i = s.rindex('</body>'); s = s[:i] + SRC + RUN + s[i:]
+    src = launch['payload_ref']('mn-hermes-src') + '\n' if web else SRC
+    run = launch['change_script'](RUN, 'mn-hermes-run', launch['hermes']) if web else RUN
+    i = s.rindex('</body>'); s = s[:i] + src + run + s[i:]
     if HERMES_ITEM not in s:
         assert s.count(ROUTINE_ITEM) == 1, (f, 'dock item')
         s = s.replace(ROUTINE_ITEM, ROUTINE_ITEM + HERMES_ITEM)

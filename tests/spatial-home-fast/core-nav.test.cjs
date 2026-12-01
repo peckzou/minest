@@ -139,14 +139,16 @@ function setup(fixed = true) {
 (async () => {
   for (const page of ['index.html', 'iphone.html', 'ipad.html', ...['iphone.html', 'iphone18.0.html', 'ipad.html'].map(file => 'ios/Minest/Minest/' + file)]) {
     const html = read(page);
+    const roomPath = html.match(/id="mn-spatial-home" data-src="\/([^"]+)"/)?.[1];
+    const room = roomPath ? read(roomPath) : html;
     assert.ok(html.includes('<script id="mn-core-nav-js">\n' + source + '</script>'), page + ': core nav bundle');
     assert.ok(html.includes(systemDockTap + systemKey), page + ': Dock capture precedes the system key handlers');
     assert.ok(html.includes(systemKey), page + ': system dock key handlers');
     const expectedClose = page.endsWith('ipad.html') ? systemClose.replace("    if (hook('close', b)) return;\n", '') : systemClose;
     assert.ok(html.includes(expectedClose), page + ': system dock close');
-    assert.ok(html.includes(exitHome), page + ': room exit cleanup');
-    assert.ok(html.includes(roomExit), page + ': room close');
-    assert.ok(html.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
+    assert.ok(room.includes(exitHome), page + ': room exit cleanup');
+    assert.ok(room.includes(roomExit), page + ': room close');
+    assert.ok(room.includes(launch.slice(launch.indexOf('    function end('))), page + ': opening close handlers');
     assert.ok(html.includes(leaveForDiscover), page + ': Journal–Discover handoff helper');
     assert.ok(html.includes("p.action.type === 'discover') leaveForDiscover(function () { explore(p, c); });"), page + ': Discover prompt handoff');
     assert.ok(html.includes("item.kind === 'discover') { leaveForDiscover(function () { applyGrow(item); });"), page + ': Discover Grow handoff');
