@@ -1,0 +1,28 @@
+SCHOOL CITY: LEARNER CHARACTER AND GEAR (FEAT-002)
+  Request: a little learner in the city; each new skill becomes gear that makes it stronger; game-quality animation.
+  Data (FEAT-001): src/school/framework.ts, gear.ts. Logic: src/school/hero-logic.ts (pure: easing, jump, path, pick, follow,
+  effect budget, saved place, radar). Figure and effects: src/ui/school/hero/ (hero.ts, gear-art.ts, hero-fx.ts, hero-panel.ts).
+
+  The figure: the game's own person (buildPerson, five rigid pieces, rigMatrices) at 1.9 x, drawn through the stage as extra
+  instances (not part of the crowd). Poses are redrawn on twos; place, squash and camera are smooth. Squash and stretch keeps
+  bulk. No allocation in the frame path (scratch Float32Arrays, a fixed pool of 8 kinds of bits made on first use).
+  Animations: breathing, walk, run (over 10 cells), anticipation crouch before a walk, stop bounce, study pose with a book,
+  celebration jump (crouch, stretch launch, air, squash landing, settle), spawn pop, vanish and reappear when there is no way.
+  Walking: the town's nav graph (resolve/nav.ts) and the router (life/people/route.ts); the walk stops at a door, never
+  goes through a house. Tap the ground (needs the hands put down: the footsteps button sets the tray idle) to walk; tap the figure
+  to open its sheet. Go to school (school sheet, next to Show on map) walks there with the camera following and studies.
+  Camera follow: exponential glide, switches itself off if the player drags the camera. Fly mode: the figure stays put.
+  Gear on the figure (slot from domain, rarity from grade band, richer drawing per tier 0-4): head crown, body cape (swings),
+  back pack, hands tool (pencil, book, wand, staff, orb staff), feet boots (both legs), aura (turning dashes, motes for rare),
+  companion (follows on a spring and hops). Unlock sequence: the sheet steps aside, camera glides to the figure, the gear card
+  flies in an arc from the skill card, flash, ink splash, sparkles, ring, jump, +XP and stat floats, level-up banner and ring
+  burst, set-complete banner and confetti, short chimes (one shared AudioContext, also used by piano-rhythm: Replay no
+  longer makes a new one). Reduced motion: no particles, jump or flying card; the pieces fade; the sequence is half as long.
+  Quality: low tier 16 bits, no aura motes or dust; phone 32. A name tag (DOM) shows where the figure is behind buildings.
+  Stored: lc:school:hero {x, z, follow}. Gear, level and mastery come from lc:school:v2 (unchanged).
+  Checked: node tests (65 pass). Browser (Playwright, no CJK or emoji fonts, so icons show as boxes): load without errors,
+  figure placed on the avenue, gear on the figure (crown with halo, aura, pack, companion), the real piano win ran the sequence
+  and gave the gear, level-up and set-complete banners, hero sheet (portrait, XP, slots, radar, mastery), Go to school
+  (walk, camera follow, study), tap-to-walk.
+  Not checked: persistence across a page reload in this browser (it clears localStorage on reload; the read/write is covered by
+  the node tests), touch input, the low tier and reduced-motion paths in a browser, fly mode, sound.

@@ -190,8 +190,7 @@ export function masteryOf(strand, progress) {
         if (r && Number.isFinite(r.tries) && r.tries > 0) tries += Math.floor(r.tries);
     }
     const total = entries.length;
-    const base = total ? 100 * learned / total : 0;
-    const score = Math.round(Math.max(0, base - Math.min(base / 4, tries * 2)));
+    const score = scoreOf(learned, total, tries);
     return {
         strand,
         learned,
@@ -200,6 +199,10 @@ export function masteryOf(strand, progress) {
         score,
         complete: total > 0 && learned === total
     };
+}
+export function scoreOf(learned, total, tries) {
+    const base = total ? 100 * learned / total : 0;
+    return Math.round(Math.max(0, base - Math.min(base / 4, tries * 2)));
 }
 export const allMastery = (progress)=>STRANDS.map((s)=>masteryOf(s.id, progress));
 export function setBonusOf(strand) {

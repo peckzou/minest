@@ -18,6 +18,9 @@ import { dressDue, onlyStartingTrees } from '../ui/growth.js';
 import { isPhone } from '../ui/dom.js';
 import { createInterface } from '../ui/interface.js';
 import { mountSchoolPanel } from '../ui/school/school-panel.js';
+import { createHero } from '../ui/school/hero/hero.js';
+import { mountHeroPanel } from '../ui/school/hero/hero-panel.js';
+import { learnerOfProgress, readProgress } from '../ui/school/progress.js';
 import { decodeTown, encodeTown, isTall, loadTown } from '../world/save.js';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics.js';
 import { setLifeLow } from '../life/quality.js';
@@ -480,11 +483,31 @@ ui = createInterface({
         }
     }
 });
-mountSchoolPanel(ui.el, undefined, (x, y, z)=>ui.glideTo([
+let schoolPanel = null;
+const schoolLearner = ()=>learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()));
+const hero = createHero({
+    view,
+    ui,
+    storage: storage(),
+    learner: schoolLearner,
+    reducedMotion: ()=>typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+});
+schoolPanel = mountSchoolPanel(ui.el, undefined, (x, y, z)=>ui.glideTo([
         x,
         y,
         z
-    ], 5));
+    ], 5), {
+    learned (outcome, from, onEnd) {
+        heroPanel.refresh();
+        hero.learned(outcome, from, ()=>{
+            onEnd();
+            heroPanel.refresh(true);
+        });
+    },
+    goToSchool: (s)=>hero.goToSchool(s)
+});
+const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner);
+hero.onTap = ()=>heroPanel.open();
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 const gpu = view.gpu?.() ?? '';
 startAnalytics({
@@ -588,6 +611,7 @@ function frame(now) {
         view.setDressing(ready.dressing);
         life.sync(ready);
         view.drawSeen?.();
+        hero.setTown(ready.shape, ready.dressing);
         ui?.dressed(ready.dressing, ready.shape);
         const t = performance.now();
         pace.done(t, t - dressFrom);
@@ -616,6 +640,7 @@ function frame(now) {
     life.update(dt);
     mischief.flush();
     mischief.holdEdits = false;
+    hero.frame(real);
     ui?.beforeRender();
     if (view.pending() > 0) busyFrames = Math.max(busyFrames, 1);
     render();
@@ -644,6 +669,7 @@ window.__lc = {
     shape: ()=>game.shape,
     game,
     ui,
+    hero,
     autosave,
     keeper,
     mischief,

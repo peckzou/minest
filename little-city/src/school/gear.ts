@@ -158,9 +158,14 @@ export function masteryOf(strand: Strand, progress: ProgressLike): Mastery {
     if (r && Number.isFinite(r.tries) && r.tries > 0) tries += Math.floor(r.tries);
   }
   const total = entries.length;
-  const base = total ? (100 * learned) / total : 0;
-  const score = Math.round(Math.max(0, base - Math.min(base / 4, tries * 2)));
+  const score = scoreOf(learned, total, tries);
   return { strand, learned, total, tries, score, complete: total > 0 && learned === total };
+}
+
+/** The mastery score (0 to 100) of `learned` of `total` skills with `tries` wrong tries: see masteryOf. */
+export function scoreOf(learned: number, total: number, tries: number): number {
+  const base = total ? (100 * learned) / total : 0;
+  return Math.round(Math.max(0, base - Math.min(base / 4, tries * 2)));
 }
 
 export const allMastery = (progress: ProgressLike): Mastery[] => STRANDS.map((s) => masteryOf(s.id, progress));

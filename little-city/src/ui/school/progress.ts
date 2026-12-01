@@ -5,7 +5,7 @@
 //
 // A skill is learned when its activity was solved once. The old 'lc:school' (text answers) is not read.
 
-import { deriveGear, learnerOf, masteryOf, type Gear, type Learner, type LevelInfo, type Mastery, type SetBonus } from '@/school/gear';
+import { deriveGear, learnerOf, masteryOf, scoreOf, type Gear, type Learner, type LevelInfo, type Mastery, type SetBonus } from '@/school/gear';
 import type { Strand } from '@/school/framework';
 import { SCHOOLS, type School, type Skill } from '@/school/schools';
 
@@ -93,8 +93,17 @@ export function strandMastery(progress: Progress, strand: Strand): Mastery {
   return masteryOf(strand, progress);
 }
 
+export interface LearnOutcome {
+  gear: Gear;
+  before: LevelInfo;
+  after: LevelInfo;
+  newSets: SetBonus[];
+  /** False when the skill was learned before: nothing is earned again. */
+  fresh: boolean;
+}
+
 /** Level before and after a skill is marked done, and the set bonuses it newly completes: for the level-up effect. */
-export function learnOutcome(progress: Progress, skill: Skill): { gear: Gear; before: LevelInfo; after: LevelInfo; newSets: SetBonus[] } {
+export function learnOutcome(progress: Progress, skill: Skill): LearnOutcome {
   const was = progress[skill.id]?.done === true;
   const before = learnerOf(progress);
   const setsBefore = new Set(before.bonuses.map((b) => b.strand));
@@ -105,5 +114,17 @@ export function learnOutcome(progress: Progress, skill: Skill): { gear: Gear; be
     before: before.level,
     after: was ? before.level : after.level,
     newSets: was ? [] : after.bonuses.filter((b) => !setsBefore.has(b.strand)),
+    fresh: !was,
   };
+}
+
+/** Mastery of one school, 0 to 100: its skills learned, less a little for wrong tries (the same score as a strand's). */
+export function schoolMastery(progress: Progress, school: School): number {
+  let learnedCount = 0, tries = 0;
+  for (const k of school.skills) {
+    const r = progress[k.id];
+    if (r?.done === true) learnedCount++;
+    if (r) tries += r.tries;
+  }
+  return scoreOf(learnedCount, school.skills.length, tries);
 }

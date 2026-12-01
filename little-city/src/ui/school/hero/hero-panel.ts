@@ -1,0 +1,410 @@
+// The learner's sheet of the School City (minest): a button next to the Schools button, and a card with the character's
+// portrait wearing its gear, its level and XP, the equipped slots, the skill radar (the eight P21 stats), mastery bars for
+// every strand and the set bonuses. Two toggles sit beside the button: camera follow, and tap-the-ground-to-walk.
+// Everything on the sheet is worked out from the progress record (src/school/gear.ts); nothing is stored here.
+
+import { STRANDS, domainInfo, strandInfo, type Domain } from '@/school/framework';
+import { RARITY_INFO, SLOTS, SLOT_INFO, STAT_NAMES, type Learner, type Stat } from '@/school/gear';
+import { radarAxis, radarPoints } from '@/school/hero-logic';
+import { el } from '../../dom';
+import { accentOf, tierOf } from './gear-art';
+import type { Hero } from './hero';
+import { say, word } from './labels';
+import './hero.css';
+
+export interface HeroPanel {
+  readonly open: () => void;
+  readonly close: () => void;
+  readonly isOpen: boolean;
+  /** The learner changed: the level on the button, and the sheet if it is open. `bump` plays the button's pop. */
+  refresh(bump?: boolean): void;
+  dispose(): void;
+}
+
+const DOMAIN_COLOR: Readonly<Record<Domain, string>> = {
+  math: '#6d8ccf', ela: '#e56b58', science: '#7cbf9b', social: '#eaa65c', tech: '#9a92b8', arts: '#f4a3bf', life: '#88c26b',
+};
+const SVG = 'http://www.w3.org/2000/svg';
+
+export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero, learner: () => Learner): HeroPanel {
+  const lvBadge = el('span', { class: 'lc-hero-lv', text: '1' });
+  const button = el('button', {
+    class: 'lc-btn lc-hero-btn',
+    attrs: { type: 'button', 'data-ui': 'hero-open' },
+    on: { click: () => api.open() },
+  }, [el('span', { text: '🧒' }), el('span', { class: 'lc-hero-btn-label', text: word('hero') }), lvBadge]);
+  const followBtn = el('button', {
+    class: 'lc-btn lc-hero-toggle',
+    text: '🎥',
+    attrs: { type: 'button', 'data-ui': 'hero-follow', 'aria-pressed': 'false' },
+    on: { click: () => { hero.follow = !hero.follow; sync(); } },
+  });
+  const walkBtn = el('button', {
+    class: 'lc-btn lc-hero-toggle',
+    text: '👣',
+    attrs: { type: 'button', 'data-ui': 'hero-walk', 'aria-pressed': 'false' },
+    on: { click: () => { hero.walkMode = !hero.walkMode; sync(); } },
+  });
+  const titleOf = (): void => {
+    button.title = word('heroTitle');
+    button.setAttribute('aria-label', word('heroTitle'));
+    followBtn.title = word('follow');
+    followBtn.setAttribute('aria-label', word('follow'));
+    walkBtn.title = word('walkOn');
+    walkBtn.setAttribute('aria-label', word('walk'));
+  };
+  titleOf();
+  pill.append(button, followBtn, walkBtn);
+
+  function sync(): void {
+    followBtn.setAttribute('aria-pressed', String(hero.follow));
+    walkBtn.setAttribute('aria-pressed', String(hero.walkMode));
+  }
+  hero.onState = sync;
+  // The tray can take its piece up again without telling us; a slow look keeps the toggle honest.
+  const poll = setInterval(sync, 400);
+
+  // ---- the sheet ----
+  const body = el('div', { class: 'lc-hero-scroll', attrs: { 'data-ui': 'hero-body' } });
+  const closeBtn = el('button', { class: 'lc-btn lc-school-x', text: word('close'), attrs: { type: 'button', 'data-hero': 'close' }, on: { click: () => api.close() } });
+  const sheet = el('div', { class: 'lc-pop lc-hero-sheet', attrs: { role: 'dialog', 'aria-modal': 'true' } }, [
+    el('div', { class: 'lc-hero-head' }, [el('h2', { text: `🧒 ${word('heroTitle')}` }), closeBtn]),
+    body,
+  ]);
+  const back = el('div', { class: 'lc-hero-back', attrs: { hidden: '', 'data-ui': 'hero' } }, [sheet]);
+  back.addEventListener('pointerdown', (e) => {
+    if (e.target === back) api.close();
+  });
+  back.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') api.close();
+  });
+  host.append(back);
+
+  let portrait: HTMLCanvasElement | null = null;
+  let stopLoop: (() => void) | null = null;
+
+  const bar = (value: number, color: string): HTMLElement => el('div', { class: 'lc-hero-bar' }, [el('i', { attrs: { style: `width:${Math.max(0, Math.min(100, value))}%;--bar:${color}` } })]);
+
+  function radar(l: Learner): SVGElement {
+    const stats = Object.keys(STAT_NAMES) as Stat[];
+    const values = stats.map((s) => l.stats[s]);
+    const max = Math.max(8, ...values);
+    const W = 250, H = 190, cx = W / 2, cy = H / 2 + 4, r = 62;
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('class', 'lc-hero-radar');
+    svg.setAttribute('data-ui', 'hero-radar');
+    const add = (tag: string, attrs: Record<string, string>, text?: string): SVGElement => {
+      const n = document.createElementNS(SVG, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (text !== undefined) n.textContent = text;
+      svg.append(n);
+      return n;
+    };
+    for (const k of [0.33, 0.66, 1]) add('polygon', { points: radarPoints(stats.map(() => max * k), max, cx, cy, r), fill: 'none', stroke: 'rgba(58,47,42,.25)', 'stroke-width': '1' });
+    stats.forEach((s, i) => {
+      const [ex, ey] = radarAxis(i, stats.length, cx, cy, r);
+      add('line', { x1: String(cx), y1: String(cy), x2: ex.toFixed(1), y2: ey.toFixed(1), stroke: 'rgba(58,47,42,.25)', 'stroke-width': '1' });
+      const [lx, ly] = radarAxis(i, stats.length, cx, cy, r + 15);
+      add('text', { x: lx.toFixed(1), y: (ly + 3).toFixed(1), 'text-anchor': 'middle', 'font-size': '10', 'font-weight': '700', fill: '#3a2f2a' }, `${say(STAT_NAMES[s])} ${l.stats[s]}`);
+    });
+    add('polygon', { points: radarPoints(values, max, cx, cy, r), fill: 'rgba(255,217,110,.55)', stroke: '#3a2f2a', 'stroke-width': '1.8', 'stroke-linejoin': 'round' });
+    return svg;
+  }
+
+  function render(): void {
+    const l = learner();
+    const lv = l.level;
+    portrait = el('canvas', { class: 'lc-hero-portrait', attrs: { width: '336', height: '392', 'data-ui': 'hero-portrait' } });
+    const slots = SLOTS.map((slot) => {
+      const g = l.equipped[slot];
+      const info = g ? RARITY_INFO[g.rarity] : null;
+      return el('div', { class: 'lc-hero-slot', attrs: { 'data-slot': slot, 'data-empty': g ? '0' : '1', style: info ? `--rarity:${info.color}` : '' } }, [
+        el('span', { class: 'lc-hero-slot-kind', text: say(SLOT_INFO[slot]) }),
+        el('span', { class: 'lc-hero-slot-name', text: g ? `${g.icon} ${say(g.name)}` : word('empty') }),
+        el('span', { class: 'lc-hero-slot-rarity', text: g && info ? `${say(info)} · +${g.power} ${say(STAT_NAMES[g.stat])}` : word('emptyHint') }),
+      ]);
+    });
+    const withSkills = l.mastery.filter((m) => m.total > 0);
+    const overall = withSkills.length ? Math.round(withSkills.reduce((n, m) => n + m.score, 0) / withSkills.length) : 0;
+    body.replaceChildren(
+      el('div', { class: 'lc-hero-top' }, [
+        portrait,
+        el('div', { class: 'lc-hero-info' }, [
+          el('div', { class: 'lc-hero-level', attrs: { 'data-ui': 'hero-level' } }, [el('span', { text: word('level') }), el('b', { text: String(lv.level) })]),
+          el('div', { class: 'lc-hero-xp' }, [el('i', { attrs: { style: `width:${(lv.into / lv.need) * 100}%` } })]),
+          el('div', { class: 'lc-hero-sub', text: `${lv.into} / ${lv.need} ${word('xp')} · ${lv.xp} ${word('xp')}` }),
+          el('div', { class: 'lc-hero-sub', text: `${l.owned.length} ${word('owned')} · ${word('total')} ${overall}` }),
+          el('h3', { class: 'lc-hero-h', text: word('sets') }),
+          ...(l.bonuses.length
+            ? l.bonuses.map((b) => el('p', { class: 'lc-hero-set', text: `★ ${say(b.name)}  +${b.amount} ${say(STAT_NAMES[b.stat])}` }))
+            : [el('p', { class: 'lc-hero-set', text: word('noSets') })]),
+        ]),
+      ]),
+      el('h3', { class: 'lc-hero-h', text: word('slots') }),
+      el('div', { class: 'lc-hero-slots' }, slots),
+      el('div', { class: 'lc-hero-cols' }, [
+        el('div', {}, [el('h3', { class: 'lc-hero-h', text: word('stats') }), radar(l)]),
+        el('div', {}, [
+          el('h3', { class: 'lc-hero-h', text: word('mastery') }),
+          el('div', { class: 'lc-hero-bars', attrs: { 'data-ui': 'hero-mastery' } }, withSkills.flatMap((m) => {
+            const info = strandInfo(m.strand);
+            const color = DOMAIN_COLOR[info.domain];
+            return [
+              el('span', { text: `${domainInfo(info.domain).icon} ${say(info)}`, title: `${say(domainInfo(info.domain))} · ${m.learned}/${m.total}` }),
+              bar(m.score, color),
+              el('span', { class: 'lc-hero-num', text: String(m.score) }),
+            ];
+          })),
+          el('p', { class: 'lc-hero-sub', text: STRANDS.filter((s) => !withSkills.some((m) => m.strand === s.id)).map((s) => say(s)).join(' · ') + ' — ' + word('noSkills') }),
+        ]),
+      ]),
+    );
+    startPortrait(l);
+  }
+
+  // ---- the portrait: a paper-and-ink drawing of the figure in its gear, breathing ----
+  function startPortrait(l: Learner): void {
+    stopLoop?.();
+    const cv = portrait;
+    const ctx = cv?.getContext('2d');
+    if (!cv || !ctx) return;
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    let alive = true;
+    const t0 = performance.now();
+    const draw = (now: number): void => {
+      if (!alive) return;
+      drawPortrait(ctx, l, reduce ? 0 : (now - t0) / 1000);
+      if (!reduce) raf = requestAnimationFrame(draw);
+    };
+    draw(t0);
+    stopLoop = () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+    };
+  }
+
+  const api: HeroPanel = {
+    open() {
+      render();
+      back.removeAttribute('hidden');
+      sync();
+    },
+    close() {
+      stopLoop?.();
+      stopLoop = null;
+      back.setAttribute('hidden', '');
+    },
+    get isOpen() {
+      return !back.hasAttribute('hidden');
+    },
+    refresh(bump = false) {
+      lvBadge.textContent = String(learner().level.level);
+      if (bump) {
+        button.classList.remove('lc-hero-btn-bump');
+        void button.offsetWidth;
+        button.classList.add('lc-hero-btn-bump');
+      }
+      if (api.isOpen) render();
+    },
+    dispose() {
+      clearInterval(poll);
+      stopLoop?.();
+      button.remove();
+      followBtn.remove();
+      walkBtn.remove();
+      back.remove();
+    },
+  };
+  api.refresh();
+  return api;
+}
+
+const INK = '#3a2f2a';
+
+function drawPortrait(c: CanvasRenderingContext2D, l: Learner, t: number): void {
+  const W = 336, H = 392;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#f2ede3';
+  c.fillRect(0, 0, W, H);
+  c.scale(2, 2);
+  c.lineWidth = 2.2;
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  c.strokeStyle = INK;
+  const breathe = Math.sin(t * 2.3) * 1.2;
+  const cxm = 84, ground = 172;
+  const shape = (fill: string, draw: () => void): void => {
+    c.beginPath();
+    draw();
+    c.fillStyle = fill;
+    c.fill();
+    c.stroke();
+  };
+  const rrect = (x: number, y: number, w: number, h: number, r: number): void => {
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  };
+  const eq = l.equipped;
+  // The ground and the aura.
+  c.beginPath();
+  c.ellipse(cxm, ground + 2, 44, 9, 0, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(58,47,42,.14)';
+  c.fill();
+  if (eq.aura) {
+    const col = accentOf(eq.aura);
+    c.save();
+    c.strokeStyle = col;
+    c.lineWidth = 3;
+    c.setLineDash([9, 7]);
+    for (let i = 0; i < 1 + Math.min(2, Math.floor(tierOf(eq.aura) / 2)); i++) {
+      c.lineDashOffset = -t * 18 * (i % 2 ? -1 : 1);
+      c.beginPath();
+      c.ellipse(cxm, ground + 1, 48 + i * 12, 11 + i * 3, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.restore();
+  }
+  // The pack and the cloak go behind the body.
+  if (eq.back) {
+    const tier = tierOf(eq.back);
+    shape(accentOf(eq.back), () => rrect(cxm + 14, 92 + breathe, 30, 40, 7));
+    shape('#c99764', () => rrect(cxm + 14, 92 + breathe, 30, 12, 5));
+    if (tier >= 3) {
+      c.beginPath();
+      c.moveTo(cxm + 38, 92 + breathe);
+      c.lineTo(cxm + 44, 74 + breathe);
+      c.stroke();
+    }
+  }
+  if (eq.body) {
+    const tier = tierOf(eq.body);
+    shape(accentOf(eq.body), () => {
+      c.moveTo(cxm - 26, 92 + breathe);
+      c.lineTo(cxm + 26, 92 + breathe);
+      c.lineTo(cxm + 38 + tier * 2, 152);
+      c.lineTo(cxm - 38 - tier * 2, 152);
+      c.closePath();
+    });
+  }
+  // Legs and boots.
+  for (const s of [-1, 1]) {
+    shape('#5d6f96', () => rrect(cxm + s * 11 - 7, 130, 14, 36, 4));
+    shape(eq.feet ? accentOf(eq.feet) : '#4b4a55', () => rrect(cxm + s * 11 - 9, 156, 19, 14, 4));
+    if (eq.feet && tierOf(eq.feet) >= 3) {
+      c.beginPath();
+      c.moveTo(cxm + s * 20, 156);
+      c.lineTo(cxm + s * 32, 146);
+      c.lineTo(cxm + s * 22, 160);
+      c.stroke();
+    }
+  }
+  // Body and arms.
+  shape('#fdfaf3', () => rrect(cxm - 24, 88 + breathe, 48, 50, 14));
+  for (const s of [-1, 1]) shape('#fdfaf3', () => rrect(cxm + s * 31 - 6, 94 + breathe, 12, 36, 6));
+  for (const s of [-1, 1]) shape('#f6d2b4', () => c.arc(cxm + s * 31, 133 + breathe, 6.5, 0, Math.PI * 2));
+  if (eq.hands) {
+    const tier = tierOf(eq.hands);
+    const hx = cxm + 31, hy = 133 + breathe;
+    if (tier === 0) {
+      shape('#ffd96e', () => rrect(hx + 2, hy - 36, 6, 40, 2));
+    } else if (tier === 1) {
+      shape(accentOf(eq.hands), () => rrect(hx - 4, hy - 26, 26, 22, 3));
+    } else {
+      shape('#c99764', () => rrect(hx + 3, hy - 70, 5, 76, 2));
+      shape(tier === 4 ? '#fff3b0' : accentOf(eq.hands), () => {
+        c.moveTo(hx + 5.5, hy - 88);
+        c.lineTo(hx + 14, hy - 76);
+        c.lineTo(hx + 5.5, hy - 64);
+        c.lineTo(hx - 3, hy - 76);
+        c.closePath();
+      });
+    }
+  }
+  // The head.
+  const hy = 64 + breathe * 0.6;
+  shape('#f6d2b4', () => c.arc(cxm, hy, 27, 0, Math.PI * 2));
+  shape('#4a3a34', () => {
+    c.arc(cxm, hy, 28, Math.PI * 1.02, Math.PI * 1.98);
+    c.quadraticCurveTo(cxm + 6, hy - 14, cxm - 28, hy - 2);
+    c.closePath();
+  });
+  c.fillStyle = INK;
+  for (const s of [-1, 1]) {
+    c.beginPath();
+    c.arc(cxm + s * 9, hy + 3, 2.6, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.beginPath();
+  c.arc(cxm, hy + 9, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+  c.stroke();
+  // The hat.
+  if (eq.head) {
+    const tier = tierOf(eq.head);
+    const col = accentOf(eq.head);
+    if (tier === 0) {
+      shape(col, () => {
+        c.moveTo(cxm - 26, hy - 14);
+        c.lineTo(cxm + 26, hy - 14);
+        c.lineTo(cxm, hy - 52);
+        c.closePath();
+      });
+    } else if (tier === 1) {
+      shape(col, () => rrect(cxm - 28, hy - 24, 56, 9, 4));
+      shape('#fdfaf3', () => c.ellipse(cxm + 26, hy - 36, 5, 16, 0.5, 0, Math.PI * 2));
+    } else if (tier === 2) {
+      shape(INK, () => rrect(cxm - 20, hy - 26, 40, 14, 3));
+      shape(col, () => {
+        c.moveTo(cxm - 38, hy - 28);
+        c.lineTo(cxm, hy - 40);
+        c.lineTo(cxm + 38, hy - 28);
+        c.lineTo(cxm, hy - 18);
+        c.closePath();
+      });
+    } else {
+      shape(tier === 3 ? col : '#ffd96e', () => {
+        c.moveTo(cxm - 26, hy - 16);
+        for (let i = 0; i <= 5; i++) {
+          c.lineTo(cxm - 26 + i * 10.4, hy - 16 - (i % 2 === 0 ? 20 : 8));
+          c.lineTo(cxm - 26 + i * 10.4 + 5.2, hy - 16 - (i % 2 === 0 ? 8 : 20));
+        }
+        c.lineTo(cxm + 26, hy - 16);
+        c.closePath();
+      });
+      if (tier === 4) {
+        c.beginPath();
+        c.ellipse(cxm, hy - 54 + Math.sin(t * 2) * 2, 30, 7, 0, 0, Math.PI * 2);
+        c.strokeStyle = '#f2c24d';
+        c.stroke();
+        c.strokeStyle = INK;
+      }
+    }
+  }
+  // The companion, hopping beside.
+  if (eq.companion) {
+    const tier = tierOf(eq.companion);
+    const hop = Math.abs(Math.sin(t * 3.1)) * 7;
+    const bx = 22, by = ground - 14 - hop;
+    const r = 13 + tier;
+    shape(accentOf(eq.companion), () => c.ellipse(bx, by, r, r * 0.92, 0, 0, Math.PI * 2));
+    for (const s of [-1, 1]) shape(accentOf(eq.companion), () => {
+      c.moveTo(bx + s * 4, by - r * 0.8);
+      c.lineTo(bx + s * 11, by - r * 1.7);
+      c.lineTo(bx + s * 12, by - r * 0.5);
+      c.closePath();
+    });
+    c.fillStyle = INK;
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.arc(bx + s * 5, by - 2, 1.8, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+}
