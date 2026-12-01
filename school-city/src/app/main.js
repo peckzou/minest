@@ -480,7 +480,11 @@ ui = createInterface({
         }
     }
 });
-mountSchoolPanel(ui.el);
+mountSchoolPanel(ui.el, undefined, (x, y, z)=>ui.glideTo([
+        x,
+        y,
+        z
+    ], 5));
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 const gpu = view.gpu?.() ?? '';
 startAnalytics({

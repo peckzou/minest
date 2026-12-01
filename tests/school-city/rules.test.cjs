@@ -59,13 +59,48 @@ test('the school-city scenario is discovered and its town has every school role'
   assert.ok(s, 'scenario discovered');
   const r = resolveScenario(s);
   const count = (role) => [...r.shape.roles.values()].filter((v) => v.role === role).length;
-  assert.strictEqual(count('university'), 4);
-  assert.strictEqual(count('high-school'), 1);
-  assert.strictEqual(count('primary-school'), 1);
+  assert.strictEqual(count('university'), 40);
+  assert.strictEqual(count('high-school'), 15);
+  assert.strictEqual(count('primary-school'), 15);
   assert.strictEqual(count('kindergarten'), 1);
   assert.ok(count('chapel') >= 1);
   assert.ok(count('lighthouse') >= 1);
   assert.strictEqual(r.shape.world.seed, 100);
+});
+
+test('every school has its own building: slots are on the island, apart, and match the resolved roles', async () => {
+  const { SCHOOLS } = await built('src/school/schools.js');
+  const town = await built('src/school/school-town.js');
+  const { findScenario } = await built('src/scenario/discover.js');
+  const { resolveScenario } = await built('src/scenario/scenario.js');
+  const r = resolveScenario(findScenario('school-city'));
+  const seen = new Set();
+  for (const s of SCHOOLS) {
+    const slot = town.slotOf(s);
+    assert.ok(slot, s.id + ' has a slot');
+    const k = slot.x + ',' + slot.z;
+    assert.ok(!seen.has(k), s.id + ' has its own slot');
+    seen.add(k);
+    // the ground under the building is land
+    for (let dx = 0; dx < slot.w; dx++) for (let dz = 0; dz < slot.d; dz++) {
+      assert.strictEqual(r.terrain.height[slot.x + dx + (slot.z + dz) * 84] >= 1, true, s.id + ' stands on land');
+    }
+  }
+  assert.strictEqual(seen.size, 73);
+  // the building at each slot has the role of the school's kind
+  const roleOfKind = { university: 'university', 'high-school': 'high-school', 'primary-school': 'primary-school', kindergarten: 'kindergarten', chapel: 'chapel', lighthouse: 'lighthouse' };
+  const at = new Map();
+  for (const [id, v] of r.shape.roles) at.set(id, v);
+  const cellsOf = (slot) => { const out = []; for (let dx = 0; dx < slot.w; dx++) for (let dz = 0; dz < slot.d; dz++) out.push([slot.x + dx, slot.z + dz]); return out; };
+  const { keyX, keyZ } = await built('src/core/grid.js');
+  let matched = 0;
+  for (const s of SCHOOLS) {
+    const slot = town.slotOf(s);
+    const cells = new Set(cellsOf(slot).map(([x, z]) => x + ',' + z));
+    const hit = [...r.shape.structures.values()].find((st) => st.cells.some((c) => cells.has(keyX(c) + ',' + keyZ(c))) && r.shape.roles.get(st.id)?.role === roleOfKind[s.kind]);
+    if (hit) matched++;
+  }
+  assert.strictEqual(matched, 73, 'every school slot holds a building with that school kind role');
 });
 
 test('progress: answers are kept and scored', async () => {
@@ -85,7 +120,7 @@ test('progress: answers are kept and scored', async () => {
 
 test('the panel and the default town are wired into the built page', () => {
   const main = fs.readFileSync(path.join(repo, 'school-city/src/app/main.js'), 'utf8');
-  assert.match(main, /mountSchoolPanel\(ui\.el\)/);
+  assert.match(main, /mountSchoolPanel\(ui\.el, undefined/);
   assert.match(main, /findScenario\('school-city'\)/);
   assert.ok(fs.existsSync(path.join(repo, 'school-city/src/ui/school/school-panel.css')));
 });

@@ -131,3 +131,21 @@ SCHOOLS 40 + 30 + 3 (FEAT-002)
   poems, measures; high: functions, chemistry, history). Written from memory; each fact kept to well-known ones.
   Checked here: node check of ids (all unique), 4 different options per question, answer positions 78 each of 0..3.
   Not run: vitest (schools.test.ts was written, and checked by an equivalent node script), a browser view of the panel.
+
+TOWN ON THE 84 x 84 ISLAND (every school has its own building)
+  Request: "小城面积扩大3倍". Read literally: 3 times the AREA. 48 x 48 = 2304 columns; 84 x 84 = 7056 = 3.06 times the area,
+  1.75 times the side (3 times the area is 1.73 times the side). The map is 84 x 84 (FEAT-001); the town fills its island.
+  Scenario: little-city/scenarios/school-city/school-city.scenario.ts, slots in little-city/src/school/school-town.ts
+  (the panel reads the same slots). The island of seed 100 is levelled to height 1 where the town stands.
+  Buildings (resolved roles, checked by tests/school-city/rules.test.cjs): university 40 (3 x 3 houses, 3-4 storeys, four
+  rows of ten, a column between them), high-school 15 (3 x 2, 2 storeys, fenced yard), primary-school 15 (2 x 2, 1 storey,
+  fenced yard), kindergarten 1 (with 2 trees), chapel 1 (music school), lighthouse 1 (sea school). Plus plaza and fountain,
+  avenue, north street, main street, arch, 7 homes, trees.
+  Mapping school -> building: by order. The n-th school of a kind in SCHOOLS gets the n-th slot of that kind (universities
+  row by row from the north-west, so the first seven, MIT ... PKU, are in the first row; high and primary schools row by row,
+  left to right, south side of a street first). The school's page in the 学校 panel shows "In the town at (x, z)" (the
+  north-west column of its building) and a "Show on map" button that closes the panel and glides the camera there.
+  Credit link ("Little City by Derek Yao") moved up to clear the keyboard-hint bar at the bottom left.
+  Checked: node tests (16 pass); browser (Playwright, no CJK fonts, so Chinese shows as boxes): town renders, panel groups
+  Universities 40 / High schools 15 / Primary schools 15 / Others 3, 73 cards, MIT page shows (17, 28), the button moves the camera.
+  Note: a town saved in the browser (autosave) keeps the old layout; a new island or cleared storage shows the new town.

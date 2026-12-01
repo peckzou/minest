@@ -538,7 +538,7 @@ ui = createInterface({
     },
   },
 });
-mountSchoolPanel(ui.el); // minest
+mountSchoolPanel(ui.el, undefined, (x, y, z) => ui.glideTo([x, y, z], 5)); // minest
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 
 // ── analytics (src/app/analytics.ts) ─────────────────────────────────────

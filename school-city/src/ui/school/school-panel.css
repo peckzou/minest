@@ -205,3 +205,14 @@
     padding: 0 8px;
   }
 }
+
+.lc-school-where {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lc-school-locate {
+  margin-left: 6px;
+  padding: 2px 10px;
+  font-size: 12px;
+}

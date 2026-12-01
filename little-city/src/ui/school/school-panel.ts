@@ -8,6 +8,7 @@
 // or English for any other.
 
 import { currentLang } from '@/i18n';
+import { centerOf, slotOf } from '@/school/school-town';
 import { SCHOOLS, type School, type Skill } from '@/school/schools';
 import { el } from '../dom';
 import { answer, isRight, learned, readAnswers, schoolProgress, totalProgress, writeAnswers, type Answers } from './progress';
@@ -20,6 +21,8 @@ const LABELS = {
   close: { zh: '关闭', en: 'Close' },
   back: { zh: '返回学校', en: 'All schools' },
   build: { zh: '怎么搭', en: 'How to build it' },
+  where: { zh: '小城里的位置', en: 'In the town at' },
+  locate: { zh: '定位', en: 'Show on map' },
   right: { zh: '答对了！', en: 'Right!' },
   wrong: { zh: '不对，再想想。', en: 'Not quite. Try again.' },
   learned: { zh: '已学会', en: 'Learned' },
@@ -57,7 +60,12 @@ function storage(): Storage | null {
 }
 
 /** Makes the button and the sheet and puts both in `parent`. */
-export function mountSchoolPanel(parent: HTMLElement, store: Storage | null = storage()): SchoolPanel {
+export function mountSchoolPanel(
+  parent: HTMLElement,
+  store: Storage | null = storage(),
+  /** Moves the camera to a point of the town (map columns and level). Without it the panel shows coordinates only. */
+  locateOn?: (x: number, y: number, z: number) => void,
+): SchoolPanel {
   const answers: Answers = readAnswers(store);
   const body = el('div', { class: 'lc-school-body', attrs: { 'data-ui': 'school-body' } });
   const heading = el('h2');
@@ -121,10 +129,31 @@ export function mountSchoolPanel(parent: HTMLElement, store: Storage | null = st
     sub.textContent = `${s.en} · ${s.motto}`;
     upBtn.removeAttribute('hidden');
     body.replaceChildren(
+      ...whereRow(s),
       el('p', { class: 'lc-school-build', text: `${label('build')}：${s.build}` }),
       ...s.skills.map((k) => skillCard(s, k)),
     );
     body.scrollTop = 0;
+  }
+
+  /** Which building of the town is this school: its map columns, and a button that flies the camera there. */
+  function whereRow(s: School): HTMLElement[] {
+    const slot = slotOf(s);
+    if (!slot) return [];
+    const c = centerOf(slot);
+    const row = el('p', { class: 'lc-school-where', attrs: { 'data-school-where': s.id }, text: `${label('where')} (${slot.x}, ${slot.z})` });
+    if (locateOn) {
+      row.append(
+        ' ',
+        el('button', {
+          class: 'lc-btn lc-school-locate',
+          text: label('locate'),
+          attrs: { type: 'button', 'data-school': 'locate' },
+          on: { click: () => (api.close(), locateOn(c.x, c.y, c.z)) },
+        }),
+      );
+    }
+    return [row];
   }
 
   function skillCard(s: School, k: Skill): HTMLElement {

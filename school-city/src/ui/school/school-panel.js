@@ -1,4 +1,5 @@
 import { currentLang } from '../../i18n/index.js';
+import { centerOf, slotOf } from '../../school/school-town.js';
 import { SCHOOLS } from '../../school/schools.js';
 import { el } from '../dom.js';
 import { answer, isRight, learned, readAnswers, schoolProgress, totalProgress, writeAnswers } from './progress.js';
@@ -27,6 +28,14 @@ const LABELS = {
     build: {
         zh: '怎么搭',
         en: 'How to build it'
+    },
+    where: {
+        zh: '小城里的位置',
+        en: 'In the town at'
+    },
+    locate: {
+        zh: '定位',
+        en: 'Show on map'
     },
     right: {
         zh: '答对了！',
@@ -87,7 +96,7 @@ function storage() {
         return null;
     }
 }
-export function mountSchoolPanel(parent, store = storage()) {
+export function mountSchoolPanel(parent, store = storage(), locateOn) {
     const answers = readAnswers(store);
     const body = el('div', {
         class: 'lc-school-body',
@@ -228,11 +237,39 @@ export function mountSchoolPanel(parent, store = storage()) {
         heading.textContent = `${s.icon} ${s.name}`;
         sub.textContent = `${s.en} · ${s.motto}`;
         upBtn.removeAttribute('hidden');
-        body.replaceChildren(el('p', {
+        body.replaceChildren(...whereRow(s), el('p', {
             class: 'lc-school-build',
             text: `${label('build')}：${s.build}`
         }), ...s.skills.map((k)=>skillCard(s, k)));
         body.scrollTop = 0;
+    }
+    function whereRow(s) {
+        const slot = slotOf(s);
+        if (!slot) return [];
+        const c = centerOf(slot);
+        const row = el('p', {
+            class: 'lc-school-where',
+            attrs: {
+                'data-school-where': s.id
+            },
+            text: `${label('where')} (${slot.x}, ${slot.z})`
+        });
+        if (locateOn) {
+            row.append(' ', el('button', {
+                class: 'lc-btn lc-school-locate',
+                text: label('locate'),
+                attrs: {
+                    type: 'button',
+                    'data-school': 'locate'
+                },
+                on: {
+                    click: ()=>(api.close(), locateOn(c.x, c.y, c.z))
+                }
+            }));
+        }
+        return [
+            row
+        ];
     }
     function skillCard(s, k) {
         const card = el('section', {
