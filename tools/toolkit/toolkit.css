@@ -182,6 +182,17 @@
 .md-island span { grid-row: span 2; font-size: 26px; } .md-island b { font-size: 15px; } .md-island small { font-size: 12px; opacity: .8; line-height: 1.35; }
 .md-island:hover { box-shadow: 0 8px 22px #b8862b44; transform: translateY(-1px); }
 @media (prefers-color-scheme: dark) { .md-island { background: linear-gradient(135deg, #3a2d12, #2a2210); color: #f6e3b0; } }
+.lb-phh { margin: 12px 0 0; font-size: 14px; color: var(--acc); }
+.lb-all { margin: 6px 0 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.lb-all summary { cursor: pointer; padding: 12px 16px; font-weight: 650; list-style: none; } .lb-all summary::-webkit-details-marker { display: none; }
+.lb-all summary::before { content: "▸"; display: inline-block; margin-right: 8px; transition: transform .2s; } .lb-all[open] summary::before { transform: rotate(90deg); }
+.lb-pg { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
+.lb-pg button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; color: inherit; }
+.lb-pg button small { opacity: .6; margin-left: 2px; } .lb-pg button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.lb-list { list-style: none; margin: 0; padding: 0 8px 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 8px; max-height: 420px; overflow: auto; }
+.lb-list button { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; text-align: left; border: 0; background: transparent; padding: 7px 8px; border-radius: 10px; cursor: pointer; color: inherit; }
+.lb-list button:hover { background: color-mix(in srgb, var(--acc) 10%, transparent); }
+.lb-list b { font-size: 13.5px; font-weight: 600; } .lb-list small { grid-column: 1; font-size: 11.5px; color: var(--muted, #888); } .lb-list span { grid-row: 1 / span 2; grid-column: 2; align-self: center; color: var(--acc); font-size: 11px; }
 .lb-lv { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px !important; color: var(--ink); } .lb-lv i { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 4px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc); font-style: normal; font-size: 10.5px; font-weight: 700; }
 .lb-tile.planned { opacity: .65; border-style: dashed; }
 .lb-tile button { justify-self: start; margin-top: 8px; }
@@ -415,6 +426,8 @@ html.tk-embed .nb-levels, html.tk-embed .nb-backall { bottom: calc(env(safe-area
 @media (prefers-reduced-motion: reduce) { .nb-ly { transition: none; } .nb-n.magnet > i { animation: none; } }
 
 /* ---------------- panel mode: one card, inside My World's input (omni.js) */
+/* inside My World's input the panel behind is always dark (omni.js .mo-panel): use the dark palette whatever the device's setting */
+html.tk-panel { --bg: #14121f; --card: #1e1b2e; --ink: #ece9fb; --dim: #a29dc0; --line: #34304a; --acc: #9b85ff; color-scheme: dark; }
 html.tk-panel body { background: transparent; }
 html.tk-panel .top, html.tk-panel .tk-ask, html.tk-panel #tk-start, html.tk-panel .tk-tabs, html.tk-panel #tk-new, html.tk-panel #tk-delete { display: none !important; }
 html.tk-panel .tk-main { padding: 12px 14px 24px; max-width: none; }
