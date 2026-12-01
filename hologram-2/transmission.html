@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060d16">
+  <title>月弦舞者 · Spatial Home 桌面传讯</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="transmission.css">
+</head>
+<body>
+  <main>
+    <div id="deck" aria-hidden="true"></div>
+    <canvas id="signal" aria-label="月弦舞者的立体投影：轻触人物回应，左右拖动或按左右方向键转身。也可以使用下方按钮。"></canvas>
+    <div id="hinge" aria-hidden="true"></div>
+    <header><a href="index.html">‹ 全息展厅</a><span lang="en">Lunar relay</span></header>
+    <footer>
+      <div class="caption">
+        <div class="carrier"><i></i><span id="status" role="status">接收传讯</span></div>
+        <h1>月弦舞者</h1>
+        <p><span class="fold-tip">下屏平放，上屏立起。</span>轻触舞者回应，左右拖动转身。</p>
+      </div>
+      <nav aria-label="投影控制">
+        <button id="respond" type="button">呼叫回应</button>
+        <button id="replay" type="button">重新显形</button>
+        <button id="layout" type="button" aria-pressed="true">Duo 折屏</button>
+      </nav>
+    </footer>
+    <p id="fault" role="alert" hidden>无法启动立体投影。请使用支持 WebGL 的浏览器，或<a href="index.html">回到全息展厅</a>。</p>
+  </main>
+  <script src="../vendor/three.min.js"></script>
+  <script src="../hologram/js/materials.js"></script>
+  <script src="off-axis.js"></script>
+  <script type="module" src="transmission.js"></script>
+</body>
+</html>
