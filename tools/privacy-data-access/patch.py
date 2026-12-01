@@ -14,9 +14,6 @@ ROW = """      row('data-sprivacy', 'eyeoff', '隐私与数据访问 · Privacy 
 """
 ACTION = """    if ((g = t.closest('[data-sprivacy]'))) return openPrivacy(g);
 """
-UNIVERSE = (ROOT / "tools/myworld3/universe.js").read_text()
-INSPIRATION = UNIVERSE[UNIVERSE.index("  function openInspiration("):UNIVERSE.index("  function secAction(")]
-INSPIRATION_ACTION = "    if (what === 'inspiration') return openInspiration();"
 
 
 def insert(script, marker, content):
@@ -25,25 +22,7 @@ def insert(script, marker, content):
     return script.replace(content, "").replace(marker, content + marker)
 
 
-def replace(script, previous, current):
-    if script.count(previous) + script.count(current) != 1:
-        raise ValueError(f"My World anchor missing or ambiguous: {previous}")
-    return script.replace(previous, current)
-
-
-def patch_universe(html):
-    start = html.index("/* Minest · My World 3.0 — Spatial Personal World")
-    end = html.index("</script>", start)
-    script = insert(html[start:end], "  function secAction(what) {", INSPIRATION)
-    script = replace(script, "    if (what === 'inspiration' && window.MinestInspire) return onTop(function () { MinestInspire.library(); });", INSPIRATION_ACTION)
-    script = replace(script, ".mw,.wc,.st,.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins", '.mw,.wc,.st[role="dialog"],.pk,.dv,.fw,.bd,.lw,.wk,.sk,.ins')
-    namespace = "    skins: { world: worldSkin, cat: catSkin, list: listSkin, center: centerSkin }, assets: assets };"
-    script = replace(script, namespace, "    openInspiration: openInspiration, " + namespace.strip())
-    return html[:start] + script + html[end:]
-
-
 def patch(html):
-    html = patch_universe(html)
     start = html.index('<script id="mn-settings-script">')
     end = html.index("</script>", start)
     script = html[start:end]
