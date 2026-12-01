@@ -106,8 +106,9 @@ is. While the knowledge base lives in localStorage the move cannot fit, so:
   copy script replaces the app's copy when the repository's is newer (incremental builds kept an old manifest).
 
 On the Duo (2026-11-30): data intact (file:// 221 keys); the Study opens through the cache with the user's board; all
-four packs downloaded (哲学家岛 1253 files, 世界与岛屿, 3D 室内与模型, 知识图 143). Still to check: offline opening of the
-Study, pet and badge wall; AI online and its "需要网络" notice offline; ⛶.
+four packs downloaded (哲学家岛 1253 files, 世界与岛屿, 3D 室内与模型, 知识图 143). In airplane mode the Study, the pet, the
+badge wall and a downloaded world open; AI says "需要网络" offline and answers online; ⛶ hides the status bar and the
+home indicator (all checked by the user).
 
 ### V1 status (kept for the record)
 
