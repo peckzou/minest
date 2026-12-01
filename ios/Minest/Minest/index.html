@@ -13999,6 +13999,7 @@ var StudyArcade = window.StudyArcade = (function() {
             api.sfx('whip');
             if (navigator.vibrate) { try { navigator.vibrate([10, 40, 15]); } catch (err) {} }
             var isMastered = (dx - dy) > 0;
+            c.phase = 'front'; c.shownAt = c.shownAt || performance.now();   /* sliced in mid-air: it is in play now (it used to stay 'flying_in' and the level froze) */
             decide(isMastered ? 'mastered' : 'again', true, { vx: dx * 4, vy: dy * 4, speed: speed });
           }
         };
@@ -14070,7 +14071,7 @@ var StudyArcade = window.StudyArcade = (function() {
         c.el.style.transformOrigin = '50% 100%';
         c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg) scale(' + (s * scX).toFixed(3) + ',' + (s * scY).toFixed(3) + ')';
         c.el.style.opacity = Math.min(1, t / 90).toFixed(3);
-        c.el.style.filter = blur > 0.2 ? ('blur(' + blur.toFixed(1) + 'px)') : '';
+        /* (no motion blur: a filter changed every frame made Chromebooks stutter) */
 
         if (shadow) {
           var altitude = Math.max(0, -y) + (t < tFly ? (1 - s) * 220 : 0);
@@ -14079,7 +14080,7 @@ var StudyArcade = window.StudyArcade = (function() {
           var shadowBlur = clamp(5.5 + altitude * 0.06, 5, 22);
           shadow.style.transform = 'translate3d(' + (x * 0.95).toFixed(1) + 'px,16px,0) scale(' + shadowScale.toFixed(3) + ')';
           shadow.style.opacity = shadowAlpha.toFixed(3);
-          shadow.style.filter = 'blur(' + shadowBlur.toFixed(1) + 'px)';
+          if (!shadow.__blur) { shadow.__blur = 1; shadow.style.filter = 'blur(8px)'; }   /* one blur, not a new one every frame */
         }
       }, function() {
         if (!flightActive) return;
@@ -14116,7 +14117,7 @@ var StudyArcade = window.StudyArcade = (function() {
         el: c.el,
         inner: c.inner,
         shadow: c.shadow,
-        phase: 'flying_in',
+        phase: 'flying_in', inAt: performance.now(),
         shownAt: 0,
         x: 0,
         y: 0,
@@ -14349,6 +14350,10 @@ var StudyArcade = window.StudyArcade = (function() {
       },
       tick: function(dt, now) {
         var c = cur;
+        if (c && c.phase === 'flying_in' && c.inAt && now - c.inAt > 2500) {   /* a lost frame or a sleeping tab: set it down rather than freeze */
+          c.el.classList.remove('ar-flying-in'); c.el.style.transformOrigin = ''; c.el.style.transform = 'translate3d(0,0,0) scale(1,1)'; c.el.style.filter = ''; c.el.style.opacity = '1';
+          c.phase = 'front'; c.shownAt = now; armTimer(); bindDrag(c);
+        }
         if (c && c.tDur && c.phase !== 'flying_in') {
           if (c.dragging) {
             c.tStart += dt * 1000;
@@ -98874,6 +98879,17 @@ function mountMiniPet() {
     $(o.body, '[data-join]').onclick = go;
     waitPanel(o.body, null, null);
     nameIn.onkeydown = codeIn.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    /* back where they were (2026-12-01): a refresh must not drop a student at the code screen — this tab's last game comes
+       back on its own (same player id, same progress); 换课堂码 starts afresh */
+    if (saved.code && saved.pid && saved.name && (!code || code === saved.code)) {
+      var fresh = false; err.innerHTML = '正在回到你的关卡… <button type="button" class="mlv-link-btn" data-fresh>换课堂码</button>';
+      $(err, '[data-fresh]').onclick = function () { fresh = true; try { sessionStorage.removeItem('minest.live.me'); } catch (e) {} err.textContent = ''; codeIn.value = ''; codeIn.focus(); };
+      db(saved.code + '/host').then(function (h) {
+        if (fresh || (o.el && !o.el.isConnected)) return;
+        if (!h || !h.board || h.state === 'ended' || h.kind === 'vocab3d') { err.textContent = ''; return; }
+        play(o, h, saved);
+      }).catch(function () { if (!fresh) err.textContent = ''; });
+    }
   }
 
   function play(o, host, me) {
@@ -99020,6 +99036,9 @@ function mountMiniPet() {
     // the money sits in the Arcade's own top bar, next to its score chips (out of the way of the game)
     function showFloat() {
       floatEl = document.createElement('div'); floatEl.className = 'mlv-float';
+      /* 「← 关卡」: back to the level map from any level (2026-12-01) */
+      floatEl.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-tomap]')) { e.preventDefault(); e.stopPropagation(); onClosed(); } }, true);
+      if (!document.getElementById('mlv-tomap-css')) { var tcs = document.createElement('style'); tcs.id = 'mlv-tomap-css'; tcs.textContent = '.mlv-float .mlv-tomap{border:0;border-radius:10px;padding:4px 10px;margin-right:4px;background:#fff;color:#5b21b6;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;pointer-events:auto;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}.mlv-float .mlv-tomap:focus-visible{outline:3px solid #fde047}'; document.head.appendChild(tcs); }
       var chips = document.querySelector('.arcade .ar-chips');
       if (chips) { floatEl.classList.add('in'); chips.insertBefore(floatEl, chips.firstChild); } else document.body.appendChild(floatEl);
       updateFloat();
@@ -99028,7 +99047,7 @@ function mountMiniPet() {
       if (!floatEl || !run) return;
       var L = levelInfo(run.k);
       var rk = myRank();
-      floatEl.innerHTML = '<span>' + L.icon + '</span><span class="c">' + money(s.money) + '</span>' + (rk ? '<span class="t">🏅#' + rk.r + '</span>' : '') + '<span class="t">🔥 ' + s.streak + '</span>' + (run.bonus > 1 ? '<span class="t">' + (run.bonus === 5 ? '💥' : '⚡') + '×' + run.bonus + '</span>' : '') + '<span class="t" data-left></span>';
+      floatEl.innerHTML = '<button type="button" class="mlv-tomap" data-tomap title="回到关卡地图 (Esc)">← 关卡</button><span>' + L.icon + '</span><span class="c">' + money(s.money) + '</span>' + (rk ? '<span class="t">🏅#' + rk.r + '</span>' : '') + '<span class="t">🔥 ' + s.streak + '</span>' + (run.bonus > 1 ? '<span class="t">' + (run.bonus === 5 ? '💥' : '⚡') + '×' + run.bonus + '</span>' : '') + '<span class="t" data-left></span>';
     }
     function confetti(n) {
       var cols = ['#86efac', '#fde047', '#c4b5fd', '#f9a8d4', '#7dd3fc', '#fdba74'];

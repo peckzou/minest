@@ -140,7 +140,9 @@
   var VIEWS = [['board', '看板', 'Board', '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>'],
     ['photos', '照片', 'Photos', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/>'],
     ['pins', '图钉', 'Pins', '<rect x="3" y="3" width="8" height="11" rx="1.5"/><rect x="13" y="3" width="8" height="7" rx="1.5"/><rect x="3" y="16" width="8" height="5" rx="1.5"/><rect x="13" y="12" width="8" height="9" rx="1.5"/>']];
-  function inMinest() { var B = window.MinestV2Bridge; return !!(B && B.live && B.live()); }
+  /* a student (Minest Live opens this page with ?student=1 on the game's words): no way out to Minest's own views — 3D 封面 plays here */
+  var STUDENT = /[?&]student\b/.test(location.search);
+  function inMinest() { var B = window.MinestV2Bridge; return !STUDENT && !!(B && B.live && B.live()); }
   function leave(view) { var B = window.MinestV2Bridge; tour(false); if (B && B.close) B.close({ view: view }); }
   function pick(m) { if (m === 'flow' && inMinest()) { leave('coverflow'); return; } tour(false); go(m); }
   function addViews() {

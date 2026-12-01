@@ -278,41 +278,66 @@
       var b = entryBtn('teacher-btn teacher-btn-alt', sel.getAttribute('data-tm-select')); sel.parentNode.insertBefore(b, sel.nextSibling);
     });
   }
-  /* ---------------- Minest Live levels: 动态卡片 and Knowledge Drive light up with the other levels (2026-12-01, the user) ----------------
-     The teacher lights them in Live's level picker like any game; on the student's level map they open the 3D page
-     (vocab3d.html / vocab-drive.html ?live=1) full screen on the game's own words, handed over by postMessage — no code,
-     nothing written to the database by that page. Seeing every word clears the level (minest:arcade-done); leaving
-     early is minest:arcade-closed, so stars, coins and the map stay Live's own. */
-  var LV = [{ k: 'v3-cards', name: '动态卡片 · 3D Cards', icon: '🧊', tag: '十种 3D 动态卡片 · 爆炸学习卡', teach: 'v3-cards', group: 'v3', m: 'cards', page: 'vocab3d.html' },
-    { k: 'v3-drive', name: 'Knowledge Drive', icon: '🚗', tag: '坐车沿路看词', teach: 'v3-drive', group: 'v3', m: 'drive', page: 'vocab-drive.html' }];
+  /* ---------------- Minest Live levels: 3D 动态卡片 and 动态呈现 light up with the other levels (2026-12-01, the user) ----------------
+     The teacher lights them in Live's level picker like any game. On the student's level map they open the newest pages
+     full screen on the game's own words: 动态卡片 2.0 (cards-2/: every card view, the crayon pop-up book among them) and
+     动态呈现 2.0 (dynamic-2/: Knowledge Drive, Train, Metro, Skyscraper, Road Trip, Rack, Library, Museum, City, Galaxy,
+     Balloon). Both ask for their cards through the 2.0 bridge (v2-bridge/bridge.js: hello → { boards, active }); here the
+     answer is this game's board only, and nothing they send back is written anywhere. ✓ goes back to the level map: the
+     level counts as cleared once the student has studied long enough or looked at every word (minest:arcade-done),
+     otherwise it is minest:arcade-closed — stars, coins and the map stay Live's own.
+     (The key 'v3-drive' stays, now 动态呈现: games already made with Knowledge Drive open the whole set.) */
+  var LV = [{ k: 'v3-cards', name: '3D 动态卡片 · Cards 2.0', icon: '🧊', tag: '动态卡片 2.0 全部模式 · 蜡笔立体书 · 棱镜 · 地球仪 …', teach: 'v3-cards', group: 'v3', page: 'cards-2/index.html' },
+    { k: 'v3-drive', name: '动态呈现 · Dynamic', icon: '🚗', tag: 'Knowledge Drive · 火车 · 地铁 · 大楼 · 博物馆 · 星系 · 热气球等 11 种', teach: 'v3-drive', group: 'v3', page: 'dynamic-2/index.html' }];
   var lvCur = null;
-  function lvPage(d) { return (/^https?:$/.test(location.protocol) ? location.origin : SITE) + '/' + d.page + '?live=1&m=' + d.m; }
+  function lvPage(d) { return (/^https?:$/.test(location.protocol) ? location.origin : SITE) + '/' + d.page + '?student=1'; }
+  function lvBoard(board) {   // the game's board as Minest boards are: title, description, meaning, a picture when there is one
+    var b = { id: 'live-' + String((board && board.id) || 'game'), title: (board && board.title) || 'Minest Live', columns: [] };
+    ((board && board.columns) || []).forEach(function (c) {
+      var cards = (c.cards || []).filter(function (k) { return k && k.title; }).map(function (k) {
+        var o = { id: String(k.id), title: k.title, description: k.desc || k.description || '', meaning: k.desc || k.meaning || '', labels: [] };
+        ['pinyin', 'en', 'sent', 'sentEn'].forEach(function (f) { if (k[f]) o[f] = k[f]; });
+        if (k.cover) o.cover = k.cover; return o;
+      });
+      if (cards.length) b.columns.push({ id: String(c.id), title: c.title || b.title, color: c.color || '', cards: cards });
+    });
+    return b;
+  }
+  function lvNeed(n) { return Math.max(60, n * 6) * 1000; }   // studied this long (or every word looked at): the level is cleared
+  function lvDone(c) { return c.seen.size >= c.n || Date.now() - c.t0 >= lvNeed(c.n); }
   function lvClose(done) {
-    var c = lvCur; if (!c) return; lvCur = null; window.removeEventListener('message', c.onMsg);
+    var c = lvCur; if (!c) return; lvCur = null; window.removeEventListener('message', c.onMsg); clearInterval(c.tick);
     if (c.el && c.el.parentNode) c.el.remove();
-    var p = c.p || { seen: 0, known: 0 }, n = c.n || 1;
-    if (done !== false && p.seen >= n) window.dispatchEvent(new CustomEvent('minest:arcade-done', { detail: { mode: c.key, cleared: true, score: (p.known * 10 + p.seen * 5) * 10, combo: 0, c: Math.max(1, Math.min(n, p.seen)), w: 0 } }));   // a word looked at is an answer: Live passes a level on its answers (c + w > 0)
-    else if (done !== false) window.dispatchEvent(new CustomEvent('minest:arcade-closed'));
+    if (done === false) return;
+    if (lvDone(c)) { var k = Math.max(1, Math.min(c.n, Math.max(c.seen.size, Math.round((Date.now() - c.t0) / 6000))));
+      window.dispatchEvent(new CustomEvent('minest:arcade-done', { detail: { mode: c.key, cleared: true, score: k * 100, combo: 0, c: k, w: 0 } })); }   // studying is the answer: Live passes a level on its answers (c + w > 0)
+    else window.dispatchEvent(new CustomEvent('minest:arcade-closed'));
   }
   function lvStart(old, board, mode, levelKey) {
     var d = LV.filter(function (x) { return x.teach === mode; })[0];
     if (!d) return old && old.start ? old.start(board, mode, levelKey) : false;
-    var pb = packBoard(board || {}, null, board && board.title), n = pb.columns.reduce(function (s, c) { return s + c.cards.length; }, 0);
+    var mb = lvBoard(board), n = mb.columns.reduce(function (s, c) { return s + c.cards.length; }, 0);
     if (!n) return false;
     lvClose(false);
     var o = document.createElement('div'); o.id = 'v3-solo'; o.className = 'v3-live';
-    o.innerHTML = '<iframe title="' + esc(d.name) + '" allow="autoplay; fullscreen"></iframe><div class="v3s-bar"><b>' + d.icon + ' ' + esc(d.name) + '</b><span data-p>看过 0 / ' + n + '</span><button type="button" aria-label="回到关卡地图">✓</button></div>';
-    var f = o.querySelector('iframe'), me = ''; try { me = (JSON.parse(sessionStorage.getItem('minest.live.me') || '{}') || {}).name || ''; } catch (e) {}
-    var c = lvCur = { el: o, key: levelKey || d.k, n: n, p: null };
+    o.innerHTML = '<iframe title="' + esc(d.name) + '" allow="autoplay; fullscreen"></iframe><div class="v3s-bar"><b>' + d.icon + ' ' + esc(d.name) + '</b><span data-p></span><button type="button" aria-label="回到关卡地图" title="回到关卡地图 (Esc)">✓</button></div>';
+    var f = o.querySelector('iframe');
+    var c = lvCur = { el: o, key: levelKey || d.k, n: n, seen: new Set(), t0: Date.now() };
+    function paint() { var sp = o.querySelector('[data-p]'); if (!sp) return; var sec = Math.floor((Date.now() - c.t0) / 1000);
+      sp.textContent = lvDone(c) ? '✓ 可以过关 · 点 ✓ 回关卡' : '已学 ' + Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2) + ' / ' + Math.ceil(lvNeed(n) / 60000) + ' 分钟'; }
+    c.tick = setInterval(paint, 1000); paint();
     c.onMsg = function (e) {
-      if (e.source !== f.contentWindow || !e.data) return;
-      if (e.data.v3ready) f.contentWindow.postMessage({ v3live: { board: pb, m: d.m, name: me } }, '*');
-      if (e.data.v3progress) { c.p = e.data.v3progress; var sp = o.querySelector('[data-p]'); if (sp) sp.textContent = '看过 ' + Math.min(n, c.p.seen) + ' / ' + n + (c.p.seen >= n ? ' · 全部看过 ✓' : ''); }
+      var m = e.data; if (e.source !== f.contentWindow || !m || m.type !== 'minest-v2') return;
+      if (m.op === 'hello') f.contentWindow.postMessage({ type: 'minest-v2', re: m.id, data: { boards: [mb], active: mb.id, ls: {} } }, '*');
+      else if (m.op === 'close') lvClose();
+      else if ((m.op === 'rateCard' || m.op === 'patchCard') && m.data && m.data.id) { c.seen.add(String(m.data.id)); paint(); }
     };
     window.addEventListener('message', c.onMsg);
     o.querySelector('button').onclick = function () { lvClose(); };
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    ['pointerdown', 'wheel', 'touchstart'].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    o.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); lvClose(); } });
     f.src = lvPage(d); document.body.appendChild(o);
+    setTimeout(function () { try { f.focus(); } catch (e) {} }, 400);   // the keyboard goes to the page at once (a Chromebook has no touch to start it)
     return true;
   }
   function lvHook() {

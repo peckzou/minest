@@ -23,6 +23,7 @@
   try { if (window.PIEC6 && window.PIEC6.glossaryBoard) EC6S.push(window.PIEC6.glossaryBoard()); } catch (e) {}
   var EC6 = EC6S[0] || null;
   function use(list, sample) {
+    if (/[?&]student\b/.test(location.search)) EC6S = [];   /* a student sees only the game's words (Minest Live) */
     /* Minest's own pages carry the study board built in as EC6 Outline: then it is not added a second time */
     var has = function (id) { return list.some(function (b) { return b.id === id; }); };   /* EC6 Glossary is built in too */
     var ex = EC6S.filter(function (b) { return !(b.id === 'kb-ec6-study-20261125' && has('board-ec6-outline')) && !(b.id === 'board-ec6-glossary-391' && has('board-ec6-glossary')); });

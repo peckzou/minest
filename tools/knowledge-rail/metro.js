@@ -217,6 +217,7 @@
       var m = { ' ': 'auto', Enter: 'board', m: 'map', M: 'map', l: 'lines', L: 'lines', t: 'xfer', T: 'xfer', s: 'suggest', S: 'suggest' }[k];
       if ((k === 'f' || k === 'F') && st.focus) { st.focus.userData.flip = st.focus.userData.flip ? 0 : 1; return; }
       if (k === 'ArrowRight') { e.preventDefault(); return board(); }
+      if (k === 'ArrowLeft') { e.preventDefault(); if (st.focus) return unfocus(); return; }   // (Chromebook keyboard, 2026-12-01)
       if (m) { e.preventDefault(); act(m); }
     }
     window.addEventListener('keydown', onKey);

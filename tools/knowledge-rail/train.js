@@ -250,6 +250,10 @@
       var k = e.key;
       if (k === 'Escape') { e.preventDefault(); if (!$('.kt-map').hidden) return journeyMap(); if (st.focus) return resume(); return self.close(); }
       var m = { ' ': 'play', n: 'station', N: 'station', m: 'map', M: 'map', l: 'suggest', L: 'suggest', s: 'speed', S: 'speed' }[k];
+      /* arrows too, for a Chromebook keyboard (2026-12-01): → the next station's board, ← back to the ride, ↑ ↓ the speed */
+      if (k === 'ArrowRight') { e.preventDefault(); k = 'Enter'; }
+      if (k === 'ArrowLeft') { e.preventDefault(); if (st.focus) return resume(); return; }
+      if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); return act('speed'); }
       if ((k === 'f' || k === 'F') && st.focus) { st.focus.flip = st.focus.flip ? 0 : 1; return; }
       if (k === 'Enter') { var nx = null, g = gNow(); segs.forEach(function (s) { s.stops.forEach(function (sp) { var d = s.g0 + sp.s - g; if (sp.node && d > 8 && (!nx || d < nx.d)) nx = { sp: sp, d: d }; }); }); if (nx) focus(nx.sp); return; }
       if (m) { e.preventDefault(); act(m); }
