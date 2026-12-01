@@ -80,6 +80,37 @@ Each phase ships on its own; Phase 1 alone already makes everything opened once 
 
 ## Status
 
+**V2 (2026-11-30) — the app's page stays on file://. This replaces Phase 1's move below.**
+
+Tried on the user's Duo, Phase 1's move of the page to `minest://app` aborted: `minest.offline.disabled.v1.reason` =
+"The quota has been exceeded." The bundled page's `file://` localStorage is ~2.74M characters (`minest.knowledge.v1`
+alone ~2.47M, ~4.9 MB as UTF-16); `file://` is not held to WebKit's 5 MB per-origin localStorage quota, a new origin
+is. While the knowledge base lives in localStorage the move cannot fit, so:
+
+- **The page stays on `file://`, its data never moves.** `ios/Minest/copy_offline_core.sh` (the build phase, after
+  Copy Bundle Resources) rewrites the bundled top-level pages' `https://minest-app.vercel.app/<path>` to
+  `minest://app/<path>` when `<path>` is empty, ends in `/` or in a file extension and is not `api/` — files and the
+  "file: → Vercel" prefixes go through the cache; AI calls and share links (`/iphone`, `/web?from=app`) do not. In
+  iphone18.0.html: 1028 rewritten, 25 `api/` and 2 links left.
+- **Pages the app opens on its own** (`openPage`: worlds, Living Knowledge) live on `minest://app`. The first one goes
+  through `__offline/migrate.html`, which moves only the Vercel origin's first-party data (on the Duo: 18 keys, 10
+  small databases) after clearing what v1 left there; if anything fails the page opens from https and
+  `minest.offline.disabled.v2.reason` says why. The framed Vercel partition was empty on the Duo; its export and the
+  `file://` export endpoints are gone.
+- **Downloads run in the app** (`MinestOfflineDownloader`): to disk, four at a time, three tries a file, 45 s without
+  data = a failed try; they go on when the sheet closes; `下载全部` does not stop at a pack that came back short; each
+  run is logged in Application Support/MinestOffline/download-log.json. The page only calls `__offline/download`,
+  `__offline/stop`, `__offline/progress`. (The page used to fetch every file itself, whole into its memory, with no time
+  limit — it stalled on the Duo.)
+- `build_manifest.py` lists only files the site serves at that path (it does not serve `public/` at the root); the
+  copy script replaces the app's copy when the repository's is newer (incremental builds kept an old manifest).
+
+On the Duo (2026-11-30): data intact (file:// 221 keys); the Study opens through the cache with the user's board; all
+four packs downloaded (哲学家岛 1253 files, 世界与岛屿, 3D 室内与模型, 知识图 143). Still to check: offline opening of the
+Study, pet and badge wall; AI online and its "需要网络" notice offline; ⛶.
+
+### V1 status (kept for the record)
+
 **Phase 1 — written (2026-11-29), not yet built.** The user agreed to the three decisions below.
 
 - `ios/Minest/Minest/MinestOffline.swift` (new; Xcode's synchronized folder picks it up): `MinestSchemeHandler`
