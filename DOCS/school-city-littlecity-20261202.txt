@@ -1,0 +1,83 @@
+2026-12-02 - 学校之城 (school-city/) rebuilt on the real Little City
+
+This replaces DOCS/school-city-20261201.txt (the first, hand-drawn version with its own plan.js; deleted).
+Now the game is Little City itself (github.com/yaoderek/littlecity.io, MIT, Derek Yao and contributors), copied
+whole into little-city/, with school rules, a school town and a skills panel added on top.
+
+WHAT WAS ADDED
+  little-city/                         the upstream source, MIT kept (LICENSE); NOTICE.md says what changed
+  tools/little-city/build-static.mjs   builds little-city/ into school-city/ with plain Node (no npm, no Vite)
+  school-city/                         GENERATED, served by the site (portal entry 'school-city' in my-world-interiors/entry.js)
+  tests/school-city/                   node --test: build, school rules, portal entry
+  .vercelignore                        little-city/ (source is not served; school-city/ is)
+
+DIRECTORY MAP (inside little-city/)
+  src/rules/roles/R-S01..R-S04                  new: university, high-school, primary-school, kindergarten (+ school.lib.ts)
+  src/rules/joinery/S10.school-fronts.rule.ts   new: bell cupola on school roofs
+  src/vocab/school.vocab.ts                     new: the four roles, types only
+  src/school/schools.ts                         new: 12 schools, 36 skills (lesson + two questions each)
+  src/ui/school/                                new: skills panel, progress, CSS
+  scenarios/school-city/school-city.scenario.ts new: the preset town
+  src/app/main.ts                               edited upstream file (see below)
+  everything else                               upstream, unmodified
+
+RUN AND REBUILD
+  Upstream way (needs npm and Node >= 22.12; npm was not available in this sandbox):
+      cd little-city && npm install && npm run dev        play at the printed local address
+      npm run check                                       tsc, eslint, vitest
+  In this repo, without npm:
+      node tools/little-city/build-static.mjs             rebuilds school-city/; commit the result
+      node --test tests/school-city/*.cjs
+  After the build, git status must show no diff beyond what you edited.
+
+ADD A RULE (a new school building)
+  Rules are found by file name: any little-city/src/rules/**/*.rule.ts is loaded (discover.ts, import.meta.glob).
+  1. Add the role name to little-city/src/vocab/school.vocab.ts:
+         'music-school': 'house';
+  2. Create little-city/src/rules/roles/R-S05.music-school.rule.ts (copy R-S04.kindergarten.rule.ts):
+         import { defineRule } from '@/resolve/engine/api';
+         import { freeHouses, onStreet } from './school.lib';
+         export default defineRule({
+           id: 'R-S05.music-school',
+           part: 'roles',
+           tier: 3,
+           priority: 9944,   // runs after higher numbers; keep it below rules that must win
+           about: 'Reads: houses with no role. Claims: the role of a 2-storey house on a street.',
+           find(ctx) {
+             return freeHouses(ctx)
+               .filter((h) => h.storeys === 2 && onStreet(ctx, h.s))
+               .map(({ s }) => ({ anchor: s.cells[0]!, structure: s.id }));
+           },
+           apply(c, out) { out.role(c.structure!, 'music-school'); },
+         });
+  3. Run node tools/little-city/build-static.mjs, serve the repo with any static server, open /school-city/, build it.
+  4. Add a test next to it (copy src/rules/roles/school-rules.test.ts); it runs with npm run check upstream.
+  Rule ids must be unique.
+
+ADD A SCHOOL
+  Add an object to SCHOOLS in little-city/src/school/schools.ts: id, name, short, en, icon, uni, motto, color,
+  kind (the role from the rule above; add it to the kind union), build (how to build it, in Chinese) and three
+  skills (id, name, icon, lesson, quiz of two questions: q, options, a = index of the right option).
+  schools.test.ts checks the shape. Rebuild as above.
+
+LICENCE
+  MIT, unchanged: little-city/LICENSE, Copyright (c) 2026 Derek Yao and contributors. little-city/NOTICE.md lists
+  the changes. index.html carries a visible link back to https://littlecity.io, as upstream asks of self-hosters.
+
+POSTHOG AND FORUM: OFF
+  little-city/.env.production has VITE_POSTHOG_KEY and VITE_FORUM_URL empty, so no analytics goes to upstream's
+  PostHog and the Global Village forum button and requests are absent (the forum server is not ours).
+  To turn them on: set VITE_POSTHOG_KEY (and optionally VITE_POSTHOG_HOST) and/or VITE_FORUM_URL in
+  little-city/.env.production and build with Vite (npm run build).
+
+UPSTREAM FILES EDITED
+  little-city/src/app/main.ts: mounts the skills panel; a first visit with no saved town opens the school-city scenario.
+  little-city/.env.production: analytics and forum keys emptied.
+  little-city/index.html: link back to littlecity.io.
+  Not copied: public/preview.mp4, .github/, spike/, fly.toml, most of docs/.
+
+NOT VERIFIED
+  - the page was never opened in a browser
+  - vitest, tsc, eslint and vite were never run (no npm in the sandbox); only the node --test suites ran
+  - touch on phones, and the first camera framing on phones
+  - upstream browser tests (tests/e2e) that expect a random island on a first visit
