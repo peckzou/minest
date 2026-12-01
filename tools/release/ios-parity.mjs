@@ -64,8 +64,16 @@ function sourceChecks(root) {
     const local = read(`${app}/${bundle}`);
     const normalized = bundle === 'ipad.html' ? web : phone.replace(phoneWebExtras, '');
     const excludesWebExtras = normalized !== web && local === normalized;
-    check(`Bundled ${bundle}`, local === web || excludesWebExtras,
-      `${bundle === 'ipad.html' ? 'ipad.html' : 'iphone.html'}${excludesWebExtras ? ' (documented web-only loader block excluded)' : ''}`);
+    let webProjection = false;
+    if (web.includes('<script id="mn-web-payload">')) {
+      try {
+        const projected = execFileSync('python3', [file('tools/web-launch/patch_payload.py'), '--project-stdin'],
+          { input: local, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
+        webProjection = projected === normalized || projected === web;
+      } catch { /* the parity row below reports drift */ }
+    }
+    check(`Bundled ${bundle}`, local === web || excludesWebExtras || webProjection,
+      `${bundle === 'ipad.html' ? 'ipad.html' : 'iphone.html'}${webProjection ? ' (projected web payloads)' : excludesWebExtras ? ' (documented web-only loader block excluded)' : ''}`);
     const source = local.match(/<script id="minest-carflash">([\s\S]*?)<\/script>/)?.[1].trim();
     check(`CarPlay script in ${bundle}`, Boolean(carflash) && source === carflash, 'tools/live-perf/carflash.js');
   }

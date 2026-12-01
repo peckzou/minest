@@ -29,3 +29,4 @@
   (merged meshes, local frame: front faces -z). Regenerate the built models with `node tools/material-world/build_models.cjs`.
 - 空军一号总统办公区 (`air-force-one/`): `node --test tests/air-force-one/*.cjs`; preview with the same server, `/air-force-one/`.
 - Commit messages with an apostrophe: write the message to a file and `git commit -F` (the `$(cat <<'EOF')` form breaks in this shell).
+- 学校之城 (`school-city/`, block rules after Little City): `node --test tests/school-city/*.cjs`; rules and preset town in `school-city/sc/plan.js`, schools and lessons in `sc/schools.js`.

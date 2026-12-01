@@ -1,0 +1,38 @@
+2026-12-01 — 学校之城 (school-city/): build a town of schools out of blocks, then learn skills in each school
+
+The idea comes from Little City (github.com/yaoderek/littlecity.io, MIT, by Derek Yao): every block is the same
+block, and what it becomes is read from where it stands and what it touches. No code is copied; the rules are
+written again in school-city/sc/plan.js after Little City's src/resolve/kinds.ts and its role rules
+(R-L01 lighthouse, R-H01 chapel, R-H21 schoolhouse).
+
+Pass 1, the kind of each block (first match wins):
+  K1 dock (first layer over water) · K2 arch (floating, ≤ 3 long, a block at both ends) ·
+  K3 lighthouse (free column ≥ 4, nothing on top, sea within 2) · K4 tower (free column ≥ 3) · K5 house.
+  "Free" means no block beside it on the same layer, so a tower that rises out of a house starts above its roof.
+Pass 2, blocks of one kind that touch are one building, and its shape and neighbours pick the school:
+  MIT          top layer one block over a layer of 4+ (the dome)
+  哈佛          a house that closes one grass cell on all four sides (Harvard Yard)
+  牛津          a house touching two towers of 3+ (the spires)
+  斯坦福         a one-storey house of 4+ cells touching a tower of 5+ (Hoover Tower)
+  清华          a house of 4+ cells, 2+ storeys, within 2 of an arch (二校门)
+  剑桥          a hall ≥ 4 long, ≤ 2 wide, 2+ storeys, beside water (King's College Chapel)
+  北大          a tower with the lake within 2 (博雅塔 by 未名湖)
+  音乐学院       a house touching one tower of 3+ (Little City's chapel rule)
+  中学 / 小学    2–3 storeys, 4+ cells / one storey, 2–4 cells, with 3+ / 4+ free grass cells beside it, on a path
+  幼儿园         a one-storey house of ≤ 2 cells with 2+ trees round it
+  航海学堂       every lighthouse
+  The seven universities are one each (the biggest candidate wins); the other schools can be many.
+
+The page opens on a preset town where all twelve stand. Tools: look, block (click a face to stack or to build out
+sideways), path, tree, lake, erase (whatever nothing holds any more falls), undo, back to the preset, empty island.
+Each school's panel says why it became that school, and lists three skills: a short lesson and two questions
+(wrong answers can be tried again). 36 skills; three in a school is its diploma. The skill book doubles as the
+building guide. The town and the skills are kept in this browser (localStorage minest.schoolcity.*).
+Spatial Home portal: my-world-interiors/entry.js 'school-city'.
+
+Files: school-city/index.html; sc/plan.js (world, rules, preset; loads in node), sc/schools.js (schools, skills,
+questions), sc/build.js (three.js r128 from vendor/), sc/app.js (camera, tools, panels, lessons).
+Tests: node --test tests/school-city/*.cjs (11): each rule on its own, the preset resolving to all twelve,
+falling blocks, save/load, the lesson data, the portal entry.
+Checked in headless Chrome at 1280 × 820 and 390 × 844: no errors, all twelve labels, a lesson and its quiz
+through to the saved skill, placing a block and undoing it, the skill book, every button 44 px or more.

@@ -1,0 +1,42 @@
+Web first launch — 2026-11-30
+
+The iPhone, iPad and desktop web shells no longer download Studio library 6,
+Liquid Routine, Keyflow, Hermes, Backpack models or the Spatial Home room in
+the startup HTML. These bundles load when their existing entries need them.
+Native app bundles, Duo pages and version snapshots remain inline and unchanged.
+
+Original board-first baseline (decimal MB, medians of five runs per version):
+
+                                      Before       After
+  Transferred including headers       6.006 MB     4.082 MB
+  Compressed HTML body                5.925 MB     4.001 MB
+  Decoded HTML                       22.559 MB    15.754 MB
+  First contentful paint              3.156 s      2.340 s
+  DOMContentLoaded                    12.702 s     10.204 s
+  Window load                         13.526 s     10.313 s
+  Board visible                       13.054 s     10.689 s
+
+Baseline is main at 5472f86f. Test: headless Chrome 156, mobile 390×844,
+fresh browser context with network cache disabled, same localhost server
+using gzip level 6. Measured the default / route, with no feature open or
+opt-in. CDP emulated 10 Mbps down, 5 Mbps up and 40 ms latency; third-party
+requests were blocked in both versions. CDP encoded transfer includes all
+completed HTTP requests through five seconds after load and the board check.
+Board visible is the first animation frame after parsing with a visible board
+dock and no start overlay. Timings vary on this software-rendered VM and are
+not directly comparable to the audit's deployed measurements. This reduces
+local transfer by 32%; the audit's 2 MB target is not met. This table predates
+the restoration of Clun as the default opening. The current default still
+shows Clun and fetches the room and Backpack bundles for that path; opting
+out of the opening leaves those requests off the launch path.
+
+Generation: run python3 tools/web-launch/patch_payload.py --check after
+regenerating a public shell. Feature-specific patchers preserve its external
+references; the Spatial Home patcher also rebuilds the two generated web
+bundles. Native parity projects the inline payloads onto the web form, so
+changes outside the six intended lazy bundles are still checked.
+
+Regression: node tests/web-launch/payload.test.cjs tests the compressed
+document budget, external paths, shared requests, retry and cancellation.
+The Spatial Home daily-launch and motion/gesture regressions also cover the
+web/native split. Run node tools/release/check.mjs for the full suite.

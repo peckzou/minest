@@ -1,5 +1,15 @@
 /* Minest Duo Holographic Portal 2.0 — 样式扩展（不改动 ../hologram/style.css） */
 
+.transmission-link {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #bceeff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 .hud-left, .hud-right {
   display: flex;
   align-items: center;

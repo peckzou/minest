@@ -1488,20 +1488,7 @@
     try { return navigator.devicePosture ? navigator.devicePosture.type : null; } catch (e) { return null; }
   }
 
-  var _va = new T.Vector3(), _vb = new T.Vector3(), _vc = new T.Vector3();
-  var _vr = new T.Vector3(), _vu = new T.Vector3(), _vn = new T.Vector3(), _m = new T.Matrix4();
-  function offAxis(camO, pa, pb, pc, pe) {
-    _vr.subVectors(pb, pa).normalize(); _vu.subVectors(pc, pa).normalize();
-    _vn.crossVectors(_vr, _vu).normalize();
-    _va.subVectors(pa, pe); _vb.subVectors(pb, pe); _vc.subVectors(pc, pe);
-    var d = -_va.dot(_vn); if (d < 0.01) d = 0.01;
-    var n = 0.5, f = 400, k = n / d;
-    camO.projectionMatrix.makePerspective(_vr.dot(_va) * k, _vr.dot(_vb) * k, _vu.dot(_vc) * k, _vu.dot(_va) * k, n, f);
-    camO.projectionMatrixInverse.copy(camO.projectionMatrix).invert();
-    camO.position.copy(pe);
-    camO.quaternion.setFromRotationMatrix(_m.makeBasis(_vr, _vu, _vn));
-    camO.updateMatrixWorld(true);
-  }
+  var offAxis = H.offAxis;
 
   var PX_PER_M = 6450;
   var P = { upp: 0.01, Ww: 4, Hu: 3, Hl: 3, dist: 9 };
