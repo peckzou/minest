@@ -421,6 +421,9 @@ final class MinestOfflineDownloader {
     private var running = false, stopped = false, offline = false
     private var tasks: [Int: URLSessionTask] = [:], nextId = 0
     private var last: [String: Any] = [:]           // how the last download ended, for the page's notice
+    private var log: [[String: Any]] = []           // every pack of this run and the files it missed, kept in
+                                                    // MinestOffline/download-log.json (read off the device when it stalls)
+    private var misses: [String] = []
 
     func start(_ names: [String]) {
         q.async {
@@ -432,7 +435,8 @@ final class MinestOfflineDownloader {
             }
             guard !wanted.isEmpty else { return }
             self.queue = wanted; self.running = true; self.stopped = false; self.offline = false; self.run += 1
-            self.last = [:]
+            self.last = [:]; self.log = []; self.misses = []
+            self.note(["started": wanted, "at": Date().timeIntervalSince1970])
             self.nextPack()
         }
     }
@@ -464,8 +468,8 @@ final class MinestOfflineDownloader {
             if let r = res, fm.fileExists(atPath: r.appendingPathComponent(f.path).path) { return false }
             return !fm.fileExists(atPath: MinestOffline.siteStore.appendingPathComponent(f.path).path)
         }
-        total = todo.reduce(0) { $0 + $1.size }; done = 0; failed = 0
-        if todo.isEmpty { last = ["pack": name, "failed": 0, "stopped": false, "offline": false, "run": run]; return nextPack() }
+        total = todo.reduce(0) { $0 + $1.size }; done = 0; failed = 0; misses = []
+        if todo.isEmpty { last = ["pack": name, "failed": 0, "stopped": false, "offline": false, "run": run]; note(["pack": name, "files": 0, "failed": 0, "already": true]); return nextPack() }
         for _ in 0..<4 { pump() }
     }
 
@@ -508,7 +512,7 @@ final class MinestOfflineDownloader {
                     self.q.asyncAfter(deadline: .now() + 1.5) { self.get(f, tries: tries - 1) }
                     return
                 }
-                if !cancelled { self.failed += 1 }
+                if !cancelled { self.failed += 1; self.misses.append("\(f.path) · \(code == 0 ? ((error as NSError?).map { "\($0.domain) \($0.code)" } ?? "no response") : "HTTP \(code)")") }
                 self.active -= 1; self.pump()
             }
         }
@@ -518,10 +522,20 @@ final class MinestOfflineDownloader {
 
     private func endIfIdle() {
         guard running, active == 0, stopped || todo.isEmpty else { return }
-        if let name = current { last = ["pack": name, "failed": failed, "stopped": stopped && !offline, "offline": offline, "run": run] }
+        if let name = current {
+            last = ["pack": name, "failed": failed, "stopped": stopped && !offline, "offline": offline, "run": run]
+            note(["pack": name, "files": total, "failed": failed, "stopped": stopped, "offline": offline, "missed": Array(misses.prefix(40))])
+        }
         if stopped { return finish() }
-        if (last["failed"] as? Int ?? 0) > 0 { queue = [] }   // "下载全部" stops at a pack that came back short
-        nextPack()
+        nextPack()   // a pack that came back short does not stop "下载全部": the others still download
+    }
+
+    private func note(_ o: [String: Any]) {
+        log.append(o)
+        if let d = try? JSONSerialization.data(withJSONObject: log, options: [.prettyPrinted]) {
+            try? FileManager.default.createDirectory(at: MinestOffline.storeRoot, withIntermediateDirectories: true)
+            try? d.write(to: MinestOffline.storeRoot.appendingPathComponent("download-log.json"), options: .atomic)
+        }
     }
 
     private func finish() {
