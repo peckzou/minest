@@ -8,7 +8,7 @@
 // Cameras: the hero view, the same view from the other three orbit
 // quarters, three close-ups, and the hero at dusk and at night.
 
-import { key } from '@/core/grid';
+import { key, SIZE_X } from '@/core/grid';
 import { defineRule } from '@/resolve/engine/api';
 import { scenario } from '@/scenario';
 import { LOOK_SEED } from './fixtures';
@@ -94,7 +94,7 @@ export default scenario({
     check.kind(21, 3, 27, 'house');
     check.kind(26, 3, 27, 'pillar');
     check.hasProp({ type: 'lamp', rule: 'X-LOOK.lamps' }, LAMPS.length);
-    check.ok(plan.terrain.height[30 + 17 * 48]! === 4, 'the bluff is four high');
+    check.ok(plan.terrain.height[30 + 17 * SIZE_X]! === 4, 'the bluff is four high');
     check.ok(dressing.props.length >= LAMPS.length, 'lamps are in the dressing plan');
   },
 });

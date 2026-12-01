@@ -143,8 +143,8 @@ function buildContentKeys(f: Facts): ContentKeys {
         x1 = -1,
         z1 = -1;
       for (const c of cells) {
-        const x = c & 63;
-        const z = (c >> 6) & 63;
+        const x = c & 127;
+        const z = (c >> 7) & 127;
         if (x < x0) x0 = x;
         if (x > x1) x1 = x;
         if (z < z0) z0 = z;
@@ -153,8 +153,8 @@ function buildContentKeys(f: Facts): ContentKeys {
       // An edge piece lies between its canonical (west or north) cell and the one east or south of it.
       if (edges) {
         for (const e of edges) {
-          const x = (e >> 1) & 63;
-          const z = (e >> 7) & 63;
+          const x = (e >> 1) & 127;
+          const z = (e >> 8) & 127;
           if (x < x0) x0 = x;
           if (z < z0) z0 = z;
           if (x + (e & 1 ? 0 : 1) > x1) x1 = x + (e & 1 ? 0 : 1);

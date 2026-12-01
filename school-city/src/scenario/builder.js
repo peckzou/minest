@@ -1,5 +1,6 @@
 import { columnIndex, edgeKey, inColumnBounds, key, SIZE_X, SIZE_Y, SIZE_Z } from '../core/grid.js';
 import { KINDS } from '../core/kinds.js';
+import { islandOf } from '../terrain/land.js';
 import { terrainFromHeights } from '../terrain/terrain.js';
 import { applyEdit, canApply } from '../world/world.js';
 export class TerrainBuilder {
@@ -49,7 +50,7 @@ export class TownBuilder {
         return key(x, y, z);
     }
     ground(x, z) {
-        return inColumnBounds(x, z) ? this.terrain.height[columnIndex(x, z)] : 0;
+        return inColumnBounds(x, z) ? islandOf(this.world, this.terrain).height[columnIndex(x, z)] : 0;
     }
     onTerrain(x, z) {
         let y = this.ground(x, z);
@@ -151,8 +152,8 @@ export class TownBuilder {
         const points = args;
         const done = new Set();
         const lay = (x, z)=>{
-            if (done.has(x + z * 64)) return;
-            done.add(x + z * 64);
+            if (done.has(x + z * 128)) return;
+            done.add(x + z * 128);
             this.floor('path', x, z);
         };
         for(let i = 0; i < points.length; i++){

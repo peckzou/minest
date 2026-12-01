@@ -3,7 +3,7 @@ import { columnIndex, edgeCells, inColumnBounds, key, keyX, keyY, keyZ, NO_CELL,
 import { KINDS, placedInfo } from '../core/kinds.js';
 import { baseOf, editsWith, islandOf, LAND_MAX, landEditable } from '../terrain/land.js';
 const N = SIZE_X * SIZE_Z;
-const STEP = 1 << 12;
+const STEP = 1 << 14;
 const yes = {
     ok: true
 };

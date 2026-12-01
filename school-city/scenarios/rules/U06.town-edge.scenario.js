@@ -100,8 +100,8 @@ export default scenario({
     ],
     expect (_plan, dressing, check) {
         const at = (p)=>'cell' in p.at ? [
-                p.at.cell & 63,
-                p.at.cell >> 6 & 63
+                p.at.cell & 127,
+                p.at.cell >> 7 & 127
             ] : [
                 -1,
                 -1

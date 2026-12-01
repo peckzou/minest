@@ -27,8 +27,8 @@ export default defineRule({
             const cliffHouse = plan.roles.get(fc.structure)?.role === 'cliff-house';
             if (!garden && !yards.byCell.has(outside) && !cliffHouse) continue;
             if (!lucky(seed, RULE, fc.cell, fc.dir, DRESSING.creeper)) continue;
-            const up = fc.cell + (1 << 12);
-            const storeys = facts.structureAt.get(up) === fc.structure && !facts.kinds.has(outside + (1 << 12)) ? 2 : 1;
+            const up = fc.cell + (1 << 14);
+            const storeys = facts.structureAt.get(up) === fc.structure && !facts.kinds.has(outside + (1 << 14)) ? 2 : 1;
             out.push({
                 anchor: outside,
                 structure: fc.structure,

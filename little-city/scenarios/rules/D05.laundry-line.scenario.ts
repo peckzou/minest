@@ -53,7 +53,7 @@ export default scenario({
     const lines = dressing.props.filter((p) => p.type === 'laundry-line');
     const cellOf = (id: string): [number, number, number] => {
       const cell = Number(id.split('@')[1]!.split(':')[0]);
-      return [cell & 63, cell >> 12, (cell >> 6) & 63];
+      return [cell & 127, cell >> 14, (cell >> 7) & 127];
     };
     const at = lines.map((p) => cellOf(p.id));
     // The alley: lines on the upper storeys only, and never three in a row of three cells.

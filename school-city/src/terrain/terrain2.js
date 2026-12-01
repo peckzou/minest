@@ -11,6 +11,7 @@ export const CHARACTERS = [
 ];
 export const MAT_RIVER = 4;
 export const MAX_HEIGHT_2 = 10;
+const K = SIZE_X / 48;
 const cx0 = (SIZE_X - 1) / 2;
 const cz0 = (SIZE_Z - 1) / 2;
 const xOf = (i)=>i % SIZE_X;
@@ -118,18 +119,18 @@ function blobD(b, x, z, scale) {
     return Math.hypot(u, v) / (scale * r);
 }
 function planLand(s, ch) {
-    const jx = randRange(-1.5, 1.5, s, 'cx');
-    const jz = randRange(-1.5, 1.5, s, 'cz');
+    const jx = randRange(-1.5 * K, 1.5 * K, s, 'cx');
+    const jz = randRange(-1.5 * K, 1.5 * K, s, 'cz');
     if (ch === 'archipelago') {
         if (rand(s, 'lagoon') < 0.4) {
             return {
                 blobs: [
-                    makeBlob(s, 'ring', cx0 + jx, cz0 + jz, 16.5, randRange(1, 1.15, s, 'stretch'))
+                    makeBlob(s, 'ring', cx0 + jx, cz0 + jz, 16.5 * K, randRange(1, 1.15, s, 'stretch'))
                 ],
                 ring: {
                     inner: randRange(0.42, 0.55, s, 'inner'),
                     gap: randRange(0, Math.PI * 2, s, 'gap'),
-                    gapWidth: randRange(1.6, 2.6, s, 'gapw')
+                    gapWidth: randRange(1.6 * K, 2.6 * K, s, 'gapw')
                 },
                 share: [
                     0.24,
@@ -142,8 +143,8 @@ function planLand(s, ch) {
         const blobs = [];
         for(let k = 0; k < n; k++){
             const a = a0 + k * Math.PI * 2 / n + randRange(-0.3, 0.3, s, 'aj', k);
-            const d = n === 2 ? randRange(8, 9.5, s, 'ad', k) : randRange(9, 10.5, s, 'ad', k);
-            const r = (n === 2 ? 10 : 8.4) * randRange(0.8, 1.15, s, 'ar', k);
+            const d = n === 2 ? randRange(8 * K, 9.5 * K, s, 'ad', k) : randRange(9 * K, 10.5 * K, s, 'ad', k);
+            const r = (n === 2 ? 10 : 8.4) * K * randRange(0.8, 1.15, s, 'ar', k);
             blobs.push(makeBlob(s, `p${k}`, cx0 + jx + Math.cos(a) * d, cz0 + jz + Math.sin(a) * d, r, randRange(1, 1.3, s, 'as', k)));
         }
         return {
@@ -168,7 +169,7 @@ function planLand(s, ch) {
     ];
     return {
         blobs: [
-            makeBlob(s, 'main', cx0 + jx, cz0 + jz, 16.5, stretch)
+            makeBlob(s, 'main', cx0 + jx, cz0 + jz, 16.5 * K, stretch)
         ],
         ring: null,
         share
@@ -428,7 +429,7 @@ function sculpt2(s, ch, land) {
 }
 function coastAlong(h, mx, mz, a) {
     let lastLand = null;
-    for(let r = 0; r < 40; r += 0.25){
+    for(let r = 0; r < 40 * K; r += 0.25){
         const x = mx + Math.cos(a) * r, z = mz + Math.sin(a) * r;
         const ix = Math.round(x), iz = Math.round(z);
         if (hAt(h, ix, iz) > 0) lastLand = [

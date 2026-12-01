@@ -100,8 +100,8 @@ export default scenario({
     expect (_plan, dressing, check) {
         const benches = dressing.props.filter((p)=>p.rule === 'D03.benches');
         const at = (p)=>'cell' in p.at ? [
-                p.at.cell & 63,
-                p.at.cell >> 6 & 63,
+                p.at.cell & 127,
+                p.at.cell >> 7 & 127,
                 p.at.pos,
                 p.at.face
             ] : [

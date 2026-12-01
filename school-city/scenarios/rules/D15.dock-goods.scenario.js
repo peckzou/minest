@@ -92,9 +92,9 @@ export default scenario({
     expect (plan, dressing, check) {
         const goods = dressing.props.filter((p)=>p.rule === 'D15.dock-goods');
         const at = (p)=>'cell' in p.at ? [
-                p.at.cell & 63,
-                p.at.cell >> 12,
-                p.at.cell >> 6 & 63,
+                p.at.cell & 127,
+                p.at.cell >> 14,
+                p.at.cell >> 7 & 127,
                 p.at.pos
             ] : [
                 -1,
@@ -107,9 +107,9 @@ export default scenario({
         for (const p of goods){
             const [x, y, z, pos] = at(p);
             check.equal(y, 1, 'on the deck');
-            check.equal(plan.kinds.get(x | z << 6), 'dock', 'on a dock');
-            check.ok(!cells.has(x | z << 6), 'one thing to a deck cell');
-            cells.add(x | z << 6);
+            check.equal(plan.kinds.get(x | z << 7), 'dock', 'on a dock');
+            check.ok(!cells.has(x | z << 7), 'one thing to a deck cell');
+            cells.add(x | z << 7);
             if (x === 23) check.ok(pos.length === 2 || p.type === 'net-rack', 'on the pier, in a corner or along its edge: never on the boards down the middle');
             check.ok(!(x === 23 && z === 33), 'nothing on the pier head');
         }
@@ -127,9 +127,9 @@ export default scenario({
             const [x, , z, pos] = at(p);
             check.ok(z === 16 || z === 17, 'on the paving outside, at most two cells out');
             check.equal(pos, 'c', 'in the middle of a square cell');
-            check.ok(cafes.includes(plan.structureAt.get(x | 15 << 6 | 1 << 12) ?? -1), 'in front of the café itself');
+            check.ok(cafes.includes(plan.structureAt.get(x | 15 << 7 | 1 << 14) ?? -1), 'in front of the café itself');
             check.equal(dressing.sockets.filter((s)=>s.owner === p.id && s.type === 'seat').length, 2, 'two seats to a table');
-            check.ok(z !== 16 || !plan.features.some((f)=>f.type === 'door' && f.cell === (x | 15 << 6 | 1 << 12) && f.dir === 2), 'never right in front of a door');
+            check.ok(z !== 16 || !plan.features.some((f)=>f.type === 'door' && f.cell === (x | 15 << 7 | 1 << 14) && f.dir === 2), 'never right in front of a door');
         }
     }
 });

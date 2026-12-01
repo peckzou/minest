@@ -73,7 +73,7 @@ export default scenario({
             check.ok(g.at === null, 'a gull roams free');
             const home = g.params.home;
             homes.add(home);
-            check.ok(keyY(home) === 1 && plan.kinds.get(home - (1 << 12)) === 'dock', `home (${keyX(home)}, ${keyZ(home)}) is a dock deck cell`);
+            check.ok(keyY(home) === 1 && plan.kinds.get(home - (1 << 14)) === 'dock', `home (${keyX(home)}, ${keyZ(home)}) is a dock deck cell`);
             check.equal(g.params.count, 4, 'each knows its flock size');
         }
         check.equal(homes.size, 4, 'each gull has a home of its own');

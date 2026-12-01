@@ -213,7 +213,7 @@ export function buildNav(shape: ShapePlan, draft: DressingDraft): NavGraph {
     }
   }
 
-  const heightAt = (c: CellKey): number => terrain.height[columnIndex(c & 63, (c >> 6) & 63)]!;
+  const heightAt = (c: CellKey): number => terrain.height[columnIndex(c & 127, (c >> 7) & 127)]!;
   /** The top of this cell can be stood on. */
   const walkableTop = (c: CellKey): boolean => {
     if (c === NO_CELL) return false;
@@ -233,7 +233,7 @@ export function buildNav(shape: ShapePlan, draft: DressingDraft): NavGraph {
     if (trails.has(c)) return 'trail';
     const under = below(c);
     if (under !== NO_CELL && keyY(under) < heightAt(under)) {
-      return terrain.material[columnIndex(c & 63, (c >> 6) & 63)] === MAT.sand ? 'sand' : 'grass';
+      return terrain.material[columnIndex(c & 127, (c >> 7) & 127)] === MAT.sand ? 'sand' : 'grass';
     }
     return under !== NO_CELL && kinds.get(under) === 'house' ? 'roof' : 'deck';
   };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SIZE_X } from '../core/grid.js';
 import { WEATHER } from '../style/season.js';
 import { PALETTE } from '../style/palette.js';
 import { parseColor } from '../gen/mesh.js';
@@ -164,7 +165,7 @@ export function createPrecip(shared, phone, pixelRatio) {
                 const ahead = f[1] < -0.05 ? at[1] / -f[1] * fl : 20;
                 tiles = maxTiles;
                 const half = tiles * TILE / 2;
-                const keep = (v)=>2 * half >= 50 ? 24 : Math.min(49 - half, Math.max(half - 1, v));
+                const keep = (v)=>2 * half >= SIZE_X + 2 ? SIZE_X / 2 : Math.min(SIZE_X + 1 - half, Math.max(half - 1, v));
                 cx = keep(at[0] + f[0] / fl * ahead);
                 cz = keep(at[2] + f[2] / fl * ahead);
             } else {

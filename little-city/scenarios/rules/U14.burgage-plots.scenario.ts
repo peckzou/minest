@@ -35,7 +35,7 @@ export default scenario({
   expect(_plan, dressing, check) {
     const rule = 'U14.burgage-plots';
     const mine = check.props({ rule });
-    const xz = (p: (typeof mine)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const xz = (p: (typeof mine)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     check.ok(mine.every((p) => xz(p)[0] >= 10 && xz(p)[0] <= 17), 'only behind the row');
     check.equal(check.props({ rule, type: 'fruit-tree' }).length, 4, 'a fruit tree at the end of each of the four gardens');
     check.ok(check.props({ rule, type: 'fruit-tree' }).every((p) => xz(p)[1] === 15), 'fruit trees at the far end');

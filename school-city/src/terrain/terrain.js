@@ -227,7 +227,7 @@ function generateTerrain1(seed) {
     return terrainFromHeights(seed, fallback);
 }
 export function terrainFromHeights(seed, height) {
-    if (height.length !== SIZE_X * SIZE_Z) throw new Error('terrainFromHeights: height must have 48 × 48 entries');
+    if (height.length !== SIZE_X * SIZE_Z) throw new Error('terrainFromHeights: height must have SIZE_X × SIZE_Z entries');
     const material = new Uint8Array(SIZE_X * SIZE_Z);
     const h = (x, z)=>inColumnBounds(x, z) ? height[columnIndex(x, z)] : 0;
     for(let z = 0; z < SIZE_Z; z++){

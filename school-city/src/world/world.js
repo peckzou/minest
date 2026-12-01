@@ -21,7 +21,7 @@ export function emptyWorld(seed, terrainGen = 1) {
     } : w;
 }
 export function cellInGrid(cell) {
-    return typeof cell === 'number' && Number.isInteger(cell) && cell >= 0 && cell < SIZE_Y << 12 && inBounds(keyX(cell), keyY(cell), keyZ(cell));
+    return typeof cell === 'number' && Number.isInteger(cell) && cell >= 0 && cell < SIZE_Y << 14 && inBounds(keyX(cell), keyY(cell), keyZ(cell));
 }
 export function groundAt(t, x, z) {
     return inColumnBounds(x, z) ? t.height[columnIndex(x, z)] : 0;

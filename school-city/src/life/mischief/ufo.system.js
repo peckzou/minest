@@ -1,4 +1,4 @@
-import { CELL_H, keyX, keyY, keyZ, SEA_Y } from '../../core/grid.js';
+import { CELL_H, keyX, keyY, keyZ, SEA_Y, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { rand } from '../../core/rand.js';
 import { defineSystem } from '../api.js';
 import { crowdOf } from '../doors/table.js';
@@ -151,23 +151,23 @@ function hoverAt(t, shape, x, z) {
 }
 function cruiseOf(st, t) {
     if (st.cruise > 0) return st.cruise;
-    const { top } = skyTop(t, st.shape, 24, 24, 36);
+    const { top } = skyTop(t, st.shape, SIZE_X / 2, SIZE_Z / 2, SIZE_X * 0.75);
     st.cruise = top + UFO.margin;
     return st.cruise;
 }
 function edgePoint(y, n, what) {
     const side = Math.floor(rand(n, what) * 4);
-    const along = 6 + rand(n, what, 'along') * 36;
+    const along = 6 + rand(n, what, 'along') * (SIZE_X - 12);
     const out = -9;
     const p = side === 0 ? {
         x: along,
         z: out
     } : side === 1 ? {
-        x: 48 - out,
+        x: SIZE_X - out,
         z: along
     } : side === 2 ? {
         x: along,
-        z: 48 - out
+        z: SIZE_Z - out
     } : {
         x: out,
         z: along

@@ -1,4 +1,4 @@
-import { DIR4, key, keyX, keyY, keyZ } from '../../core/grid.js';
+import { DIR4, key, keyX, keyY, keyZ, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { defineFact } from './api.js';
 import { wildGrass } from './grass.fact.js';
 import { DIRS, edgeBetween, ground } from './lib.js';
@@ -25,7 +25,7 @@ export const leftovers = defineFact('leftovers', (f)=>{
             const x = keyX(c), y = keyY(c), z = keyZ(c);
             for (const d of DIRS){
                 const nx = x + DIR4[d][0], nz = z + DIR4[d][1];
-                if (nx < 0 || nx > 47 || nz < 0 || nz > 47) {
+                if (nx < 0 || nx >= SIZE_X || nz < 0 || nz >= SIZE_Z) {
                     open = true;
                     continue;
                 }

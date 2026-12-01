@@ -115,7 +115,7 @@ export default scenario({
         check.ok(brackets.length >= 1 && brackets.length <= 6, `some alleys have a lantern, not all (${brackets.length} of 8)`);
         for (const p of brackets){
             const mount = dressing.sockets.find((s)=>'socket' in p.at && s.id === p.at.socket);
-            check.ok(mount !== undefined && plan.kinds.get(mount.cell) === 'house' && (mount.cell >> 6 & 63) <= 11, 'on a house wall in one of the alleys');
+            check.ok(mount !== undefined && plan.kinds.get(mount.cell) === 'house' && (mount.cell >> 7 & 127) <= 11, 'on a house wall in one of the alleys');
         }
         for (const p of lanterns)check.ok(dressing.sockets.some((s)=>s.owner === p.id && s.type === 'lamp-head'), 'each lantern owns its light');
         const steps = dressing.props.filter((p)=>p.type === 'doorstep');

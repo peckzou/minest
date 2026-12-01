@@ -121,9 +121,9 @@ export default scenario({
         for (const p of piles)check.noFeature({
             type: 'bollard',
             at: [
-                p.cell & 63,
+                p.cell & 127,
                 0,
-                p.cell >> 6 & 63
+                p.cell >> 7 & 127
             ],
             dir: p.dir
         });

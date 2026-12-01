@@ -60,6 +60,6 @@ export default scenario({
             -1
         ][door.dir] : -1;
         check.ok(!mine.some((p)=>'cell' in p.at && p.at.cell === front), 'nothing in front of the door');
-        check.ok(!mine.some((p)=>'cell' in p.at && (p.at.cell & 63) >= 23), 'a raised mill has no yard');
+        check.ok(!mine.some((p)=>'cell' in p.at && (p.at.cell & 127) >= 23), 'a raised mill has no yard');
     }
 });

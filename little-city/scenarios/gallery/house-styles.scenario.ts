@@ -57,7 +57,7 @@ export default scenario({
     const houses = [...plan.structures.values()].filter((s) => s.kind === 'house');
     check.equal(houses.length, 8 * HOUSE_STYLES.length * 2, 'one cottage and one two-storey house per style and colour');
     for (const s of houses) {
-      const x = s.cells.reduce((m, c) => Math.min(m, c & 63), 99);
+      const x = s.cells.reduce((m, c) => Math.min(m, c & 127), 99);
       const want = Math.floor((x - X0) / STEP_X) + 1;
       check.equal(structureStyle(plan.world, s), want, `house ${s.id} has style ${want}`);
     }

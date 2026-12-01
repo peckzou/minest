@@ -2,6 +2,7 @@ import { CLAIM } from '../grower.js';
 import { search } from '../frame.js';
 import { fits, rectFlat, rectFree, startDistrict, Local } from '../town.js';
 import { pave } from '../route.js';
+import { SIZE_X } from '../../core/grid.js';
 export const SIZES = [
     {
         pw: 7,
@@ -51,7 +52,7 @@ export function buildForum(town, sizes = SIZES) {
             const h = rectFlat(g, f, 0, p0, fw - 1, last);
             if (h < 0) return null;
             const cx = f.x(fw / 2, f0), cz = f.z(fw / 2, f0);
-            const water = site.waterDist[Math.round(cx) + Math.round(cz) * 48];
+            const water = site.waterDist[Math.round(cx) + Math.round(cz) * SIZE_X];
             if (water < 3) return null;
             const d = Math.abs(cx - site.centre[0]) + Math.abs(cz - site.centre[1]);
             let extras = 0;

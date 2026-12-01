@@ -32,12 +32,12 @@ export default defineRule<Ford>({
   priority: 780,
   about: 'Reads: fords (path dead ends facing across 1–2 cells of water, no bridge near). Claims: the centre slot of each water cell crossed.',
   find: ({ facts }) => fords(facts).list.map((f): Candidate<Ford> => ({ anchor: f.from, data: f })),
-  claims: (c) => c.data.water.map(([x, z]) => slot.floor(x | (z << 6), 'c')),
+  claims: (c) => c.data.water.map(([x, z]) => slot.floor(x | (z << 7), 'c')),
   apply(c, out, ctx) {
     const face: Dir4 = c.data.dir === 1 ? 2 : 3; // +X along the crossing
     let first = '';
     for (const [x, z] of c.data.water) {
-      const id = out.prop({ type: 'stepping-stones', at: { cell: x | (z << 6), pos: 'c', face }, params: { look: hash(ctx.seed, RULE, x, z) % 1000 } });
+      const id = out.prop({ type: 'stepping-stones', at: { cell: x | (z << 7), pos: 'c', face }, params: { look: hash(ctx.seed, RULE, x, z) % 1000 } });
       if (!first) first = id;
     }
     out.socket({ type: 'activity', owner: first, name: 'ford', cell: c.data.from, dir: c.data.dir });

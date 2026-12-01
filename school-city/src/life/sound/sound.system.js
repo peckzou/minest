@@ -1,4 +1,4 @@
-import { keyY } from '../../core/grid.js';
+import { keyY, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { rand } from '../../core/rand.js';
 import { defineSystem } from '../api.js';
 import { eveningSeconds } from '../dusk/evening.js';
@@ -170,7 +170,7 @@ export default defineSystem({
         state.windAt -= dt;
         if (state.windAt <= 0) {
             state.windAt = 0.15;
-            const w = signals.wind(24, 24).strength;
+            const w = signals.wind(SIZE_X / 2, SIZE_Z / 2).strength;
             a.wind.gain.setTargetAtTime(0.012 + 0.05 * w * w, a.ac.currentTime, 0.25);
         }
         state.gullIn -= dt;

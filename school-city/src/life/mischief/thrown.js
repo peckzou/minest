@@ -1,4 +1,4 @@
-import { SEA_Y } from '../../core/grid.js';
+import { SEA_Y, SIZE_X } from '../../core/grid.js';
 import { rand } from '../../core/rand.js';
 export const THROWN = {
     gravity: 7,
@@ -171,7 +171,7 @@ function flyStep(b, h, ground) {
         b.wz *= 0.3;
         ev = 'wall';
     }
-    const lo = -THROWN.margin, hi = 48 + THROWN.margin;
+    const lo = -THROWN.margin, hi = SIZE_X + THROWN.margin;
     if (nx < lo || nx > hi) {
         nx = Math.max(lo, Math.min(hi, nx));
         b.vx = 0;

@@ -145,9 +145,9 @@ export default scenario({
         const cellOf = (id)=>{
             const cell = Number(id.split('@')[1].split(':')[0]);
             return [
-                cell & 63,
-                cell >> 12,
-                cell >> 6 & 63
+                cell & 127,
+                cell >> 14,
+                cell >> 7 & 127
             ];
         };
         const at = lines.map((p)=>cellOf(p.id));

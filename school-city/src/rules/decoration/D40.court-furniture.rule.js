@@ -1,4 +1,4 @@
-import { DIR4, key, keyX, keyY, keyZ, neighbor, NO_CELL, opposite, CELL_H } from '../../core/grid.js';
+import { DIR4, key, keyX, keyY, keyZ, neighbor, NO_CELL, opposite, CELL_H, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { hash } from '../../core/rand.js';
 import { defineRule, slot } from '../../resolve/engine/api.js';
 import { courtPoint, fieldCourtOf, goalOf, hoopOf } from '../roles/field.lib.js';
@@ -137,7 +137,7 @@ export default defineRule({
             ];
             for (const [x, z, a, b] of corners){
                 const n = key(x, level, z);
-                if (x < 0 || z < 0 || x > 47 || z > 47 || own.has(n)) continue;
+                if (x < 0 || z < 0 || x >= SIZE_X || z >= SIZE_Z || own.has(n)) continue;
                 const pos = cornerPos(a, b);
                 if (!clear.free(n, pos) || !clear.headroom(n, pos)) continue;
                 out.push({
@@ -261,7 +261,7 @@ function inTown(facts, cells) {
         for(let dz = -2; dz <= 2; dz++){
             for(let dx = -2; dx <= 2; dx++){
                 const x = keyX(c) + dx, z = keyZ(c) + dz;
-                if (x < 0 || z < 0 || x > 47 || z > 47) continue;
+                if (x < 0 || z < 0 || x >= SIZE_X || z >= SIZE_Z) continue;
                 const f = facts.world.floors.get(key(x, keyY(c), z));
                 if (f === 'path' || f === 'plaza') return true;
                 if (facts.kinds.get(key(x, keyY(c), z)) === 'house') return true;

@@ -1,4 +1,4 @@
-import { CELL_H, columnIndex, keyX, keyY, keyZ, SEA_Y, unedge } from '../core/grid.js';
+import { CELL_H, columnIndex, keyX, keyY, keyZ, SEA_Y, unedge, SIZE_X } from '../core/grid.js';
 import { resolveDressing, resolveShape } from '../resolve/index.js';
 import { TerrainBuilder, TownBuilder } from '../scenario/index.js';
 import { flatTerrain } from '../scenario/index.js';
@@ -112,7 +112,7 @@ export function piecesOf(edits, final, terrain) {
     return edits.map(({ edit: e, group }, index)=>{
         if (e.type === 'land') {
             const c = e.up[0] ?? e.down[0];
-            const x = c % 48, z = Math.floor(c / 48);
+            const x = c % SIZE_X, z = Math.floor(c / SIZE_X);
             const h = ground(x, z);
             return {
                 edit: e,

@@ -1,4 +1,4 @@
-import { keyX, keyY, keyZ, neighbor, NO_CELL } from '../../core/grid.js';
+import { keyX, keyY, keyZ, neighbor, NO_CELL, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { KINDS } from '../../core/kinds.js';
 import { FACTS } from '../../style/facts.js';
 import { defineFact } from './api.js';
@@ -26,8 +26,8 @@ export const courtyards = defineFact('courtyards', (f)=>{
     const byCell = new Map();
     const seen = new Set();
     const max = FACTS.courtyardMax;
-    for(let i = 0; i < 48 * 48; i++){
-        const start = groundCell(f, i % 48, i / 48 | 0);
+    for(let i = 0; i < SIZE_X * SIZE_Z; i++){
+        const start = groundCell(f, i % SIZE_X, i / SIZE_X | 0);
         if (start === NO_CELL || seen.has(start) || !yardCell(f, start)) continue;
         const cells = [];
         let open = false;

@@ -1,5 +1,5 @@
 import { phrase } from '../core/phrase.js';
-import { inBounds, key, keyX, keyY, keyZ, NO_CELL, edgeCells } from '../core/grid.js';
+import { inBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Z, edgeCells } from '../core/grid.js';
 import { EDGE_KINDS, FLOOR_KINDS, PALETTE_SIZE } from '../core/kinds.js';
 import { isHouseStyle } from '../style/houses.js';
 import { LAND_MAX, landEditable } from '../terrain/land.js';
@@ -13,6 +13,11 @@ const VERSION_3 = 3;
 const VERSION_4 = 4;
 const VERSION_5 = 5;
 const KNOWN_SECTIONS = SECTION_LAND | SECTION_RUINS;
+const MAGIC_0 = 0x53;
+const MAGIC_1 = 0x43;
+const OLD_MAGIC_0 = 0x4c;
+const OLD_MAGIC_1 = 0x43;
+const OLD_MAP = phrase('This town was built on the smaller 48 × 48 map and cannot be opened on the larger one.');
 const NOT_A_TOWN = phrase('This is not a Little City town.');
 const DAMAGED = phrase('This town link is damaged or incomplete.');
 const OTHER_VERSION = phrase('This town was made by a different version of Little City.');
@@ -89,8 +94,8 @@ export function encodeRanged(w, moreFlags = 0) {
     const body = encodeBody(w, moreFlags);
     const all = new Uint8Array(11 + body.length);
     all.set([
-        0x4c,
-        0x43,
+        MAGIC_0,
+        MAGIC_1,
         VERSION_5
     ]);
     const seed = w.seed | 0;
@@ -150,8 +155,8 @@ export function encodeDeflated(w) {
     if (version === VERSION_4) writeSections(p, w, blocks.map(([, b])=>b));
     const payload = Uint8Array.from(p.bytes);
     const head = new Writer();
-    head.byte(0x4c);
-    head.byte(0x43);
+    head.byte(MAGIC_0);
+    head.byte(MAGIC_1);
     head.byte(version);
     head.u32(checksum(payload));
     const packed = deflateRaw(payload);
@@ -210,11 +215,11 @@ function readSections(r, out, order, blocks) {
         const end = r.pos + length;
         const edits = new Map();
         const n = r.varint();
-        if (n < 1 || n > 48 * 48) return DAMAGED;
+        if (n < 1 || n > SIZE_X * SIZE_Z) return DAMAGED;
         let prev = -1;
         for(let i = 0; i < n; i++){
             const c = prev + r.varint();
-            if (c === prev || c >= 48 * 48 || !landEditable(c % 48, c / 48 | 0)) return DAMAGED;
+            if (c === prev || c >= SIZE_X * SIZE_Z || !landEditable(c % SIZE_X, c / SIZE_X | 0)) return DAMAGED;
             prev = c;
             const h = r.byte();
             if (h > LAND_MAX) return DAMAGED;
@@ -257,7 +262,7 @@ export function deflatedVersion(w) {
     return VERSION_1;
 }
 function cellOk(cell) {
-    return cell >= 0 && cell < LOW << 12 && inBounds(keyX(cell), keyY(cell), keyZ(cell));
+    return cell >= 0 && cell < LOW << 14 && inBounds(keyX(cell), keyY(cell), keyZ(cell));
 }
 export function decodeTown(code) {
     try {
@@ -275,7 +280,11 @@ function decode(code) {
         reason: phrase('There is no town in this link.')
     };
     const bytes = fromBase64Url(code.trim());
-    if (!bytes || bytes.length < 2 || bytes[0] !== 0x4c || bytes[1] !== 0x43) return {
+    if (bytes && bytes.length >= 2 && bytes[0] === OLD_MAGIC_0 && bytes[1] === OLD_MAGIC_1) return {
+        ok: false,
+        reason: OLD_MAP
+    };
+    if (!bytes || bytes.length < 2 || bytes[0] !== MAGIC_0 || bytes[1] !== MAGIC_1) return {
         ok: false,
         reason: NOT_A_TOWN
     };
@@ -326,7 +335,7 @@ function decode(code) {
     };
     const blocks = new Map();
     const nBlocks = r.varint();
-    if (nBlocks > 48 * 48 * LOW) return {
+    if (nBlocks > SIZE_X * SIZE_Z * LOW) return {
         ok: false,
         reason: DAMAGED
     };
@@ -388,7 +397,7 @@ function decode(code) {
     const floors = new Map();
     let prev = -1;
     const nFloors = r.varint();
-    if (nFloors > 48 * 48 * LOW) return {
+    if (nFloors > SIZE_X * SIZE_Z * LOW) return {
         ok: false,
         reason: DAMAGED
     };
@@ -409,7 +418,7 @@ function decode(code) {
     const edges = new Map();
     prev = -1;
     const nEdges = r.varint();
-    if (nEdges > 48 * 48 * LOW * 2) return {
+    if (nEdges > SIZE_X * SIZE_Z * LOW * 2) return {
         ok: false,
         reason: DAMAGED
     };

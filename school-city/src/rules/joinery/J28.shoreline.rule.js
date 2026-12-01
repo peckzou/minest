@@ -38,7 +38,7 @@ export default defineRule({
                 });
             }
             if (s.cells.length < 2 || rand(facts.seed, 'J28', 'piles', s.id) >= DOCK.piles) continue;
-            const fitted = new Set((plan.featuresByStructure.get(s.id) ?? []).map((ft)=>`${ft.cell & 0xfff}:${ft.dir}`));
+            const fitted = new Set((plan.featuresByStructure.get(s.id) ?? []).map((ft)=>`${ft.cell & 0x3fff}:${ft.dir}`));
             const free = [];
             for (const cell of s.cells){
                 for (const d of DIRS){

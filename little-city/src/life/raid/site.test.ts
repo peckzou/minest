@@ -69,7 +69,7 @@ describe('raid sites from a click', () => {
       const clicks: { x: number; z: number; what: string }[] = [];
       for (let k = 0; k < 8; k++) {
         const a = (k / 8) * Math.PI * 2;
-        clicks.push({ x: Math.max(1, Math.min(47, heart.x + Math.cos(a) * 12)), z: Math.max(1, Math.min(47, heart.z + Math.sin(a) * 12)), what: `round ${k}` });
+        clicks.push({ x: Math.max(1, Math.min(83, heart.x + Math.cos(a) * 12)), z: Math.max(1, Math.min(83, heart.z + Math.sin(a) * 12)), what: `round ${k}` });
       }
       clicks.push({ ...heart, what: 'inland' });
       const corners = [[2, 2], [46, 2], [2, 46], [46, 46]].map(([x, z]) => ({ x: x!, z: z! }));
@@ -83,7 +83,7 @@ describe('raid sites from a click', () => {
         expect(Math.hypot(l.x - c.x, l.z - c.z), `${c.what}: landing ${l.x},${l.z} for a click at ${c.x.toFixed(1)},${c.z.toFixed(1)}`).toBeLessThan(nearestShore(c) + 4);
         // Coming in from that side: its way in starts beyond the edge of the map near the landing.
         const a0 = pathAt(s!.voyage.arrive, 0);
-        const edge = Math.min(l.x, l.z, 48 - l.x, 48 - l.z);
+        const edge = Math.min(l.x, l.z, 84 - l.x, 84 - l.z);
         expect(Math.hypot(a0.x - l.x, a0.z - l.z), `${c.what}: comes in from the side clicked`).toBeLessThan(edge + 18);
         // A longship only where there is a beach.
         if (s!.kind === 'landing') expect(l.sand || l.near.some((n) => n.sand), c.what).toBe(true);

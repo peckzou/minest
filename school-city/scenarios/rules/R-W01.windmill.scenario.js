@@ -98,7 +98,7 @@ export default scenario({
             ]
         });
         check.equal(cap.length, 1, 'caps on the three-cell mill');
-        check.equal(cap[0].cell >> 12, 3, 'the cap is on the top block');
+        check.equal(cap[0].cell >> 14, 3, 'the cap is on the top block');
         check.hasSocket({
             type: 'mill-hub'
         }, 5);

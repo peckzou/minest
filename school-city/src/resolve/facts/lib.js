@@ -29,7 +29,7 @@ export function onWalkableTop(f, cell) {
     const h = f.terrain.height[columnIndex(keyX(cell), keyZ(cell))];
     if (y < h) return false;
     if (y === h) return h > 0;
-    const under = cell - (1 << 12);
+    const under = cell - (1 << 14);
     const k = f.kinds.get(under);
     return k !== undefined && KINDS[k].solid;
 }

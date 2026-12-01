@@ -1,4 +1,4 @@
-import { columnIndex, key } from '../../core/grid.js';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { CLAIM } from '../grower.js';
 import { search } from '../frame.js';
 import { fits, fromSquare, rectFlat, startDistrict, Local } from '../town.js';
@@ -249,7 +249,7 @@ export function buildHilltop(town) {
     const { g, site } = town;
     const top = site.maxH;
     const tops = [];
-    for(let z = 0; z < 48; z++)for(let x = 0; x < 48; x++)if (g.h(x, z) === top && g.free(x, z)) tops.push([
+    for(let z = 0; z < SIZE_Z; z++)for(let x = 0; x < SIZE_X; x++)if (g.h(x, z) === top && g.free(x, z)) tops.push([
         x,
         z
     ]);
@@ -329,8 +329,8 @@ export function buildHilltop(town) {
         g.district = d.id;
     }
     let pines = 0;
-    for(let z = 0; z < 48 && pines < 6; z++){
-        for(let x = 0; x < 48 && pines < 6; x++){
+    for(let z = 0; z < SIZE_Z && pines < 6; z++){
+        for(let x = 0; x < SIZE_X && pines < 6; x++){
             if (g.h(x, z) < 4 || !g.free(x, z) || g.groundTaken(x, z)) continue;
             if (!g.chance(0.18, 'pine', x, z)) continue;
             if (g.put('tree', x, g.h(x, z), z, 0)) {

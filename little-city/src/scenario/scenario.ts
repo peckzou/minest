@@ -173,7 +173,7 @@ export function checkScenario(s: Scenario): ResolvedScenario {
 export function frameCamera(world: World): CameraSpec {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y1 = 0;
   const see = (k: number): void => {
-    const x = k & 63, z = (k >> 6) & 63, y = k >> 12;
+    const x = k & 127, z = (k >> 7) & 127, y = k >> 14;
     x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1);
     z0 = Math.min(z0, z); z1 = Math.max(z1, z + 1);
     y1 = Math.max(y1, y + 1);

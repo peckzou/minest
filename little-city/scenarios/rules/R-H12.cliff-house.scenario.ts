@@ -38,7 +38,7 @@ export default scenario({
     const balcony = check.hasFeature({ type: 'balcony', variant: 'timber', on: [14, 1, 12] });
     check.equal(balcony.length, 1, 'balconies on the three-storey cliff house');
     check.equal(balcony[0]!.dir, 2, 'it faces away from the cliff');
-    check.equal(balcony[0]!.cell! >> 12, 3, 'on the top storey');
+    check.equal(balcony[0]!.cell! >> 14, 3, 'on the top storey');
     // Against the cliff: no base trim on that side (J24).
     check.hasFeature({ type: 'foundation', variant: 'cliff', on: [10, 1, 12], dir: 0 });
   },

@@ -1,4 +1,4 @@
-import { CELL_H, key, keyY } from '../../../core/grid.js';
+import { CELL_H, key, keyY, SIZE_X, SIZE_Z } from '../../../core/grid.js';
 import { rand } from '../../../core/rand.js';
 import { ballMesh } from '../../../parts/field/balls.js';
 import { courtLocal, courtPoint, fieldCourtOf } from '../../../rules/roles/field.lib.js';
@@ -535,7 +535,7 @@ function edgeOf(board, cells, court) {
     for(let x = r.x0 - 1; x <= r.x0 + r.w; x++){
         for(let z = r.z0 - 1; z <= r.z0 + r.d; z++){
             if (x >= r.x0 && x < r.x0 + r.w && z >= r.z0 && z < r.z0 + r.d) continue;
-            if (x < 0 || z < 0 || x > 47 || z > 47) continue;
+            if (x < 0 || z < 0 || x >= SIZE_X || z >= SIZE_Z) continue;
             const c = key(x, level, z);
             if (cells.has(c) || !nav.nodeAt.has(c)) continue;
             const corner = (x === r.x0 - 1 || x === r.x0 + r.w) && (z === r.z0 - 1 || z === r.z0 + r.d);

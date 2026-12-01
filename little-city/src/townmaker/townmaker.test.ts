@@ -181,7 +181,7 @@ const MILL_SHARE = 0.95;
 /** Windmills on a grown town's ground: one per column holding windmill blocks. */
 function millsOf(edits: ReturnType<typeof growTown>): number {
   const cols = new Set<number>();
-  for (const e of edits) if (e.type === 'placeBlock' && e.kind === 'windmill') cols.add(e.cell & 4095);
+  for (const e of edits) if (e.type === 'placeBlock' && e.kind === 'windmill') cols.add(e.cell & 16383);
   return cols.size;
 }
 

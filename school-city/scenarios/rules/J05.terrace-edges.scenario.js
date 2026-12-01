@@ -113,7 +113,7 @@ export default scenario({
         check.equal(check.features({
             type: 'railing',
             rule: 'J19.edge-railing'
-        }).filter((f)=>f.cell >> 12 === 3).length, 0, 'no derived railing on the house roof');
+        }).filter((f)=>f.cell >> 14 === 3).length, 0, 'no derived railing on the house roof');
         check.equal(check.features({
             type: 'coping',
             on: [

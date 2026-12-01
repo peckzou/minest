@@ -1,4 +1,4 @@
-import { columnIndex, key } from '../core/grid.js';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '../core/grid.js';
 import { rollCharacter } from './character.js';
 import { buildCastle } from './districts/castle.js';
 import { buildForum, forumFootprint, lastForumForm, SIZES } from './districts/forum.js';
@@ -570,14 +570,14 @@ export function planTown(terrain, seed, opts = {}) {
     }
     if (primary === 'castle' && !opts.levelled && !town.districts.some((d)=>d.name === 'castle')) {
         let high = [
-            24,
-            24
+            SIZE_X / 2,
+            SIZE_Z / 2
         ];
-        for(let i = 0, best = -1; i < 48 * 48; i++)if (terrain.height[i] > best) [best, high] = [
+        for(let i = 0, best = -1; i < SIZE_X * SIZE_Z; i++)if (terrain.height[i] > best) [best, high] = [
             terrain.height[i],
             [
-                i % 48,
-                Math.floor(i / 48)
+                i % SIZE_X,
+                Math.floor(i / SIZE_X)
             ]
         ];
         for (const [maxDelta, near] of [
@@ -663,7 +663,7 @@ function joinStreets(town) {
         const out = [];
         for(let i = 0; i < g.streetOf.length; i++){
             if (g.streetOf[i] !== sq.id) continue;
-            const x = i % 48, z = Math.floor(i / 48);
+            const x = i % SIZE_X, z = Math.floor(i / SIZE_X);
             out.push(key(x, g.h(x, z), z));
         }
         return out;

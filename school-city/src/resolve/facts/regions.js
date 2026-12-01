@@ -21,7 +21,7 @@ export function regionNeighbours(f, cell) {
             1,
             -1
         ]){
-            const m = n + dy * (1 << 12);
+            const m = n + dy * (1 << 14);
             const y = keyY(n) + dy;
             if (y >= 0 && y < SIZE_Y && f.floorAt.get(m) === id && onTerrain(m)) out.push({
                 cell: m,

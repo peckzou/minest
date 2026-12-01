@@ -21,6 +21,7 @@ import { NUKE_TIME, waveRadius } from './nuke-timing.js';
 import { mischiefDrawn } from './owned.js';
 import { harbourOf } from '../ships/visit.js';
 import { boatNear } from './boatwreck.js';
+import { SIZE_X, SIZE_Z } from '../../core/grid.js';
 const WAVE_BATCH = 0.2;
 export const STRIKE = {
     at: 0.6,
@@ -240,11 +241,11 @@ export class Director {
             const down = [];
             for(let z = Math.floor(cz - r); z <= Math.ceil(cz + r); z++){
                 for(let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++){
-                    if (x < 1 || z < 1 || x > 46 || z > 46) continue;
+                    if (x < 1 || z < 1 || x > SIZE_X - 2 || z > SIZE_Z - 2) continue;
                     const d = Math.hypot(x + 0.5 - cx, z + 0.5 - cz) * (0.85 + rand(x, z, pass, 'rim') * 0.3);
                     if (d > r) continue;
-                    if (shape.terrain.height[x + z * 48] - pass <= 0) continue;
-                    down.push(x + z * 48);
+                    if (shape.terrain.height[x + z * SIZE_X] - pass <= 0) continue;
+                    down.push(x + z * SIZE_X);
                 }
             }
             if (down.length > 0) this.extra.push({

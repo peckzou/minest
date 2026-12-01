@@ -1,4 +1,4 @@
-import { columnIndex, keyX, keyY, keyZ } from '../../src/core/grid.js';
+import { columnIndex, keyX, keyY, keyZ, SIZE_X, SIZE_Z } from '../../src/core/grid.js';
 import { scenario } from '../../src/scenario/index.js';
 import { generateTerrain } from '../../src/terrain/terrain.js';
 import { generateIsland2 } from '../../src/terrain/terrain2.js';
@@ -7,7 +7,7 @@ import { planTown } from '../../src/townmaker/index.js';
 import { decodeTown } from '../../src/world/save.js';
 import { LEGACY_TOWNS } from './grown-town-legacy.js';
 export function editsOf(w, t) {
-    const ground = (c)=>c >> 12 === t.height[(c & 63) + (c >> 6 & 63) * 48];
+    const ground = (c)=>c >> 14 === t.height[(c & 127) + (c >> 7 & 127) * SIZE_X];
     const out = [];
     for (const [cell, floor] of w.floors)if (ground(cell)) out.push({
         type: 'placeFloor',
@@ -60,7 +60,7 @@ export function grownTown(n, seed, gen = 1, character) {
     };
     const level = (x, z)=>terrain.height[columnIndex(Math.round(x), Math.round(z))] ?? 1;
     let sx = 0, sz = 0, land = 0;
-    for(let z = 0; z < 48; z++)for(let x = 0; x < 48; x++)if (terrain.height[columnIndex(x, z)] > 0) {
+    for(let z = 0; z < SIZE_Z; z++)for(let x = 0; x < SIZE_X; x++)if (terrain.height[columnIndex(x, z)] > 0) {
         sx += x;
         sz += z;
         land++;
@@ -241,7 +241,7 @@ export function grownTown(n, seed, gen = 1, character) {
             if (terrain.height[columnIndex(x, z)] !== 0) continue;
             const near = [
                 ...seen
-            ].some((c)=>Math.abs(c % 48 - x) + Math.abs(Math.floor(c / 48) - z) < 8);
+            ].some((c)=>Math.abs(c % SIZE_X - x) + Math.abs(Math.floor(c / SIZE_X) - z) < 8);
             seen.add(columnIndex(x, z));
             if (near || i >= 3) continue;
             cameras.push({
@@ -267,9 +267,9 @@ export function grownTown(n, seed, gen = 1, character) {
                 pitch: 30,
                 zoom: 3.4,
                 target: [
-                    c % 48 + 0.5,
+                    c % SIZE_X + 0.5,
                     0.5,
-                    Math.floor(c / 48) + 0.5
+                    Math.floor(c / SIZE_X) + 0.5
                 ]
             });
         }

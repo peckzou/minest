@@ -18,7 +18,7 @@
 // Reads: field regions with a field-court feature, clearways. Claims: the
 // floor slot of each piece.
 
-import { DIR4, key, keyX, keyY, keyZ, neighbor, NO_CELL, opposite, CELL_H, type CellKey, type Dir4 } from '@/core/grid';
+import { DIR4, key, keyX, keyY, keyZ, neighbor, NO_CELL, opposite, CELL_H, type CellKey, type Dir4, SIZE_X, SIZE_Z } from '@/core/grid';
 import { hash } from '@/core/rand';
 import { defineRule, slot, type Candidate } from '@/resolve/engine/api';
 import type { CellPos } from '@/resolve/plan';
@@ -106,7 +106,7 @@ export default defineRule<Piece>({
       ];
       for (const [x, z, a, b] of corners) {
         const n = key(x, level, z);
-        if (x < 0 || z < 0 || x > 47 || z > 47 || own.has(n)) continue;
+        if (x < 0 || z < 0 || x >= SIZE_X || z >= SIZE_Z || own.has(n)) continue;
         const pos = cornerPos(a, b);
         if (!clear.free(n, pos) || !clear.headroom(n, pos)) continue;
         out.push({ anchor: n, key: `lamp:${pos}`, data: { type: 'lamp', cell: n, pos, face: a } });
@@ -153,7 +153,7 @@ function inTown(facts: { world: { floors: ReadonlyMap<CellKey, string> }; kinds:
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {
         const x = keyX(c) + dx, z = keyZ(c) + dz;
-        if (x < 0 || z < 0 || x > 47 || z > 47) continue;
+        if (x < 0 || z < 0 || x >= SIZE_X || z >= SIZE_Z) continue;
         const f = facts.world.floors.get(key(x, keyY(c), z));
         if (f === 'path' || f === 'plaza') return true;
         if (facts.kinds.get(key(x, keyY(c), z)) === 'house') return true;

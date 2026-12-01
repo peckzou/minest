@@ -1,8 +1,8 @@
-import { columnIndex } from '../../src/core/grid.js';
+import { columnIndex, SIZE_X } from '../../src/core/grid.js';
 import { scenario } from '../../src/scenario/index.js';
 import { MAT_POND } from '../../src/terrain/land.js';
 import { digToWater, heightOf, quarters, rect, SEED, shape, stack } from './land.js';
-const ring = (cx, cz, r)=>rect(cx - r, cz - r, cx + r, cz + r).filter((i)=>Math.max(Math.abs(i % 48 - cx), Math.abs(Math.floor(i / 48) - cz)) === r);
+const ring = (cx, cz, r)=>rect(cx - r, cz - r, cx + r, cz + r).filter((i)=>Math.max(Math.abs(i % SIZE_X - cx), Math.abs(Math.floor(i / SIZE_X) - cz)) === r);
 export default scenario({
     name: 'land-moat-castle',
     seed: SEED,
@@ -52,8 +52,8 @@ export default scenario({
         const to = heightOf(b, 10, 15);
         b.edit({
             type: 'land',
-            up: plot.filter((i)=>heightOf(b, i % 48, Math.floor(i / 48)) < to),
-            down: plot.filter((i)=>heightOf(b, i % 48, Math.floor(i / 48)) > to)
+            up: plot.filter((i)=>heightOf(b, i % SIZE_X, Math.floor(i / SIZE_X)) < to),
+            down: plot.filter((i)=>heightOf(b, i % SIZE_X, Math.floor(i / SIZE_X)) > to)
         }, 'level');
         stack(b, 'house', 10, 15, 1, 4);
         stack(b, 'house', 11, 15, 1, 4);
@@ -66,7 +66,7 @@ export default scenario({
     ], 2.6),
     expect (plan, _dressing, check) {
         const t = plan.terrain;
-        for (const i of ring(12, 25, 2))check.equal(t.height[i], 0, `moat at ${i % 48}, ${Math.floor(i / 48)}`);
+        for (const i of ring(12, 25, 2))check.equal(t.height[i], 0, `moat at ${i % SIZE_X}, ${Math.floor(i / SIZE_X)}`);
         check.equal(t.material[columnIndex(12, 23)], MAT_POND, 'a moat shut in by land is a pond');
         check.kind(11, 2, 24, 'tower');
     }

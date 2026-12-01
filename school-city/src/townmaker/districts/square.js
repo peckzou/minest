@@ -1,4 +1,4 @@
-import { key } from '../../core/grid.js';
+import { key, SIZE_X } from '../../core/grid.js';
 import { CLAIM } from '../grower.js';
 import { search } from '../frame.js';
 import { fits, rectFlat, startDistrict, Local } from '../town.js';
@@ -41,10 +41,10 @@ export function buildSquare(town) {
                 f.x((k + 1) / 2, (k + 1) / 2),
                 f.z((k + 1) / 2, (k + 1) / 2)
             ];
-            const water = site.waterDist[Math.round(cx) + Math.round(cz) * 48];
+            const water = site.waterDist[Math.round(cx) + Math.round(cz) * SIZE_X];
             if (water < shore) return null;
             const d = Math.abs(cx - site.centre[0]) + Math.abs(cz - site.centre[1]);
-            const rd = site.riverDist[Math.round(cx) + Math.round(cz) * 48];
+            const rd = site.riverDist[Math.round(cx) + Math.round(cz) * SIZE_X];
             const river = rd >= 4 && rd <= 8 ? -6 : 0;
             return {
                 score: d + (h > 2 ? 4 : 0) + (f.r === 0 ? 0 : 4) + river,
@@ -143,7 +143,7 @@ export function buildSmallSquare(town) {
         if (h < 0) return null;
         const cx = f.x(2, 2), cz = f.z(2, 2);
         const d = Math.abs(cx - site.centre[0]) + Math.abs(cz - site.centre[1]);
-        const rd = site.riverDist[cx + cz * 48];
+        const rd = site.riverDist[cx + cz * SIZE_X];
         return {
             score: d + (h > 2 ? 4 : 0) + (f.r === 0 ? 0 : 3) + (rd >= 3 && rd <= 7 ? -6 : 0),
             data: h

@@ -43,7 +43,7 @@ export default scenario({
     check.hasProp({ type: 'structure-prop', variant: 'lychgate' });
     check.ok(plan.roles.get(check.floorStructure(31, 1, 10).id)?.role !== 'churchyard', 'a garden by a house is no churchyard');
     // The east yard is bare grass: headstones stand on it.
-    const eastStones = dressing.props.filter((p) => p.type === 'structure-prop' && p.variant === 'headstone' && 'cell' in p.at && (p.at.cell & 63) >= 19);
+    const eastStones = dressing.props.filter((p) => p.type === 'structure-prop' && p.variant === 'headstone' && 'cell' in p.at && (p.at.cell & 127) >= 19);
     check.ok(eastStones.length >= 2, 'headstones on the walled grass by the east chapel');
   },
 });

@@ -32,7 +32,7 @@ export default scenario({
     { name: 'dusk', yaw: 45, pitch: 36, zoom: 2.1, target: [24, 1, 18], time: 'dusk' },
   ],
   expect(_plan, dressing, check) {
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     const lamps = check.props({ type: 'lamp', rule: 'D01.street-lamps' });
     check.ok(lamps.some((p) => xz(p)[0] <= 14), 'the village street is lit');
     check.ok(lamps.every((p) => xz(p)[0] <= 16), `no lamps out in the fields (${lamps.map((p) => xz(p).join(',')).join(' ')})`);

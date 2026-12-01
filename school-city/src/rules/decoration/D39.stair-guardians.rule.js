@@ -37,8 +37,8 @@ export default defineRule({
                 const n = neighbor(t, up);
                 if (n === NO_CELL) return;
                 const landing = [
-                    n + (1 << 12),
-                    n + (2 << 12)
+                    n + (1 << 14),
+                    n + (2 << 14)
                 ].find((c)=>standable(facts, c));
                 if (landing === undefined) return;
                 const pos = cornerPos(down, side);

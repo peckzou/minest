@@ -20,7 +20,7 @@
 // canApply against the town as grown so far, so the result is exactly a
 // town a player could have built (on an empty island of this terrain).
 
-import { columnIndex, key, type CellKey } from '@/core/grid';
+import { columnIndex, key, type CellKey, SIZE_X, SIZE_Z } from '@/core/grid';
 import type { Edit, Terrain } from '@/core/world';
 import { rollCharacter, type Character } from './character';
 import { buildCastle } from './districts/castle';
@@ -269,8 +269,8 @@ export function planTown(terrain: Terrain, seed: number, opts: GrowOptions = {})
   if (primary === 'castle' && !opts.levelled && !town.districts.some((d) => d.name === 'castle')) {
     // Level a knoll for a small castle (6 × 7) before giving up on it.
     // Toward the high ground, away from the square (a castle stands apart, its gate eight or more from it).
-    let high: [number, number] = [24, 24];
-    for (let i = 0, best = -1; i < 48 * 48; i++) if (terrain.height[i]! > best) [best, high] = [terrain.height[i]!, [i % 48, Math.floor(i / 48)]];
+    let high: [number, number] = [SIZE_X / 2, SIZE_Z / 2];
+    for (let i = 0, best = -1; i < SIZE_X * SIZE_Z; i++) if (terrain.height[i]! > best) [best, high] = [terrain.height[i]!, [i % SIZE_X, Math.floor(i / SIZE_X)]];
     for (const [maxDelta, near] of [[2, high], [3, high], [3, site.centre]] as const) {
       const lev = levelSite(terrain, site, 6, 7, near, { maxDelta, maxCost: 6 * 7 * 1.5 });
       if (!lev) continue;
@@ -332,7 +332,7 @@ function joinStreets(town: Town): string[] {
     const out: CellKey[] = [];
     for (let i = 0; i < g.streetOf.length; i++) {
       if (g.streetOf[i] !== sq.id) continue;
-      const x = i % 48, z = Math.floor(i / 48);
+      const x = i % SIZE_X, z = Math.floor(i / SIZE_X);
       out.push(key(x, g.h(x, z), z));
     }
     return out;

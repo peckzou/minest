@@ -43,7 +43,7 @@ function dockPosts(f) {
                     z + 1
                 ]
             ]){
-                const k = vx + vz * 64;
+                const k = vx + vz * 128;
                 if (seen.has(k)) continue;
                 seen.add(k);
                 const round = [

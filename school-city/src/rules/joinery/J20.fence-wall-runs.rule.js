@@ -3,14 +3,14 @@ import { defineRule } from '../../resolve/engine/api.js';
 import { blocked, cellsBeyond, edgeEndIsFree, joinedArms } from './edges-lib.js';
 function onHouseRoof(t, c) {
     if (c === NO_CELL || t.kinds.has(c) || keyY(c) === 0) return false;
-    return t.kinds.get(c - (1 << 12)) === 'house';
+    return t.kinds.get(c - (1 << 14)) === 'house';
 }
 function pathBeside(t, cell, d) {
     const n = neighbor(cell, d);
     if (n === NO_CELL) return false;
     if (t.world.floors.get(n) === 'path') return true;
     const y = keyY(n);
-    return y < SIZE_Y - 1 && t.world.floors.get(n + (1 << 12)) === 'path' || y > 0 && t.world.floors.get(n - (1 << 12)) === 'path';
+    return y < SIZE_Y - 1 && t.world.floors.get(n + (1 << 14)) === 'path' || y > 0 && t.world.floors.get(n - (1 << 14)) === 'path';
 }
 export function gatePassage(t, cell, kind) {
     if (t.world.floors.get(cell) !== 'path') return null;

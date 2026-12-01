@@ -42,7 +42,7 @@ export const fallbackGenerator: Generator['build'] = (s, plan, parts) => {
     for (const c of s.cells) {
       const x = keyX(c), y = keyY(c) * CELL_H, z = keyZ(c);
       // Hide the faces between stacked cells of the same structure, so a stack reads as one piece.
-      const skip = [mine.has(c + (1 << 12)) ? 'top' : null, mine.has(c - (1 << 12)) ? 'bottom' : null].filter(
+      const skip = [mine.has(c + (1 << 14)) ? 'top' : null, mine.has(c - (1 << 14)) ? 'bottom' : null].filter(
         (f): f is 'top' | 'bottom' => f !== null,
       );
       b.box([x + inset, y, z + inset], [x + 1 - inset, y + CELL_H, z + 1 - inset], { skip });

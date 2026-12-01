@@ -1,3 +1,4 @@
+import { SIZE_X, SIZE_Z } from '../../core/grid.js';
 export const precipVertex = `
 precision highp float;
 precision highp int;
@@ -76,7 +77,7 @@ void main(){
   }
   // Only over the island's square, and only in the open: not under a roof, an arch or a crown, and
   // not below the ground (where it has landed).
-  if (p.x < -1.0 || p.z < -1.0 || p.x > 49.0 || p.z > 49.0) return;
+  if (p.x < -1.0 || p.z < -1.0 || p.x > ${(SIZE_X + 1).toFixed(1)} || p.z > ${(SIZE_Z + 1).toFixed(1)}) return;
   if (p.y < heightOver(p.xz) + 0.02) return;
   vec4 head = projectionMatrix * viewMatrix * vec4(p, 1.0);
   float z = dot(p - uZOrigin, uZAxis);

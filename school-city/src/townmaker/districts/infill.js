@@ -1,4 +1,4 @@
-import { columnIndex, key } from '../../core/grid.js';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { CLAIM } from '../grower.js';
 import { fromSquare, startDistrict } from '../town.js';
 import { D4 } from '../site.js';
@@ -47,8 +47,8 @@ export function buildInfill(town, ring, scale = 1) {
     const d = startDistrict(town, `infill${ring}`, town.square?.x ?? 24, town.square?.z ?? 24);
     const lo = ring * 7, hi = ring >= 3 ? 999 : lo + 7;
     const streets = [];
-    for(let z = 0; z < 48; z++){
-        for(let x = 0; x < 48; x++){
+    for(let z = 0; z < SIZE_Z; z++){
+        for(let x = 0; x < SIZE_X; x++){
             if (!g.claimed(x, z, CLAIM.street)) continue;
             const dist = fromSquare(town, x, z);
             if (dist < lo || dist >= hi) continue;

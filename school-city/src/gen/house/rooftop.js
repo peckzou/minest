@@ -223,7 +223,7 @@ export function crossGable(h, f, parts) {
 }
 export function roofDoor(h, f) {
     if (f.cell === undefined || f.dir === undefined) return undefined;
-    const under = f.cell - (1 << 12);
+    const under = f.cell - (1 << 14);
     const dir = f.dir;
     const inset = HOUSE.inset;
     const at = compose(faceFrame(f.cell, dir), translation(0, 0, 0));

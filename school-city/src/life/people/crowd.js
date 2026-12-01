@@ -1155,7 +1155,7 @@ export function createCrowd(opts = {}) {
         const col = columnIndex(keyX(p.cell), keyZ(p.cell));
         const dy = terrain.height[col] - was.height[col];
         if (dy === 0 || terrain.height[col] === 0) return -1;
-        return nav.nodeAt.get(p.cell + dy * (1 << 12)) ?? -1;
+        return nav.nodeAt.get(p.cell + dy * (1 << 14)) ?? -1;
     };
     const HOP_REACH = 2.5;
     const hopTo = (p, node)=>{

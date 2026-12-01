@@ -49,8 +49,8 @@ export default scenario({
         });
         check.ok(play.every((s)=>nav.nodeAt.has(s.cell)), 'every place to play is on the walking graph');
         const kites = play.filter((s)=>s.name === 'kite');
-        check.equal(kites.filter((s)=>s.cell >> 12 === 1).length, 1, 'kite spots on the square');
-        check.ok(kites.some((s)=>s.cell >> 12 === 3), 'a kite spot at the viewpoint');
+        check.equal(kites.filter((s)=>s.cell >> 14 === 1).length, 1, 'kite spots on the square');
+        check.ok(kites.some((s)=>s.cell >> 14 === 3), 'a kite spot at the viewpoint');
         const birds = new Set(dressing.actors.filter((a)=>a.type === 'pigeon' && a.at !== null && 'cell' in a.at && nav.nodeAt.has(a.at.cell)).map((a)=>a.at.cell));
         const chase = play.filter((s)=>s.name === 'pigeons').map((s)=>s.cell);
         check.ok(birds.size > 0, 'the square has pigeons');

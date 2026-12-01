@@ -11,7 +11,7 @@
 // stay in step. Decoding checks every value as it goes and throws Bad with a
 // reason; the loops are bounded, so garbage ends quickly.
 
-import { edgeCells, inBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_Y, type CellKey, type EdgeKey } from '@/core/grid';
+import { edgeCells, inBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Y, type CellKey, type EdgeKey } from '@/core/grid';
 import { EDGE_KINDS, FLOOR_KINDS, PALETTE_SIZE, type EdgeKind, type FloorKind, type PlacedKind } from '@/core/kinds';
 import type { Block, Rot, World } from '@/core/world';
 import { isHouseStyle } from '@/style/houses';
@@ -51,7 +51,8 @@ export const PLACED: readonly PlacedKind[] = [
 const KIND_BITS = 4;
 const FLOOR_BITS = 3;
 const EDGE_BITS = 2;
-const N = 48;
+/** The map is square: one side, in columns. */
+const N = SIZE_X;
 
 // ─────────────────────────────────────────────────────────── contexts ──
 // Every slot of the probability table, by what it codes. Changing this
@@ -285,7 +286,7 @@ function walk(c: Coder, src: World | null, moreFlags = 0): Decoded {
       const e = prev + 1 + uint(c, C.edgeGap, te - prev - 1);
       prev = e;
       const [a, b] = edgeCells(e);
-      if (a < 0 || a >= SIZE_Y << 12 || !inBounds(keyX(a), keyY(a), keyZ(a)) || keyY(a) < lo || keyY(a) >= hi || b === NO_CELL) damaged();
+      if (a < 0 || a >= SIZE_Y << 14 || !inBounds(keyX(a), keyY(a), keyZ(a)) || keyY(a) < lo || keyY(a) >= hi || b === NO_CELL) damaged();
       const k = sym(c, C.edgeKind + pek * SYM_EDGE, src ? EDGE_KINDS.indexOf(src.edges.get(te)!) : 0, EDGE_BITS);
       const kind = EDGE_KINDS[k];
       if (kind === undefined) damaged();

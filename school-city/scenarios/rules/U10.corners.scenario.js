@@ -83,7 +83,7 @@ export default scenario({
         const tall = turret(12, 12);
         check.ok(!!tall, 'the three-storey corner house has a turret');
         check.equal(tall?.params?.storeys, 2, 'it climbs both upper storeys');
-        check.equal(tall ? tall.cell >> 12 : 0, 2, 'it starts on storey 2');
+        check.equal(tall ? tall.cell >> 14 : 0, 2, 'it starts on storey 2');
         check.equal(turret(32, 11)?.params?.storeys, 1, 'the two-storey house on the bend has a turret one storey tall');
         check.ok(!turret(15, 15), 'a cottage has none');
         check.ok(!turret(28, 11), 'a house on one street has none');

@@ -3,7 +3,7 @@
 // thatch, timber, rough stone). Laid last, where the town left such ground;
 // no street goes to it.
 
-import { columnIndex, keyX, keyZ } from '@/core/grid';
+import { columnIndex, keyX, keyZ, SIZE_X, SIZE_Z } from '@/core/grid';
 import { DEPTH } from '@/style/depth';
 import { CLAIM } from '../grower';
 import { fromSquare, startDistrict, type Town } from '../town';
@@ -11,7 +11,7 @@ import { fromSquare, startDistrict, type Town } from '../town';
 /** Column steps from every floor laid so far (4-connected, over land and sea). */
 function floorDistance(town: Town): Int32Array {
   const { g } = town;
-  const dist = new Int32Array(48 * 48).fill(-1);
+  const dist = new Int32Array(SIZE_X * SIZE_Z).fill(-1);
   const queue: number[] = [];
   for (const c of g.world.floors.keys()) {
     const i = columnIndex(keyX(c), keyZ(c));
@@ -22,10 +22,10 @@ function floorDistance(town: Town): Int32Array {
   }
   for (let q = 0; q < queue.length; q++) {
     const i = queue[q]!;
-    const x = i % 48, z = Math.floor(i / 48);
+    const x = i % SIZE_X, z = Math.floor(i / SIZE_X);
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = x + dx, nz = z + dz;
-      if (nx < 0 || nz < 0 || nx >= 48 || nz >= 48) continue;
+      if (nx < 0 || nz < 0 || nx >= SIZE_X || nz >= SIZE_Z) continue;
       const j = columnIndex(nx, nz);
       if (dist[j] === -1) {
         dist[j] = dist[i]! + 1;
@@ -49,8 +49,8 @@ export function reserveFarmstead(town: Town): void {
   // The spot costing the town least ground: the fewest free land columns within the reach (a tip of the island).
   let best: [number, number] | null = null;
   let bestCost = Infinity;
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       const i = columnIndex(x, z);
       if (g.h(x, z) === 0 || !g.free(x, z) || site.waterDist[i]! < 2 || dist[i]! < reach) continue;
       if (fromSquare(town, x, z) < 14) continue;
@@ -87,7 +87,7 @@ export function buildFarmstead(town: Town): boolean {
   }
   const { g } = town;
   const reach = Math.round(DEPTH.edgeReach) + 1;
-  const dist = new Int32Array(48 * 48).fill(-1);
+  const dist = new Int32Array(SIZE_X * SIZE_Z).fill(-1);
   const queue: number[] = [];
   for (const c of g.world.floors.keys()) {
     const i = columnIndex(keyX(c), keyZ(c));
@@ -99,10 +99,10 @@ export function buildFarmstead(town: Town): boolean {
   if (queue.length === 0) return false;
   for (let q = 0; q < queue.length; q++) {
     const i = queue[q]!;
-    const x = i % 48, z = Math.floor(i / 48);
+    const x = i % SIZE_X, z = Math.floor(i / SIZE_X);
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = x + dx, nz = z + dz;
-      if (nx < 0 || nz < 0 || nx >= 48 || nz >= 48) continue;
+      if (nx < 0 || nz < 0 || nx >= SIZE_X || nz >= SIZE_Z) continue;
       const j = columnIndex(nx, nz);
       if (dist[j] === -1) {
         dist[j] = dist[i]! + 1;
@@ -111,8 +111,8 @@ export function buildFarmstead(town: Town): boolean {
     }
   }
   let best: [number, number] | null = null;
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       const i = columnIndex(x, z);
       if (dist[i]! < reach || !g.free(x, z) || g.h(x, z) === 0 || g.groundTaken(x, z) || town.site.waterDist[i]! < 2) continue;
       if (!best || dist[i]! > dist[columnIndex(best[0], best[1])]!) best = [x, z];

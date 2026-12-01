@@ -13,7 +13,7 @@
 
 import { MUSIC_VOLUME_DEFAULT, MUSIC_VOLUME_EVENT, MUSIC_VOLUME_KEY, SOUND_KEY, SOUND_VOLUME_DEFAULT, SOUND_VOLUME_EVENT, SOUND_VOLUME_KEY, readVolume, soundOn, writeVolume } from '@/life/sound/volume';
 import { maybeWelcome } from './welcome';
-import { CELL_H, columnIndex, edgeOf, inColumnBounds, key, keyX, keyY, keyZ, NO_CELL, type CellKey } from '@/core/grid';
+import { CELL_H, columnIndex, edgeOf, inColumnBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Z, type CellKey } from '@/core/grid';
 import type { Vec3 } from '@/core/mat4';
 import type { Edit, Terrain, World } from '@/core/world';
 import type { DressingPlan, ShapePlan } from '@/resolve/plan';
@@ -1612,7 +1612,7 @@ export function createInterface(host: InterfaceHost): Interface {
   // ── the tutorial hand (./tutorial.ts) ──────────────────────────────────
   /** Where a piece just placed in a cell stands, its top (a block) or its face (a floor). */
   const pieceTop = (cell: CellKey): Vec3 =>
-    cell === NO_CELL ? (handAt ?? [24, 1, 24]) : [keyX(cell) + 0.5, (keyY(cell) + (game.world.blocks.has(cell) ? 0.85 : 0)) * CELL_H, keyZ(cell) + 0.5];
+    cell === NO_CELL ? (handAt ?? [SIZE_X / 2, 1, SIZE_Z / 2]) : [keyX(cell) + 0.5, (keyY(cell) + (game.world.blocks.has(cell) ? 0.85 : 0)) * CELL_H, keyZ(cell) + 0.5];
   /** The screen area the hand may point into: clear of the corners, the tray and the words over it. */
   const roomy = (x: number, y: number): boolean => {
     const w = canvas.clientWidth, h = canvas.clientHeight;

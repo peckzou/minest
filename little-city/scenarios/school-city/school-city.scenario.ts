@@ -5,9 +5,25 @@
 // from the rules R-S01 … R-S04 (src/rules/roles) and the older ones (chapel, shops, lighthouse, gateway ...).
 //
 // It is built on the generated island of seed 100 (terrain generator 2: a wide flat island, a hill in the
-// south), so a saved copy of the town loads on the same ground. Coordinates are columns (x, z), 0-47.
+// south), so a saved copy of the town loads on the same ground. Coordinates below are written for the first 48-column map and moved onto the 84-column island by SHIFT_X / SHIFT_Z.
 
+import { columnIndex } from '@/core/grid';
 import { scenario } from '@/scenario';
+
+/** Where the town sits on the larger map's island (the town was first drawn for a 48 × 48 map). */
+const SHIFT_X = 20;
+const SHIFT_Z = 16;
+/** Which arguments of each builder call are x (0) or z (1) columns; the rest pass through. */
+const AT: Record<string, readonly (0 | 1 | null)[]> = {
+  plaza: [0, 1, 0, 1],
+  path: [0, 1, 0, 1],
+  garden: [0, 1, 0, 1],
+  fenceAround: [0, 1, 0, 1],
+  put: [null, 0, 1],
+  house: [0, 1],
+  tower: [0, 1],
+  auto: [0, 1],
+};
 
 export default scenario({
   name: 'school-city',
@@ -15,7 +31,14 @@ export default scenario({
   terrain: 'generated',
   terrainGen: 2,
   about: 'The School City: universities, a high school, a primary school, a kindergarten, a chapel and a lighthouse on one island.',
-  build(b) {
+  build(builder) {
+    // The generated island has a few two-high mounds under the town's new spot: level them to the flat ground.
+    const mounds: number[] = [];
+    for (let z = SHIFT_Z + 6; z <= SHIFT_Z + 34; z++) {
+      for (let x = SHIFT_X + 8; x <= SHIFT_X + 42; x++) if (builder.ground(x, z) > 1) mounds.push(columnIndex(x, z));
+    }
+    if (mounds.length > 0) builder.edit({ type: 'land', up: [], down: mounds }, 'level');
+    const b = shifted(builder);
     // Streets: the main street along z = 20, the avenue along x = 21, a campus walk along z = 16.
     b.plaza(19, 18, 23, 22);
     b.path(11, 20, 18, 20).path(24, 20, 37, 20);
@@ -61,7 +84,8 @@ export default scenario({
     b.house(24, 28, { w: 3, d: 2, floors: 2, color: 6 });
     b.tower(27, 28, { floors: 4 });
     // The sea school: a lighthouse on the east shore (R-L01).
-    b.auto(37, 22, { floors: 5 });
+    // (Placed with the unshifted builder: the east shore of the larger island is at x = 63.)
+    builder.auto(62, 38, { floors: 5 });
 
     // Housing in the south-west.
     b.path(11, 28, 20, 28);
@@ -71,9 +95,9 @@ export default scenario({
     b.put('tree', 12, 26).put('tree', 14, 27);
   },
   cameras: [
-    { name: 'town', yaw: 45, pitch: 36, zoom: 2.4, target: [23, 1, 20] },
-    { name: 'campus', yaw: 35, pitch: 30, zoom: 4.2, target: [21, 2, 13] },
-    { name: 'schools', yaw: 40, pitch: 34, zoom: 4.2, target: [21, 1, 23] },
+    { name: 'town', yaw: 45, pitch: 36, zoom: 2.4, target: [23 + SHIFT_X, 1, 20 + SHIFT_Z] },
+    { name: 'campus', yaw: 35, pitch: 30, zoom: 4.2, target: [21 + SHIFT_X, 2, 13 + SHIFT_Z] },
+    { name: 'schools', yaw: 40, pitch: 34, zoom: 4.2, target: [21 + SHIFT_X, 1, 23 + SHIFT_Z] },
   ],
   expect(plan, _dressing, check) {
     const roles = (r: string): number => [...plan.roles.values()].filter((v) => v.role === r).length;
@@ -84,3 +108,21 @@ export default scenario({
     check.equal(roles('chapel') >= 1, true, 'a chapel');
   },
 });
+
+type Builder = Parameters<Parameters<typeof scenario>[0]['build']>[0];
+/** The builder with every column argument moved by the shift; chained calls stay shifted. */
+function shifted(b: Builder): Builder {
+  const proxy: Builder = new Proxy(b, {
+    get(target, name, receiver) {
+      const value = Reflect.get(target, name, receiver);
+      const where = typeof name === 'string' ? AT[name] : undefined;
+      if (typeof value !== 'function' || !where) return typeof value === 'function' ? value.bind(target) : value;
+      return (...args: unknown[]) => {
+        const moved = args.map((a, i) => (where[i] === 0 ? (a as number) + SHIFT_X : where[i] === 1 ? (a as number) + SHIFT_Z : a));
+        value.apply(target, moved);
+        return proxy;
+      };
+    },
+  });
+  return proxy;
+}

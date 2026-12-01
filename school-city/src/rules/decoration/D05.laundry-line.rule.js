@@ -14,7 +14,7 @@ export const PLAIN_WINDOWS = new Set([
 ]);
 export const airSlot = (from, dir)=>slot.custom('air', from, dir);
 const RULE = 'D05.laundry-line';
-const LEVEL = 1 << 12;
+const LEVEL = 1 << 14;
 export default defineRule({
     id: RULE,
     part: 'decoration',

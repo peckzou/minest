@@ -1,3 +1,4 @@
+import { SIZE_X } from '../../core/grid.js';
 import { SEASON_FRAGMENT, SEASON_VERTEX } from './season.js';
 export const NOISE = `
 float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -364,9 +365,9 @@ vec3 shade(vec3 c, float s){
 }
 ${SEASON_FRAGMENT}
 
-/** Signed distance from the map's edge (a rounded square 48 across): negative inside, positive beyond. */
+/** Signed distance from the map's edge (a rounded square SIZE_X across): negative inside, positive beyond. */
 float mapEdge(vec2 p) {
-  vec2 q = abs(p - vec2(24.0)) - vec2(24.0 - uSlab);
+  vec2 q = abs(p - vec2(${(SIZE_X / 2).toFixed(1)})) - vec2(${(SIZE_X / 2).toFixed(1)} - uSlab);
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uSlab;
 }
 

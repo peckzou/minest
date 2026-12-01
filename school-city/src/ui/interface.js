@@ -1,6 +1,6 @@
 import { MUSIC_VOLUME_DEFAULT, MUSIC_VOLUME_EVENT, MUSIC_VOLUME_KEY, SOUND_KEY, SOUND_VOLUME_DEFAULT, SOUND_VOLUME_EVENT, SOUND_VOLUME_KEY, readVolume, soundOn, writeVolume } from '../life/sound/volume.js';
 import { maybeWelcome } from './welcome.js';
-import { CELL_H, columnIndex, edgeOf, inColumnBounds, key, keyX, keyY, keyZ, NO_CELL } from '../core/grid.js';
+import { CELL_H, columnIndex, edgeOf, inColumnBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Z } from '../core/grid.js';
 import { celebrate } from '../life/feedback/celebrate.js';
 import { holdYear } from '../life/season.js';
 import { partPhases } from '../life/signals.js';
@@ -1649,9 +1649,9 @@ export function createInterface(host) {
         dispose () {}
     };
     const pieceTop = (cell)=>cell === NO_CELL ? handAt ?? [
-            24,
+            SIZE_X / 2,
             1,
-            24
+            SIZE_Z / 2
         ] : [
             keyX(cell) + 0.5,
             (keyY(cell) + (game.world.blocks.has(cell) ? 0.85 : 0)) * CELL_H,

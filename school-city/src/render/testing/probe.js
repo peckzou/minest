@@ -1,4 +1,4 @@
-import { columnIndex, key, keyX, keyZ } from '../../core/grid.js';
+import { columnIndex, key, keyX, keyZ, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { translation } from '../../core/mat4.js';
 import { resetStyles, setStyle } from '../../core/style.js';
 import { MeshBuilder } from '../../gen/mesh.js';
@@ -152,14 +152,14 @@ const api = {
         const px = new Uint8Array(4);
         for(let i = 0, tries = 0; out.length < edits && tries < edits * 40; tries++, i++){
             const x = 5 + i * 7 % 38, z = 5 + i * 11 % 38;
-            let y = terrain.height[x + z * 48];
-            while(world.blocks.has(x | z << 6 | y << 12))y++;
+            let y = terrain.height[x + z * SIZE_X];
+            while(world.blocks.has(x | z << 7 | y << 14))y++;
             const edit = {
                 type: 'placeBlock',
-                cell: x | z << 6 | y << 12,
+                cell: x | z << 7 | y << 14,
                 kind,
                 color: 'auto',
-                from: world.blocks.has(x | z << 6 | y - 1 << 12) ? x | z << 6 | y - 1 << 12 : null
+                from: world.blocks.has(x | z << 7 | y - 1 << 14) ? x | z << 7 | y - 1 << 14 : null
             };
             if (y < 1 || !canApply(world, terrain, edit).ok) continue;
             world = applyEdit(world, terrain, edit);
@@ -394,9 +394,9 @@ const api = {
             for (const [dx, dz, yaw] of dirs){
                 let n = 0, c = k;
                 for(;;){
-                    const x = (c & 63) + dx, z = (c >> 6 & 63) + dz;
-                    if (x < 0 || z < 0 || x > 47 || z > 47) break;
-                    c = c & ~4095 | x | z << 6;
+                    const x = (c & 127) + dx, z = (c >> 7 & 127) + dz;
+                    if (x < 0 || z < 0 || x >= SIZE_X || z >= SIZE_Z) break;
+                    c = c & ~16383 | x | z << 7;
                     if (!open(c)) break;
                     n++;
                 }
@@ -410,9 +410,9 @@ const api = {
         if (!best) return null;
         return {
             eye: [
-                (best.k & 63) + 0.5,
-                (best.k >> 12) * 0.8 + 0.45,
-                (best.k >> 6 & 63) + 0.5
+                (best.k & 127) + 0.5,
+                (best.k >> 14) * 0.8 + 0.45,
+                (best.k >> 7 & 127) + 0.5
             ],
             yaw: best.yaw,
             run: best.n
@@ -462,7 +462,7 @@ const api = {
         let world = shape.world;
         for (const cell of [
             at,
-            at + (1 << 12)
+            at + (1 << 14)
         ]){
             const edit = {
                 type: 'placeBlock',

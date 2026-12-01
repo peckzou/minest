@@ -36,7 +36,7 @@ export default scenario({
     check.ok(south.every((f) => f.dir === 2), 'only the fenced south side is coped');
     // Since the Ground fix pass (G4), J19 adds no derived railing on a house roof: the house's own
     // parapet is the only barrier there, so the paved terrace has no railing and no coping.
-    check.equal(check.features({ type: 'railing', rule: 'J19.edge-railing' }).filter((f) => f.cell! >> 12 === 3).length, 0, 'no derived railing on the house roof');
+    check.equal(check.features({ type: 'railing', rule: 'J19.edge-railing' }).filter((f) => f.cell! >> 14 === 3).length, 0, 'no derived railing on the house roof');
     check.equal(check.features({ type: 'coping', on: [23, 1, 10] }).length, 0, 'no coping where the parapet stands');
   },
 });

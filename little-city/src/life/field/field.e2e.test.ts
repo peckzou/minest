@@ -20,7 +20,7 @@ describe('the playing field', () => {
     const verdicts = (await page.evaluate(() => {
       const lc = (window as unknown as { __lc: { game: { edit(e: unknown): { ok: boolean } } } }).__lc;
       const out: boolean[] = [];
-      for (let z = 14; z <= 16; z++) for (let x = 30; x <= 33; x++) out.push(lc.game.edit({ type: 'placeFloor', cell: x | (z << 6) | (1 << 12), floor: 'field' }).ok);
+      for (let z = 14; z <= 16; z++) for (let x = 30; x <= 33; x++) out.push(lc.game.edit({ type: 'placeFloor', cell: x | (z << 7) | (1 << 14), floor: 'field' }).ok);
       return out;
     })) as boolean[];
     expect(verdicts.every(Boolean)).toBe(true);

@@ -20,6 +20,7 @@
 // in `pattern()` below, add a swatch to scenarios/look/look-swatches and a
 // line to docs/swarm/ART.md.
 
+import { SIZE_X } from '@/core/grid';
 import { SEASON_FRAGMENT, SEASON_VERTEX } from './season';
 
 export const NOISE = /* glsl */ `
@@ -390,9 +391,9 @@ vec3 shade(vec3 c, float s){
 }
 ${SEASON_FRAGMENT}
 
-/** Signed distance from the map's edge (a rounded square 48 across): negative inside, positive beyond. */
+/** Signed distance from the map's edge (a rounded square SIZE_X across): negative inside, positive beyond. */
 float mapEdge(vec2 p) {
-  vec2 q = abs(p - vec2(24.0)) - vec2(24.0 - uSlab);
+  vec2 q = abs(p - vec2(${(SIZE_X / 2).toFixed(1)})) - vec2(${(SIZE_X / 2).toFixed(1)} - uSlab);
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uSlab;
 }
 

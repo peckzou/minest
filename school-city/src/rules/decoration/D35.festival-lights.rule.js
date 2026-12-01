@@ -7,7 +7,7 @@ import { streets } from '../../resolve/facts/streets.fact.js';
 import { airSlot } from './D05.laundry-line.rule.js';
 import { onGround } from './lib.js';
 const RULE = 'D35.festival-lights';
-const LEVEL = 1 << 12;
+const LEVEL = 1 << 14;
 export default defineRule({
     id: RULE,
     part: 'decoration',

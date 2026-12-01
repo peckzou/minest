@@ -359,7 +359,7 @@ function onEvent(st, stage, signals, e) {
             const c = h.cell;
             near.push({
                 id: sid,
-                d: Math.hypot((c & 63) + 0.5 - x, (c >> 6 & 63) + 0.5 - z)
+                d: Math.hypot((c & 127) + 0.5 - x, (c >> 7 & 127) + 0.5 - z)
             });
         }
         near.sort((a, b)=>a.d - b.d);

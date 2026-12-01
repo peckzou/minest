@@ -8,7 +8,7 @@ export function codecFacts() {
     const empty = emptyWorld(1);
     const version = fromBase64Url(encodeRanged(empty).slice(0, 4))[2];
     const future = decodeTown(toBase64Url(new Uint8Array([
-        0x4c,
+        0x53,
         0x43,
         0xff,
         0,

@@ -1,4 +1,4 @@
-import { DIR4, key, keyX, keyY, keyZ, SEA_Y } from '../../core/grid.js';
+import { DIR4, key, keyX, keyY, keyZ, SEA_Y, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { rand } from '../../core/rand.js';
 import { restingMesh } from '../../parts/people/loads.js';
 import { pathAt } from '../../rules/life/ship-routes.js';
@@ -727,7 +727,7 @@ export class Raid {
                                 p.outL = p.outR = 0.25;
                             }
                         });
-                        fig.setCut(x < 0.5 || z < 0.5 || x > 47.5 || z > 47.5 || u > 0.97);
+                        fig.setCut(x < 0.5 || z < 0.5 || x > SIZE_X - 0.5 || z > SIZE_Z - 0.5 || u > 0.97);
                         if (u >= 1) {
                             r.where = 'lost';
                             fig.setVisible(false);
@@ -843,7 +843,7 @@ export class Raid {
         for (const [dx, dz] of dirs){
             for(let t = 0.5; t < 70; t += 0.5){
                 const px = x + dx * t, pz = z + dz * t;
-                if (px < -1 || pz < -1 || px > 49 || pz > 49) {
+                if (px < -1 || pz < -1 || px > SIZE_X + 1 || pz > SIZE_Z + 1) {
                     if (!best || t < best.d) best = {
                         x: px,
                         z: pz,
@@ -855,7 +855,7 @@ export class Raid {
             }
         }
         return best ?? {
-            x: x < 24 ? -1.5 : 49.5,
+            x: x < SIZE_X / 2 ? -1.5 : SIZE_X + 1.5,
             z
         };
     }

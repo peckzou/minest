@@ -144,7 +144,7 @@ const clearTops = new WeakMap<ShapePlan, Map<number, number>>();
 function clearTop(shape: ShapePlan, around: number, x: number, z: number): number {
   let byRoost = clearTops.get(shape);
   if (!byRoost) clearTops.set(shape, (byRoost = new Map()));
-  const k = around * 4096 + Math.floor(x) * 64 + Math.floor(z);
+  const k = around * 16384 + Math.floor(x) * 128 + Math.floor(z);
   let top = byRoost.get(k);
   if (top === undefined) {
     // The widest any eight reaches from its tower.

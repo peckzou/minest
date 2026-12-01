@@ -111,7 +111,7 @@ export function readSite(t: Terrain): Site {
     terrain: t,
     waterDist,
     maxH,
-    centre: land ? [sx / land, sz / land] : [24, 24],
+    centre: land ? [sx / land, sz / land] : [SIZE_X / 2, SIZE_Z / 2],
     exposure,
     land,
     h,

@@ -64,7 +64,7 @@ export function viewpoints(ctx: RuleContext, nav: NavGraph): { cell: CellKey; di
       const out = neighbor(n.cell, d);
       // A drop of two levels or more: open air beside it at this level and the one below, and nothing to
       // stand on there.
-      if (out === NO_CELL || !air(out) || !air(out - (1 << 12)) || nav.nodeAt.has(out - (1 << 12))) continue;
+      if (out === NO_CELL || !air(out) || !air(out - (1 << 14)) || nav.nodeAt.has(out - (1 << 14))) continue;
       // Higher is better; looking out over the sea is better still.
       const far = neighbor(out, d);
       const sea = terrain.height[columnIndex(keyX(out), keyZ(out))] === 0 || (far !== NO_CELL && terrain.height[columnIndex(keyX(far), keyZ(far))] === 0);
@@ -173,8 +173,8 @@ function computeHaunts(ctx: RuleContext, nav: NavGraph): Candidate<HauntData>[] 
     .sort((a, b) => shore.sides.get(b)!.length - shore.sides.get(a)!.length || hash(seed, 'dock', a) - hash(seed, 'dock', b) || a - b);
   for (const cell of outer) {
     const sides = shore.sides.get(cell)!;
-    const dock = facts.structureAt.get(cell - (1 << 12));
-    if (dock === undefined || facts.kinds.get(cell - (1 << 12)) !== 'dock' || wet.has(cell)) continue;
+    const dock = facts.structureAt.get(cell - (1 << 14));
+    if (dock === undefined || facts.kinds.get(cell - (1 << 14)) !== 'dock' || wet.has(cell)) continue;
     if ((perDock.get(dock) ?? 0) >= DOCK_SPOTS) continue;
     perDock.set(dock, (perDock.get(dock) ?? 0) + 1);
     wet.add(cell);
@@ -198,7 +198,7 @@ function computeHaunts(ctx: RuleContext, nav: NavGraph): Candidate<HauntData>[] 
     for (const c of decks) {
       const dir = ([0, 1, 2, 3] as Dir4[]).find((d) => {
         const o = neighbor(c, d);
-        return air(o) && air(o - (1 << 12)) && air(o - (2 << 12)) && !nav.nodeAt.has(o - (1 << 12));
+        return air(o) && air(o - (1 << 14)) && air(o - (2 << 14)) && !nav.nodeAt.has(o - (1 << 14));
       });
       if (dir !== undefined) spots.push({ cell: c, dir });
     }

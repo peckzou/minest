@@ -97,8 +97,8 @@ export function readSite(t) {
             sx / land,
             sz / land
         ] : [
-            24,
-            24
+            SIZE_X / 2,
+            SIZE_Z / 2
         ],
         exposure,
         land,

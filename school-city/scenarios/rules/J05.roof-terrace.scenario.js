@@ -104,7 +104,7 @@ export default scenario({
                     1,
                     z
                 ]
-            }))check.ok((c.cell & 63) === x, 'chimneys stay on the pitched part');
+            }))check.ok((c.cell & 127) === x, 'chimneys stay on the pitched part');
         }
         check.ok(terraces >= 2 && terraces <= 6, `${terraces} of 10 wings are terraces (p = 0.35)`);
         check.equal(check.applied('J05.roof-terrace'), terraces, 'terraces');

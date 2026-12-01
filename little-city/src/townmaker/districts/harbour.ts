@@ -5,7 +5,7 @@
 // quay wall, palms and a reed bed. Each piece's frame faces the sea: land at
 // v ≤ 0, water from v = 1.
 
-import { columnIndex, key } from '@/core/grid';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '@/core/grid';
 import { CLAIM, type Grower } from '../grower';
 import { search, type Frame } from '../frame';
 import { rectFlat, rectFree, startDistrict, type District, type Town, Local } from '../town';
@@ -227,8 +227,8 @@ function buildQuayWall(town: Town, anchor: readonly [number, number]): boolean {
 function shoreTrees(town: Town, anchor: readonly [number, number]): void {
   const { g, site } = town;
   const spots: [number, number, number][] = [];
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       if (g.h(x, z) !== 1 || !site.isSand(x, z) || !g.free(x, z)) continue;
       if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => openWater(g, x + dx!, z + dz!))) continue;
       spots.push([x, z, Math.abs(x - anchor[0]) + Math.abs(z - anchor[1]) + g.rand('palm', x, z) * 6]);

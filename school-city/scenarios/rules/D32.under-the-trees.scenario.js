@@ -68,7 +68,7 @@ export default scenario({
         check.ok(mine.some((p)=>p.type === 'swing'), 'a swing on a garden tree');
         check.ok(mine.some((p)=>p.type === 'hammock'), 'a hammock between two garden trees');
         check.ok(mine.some((p)=>p.type === 'picnic'), 'a picnic in a park');
-        check.ok(!mine.some((p)=>'cell' in p.at && (p.at.cell >> 6 & 63) >= 25), 'nothing by the street tree');
+        check.ok(!mine.some((p)=>'cell' in p.at && (p.at.cell >> 7 & 127) >= 25), 'nothing by the street tree');
         check.ok(mine.length <= 12, `restraint (${mine.length})`);
     }
 });

@@ -1,4 +1,4 @@
-import { columnIndex, key } from '../../core/grid.js';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { CLAIM } from '../grower.js';
 import { search } from '../frame.js';
 import { fits, fromSquare, rectFlat, rectFree, startDistrict, Local } from '../town.js';
@@ -81,8 +81,8 @@ export function buildVegPlot(town, n) {
 export function buildRiverFront(town) {
     const { g, site } = town;
     const banks = [];
-    for(let z = 0; z < 48; z++){
-        for(let x = 0; x < 48; x++){
+    for(let z = 0; z < SIZE_Z; z++){
+        for(let x = 0; x < SIZE_X; x++){
             if (g.h(x, z) === 0 || !g.free(x, z) || g.groundTaken(x, z)) continue;
             for (const [dx, dz] of D4){
                 const wx = x + dx, wz = z + dz;

@@ -87,8 +87,8 @@ export default scenario({
     expect (plan, dressing, check) {
         const creepers = dressing.props.filter((p)=>p.type === 'creeper');
         const at = (p)=>'cell' in p.at ? [
-                p.at.cell & 63,
-                p.at.cell >> 6 & 63
+                p.at.cell & 127,
+                p.at.cell >> 7 & 127
             ] : [
                 -1,
                 -1

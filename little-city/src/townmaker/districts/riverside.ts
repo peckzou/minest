@@ -5,7 +5,7 @@
 // to it on the bank. The mill goes to a bank by its own search (country.ts),
 // and streets cross the river by bridges (route.ts).
 
-import { columnIndex, key } from '@/core/grid';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '@/core/grid';
 import { CLAIM, type Grower } from '../grower';
 import { pave } from '../route';
 import { D4 } from '../site';
@@ -20,8 +20,8 @@ function openWater(g: Grower, x: number, z: number): boolean {
 function banks(town: Town): { x: number; z: number; water: [number, number] }[] {
   const { g, site } = town;
   const out: { x: number; z: number; water: [number, number] }[] = [];
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       if (g.h(x, z) === 0 || !g.free(x, z) || g.groundTaken(x, z)) continue;
       for (const [dx, dz] of D4) {
         const wx = x + dx, wz = z + dz;
@@ -36,14 +36,14 @@ function banks(town: Town): { x: number; z: number; water: [number, number] }[] 
 
 /** Steps between two water columns through open water (Infinity when not joined). */
 function byWater(g: Grower, a: readonly [number, number], b: readonly [number, number]): number {
-  const dist = new Int32Array(48 * 48).fill(-1);
+  const dist = new Int32Array(SIZE_X * SIZE_Z).fill(-1);
   const q: number[] = [columnIndex(a[0], a[1])];
   dist[q[0]!] = 0;
   const goal = columnIndex(b[0], b[1]);
   for (let i = 0; i < q.length; i++) {
     const c = q[i]!;
     if (c === goal) return dist[c]!;
-    const x = c % 48, z = Math.floor(c / 48);
+    const x = c % SIZE_X, z = Math.floor(c / SIZE_X);
     for (const [dx, dz] of D4) {
       const nx = x + dx, nz = z + dz;
       if (!g.inMap(nx, nz) || g.h(nx, nz) !== 0) continue;
@@ -124,8 +124,8 @@ export function buildRiverside(town: Town): boolean {
 /** A watermill: two bank columns side by side, both looking straight onto the river the same way. */
 export function buildWatermill(town: Town): boolean {
   const { g, site } = town;
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       for (let d = 0; d < 4; d++) {
         const [dx, dz] = D4[d]!;
         // Along the bank: the second column is a quarter turn from the water side.

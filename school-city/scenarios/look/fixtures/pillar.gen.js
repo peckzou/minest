@@ -14,8 +14,8 @@ export default defineGenerator({
         for (const cell of s.cells){
             const x = keyX(cell), y = keyY(cell), z = keyZ(cell);
             let lo = cell, hi = cell;
-            while(isPillar(lo - (1 << 12)))lo -= 1 << 12;
-            while(isPillar(hi + (1 << 12)))hi += 1 << 12;
+            while(isPillar(lo - (1 << 14)))lo -= 1 << 14;
+            while(isPillar(hi + (1 << 14)))hi += 1 << 14;
             const n = keyY(hi) - keyY(lo) + 1;
             const bottom = lo === cell, top = hi === cell;
             const b = new MeshBuilder({

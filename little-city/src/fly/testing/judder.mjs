@@ -101,16 +101,16 @@ try {
         let n = 0;
         let c = k;
         for (;;) {
-          const x = (c & 63) + dx, z = ((c >> 6) & 63) + dz;
-          if (x < 0 || z < 0 || x > 47 || z > 47) break;
-          c = (c & ~4095) | x | (z << 6);
+          const x = (c & 127) + dx, z = ((c >> 7) & 127) + dz;
+          if (x < 0 || z < 0 || x >= 84 || z >= 84) break;
+          c = (c & ~16383) | x | (z << 7);
           if (!open(c)) break;
           n++;
         }
         if (!best || n > best.n) best = { k, n, yaw };
       }
     }
-    return { eye: [(best.k & 63) + 0.5, (best.k >> 12) * 0.8 + 0.45, ((best.k >> 6) & 63) + 0.5], yaw: best.yaw };
+    return { eye: [(best.k & 127) + 0.5, (best.k >> 14) * 0.8 + 0.45, ((best.k >> 7) & 127) + 0.5], yaw: best.yaw };
   });
 
   /** Runs `seconds` of a motion with the mouse stream going, and returns the frame records. */

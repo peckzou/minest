@@ -108,9 +108,9 @@ export default scenario({
         const cellOf = (p)=>{
             const c = 'cell' in p.at ? p.at.cell : 0;
             return [
-                c & 63,
-                c >> 12,
-                c >> 6 & 63
+                c & 127,
+                c >> 14,
+                c >> 7 & 127
             ];
         };
         const tufts = mine.filter((p)=>p.type === 'tuft');

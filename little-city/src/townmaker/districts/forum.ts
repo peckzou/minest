@@ -25,6 +25,7 @@ import { CLAIM } from '../grower';
 import { search, type Frame } from '../frame';
 import { fits, rectFlat, rectFree, startDistrict, type Town, Local } from '../town';
 import { pave } from '../route';
+import { SIZE_X } from '@/core/grid';
 
 export interface Size {
   /** Podium width (u) and depth (v); the forum's width and depth. */
@@ -67,7 +68,7 @@ export function buildForum(town: Town, sizes: readonly Size[] = SIZES): boolean 
       const h = rectFlat(g, f, 0, p0, fw - 1, last);
       if (h < 0) return null;
       const cx = f.x(fw / 2, f0), cz = f.z(fw / 2, f0);
-      const water = site.waterDist[Math.round(cx) + Math.round(cz) * 48]!;
+      const water = site.waterDist[Math.round(cx) + Math.round(cz) * SIZE_X]!;
       if (water < 3) return null;
       const d = Math.abs(cx - site.centre[0]) + Math.abs(cz - site.centre[1]);
       // Room for the theatre, the stoa and the hall counts in its favour.

@@ -7,7 +7,7 @@
 // Never wrong (steps.test.ts): every building's steps, played in order, end in exactly the recipe's world,
 // so the clip ends on the still's picture.
 
-import { CELL_H, columnIndex, keyX, keyY, keyZ, SEA_Y, unedge, type CellKey } from '@/core/grid';
+import { CELL_H, columnIndex, keyX, keyY, keyZ, SEA_Y, unedge, type CellKey, SIZE_X } from '@/core/grid';
 import type { Edit, Terrain, World } from '@/core/world';
 import { resolveDressing, resolveShape } from '@/resolve/index';
 import { TerrainBuilder, TownBuilder } from '@/scenario';
@@ -151,7 +151,7 @@ export function piecesOf(edits: readonly { edit: Edit; group: number }[], final:
   return edits.map(({ edit: e, group }, index): Piece => {
     if (e.type === 'land') {
       const c = e.up[0] ?? e.down[0]!;
-      const x = c % 48, z = Math.floor(c / 48);
+      const x = c % SIZE_X, z = Math.floor(c / SIZE_X);
       const h = ground(x, z);
       return { edit: e, group, index, level: -1, cover: 0, col: [x, z], at: [x + 0.5, h > 0 ? h * CELL_H : SEA_Y, z + 0.5] };
     }

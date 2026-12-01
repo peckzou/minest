@@ -1,3 +1,4 @@
+import { SIZE_X, SIZE_Z } from '../core/grid.js';
 import { candidate, island2 } from '../terrain/kinds.js';
 import { rollCharacter } from '../terrain/terrain2.js';
 import { CHARACTERS, characterWeights, islandTraits } from './character.js';
@@ -23,11 +24,11 @@ export function planKind(terrain, seed, kind, weights = kindWeights(terrain)) {
     });
 }
 const BEST = characterWeights({
-    flat: 48,
+    flat: SIZE_X,
     maxH: 10,
-    river: 2304,
-    land: 2304,
-    coast: 2304
+    river: SIZE_X * SIZE_Z,
+    land: SIZE_X * SIZE_Z,
+    coast: SIZE_X * SIZE_Z
 });
 export function suits(weights, kind) {
     return weights[kind] >= BEST[kind];

@@ -6,7 +6,7 @@
 // keep off towers, lighthouses, windmills and marble, so they never turn a
 // tower into a steeple or a cottage into a mill house by accident.
 
-import { columnIndex, key } from '@/core/grid';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '@/core/grid';
 import { CLAIM, type Grower } from '../grower';
 import { fromSquare, startDistrict, type Town } from '../town';
 import { D4 } from '../site';
@@ -55,8 +55,8 @@ export function buildInfill(town: Town, ring: number, scale = 1): void {
   const d = startDistrict(town, `infill${ring}`, town.square?.x ?? 24, town.square?.z ?? 24);
   const lo = ring * 7, hi = ring >= 3 ? 999 : lo + 7;
   const streets: [number, number, number][] = [];
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       if (!g.claimed(x, z, CLAIM.street)) continue;
       const dist = fromSquare(town, x, z);
       if (dist < lo || dist >= hi) continue;

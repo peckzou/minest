@@ -31,7 +31,7 @@ function uprights(m: MeshData, pattern: number, maxY = Infinity): number[] {
   }
   return out;
 }
-const wallTop = (s: Structure): number => (Math.max(...s.cells.map((c) => c >> 12)) + 1) * CELL_H;
+const wallTop = (s: Structure): number => (Math.max(...s.cells.map((c) => c >> 14)) + 1) * CELL_H;
 
 describe('house shell', () => {
   test('J02: a merged house has no interior walls, no doubled faces and one wall ink group', () => {

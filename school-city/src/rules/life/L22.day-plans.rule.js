@@ -25,7 +25,7 @@ export function viewpoints(ctx, nav) {
         if (y < VIEW_LEVEL || n.rot !== undefined || n.passage !== undefined) continue;
         for(let d = 0; d < 4; d = d + 1){
             const out = neighbor(n.cell, d);
-            if (out === NO_CELL || !air(out) || !air(out - (1 << 12)) || nav.nodeAt.has(out - (1 << 12))) continue;
+            if (out === NO_CELL || !air(out) || !air(out - (1 << 14)) || nav.nodeAt.has(out - (1 << 14))) continue;
             const far = neighbor(out, d);
             const sea = terrain.height[columnIndex(keyX(out), keyZ(out))] === 0 || far !== NO_CELL && terrain.height[columnIndex(keyX(far), keyZ(far))] === 0;
             found.push({
@@ -183,8 +183,8 @@ function computeHaunts(ctx, nav) {
     const outer = shore.cells.filter((c)=>shore.sides.get(c).length >= 2).sort((a, b)=>shore.sides.get(b).length - shore.sides.get(a).length || hash(seed, 'dock', a) - hash(seed, 'dock', b) || a - b);
     for (const cell of outer){
         const sides = shore.sides.get(cell);
-        const dock = facts.structureAt.get(cell - (1 << 12));
-        if (dock === undefined || facts.kinds.get(cell - (1 << 12)) !== 'dock' || wet.has(cell)) continue;
+        const dock = facts.structureAt.get(cell - (1 << 14));
+        if (dock === undefined || facts.kinds.get(cell - (1 << 14)) !== 'dock' || wet.has(cell)) continue;
         if ((perDock.get(dock) ?? 0) >= DOCK_SPOTS) continue;
         perDock.set(dock, (perDock.get(dock) ?? 0) + 1);
         wet.add(cell);
@@ -215,7 +215,7 @@ function computeHaunts(ctx, nav) {
                 3
             ].find((d)=>{
                 const o = neighbor(c, d);
-                return air(o) && air(o - (1 << 12)) && air(o - (2 << 12)) && !nav.nodeAt.has(o - (1 << 12));
+                return air(o) && air(o - (1 << 14)) && air(o - (2 << 14)) && !nav.nodeAt.has(o - (1 << 14));
             });
             if (dir !== undefined) spots.push({
                 cell: c,

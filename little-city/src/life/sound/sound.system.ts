@@ -18,7 +18,7 @@
 // still. Pure choices (when the bell rings, when a gull calls) are here as
 // small functions, tested without audio.
 
-import { keyY } from '@/core/grid';
+import { keyY, SIZE_X, SIZE_Z } from '@/core/grid';
 import { rand } from '@/core/rand';
 import type { ShapePlan } from '@/resolve/plan';
 import { defineSystem, type TimeSignal } from '../api';
@@ -219,7 +219,7 @@ export default defineSystem<State>({
     state.windAt -= dt;
     if (state.windAt <= 0) {
       state.windAt = 0.15;
-      const w = signals.wind(24, 24).strength;
+      const w = signals.wind(SIZE_X / 2, SIZE_Z / 2).strength;
       a.wind.gain.setTargetAtTime(0.012 + 0.05 * w * w, a.ac.currentTime, 0.25);
     }
     // Gulls, now and then, by day.

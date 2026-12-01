@@ -47,7 +47,7 @@ function ruined(w: World): World {
 /** A raised hill and a dug pond. */
 function reshaped(w: World): World {
   const edits = new Map<number, number>();
-  for (let x = 0; x < 48; x++) for (let z = 0; z < 48; z++) {
+  for (let x = 0; x < 84; x++) for (let z = 0; z < 84; z++) {
     if (!landEditable(x, z)) continue;
     const d = Math.hypot(x - 14, z - 30), e = Math.hypot(x - 34, z - 12);
     if (d < 4) edits.set(columnIndex(x, z), Math.min(10, 2 + Math.round(4 - d)));

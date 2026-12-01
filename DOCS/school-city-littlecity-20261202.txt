@@ -81,3 +81,9 @@ NOT VERIFIED
   - vitest, tsc, eslint and vite were never run (no npm in the sandbox); only the node --test suites ran
   - touch on phones, and the first camera framing on phones
   - upstream browser tests (tests/e2e) that expect a random island on a first visit
+
+GRID 84 x 84 (FEAT-001)
+  SIZE_X = SIZE_Z = 84 (was 48). Cell keys: x | z << 7 | y << 14. Old share codes ("LC") are refused, new ones begin "SC".
+  Island generator 2 scales its blobs by SIZE_X / 48 (40 seeds checked: no fallbacks, no problems).
+  Checked: build-static, node --test tests/school-city/*.cjs (15 pass), page loads in headless Chrome with no page errors.
+  Not run: vitest / tsc (unavailable); the .test.ts files with 48 were edited by search and replace only.

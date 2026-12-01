@@ -1,4 +1,4 @@
-import { CELL_H, keyX, keyY, keyZ, unedge } from '../../core/grid.js';
+import { CELL_H, keyX, keyY, keyZ, unedge, SIZE_X } from '../../core/grid.js';
 import { FLOOR_ID_BASE } from '../../resolve/plan.js';
 function diffMaps(a, b, added, removed, changed, same) {
     if (a === b) return;
@@ -68,9 +68,9 @@ export function diffTowns(prev, next) {
     for (const e of d.edgesPlaced)add(edgeCentre(e));
     for (const e of d.edgesErased)add(edgeCentre(e));
     for (const [i, dy] of d.ground)add([
-        i % 48 + 0.5,
+        i % SIZE_X + 0.5,
         (next.terrain.height[i] + (dy > 0 ? 0 : 0.5)) * CELL_H,
-        Math.floor(i / 48) + 0.5
+        Math.floor(i / SIZE_X) + 0.5
     ]);
     d.centre = [
         x / n,
@@ -83,8 +83,8 @@ function carriedByGround(prev, next, d) {
     const ha = prev.terrain.height, hb = next.terrain.height;
     for(let i = 0; i < ha.length; i++)if (ha[i] !== hb[i]) d.ground.set(i, hb[i] > ha[i] ? 1 : -1);
     if (d.ground.size === 0) return;
-    const dyOf = (c)=>d.ground.get(keyX(c) + keyZ(c) * 48) ?? 0;
-    const step = 1 << 12;
+    const dyOf = (c)=>d.ground.get(keyX(c) + keyZ(c) * SIZE_X) ?? 0;
+    const step = 1 << 14;
     const a = prev.world, b = next.world;
     const placed = new Set(d.placed);
     const gone = new Set();
@@ -117,7 +117,7 @@ function carriedByGround(prev, next, d) {
     const erased = [];
     for (const e of d.edgesErased){
         const c = e >> 1;
-        const dy = dyOf(c) || dyOf(c + (e & 1 ? 64 : 1));
+        const dy = dyOf(c) || dyOf(c + (e & 1 ? 128 : 1));
         const to = e + dy * step * 2;
         if (dy !== 0 && put.has(to)) put.delete(to);
         else erased.push(e);

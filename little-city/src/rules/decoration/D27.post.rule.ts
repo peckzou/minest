@@ -58,8 +58,8 @@ export default defineRule<{ type: 'mailbox' | 'postbox'; cell: CellKey; pos: Cel
       // A street people live on: two doors or more open onto it.
       if (street.length < min || street.cells.filter((c) => clear.doorFronts.has(c)).length < 2) continue;
       const mid = street.cells[Math.floor(street.cells.length / 2)]!;
-      const mx = mid & 63, mz = (mid >> 6) & 63;
-      const order = [...street.cells].sort((a, b) => Math.abs((a & 63) - mx) + Math.abs(((a >> 6) & 63) - mz) - (Math.abs((b & 63) - mx) + Math.abs(((b >> 6) & 63) - mz)) || a - b);
+      const mx = mid & 127, mz = (mid >> 7) & 127;
+      const order = [...street.cells].sort((a, b) => Math.abs((a & 127) - mx) + Math.abs(((a >> 7) & 127) - mz) - (Math.abs((b & 127) - mx) + Math.abs(((b >> 7) & 127) - mz)) || a - b);
       let pick: { cell: CellKey; pos: CellPos } | null = null;
       for (const wall of [true, false]) {
         for (const c of order.slice(0, 8)) {

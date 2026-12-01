@@ -93,7 +93,7 @@ export function eyeFrame(pose: EyePose, width: number, height: number): EyeFrame
  * How the orbit camera maps (camera.ts, frameOf): it is orthographic, looking along
  *   forward = −(cos p · sin y, sin p, cos p · cos y)      (y = yaw, p = pitch, degrees → radians)
  * at target (x, level × CELL_H, z), and shows a slab of the world SIZE_Z / zoom units tall (half
- * height halfH = 24 / zoom), whatever the canvas, and halfH × width / height across.
+ * height halfH = SIZE_Z / 2 / zoom), whatever the canvas, and halfH × width / height across.
  * A perspective eye with the same yaw, the pitch negated (EyePose's pitch is above the horizon, the
  * orbit camera's below it) has the same forward, right and up vectors. Standing back from the target
  * along −forward by d = halfH / tan(fov / 2), its view of the plane through the target square to the

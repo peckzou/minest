@@ -27,7 +27,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const rule = 'U21.castle-bailey';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     const mine = check.props({ rule });
     check.ok(check.props({ rule, type: 'paving' }).length >= 30, 'packed earth across the bailey');
     const well = check.hasProp({ rule, type: 'well' });

@@ -42,13 +42,13 @@ export function emptyWorld(seed: number, terrainGen: 1 | 2 = 1): World {
 
 // ───────────────────────────────────────────────────────── questions ──
 
-/** A valid cell key inside the 48 × 64 × 48 grid (SIZE_X × SIZE_Y × SIZE_Z). */
+/** A valid cell key inside the SIZE_X × SIZE_Y × SIZE_Z grid (SIZE_X × SIZE_Y × SIZE_Z). */
 export function cellInGrid(cell: unknown): cell is CellKey {
   return (
     typeof cell === 'number' &&
     Number.isInteger(cell) &&
     cell >= 0 &&
-    cell < SIZE_Y << 12 &&
+    cell < SIZE_Y << 14 &&
     inBounds(keyX(cell), keyY(cell), keyZ(cell))
   );
 }

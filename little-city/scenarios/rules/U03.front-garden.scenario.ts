@@ -39,7 +39,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const mine = dressing.props.filter((p) => p.rule === 'U03.front-garden');
-    const at = (x: number, z: number): typeof mine => mine.filter((p) => 'cell' in p.at && (p.at.cell & 63) === x && ((p.at.cell >> 6) & 63) === z);
+    const at = (x: number, z: number): typeof mine => mine.filter((p) => 'cell' in p.at && (p.at.cell & 127) === x && ((p.at.cell >> 7) & 127) === z);
     // The row: a gate each, two beds each, and one fence between each pair plus the two outer ones.
     for (const x of [9, 10, 11]) {
       check.equal(at(x, 13).filter((p) => p.type === 'garden-fence' && p.variant === 'gate').length, 1, `gate of the garden at ${x}`);
@@ -55,7 +55,7 @@ export default scenario({
     // Wild grass leaves a garden alone, and nothing stands on the walk.
     for (const [x, z] of [[9, 13], [10, 13], [11, 13], [12, 15]] as const) {
       check.noProp({ type: 'tuft', at: [x, 1, z] });
-      check.ok(!dressing.props.some((p) => 'cell' in p.at && p.at.cell === ((x) | (z << 6) | (1 << 12)) && p.at.pos === 'c'), `the walk at ${x}, ${z} is clear`);
+      check.ok(!dressing.props.some((p) => 'cell' in p.at && p.at.cell === ((x) | (z << 7) | (1 << 14)) && p.at.pos === 'c'), `the walk at ${x}, ${z} is clear`);
     }
   },
 });

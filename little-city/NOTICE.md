@@ -24,4 +24,9 @@ Upstream files edited, each by a few lines:
 
 Upstream browser tests (`tests/e2e`) that expect a random island on a first visit were not run or changed here (no vitest in the sandbox).
 
+- The map is 84 × 84 columns (upstream 48 × 48, about 3.1 times the area). `src/core/grid.ts` holds the new size and the cell key packing (`x | z << 7 | y << 14`, was 6 and 12 bits); the same shifts and masks are written out as 7, 14, 127, 16383 across `src/` and `scenarios/`, and the column strides that were 64 are 128. `src/terrain/terrain2.ts` scales the island by `K = SIZE_X / 48`. Shaders (`surface.ts` map edge, `weather.ts` rain bounds), `camera`/`eyecam`, raids, ships, UFO and mischief read `SIZE_X` / `SIZE_Z`.
+- Saves: share codes, town files and autosaves now begin with the bytes "SC" instead of "LC", because every key and column list in an old code means something else on the new map. An old "LC" code is refused with "built on the smaller 48 × 48 map". `legacy-codec*.ts` (test helpers) were not changed and no longer match the live grid.
+- `src/scenario/builder.ts`: `ground()` reads the land as edited so far. `scenarios/school-city`: the town is moved onto the larger island.
+- Upstream unit tests that hard-code 48 / 47 / 6-bit keys were updated by search and replace, but vitest was not available, so they were not run.
+
 Game source under `src/`, `scenarios/` and `tests/` is otherwise upstream's, unmodified.

@@ -1,4 +1,4 @@
-import { edgeCells, inBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_Y } from '../core/grid.js';
+import { edgeCells, inBounds, key, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Y } from '../core/grid.js';
 import { EDGE_KINDS, FLOOR_KINDS, PALETTE_SIZE } from '../core/kinds.js';
 import { isHouseStyle } from '../style/houses.js';
 import { LAND_MAX, landEditable } from '../terrain/land.js';
@@ -38,7 +38,7 @@ export const PLACED = [
 const KIND_BITS = 4;
 const FLOOR_BITS = 3;
 const EDGE_BITS = 2;
-const N = 48;
+const N = SIZE_X;
 let size = 0;
 const take = (n)=>{
     const at = size;
@@ -290,7 +290,7 @@ function walk(c, src, moreFlags = 0) {
             const e = prev + 1 + uint(c, C.edgeGap, te - prev - 1);
             prev = e;
             const [a, b] = edgeCells(e);
-            if (a < 0 || a >= SIZE_Y << 12 || !inBounds(keyX(a), keyY(a), keyZ(a)) || keyY(a) < lo || keyY(a) >= hi || b === NO_CELL) damaged();
+            if (a < 0 || a >= SIZE_Y << 14 || !inBounds(keyX(a), keyY(a), keyZ(a)) || keyY(a) < lo || keyY(a) >= hi || b === NO_CELL) damaged();
             const k = sym(c, C.edgeKind + pek * SYM_EDGE, src ? EDGE_KINDS.indexOf(src.edges.get(te)) : 0, EDGE_BITS);
             const kind = EDGE_KINDS[k];
             if (kind === undefined) damaged();

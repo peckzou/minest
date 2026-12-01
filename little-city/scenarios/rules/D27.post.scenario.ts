@@ -25,7 +25,7 @@ export default scenario({
     const boxes = dressing.props.filter((p) => p.type === 'postbox');
     check.equal(boxes.length, 1, 'one pillar box: on the long street only');
     const at = boxes[0]?.at;
-    check.ok(!!at && 'cell' in at && ((at.cell >> 6) & 63) === 12 && Math.abs((at.cell & 63) - 15) <= 3, 'near the middle of the long street');
+    check.ok(!!at && 'cell' in at && ((at.cell >> 7) & 127) === 12 && Math.abs((at.cell & 127) - 15) <= 3, 'near the middle of the long street');
     const mail = dressing.props.filter((p) => p.type === 'mailbox');
     check.ok(mail.length >= 1 && mail.length <= 7, `some mailboxes (${mail.length})`);
     for (const p of [...boxes, ...mail]) check.ok('cell' in p.at && p.at.pos.length === 2, 'on a corner, off the walking line');

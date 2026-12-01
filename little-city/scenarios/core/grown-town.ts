@@ -7,7 +7,7 @@
 //   npm run shots -- grown-town-1
 //   npm run shots -- grown-town-1 --time dusk
 
-import { columnIndex, keyX, keyY, keyZ } from '@/core/grid';
+import { columnIndex, keyX, keyY, keyZ, SIZE_X, SIZE_Z } from '@/core/grid';
 import type { CameraSpec } from '@/scenario';
 import { scenario } from '@/scenario';
 import { generateTerrain } from '@/terrain/terrain';
@@ -25,7 +25,7 @@ import { LEGACY_TOWNS } from './grown-town-legacy';
  * edge pieces. Each is legal when it comes (the scenario builder checks).
  */
 export function editsOf(w: World, t: Terrain): Edit[] {
-  const ground = (c: CellKey): boolean => (c >> 12) === t.height[(c & 63) + ((c >> 6) & 63) * 48];
+  const ground = (c: CellKey): boolean => (c >> 14) === t.height[(c & 127) + ((c >> 7) & 127) * SIZE_X];
   const out: Edit[] = [];
   for (const [cell, floor] of w.floors) if (ground(cell)) out.push({ type: 'placeFloor', cell, floor });
   const blocks = [...w.blocks].sort((a, b) => a[1].seq - b[1].seq);
@@ -53,7 +53,7 @@ export function grownTown(n: number | string, seed: number, gen: 1 | 2 = 1, char
   const level = (x: number, z: number): number => terrain.height[columnIndex(Math.round(x), Math.round(z))] ?? 1;
   // The middle of the land, for the overviews.
   let sx = 0, sz = 0, land = 0;
-  for (let z = 0; z < 48; z++) for (let x = 0; x < 48; x++) if (terrain.height[columnIndex(x, z)]! > 0) {
+  for (let z = 0; z < SIZE_Z; z++) for (let x = 0; x < SIZE_X; x++) if (terrain.height[columnIndex(x, z)]! > 0) {
     sx += x;
     sz += z;
     land++;
@@ -102,7 +102,7 @@ export function grownTown(n: number | string, seed: number, gen: 1 | 2 = 1, char
       if (e.type !== 'placeBlock' || e.kind !== 'arch') continue;
       const x = keyX(e.cell), z = keyZ(e.cell);
       if (terrain.height[columnIndex(x, z)] !== 0) continue;
-      const near = [...seen].some((c) => Math.abs((c % 48) - x) + Math.abs(Math.floor(c / 48) - z) < 8);
+      const near = [...seen].some((c) => Math.abs((c % SIZE_X) - x) + Math.abs(Math.floor(c / SIZE_X) - z) < 8);
       seen.add(columnIndex(x, z));
       if (near || i >= 3) continue;
       cameras.push({ name: `bridge-${++i}`, yaw: 45 + 90 * (i % 2), pitch: 26, zoom: 5.5, target: [x + 0.5, keyY(e.cell) + 0.5, z + 0.5] });
@@ -112,7 +112,7 @@ export function grownTown(n: number | string, seed: number, gen: 1 | 2 = 1, char
     for (let c = 0; c < isl.river.length; c++) if (isl.river[c]) river.push(c);
     if (river.length) {
       const c = river[Math.floor(river.length / 2)]!;
-      cameras.push({ name: 'river', yaw: 135, pitch: 30, zoom: 3.4, target: [(c % 48) + 0.5, 0.5, Math.floor(c / 48) + 0.5] });
+      cameras.push({ name: 'river', yaw: 135, pitch: 30, zoom: 3.4, target: [(c % SIZE_X) + 0.5, 0.5, Math.floor(c / SIZE_X) + 0.5] });
     }
   }
   const sq = legacy ? null : plan.square;

@@ -77,7 +77,7 @@ export default scenario({
             ]
         }).length, 3, 'roofs of the stepped pile');
         for (const r of roofRegions(plan.facts).byStructure.get(pile.id)){
-            for (const c of r.cells)check.ok(!pile.cells.includes(c + (1 << 12)), 'a roofed cell has no cell of its own structure above');
+            for (const c of r.cells)check.ok(!pile.cells.includes(c + (1 << 14)), 'a roofed cell has no cell of its own structure above');
         }
         check.kind(26, 1, 10, 'marble');
         check.kind(26, 2, 10, 'house');

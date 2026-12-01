@@ -107,7 +107,7 @@ export default scenario({
     ],
     expect (_plan, dressing, check) {
         const flags = dressing.props.filter((p)=>p.type === 'flag');
-        const on = (x, z)=>flags.filter((p)=>'socket' in p.at && dressing.props.length > 0 && check.sockets({}).some((s)=>s.id === p.at.socket && (s.cell & 63) === x && (s.cell >> 6 & 63) === z));
+        const on = (x, z)=>flags.filter((p)=>'socket' in p.at && dressing.props.length > 0 && check.sockets({}).some((s)=>s.id === p.at.socket && (s.cell & 127) === x && (s.cell >> 7 & 127) === z));
         const towers = [
             0,
             1,

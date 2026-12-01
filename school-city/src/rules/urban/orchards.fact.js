@@ -1,9 +1,9 @@
-import { columnIndex, keyX, keyY, keyZ } from '../../core/grid.js';
+import { columnIndex, keyX, keyY, keyZ, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { MAT } from '../../core/world.js';
 import { defineFact } from '../../resolve/facts/api.js';
 export const ORCHARD_MIN = 6;
 export const orchards = defineFact('orchards', (f)=>{
-    const ground = (x, z)=>x < 0 || z < 0 || x > 47 || z > 47 ? -1 : f.terrain.height[columnIndex(x, z)];
+    const ground = (x, z)=>x < 0 || z < 0 || x >= SIZE_X || z >= SIZE_Z ? -1 : f.terrain.height[columnIndex(x, z)];
     const grassy = (c)=>{
         const floor = f.world.floors.get(c);
         if (floor === 'plaza' || floor === 'path') return false;
@@ -11,7 +11,7 @@ export const orchards = defineFact('orchards', (f)=>{
     };
     const trees = new Set();
     for (const [c, kind] of f.kinds)if (kind === 'tree' && keyY(c) === ground(keyX(c), keyZ(c)) && grassy(c)) trees.add(c);
-    const at = (c, dx, dz)=>c + dx + dz * 64;
+    const at = (c, dx, dz)=>c + dx + dz * 128;
     const lattice = new Set();
     for (const t of trees){
         const beside = [
@@ -117,7 +117,7 @@ export const orchards = defineFact('orchards', (f)=>{
         for(let z = Math.min(...zs); z <= Math.max(...zs); z++){
             for(let x = Math.min(...xs); x <= Math.max(...xs); x++){
                 const h = ground(x, z);
-                if (h > 0) cells.push(x | z << 6 | h << 12);
+                if (h > 0) cells.push(x | z << 7 | h << 14);
             }
         }
         const orchard = {

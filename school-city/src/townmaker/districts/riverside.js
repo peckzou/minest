@@ -1,4 +1,4 @@
-import { columnIndex, key } from '../../core/grid.js';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { CLAIM } from '../grower.js';
 import { pave } from '../route.js';
 import { D4 } from '../site.js';
@@ -10,8 +10,8 @@ function openWater(g, x, z) {
 function banks(town) {
     const { g, site } = town;
     const out = [];
-    for(let z = 0; z < 48; z++){
-        for(let x = 0; x < 48; x++){
+    for(let z = 0; z < SIZE_Z; z++){
+        for(let x = 0; x < SIZE_X; x++){
             if (g.h(x, z) === 0 || !g.free(x, z) || g.groundTaken(x, z)) continue;
             for (const [dx, dz] of D4){
                 const wx = x + dx, wz = z + dz;
@@ -31,7 +31,7 @@ function banks(town) {
     return out;
 }
 function byWater(g, a, b) {
-    const dist = new Int32Array(48 * 48).fill(-1);
+    const dist = new Int32Array(SIZE_X * SIZE_Z).fill(-1);
     const q = [
         columnIndex(a[0], a[1])
     ];
@@ -40,7 +40,7 @@ function byWater(g, a, b) {
     for(let i = 0; i < q.length; i++){
         const c = q[i];
         if (c === goal) return dist[c];
-        const x = c % 48, z = Math.floor(c / 48);
+        const x = c % SIZE_X, z = Math.floor(c / SIZE_X);
         for (const [dx, dz] of D4){
             const nx = x + dx, nz = z + dz;
             if (!g.inMap(nx, nz) || g.h(nx, nz) !== 0) continue;
@@ -122,8 +122,8 @@ export function buildRiverside(town) {
 }
 export function buildWatermill(town) {
     const { g, site } = town;
-    for(let z = 0; z < 48; z++){
-        for(let x = 0; x < 48; x++){
+    for(let z = 0; z < SIZE_Z; z++){
+        for(let x = 0; x < SIZE_X; x++){
             for(let d = 0; d < 4; d++){
                 const [dx, dz] = D4[d];
                 const [ax, az] = D4[(d + 1) % 4];

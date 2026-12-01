@@ -32,7 +32,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const rule = 'D39.stair-guardians';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     const guardians = check.props({ rule, type: 'guardian' });
     check.equal(guardians.length, 2, 'a pair of guardians at the head');
     check.ok(guardians.every((p) => xz(p)[1] === 10 && (xz(p)[0] === 12 || xz(p)[0] === 15)), 'on the landing over the two outer top steps');

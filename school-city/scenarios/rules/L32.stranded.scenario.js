@@ -56,7 +56,7 @@ export default scenario({
         check.ok(stoops.every((s)=>nav.nodeAt.has(s.cell)), 'all on the walking graph');
         const door = nav.doors[nav.doorsOf.get(mesa).find((i)=>nav.doors[i].node >= 0)];
         const at = nav.nodes[door.node].cell;
-        const far = (c)=>Math.abs((c & 63) - (at & 63)) + Math.abs((c >> 6 & 63) - (at >> 6 & 63));
+        const far = (c)=>Math.abs((c & 127) - (at & 127)) + Math.abs((c >> 7 & 127) - (at >> 7 & 127));
         check.ok(stoops.every((s)=>far(s.cell) <= 2), 'within two cells of the door');
         check.equal(nav.partFloors[nav.part[door.node]], 0, 'floor cells reachable from the mesa');
     }

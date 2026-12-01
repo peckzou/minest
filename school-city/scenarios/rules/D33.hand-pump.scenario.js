@@ -43,7 +43,7 @@ export default scenario({
         const pumps = dressing.props.filter((p)=>p.type === 'pump');
         check.equal(pumps.length, 1, 'one pump in the town');
         const at = pumps[0]?.at;
-        check.ok(!!at && 'cell' in at && (at.cell & 63) === 22 && (at.cell >> 6 & 63) === 12, 'at the crossroads');
+        check.ok(!!at && 'cell' in at && (at.cell & 127) === 22 && (at.cell >> 7 & 127) === 12, 'at the crossroads');
         check.ok(!!at && 'cell' in at && at.pos.length === 2, 'on a corner, off the walking line');
     }
 });

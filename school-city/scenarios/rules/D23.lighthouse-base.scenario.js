@@ -53,7 +53,7 @@ export default scenario({
     ],
     expect (_plan, dressing, check) {
         const mine = dressing.props.filter((p)=>p.rule === 'D23.lighthouse-base');
-        const near = (p, x, z)=>'cell' in p.at && Math.abs((p.at.cell & 63) - x) + Math.abs((p.at.cell >> 6 & 63) - z) <= 1;
+        const near = (p, x, z)=>'cell' in p.at && Math.abs((p.at.cell & 127) - x) + Math.abs((p.at.cell >> 7 & 127) - z) <= 1;
         check.equal(mine.filter((p)=>p.type === 'fog-bell').length, 2, 'a bell beside each lighthouse on land');
         const rocks = mine.filter((p)=>p.type === 'boulder');
         check.ok(rocks.length >= 1 && rocks.every((p)=>near(p, 12, 17)), `rocks round the shore lighthouse only (${rocks.length})`);

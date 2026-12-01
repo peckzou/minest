@@ -1,4 +1,4 @@
-import { columnIndex, key } from '../../core/grid.js';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { rand } from '../../core/rand.js';
 import { CLAIM } from '../grower.js';
 import { search } from '../frame.js';
@@ -246,8 +246,8 @@ function looseSpecies(seed, x, y, z) {
 export function buildWillow(town) {
     const { g, site } = town;
     const openWater = (x, z)=>g.inMap(x, z) && g.h(x, z) === 0 && !g.world.blocks.has(key(x, 0, z));
-    for(let z = 0; z < 48; z++){
-        for(let x = 0; x < 48; x++){
+    for(let z = 0; z < SIZE_Z; z++){
+        for(let x = 0; x < SIZE_X; x++){
             if (!g.free(x, z) || g.h(x, z) === 0 || site.isSand(x, z) || g.groundTaken(x, z)) continue;
             if (![
                 [
@@ -328,8 +328,8 @@ export function buildTrees(town) {
         bush: 3
     };
     const spots = [];
-    for(let z = 0; z < 48; z++){
-        for(let x = 0; x < 48; x++){
+    for(let z = 0; z < SIZE_Z; z++){
+        for(let x = 0; x < SIZE_X; x++){
             if (!plantable(x, z) || site.waterDist[columnIndex(x, z)] < 2 || g.h(x, z) >= TREE.pineLevel) continue;
             const d = fromSquare(town, x, z);
             if (d < 5) continue;

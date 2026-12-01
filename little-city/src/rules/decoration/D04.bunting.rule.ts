@@ -28,7 +28,7 @@ import { airSlot } from './D05.laundry-line.rule';
 import { lucky, onGround } from './lib';
 
 const RULE = 'D04.bunting';
-const LEVEL = 1 << 12;
+const LEVEL = 1 << 14;
 
 type Bunting = { kind: 'street'; from: CellKey; to: CellKey; dir: Dir4; claim: Slot } | { kind: 'square'; a: string; b: string; claim: Slot };
 

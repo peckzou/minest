@@ -16,6 +16,7 @@ import {
 } from '@/core/grid';
 import { KINDS, type EdgeKind, type FloorKind, type PlacedKind } from '@/core/kinds';
 import type { Edit, Rot, Terrain, World } from '@/core/world';
+import { islandOf } from '@/terrain/land';
 import { terrainFromHeights } from '@/terrain/terrain';
 import { applyEdit, canApply } from '@/world/world';
 
@@ -87,9 +88,9 @@ export class TownBuilder {
   cell(x: number, y: number, z: number): CellKey {
     return key(x, y, z);
   }
-  /** Terrain height of a column (0 = water). */
+  /** Terrain height of a column as the land edits so far have left it (0 = water). */
   ground(x: number, z: number): number {
-    return inColumnBounds(x, z) ? this.terrain.height[columnIndex(x, z)]! : 0;
+    return inColumnBounds(x, z) ? islandOf(this.world, this.terrain).height[columnIndex(x, z)]! : 0;
   }
   /** The first free level of a column: above the terrain and above every block in it. */
   onTerrain(x: number, z: number): number {
@@ -205,8 +206,8 @@ export class TownBuilder {
     const points = args as (readonly [number, number])[];
     const done = new Set<number>();
     const lay = (x: number, z: number): void => {
-      if (done.has(x + z * 64)) return;
-      done.add(x + z * 64);
+      if (done.has(x + z * 128)) return;
+      done.add(x + z * 128);
       this.floor('path', x, z);
     };
     for (let i = 0; i < points.length; i++) {

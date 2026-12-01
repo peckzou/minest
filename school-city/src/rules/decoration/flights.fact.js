@@ -28,7 +28,7 @@ export const flights = defineFact('flights', (f)=>{
                 (dir + 1) % 4,
                 (dir + 3) % 4
             ].map((d)=>neighbor(c, d));
-            cands.push(neighbor(c, dir) - (1 << 12), neighbor(c, opposite(dir)) + (1 << 12));
+            cands.push(neighbor(c, dir) - (1 << 14), neighbor(c, opposite(dir)) + (1 << 14));
             for (const n of cands){
                 if (n < 0 || seen.has(n) || !same(n)) continue;
                 seen.add(n);
@@ -36,8 +36,8 @@ export const flights = defineFact('flights', (f)=>{
             }
         }
         const set = new Set(cells);
-        const bottom = cells.filter((c)=>!set.has(neighbor(c, dir) - (1 << 12))).sort((a, b)=>across(a, dir) - across(b, dir));
-        const top = cells.filter((c)=>!set.has(neighbor(c, opposite(dir)) + (1 << 12))).sort((a, b)=>across(a, dir) - across(b, dir));
+        const bottom = cells.filter((c)=>!set.has(neighbor(c, dir) - (1 << 14))).sort((a, b)=>across(a, dir) - across(b, dir));
+        const top = cells.filter((c)=>!set.has(neighbor(c, opposite(dir)) + (1 << 14))).sort((a, b)=>across(a, dir) - across(b, dir));
         list.push({
             structure,
             dir,

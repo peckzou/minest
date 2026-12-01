@@ -102,7 +102,7 @@ export default scenario({
         check.equal(vista(11, 19), 'clock', 'a street into the side of an inn: a clock');
         check.equal(vista(33, 20), undefined, 'a short street: nothing');
         const oriel = plan.features.find((f)=>f.type === 'vista' && f.variant === 'oriel');
-        check.equal(`${oriel.cell & 63},${oriel.cell >> 12},${oriel.cell >> 6 & 63},${oriel.dir}`, '12,2,8,3', 'the oriel is over the shopfront, on the wall the street meets');
+        check.equal(`${oriel.cell & 127},${oriel.cell >> 14},${oriel.cell >> 7 & 127},${oriel.dir}`, '12,2,8,3', 'the oriel is over the shopfront, on the wall the street meets');
         check.ok(!plan.features.some((f)=>f.type === 'window' && f.cell === oriel.cell && f.dir === oriel.dir), 'no window behind the oriel');
     }
 });

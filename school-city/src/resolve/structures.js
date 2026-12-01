@@ -131,7 +131,7 @@ export function buildStructures(w, t, kinds) {
         }
     }
     const corners = new Map();
-    const cornerKey = (x, z, y, kind)=>((y * 64 + z) * 64 + x) * 2 + (kind === 'wall' ? 1 : 0);
+    const cornerKey = (x, z, y, kind)=>((y * 128 + z) * 128 + x) * 2 + (kind === 'wall' ? 1 : 0);
     for(let j = 0; j < edges.length; j++){
         const e = edges[j];
         const kind = w.edges.get(e);
@@ -236,7 +236,7 @@ export function buildStructures(w, t, kinds) {
             ]){
                 const y = keyY(n) + dy;
                 if (y < 0 || y >= SIZE_Y) continue;
-                const m = n + dy * (1 << 12);
+                const m = n + dy * (1 << 14);
                 if (w.floors.get(m) === kind && onTerrain(m)) fu.union(i, findex.get(m));
             }
         }

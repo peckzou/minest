@@ -1,4 +1,4 @@
-import { columnIndex, key } from '../../core/grid.js';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '../../core/grid.js';
 import { CLAIM } from '../grower.js';
 import { search } from '../frame.js';
 import { rectFlat, rectFree, startDistrict, Local } from '../town.js';
@@ -285,8 +285,8 @@ function buildQuayWall(town, anchor) {
 function shoreTrees(town, anchor) {
     const { g, site } = town;
     const spots = [];
-    for(let z = 0; z < 48; z++){
-        for(let x = 0; x < 48; x++){
+    for(let z = 0; z < SIZE_Z; z++){
+        for(let x = 0; x < SIZE_X; x++){
             if (g.h(x, z) !== 1 || !site.isSand(x, z) || !g.free(x, z)) continue;
             if (![
                 [

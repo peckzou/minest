@@ -117,14 +117,14 @@ export default scenario({
         const bunting = dressing.props.filter((p)=>p.type === 'bunting');
         const streets = bunting.filter((p)=>'from' in p.at && p.at.from.startsWith('line-anchor'));
         const cellOf = (id)=>Number(id.split('@')[1].split(':')[0]);
-        const strung = new Set(streets.map((p)=>Math.floor((('from' in p.at ? cellOf(p.at.from) : 0) & 63) - 7) / 6 | 0));
+        const strung = new Set(streets.map((p)=>Math.floor((('from' in p.at ? cellOf(p.at.from) : 0) & 127) - 7) / 6 | 0));
         check.ok(strung.size >= 1 && strung.size <= 5, `some of the six streets have bunting, not all (${strung.size})`);
         for (const p of streets){
             if (!('from' in p.at)) continue;
             const a = cellOf(p.at.from), c = cellOf(p.at.to);
-            check.ok(a >> 12 === 2 && c >> 12 === 2, 'hung from the upper storey');
-            check.ok((a >> 6 & 63) === 8 && (c >> 6 & 63) === 10, 'across one of the six streets, wall to wall');
-            check.equal((a & 63) % 2, 0, 'on every second cell');
+            check.ok(a >> 14 === 2 && c >> 14 === 2, 'hung from the upper storey');
+            check.ok((a >> 7 & 127) === 8 && (c >> 7 & 127) === 10, 'across one of the six streets, wall to wall');
+            check.equal((a & 127) % 2, 0, 'on every second cell');
         }
         const air = new Set(streets.map((p)=>'from' in p.at ? p.at.from : ''));
         for (const l of dressing.props.filter((p)=>p.type === 'laundry-line'))check.ok(!('from' in l.at) || !air.has(l.at.from), 'no laundry line through a string of bunting');
@@ -132,7 +132,7 @@ export default scenario({
         check.equal(square.length, 4, 'bunting along all four sides of the market square');
         for (const p of square){
             const lamp = dressing.props.find((q)=>'from' in p.at && p.at.from === `${q.id}/lamp-head`);
-            check.ok(lamp !== undefined && 'cell' in lamp.at && (lamp.at.cell & 63) <= 25, 'on the square with the stall');
+            check.ok(lamp !== undefined && 'cell' in lamp.at && (lamp.at.cell & 127) <= 25, 'on the square with the stall');
         }
     }
 });

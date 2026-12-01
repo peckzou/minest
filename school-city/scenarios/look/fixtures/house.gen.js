@@ -170,7 +170,7 @@ export default defineGenerator({
         const isHouse = (c)=>plan.kinds.get(c) === 'house';
         for (const cell of s.cells){
             const x = keyX(cell), y = keyY(cell), z = keyZ(cell);
-            const below = isHouse(cell - (1 << 12)), above = plan.kinds.has(cell + (1 << 12));
+            const below = isHouse(cell - (1 << 14)), above = plan.kinds.has(cell + (1 << 14));
             const seed = plan.world.seed ^ x * 73 + z * 151;
             const b = new MeshBuilder({
                 ink: `house:${x}:${z}`
@@ -398,7 +398,7 @@ export default defineGenerator({
                                 0.19
                             ]));
                     }
-                } else if (!isHouse(cell + (1 << 12))) {
+                } else if (!isHouse(cell + (1 << 14))) {
                     b.with({
                         color: PALETTE.stoneShade,
                         ink: 'terrace'

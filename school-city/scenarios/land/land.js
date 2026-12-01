@@ -1,4 +1,4 @@
-import { columnIndex, key, SIZE_Y } from '../../src/core/grid.js';
+import { columnIndex, key, SIZE_Y, SIZE_X } from '../../src/core/grid.js';
 import { islandOf } from '../../src/terrain/land.js';
 export const SEED = 2;
 export const heightOf = (b, x, z)=>islandOf(b.world, b.terrain).height[columnIndex(x, z)];
@@ -33,7 +33,7 @@ export function stack(b, kind, x, z, floors = 1, color = 0) {
 }
 export function lay(b, floor, x0, z0, x1, z1) {
     for (const i of rect(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1))){
-        const x = i % 48, z = Math.floor(i / 48);
+        const x = i % SIZE_X, z = Math.floor(i / SIZE_X);
         b.edit({
             type: 'placeFloor',
             cell: key(x, topOf(b, x, z), z),

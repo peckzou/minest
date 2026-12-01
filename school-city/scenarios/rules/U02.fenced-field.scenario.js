@@ -101,7 +101,7 @@ export default scenario({
     ],
     expect (_plan, dressing, check) {
         const mine = dressing.props.filter((p)=>p.rule === 'U02.fenced-field');
-        const inBox = (x0, z0, x1, z1)=>mine.filter((p)=>'cell' in p.at && (p.at.cell & 63) >= x0 && (p.at.cell & 63) <= x1 && (p.at.cell >> 6 & 63) >= z0 && (p.at.cell >> 6 & 63) <= z1);
+        const inBox = (x0, z0, x1, z1)=>mine.filter((p)=>'cell' in p.at && (p.at.cell & 127) >= x0 && (p.at.cell & 127) <= x1 && (p.at.cell >> 7 & 127) >= z0 && (p.at.cell >> 7 & 127) <= z1);
         const types = (list)=>new Set(list.map((p)=>p.type));
         const park = inBox(8, 10, 13, 14);
         check.ok(park.filter((p)=>p.type === 'bench').length >= 1, 'the park has benches');

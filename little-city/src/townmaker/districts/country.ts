@@ -4,7 +4,7 @@
 // of stairs up a terrace, and trees (a grove, a willow by the water, and
 // single trees chosen so the round, cypress and bush mix all appear).
 
-import { columnIndex, key } from '@/core/grid';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '@/core/grid';
 import { rand } from '@/core/rand';
 import { CLAIM } from '../grower';
 import { search } from '../frame';
@@ -261,8 +261,8 @@ function looseSpecies(seed: number, x: number, y: number, z: number): 'round' | 
 export function buildWillow(town: Town): boolean {
   const { g, site } = town;
   const openWater = (x: number, z: number): boolean => g.inMap(x, z) && g.h(x, z) === 0 && !g.world.blocks.has(key(x, 0, z));
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       if (!g.free(x, z) || g.h(x, z) === 0 || site.isSand(x, z) || g.groundTaken(x, z)) continue;
       if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => openWater(x + dx!, z + dz!))) continue;
       startDistrict(town, 'willow', x, z);
@@ -303,8 +303,8 @@ export function buildTrees(town: Town): void {
   // Loose trees: alone (no tree beside), away from water, plazas and the hilltop pines, until every kind of the mix stands.
   const want = { round: 4, cypress: 3, bush: 3 };
   const spots: [number, number, number][] = [];
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       if (!plantable(x, z) || site.waterDist[columnIndex(x, z)]! < 2 || g.h(x, z) >= TREE.pineLevel) continue;
       const d = fromSquare(town, x, z);
       if (d < 5) continue;

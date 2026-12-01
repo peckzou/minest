@@ -1,4 +1,4 @@
-import { key } from '../../src/core/grid.js';
+import { key, SIZE_X } from '../../src/core/grid.js';
 import { defineRule } from '../../src/resolve/engine/api.js';
 import { scenario } from '../../src/scenario/index.js';
 import { LOOK_SEED } from './fixtures/index.js';
@@ -340,7 +340,7 @@ export default scenario({
             type: 'lamp',
             rule: 'X-LOOK.lamps'
         }, LAMPS.length);
-        check.ok(plan.terrain.height[30 + 17 * 48] === 4, 'the bluff is four high');
+        check.ok(plan.terrain.height[30 + 17 * SIZE_X] === 4, 'the bluff is four high');
         check.ok(dressing.props.length >= LAMPS.length, 'lamps are in the dressing plan');
     }
 });
