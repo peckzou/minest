@@ -340,16 +340,10 @@ public struct MinestWebView: UIViewRepresentable {
         var parent: MinestWebView
         private var hasLoadedOnce = false
         weak var webView: WKWebView?
-        private var offlineRetries = 0
 
         init(_ parent: MinestWebView) {
             self.parent = parent
             super.init()
-            // the move to minest://app gave up before any data moved: open the page from file:// as before
-            NotificationCenter.default.addObserver(forName: .minestOfflineFallback, object: nil, queue: .main) { [weak self] _ in
-                guard let self = self, let wv = self.webView, let page = Self.bundledPage() else { return }
-                wv.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
-            }
         }
 
         static func bundledPage() -> URL? {
@@ -473,17 +467,6 @@ public struct MinestWebView: UIViewRepresentable {
         }
         
         private func fallback(in webView: WKWebView) {
-            // offline V1: once the data lives on minest://app, never go back to the older file:// copy of it
-            if MinestOffline.enabled && MinestOffline.migrated, let page = Self.bundledPage() {
-                if offlineRetries < 1 {
-                    offlineRetries += 1
-                    webView.load(URLRequest(url: MinestOffline.startURL(forBundledPage: page)))
-                } else {
-                    webView.loadHTMLString("<!doctype html><meta name=viewport content='width=device-width'><body style='margin:0;display:grid;place-content:center;height:100vh;background:#0b1117;color:#dfe7ef;font:16px -apple-system;text-align:center'><b>Minest 没能打开</b><p style='opacity:.6'>请完全关闭 App 后再打开</p>", baseURL: nil)
-                }
-                return
-            }
-            if MinestOffline.enabled && !MinestOffline.migrated { MinestOffline.disable(reason: "the migration page did not load") }
             if let bundlePath = (UIDevice.current.userInterfaceIdiom == .pad ? Bundle.main.url(forResource: "ipad", withExtension: "html") : nil) ?? Bundle.main.url(forResource: "iphone18.0", withExtension: "html") ?? Bundle.main.url(forResource: "iphone13.9", withExtension: "html") ?? Bundle.main.url(forResource: "iphone13.2", withExtension: "html") ?? Bundle.main.url(forResource: "iphone", withExtension: "html") ?? Bundle.main.url(forResource: "iphone18.0.html", withExtension: nil) {
                 print("🔄 [MinestWebView] Falling back to local bundle: \(bundlePath)")
                 webView.loadFileURL(bundlePath, allowingReadAccessTo: bundlePath.deletingLastPathComponent())

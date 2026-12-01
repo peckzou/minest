@@ -25,3 +25,16 @@ while IFS="$TAB" read -r url src; do
     fi
 done < "$LIST"
 echo "✅ [copy_offline_core.sh] $n core files copied into the app ($missing listed but not in the repository)"
+
+# The app's own pages stay on file:// (their localStorage is too big to move to a new origin, DOCS/offline-v1.md), so
+# their site URLs go through minest://app instead: https://minest-app.vercel.app/<path> → minest://app/<path> in the
+# bundled top-level pages, for <path> empty, ending in "/" or in a file extension — files and the "file: → Vercel"
+# prefixes — never api/, and not page links people share (/iphone, /web?from=app). Only the copy in the app changes.
+r=0
+for page in "$DEST"/*.html; do
+    [ -f "$page" ] || continue
+    grep -q 'https://minest-app\.vercel\.app/' "$page" || continue
+    perl -pi -e 's{https://minest-app\.vercel\.app/([^\x27"\s)<>\x60\\]*)}{ my $p = $1; ($p !~ m{^api/} && ($p eq "" || $p =~ m{/$} || $p =~ m{\.\w{2,5}([?#].*)?$})) ? "minest://app/$p" : "https://minest-app.vercel.app/$p" }ge' "$page"
+    r=$((r + 1))
+done
+echo "✅ [copy_offline_core.sh] site URLs → minest://app in $r bundled pages"

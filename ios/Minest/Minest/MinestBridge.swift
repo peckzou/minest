@@ -282,8 +282,11 @@ public final class MinestBridge: NSObject, WKScriptMessageHandler {
         // =====================================================================
         case "openPage":   // a heavy 3D page (Philosophers' Island, the parks, RV World…) in a web view of its own,
                             // so it gets its own web content process instead of sharing the home page's memory
-            if let s = data["url"] as? String, let u = URL(string: s), u.scheme == "https" {
-                MinestPageViewController.present(url: MinestOffline.local(u), title: data["title"] as? String ?? "", home: webView)   // offline V1
+            // offline V1: the bundled page's site URLs are minest://app/… (copy_offline_core.sh); either way the sheet
+            // gets the page on minest://app once its data moved there, the migration page before that, https when off
+            if let s = data["url"] as? String, let raw = URL(string: s), raw.scheme == "https" || (raw.scheme == MinestOffline.scheme && raw.host == MinestOffline.host) {
+                let u = MinestOffline.https(raw)
+                MinestPageViewController.present(url: MinestOffline.sheetURL(for: u), title: data["title"] as? String ?? "", home: webView)
             }
 
         case "getMemoryUsage":
@@ -625,8 +628,13 @@ final class MinestPageViewController: UIViewController, WKNavigationDelegate, WK
     private static let handlerName = "minestPage"
     private static func isLivingKnowledge(_ u: URL?) -> Bool {
         guard let u = u else { return false }
-        // offline V1: MinestOffline.local serves it from minest://app once the data has moved there
+        // offline V1: served from minest://app once the data has moved there — and before that through the migration
+        // page, which opens it afterwards (the handler is chosen when the sheet is made, so it counts as Living Knowledge)
         let ours = (u.scheme == "https" && u.host == "minest-app.vercel.app") || (u.scheme == MinestOffline.scheme && u.host == MinestOffline.host)
+        if ours, u.path == "/__offline/migrate.html",
+           let next = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "next" })?.value {
+            return u.scheme == MinestOffline.scheme && next.hasPrefix("living-knowledge")
+        }
         return ours && u.path.hasPrefix("/living-knowledge")
     }
 

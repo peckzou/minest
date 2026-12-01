@@ -5,8 +5,9 @@ import WebKit
 
 // MARK: - Minest offline · V1 (2026-11-29, DOCS/offline-v1.md)
 //
-// The app's page used to load from file:// and fetch nearly everything else from minest-app.vercel.app, so without a
-// network most of Minest failed. Now the page lives on its own origin, minest://app/, served by MinestSchemeHandler:
+// The app's page loads from file:// and used to fetch nearly everything else from minest-app.vercel.app, so without a
+// network most of Minest failed. The site's files now come through the app's own origin, minest://app/, served by
+// MinestSchemeHandler:
 //
 //   1. a file in the app bundle                       → from the bundle
 //   2. text (html / js / css / json)                  → network first when online (updates keep coming), else the store
@@ -17,25 +18,30 @@ import WebKit
 // Text is served with "https://minest-app.vercel.app/" rewritten to "minest://app/" (not /api/…), so the page's own
 // "if file: load it from Vercel" branches and its absolute URLs all land back on this handler.
 //
-// The page's storage belongs to its origin, so the first start on minest://app migrates it once from the two old
-// origins — the bundled page's file:// and the Vercel origin the embedded pages (pet, badges, worlds…) used — through
-// minest://app/__offline/migrate.html. Nothing is deleted from the old origins, and if anything looks wrong the app goes
-// back to file:// (MinestOffline.disable) instead of starting empty.
+// The app's page itself STAYS on file:// (2026-11-30): its storage could not move — on the user's Duo its localStorage
+// is ~2.7M characters (the knowledge base alone ~4.9 MB), over the 5 MB a new origin gets, and the move aborted with
+// "The quota has been exceeded." Instead copy_offline_core.sh rewrites the site URLs in the bundled pages to
+// minest://app/ at build time, so the page's data never moves and only its files go through the cache.
+// The pages the app opens on their own (openPage: worlds, Living Knowledge…) do live on minest://app. Their data — the
+// Vercel origin as a first party, a few small keys and databases — moves once, the first time one opens, through
+// minest://app/__offline/migrate.html. Nothing is deleted from the old origin; if anything looks wrong those pages keep
+// opening from https (MinestOffline.disable).
 
 enum MinestOffline {
     static let scheme = "minest"
     static let host = "app"
     static let site = URL(string: "https://minest-app.vercel.app/")!
 
-    private static let disabledKey = "minest.offline.disabled.v1"     // set when migration could not be done safely
-    private static let migratedKey = "minest.offline.migrated.v1"
+    // v2: v1 moved the app's page too and was abandoned on the Duo (quota); its flags are left alone
+    private static let disabledKey = "minest.offline.disabled.v2"     // set when the pages' data could not move safely
+    private static let migratedKey = "minest.offline.migrated.v2"
 
-    /// false once the switch to minest://app was abandoned: the app keeps loading its page from file://
+    /// false once moving the opened pages' data was abandoned: they keep opening from https
     static var enabled: Bool { !UserDefaults.standard.bool(forKey: disabledKey) }
     static var migrated: Bool { UserDefaults.standard.bool(forKey: migratedKey) }
 
     static func disable(reason: String) {
-        print("⚠️ [MinestOffline] back to file:// — \(reason)")
+        print("⚠️ [MinestOffline] opened pages stay on https — \(reason)")
         UserDefaults.standard.set(true, forKey: disabledKey)
         UserDefaults.standard.set(reason, forKey: disabledKey + ".reason")
     }
@@ -48,15 +54,30 @@ enum MinestOffline {
     static var siteStore: URL { storeRoot.appendingPathComponent("site", isDirectory: true) }
     static var migrationDir: URL { storeRoot.appendingPathComponent("migration", isDirectory: true) }
 
-    /// The URL the app should open for a page bundled with it (iphone18.0.html, ipad.html…): on minest://app, through
-    /// the migration page the first time; the file URL itself when offline mode is off.
-    static func startURL(forBundledPage file: URL) -> URL {
-        guard enabled else { return file }
-        let page = file.lastPathComponent
-        if migrated { return URL(string: "\(scheme)://\(host)/\(page)")! }
+    /// The URL the app opens for a page bundled with it (iphone18.0.html, ipad.html…): always the file itself — its
+    /// data stays on file:// and its site files reach minest://app through the build-time rewrite.
+    static func startURL(forBundledPage file: URL) -> URL { file }
+
+    /// What the full-screen page sheet (openPage) loads for a site page: the https page while offline mode is off, the
+    /// page on minest://app once its data moved, else the migration page that moves it and then opens the page.
+    static func sheetURL(for url: URL) -> URL {
+        guard enabled, url.host == site.host, !url.path.hasPrefix("/api/") else { return url }
+        if migrated { return local(url) }
+        var next = url.path
+        while next.hasPrefix("/") { next.removeFirst() }
+        if let q = url.query { next += "?" + q }
+        if let f = url.fragment { next += "#" + f }
         var c = URLComponents(string: "\(scheme)://\(host)/__offline/migrate.html")!
-        c.queryItems = [URLQueryItem(name: "next", value: page)]
-        return c.url!
+        c.queryItems = [URLQueryItem(name: "next", value: next)]
+        return c.url ?? url
+    }
+
+    /// minest://app/x → https://minest-app.vercel.app/x (the bundled page's rewritten URLs, handed to the app)
+    static func https(_ url: URL) -> URL {
+        guard url.scheme == scheme, url.host == host else { return url }
+        var c = URLComponents(url: url, resolvingAgainstBaseURL: false)!
+        c.scheme = "https"; c.host = site.host; c.port = nil
+        return c.url ?? url
     }
 
     /// A Vercel page URL as the app's own (for the full-screen page sheet); unchanged when offline mode is off.
@@ -262,14 +283,20 @@ final class MinestSchemeHandler: NSObject, WKURLSchemeHandler {
 
     // MARK: The migration endpoints (minest://app/__offline/…)
 
+    private func q2(_ task: WKURLSchemeTask, _ body: @escaping () -> Data) {
+        io.asyncAfter(deadline: .now() + 0.15) { [weak self] in   // a moment, so a start just asked for shows as running
+            self?.respond(task, status: 200, data: body(), ext: "txt", request: task.request)
+        }
+    }
+
     private func special(_ path: String, url: URL, task: WKURLSchemeTask) {
         switch path {
         case "__offline/migrate.html":
             respond(task, status: 200, data: Data(MinestOfflineMigration.page.utf8), ext: "html", request: task.request)
-        case "__offline/export-file.json", "__offline/export-site.json", "__offline/export-framed.json":
-            let which: MinestOfflineMigration.Source = path.hasSuffix("file.json") ? .file : path.hasSuffix("site.json") ? .site : .framed
-            MinestOfflineMigration.shared.export(which) { [weak self] data in
-                self?.respond(task, status: 200, data: data, ext: "json", request: task.request)
+        case "__offline/export-site.json":   // the only data that moves (v2): the app page's file:// stays where it is
+            MinestOfflineMigration.shared.export(.site) { [weak self] data in
+                // as "txt": text the handler serves as json gets its site URLs rewritten, and saved data must move as it is
+                self?.respond(task, status: 200, data: data, ext: "txt", request: task.request)
             }
         case "__offline/status":   // for the 离线内容 sheet: what is in the app, what is downloaded
             io.async { [weak self] in
@@ -281,15 +308,25 @@ final class MinestSchemeHandler: NSObject, WKURLSchemeHandler {
                 let removed = MinestOfflineStore.clear(pack: pack)
                 self?.respond(task, status: 200, data: Data("{\"removed\":\(removed)}".utf8), ext: "json", request: task.request)
             }
+        case "__offline/download":   // ?packs=a,b — the app downloads them, one after another (MinestOfflineDownloader)
+            let packs = (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "packs" })?.value ?? "")
+                .split(separator: ",").map(String.init)
+            MinestOfflineDownloader.shared.start(packs)
+            q2(task) { MinestOfflineDownloader.shared.progress() }
+        case "__offline/stop":
+            MinestOfflineDownloader.shared.stop()
+            q2(task) { MinestOfflineDownloader.shared.progress() }
+        case "__offline/progress":
+            q2(task) { MinestOfflineDownloader.shared.progress() }
         case "__offline/done":
             MinestOffline.markMigrated()
             respond(task, status: 200, data: Data("ok".utf8), ext: "txt", request: task.request)
         case "__offline/failed":
             let reason = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "reason" })?.value ?? "unknown"
-            // only before the data moved: afterwards the app stays on minest://app (the file:// copy is older)
+            // only before the data moved: afterwards the pages stay on minest://app (the https copy is older). The app's
+            // own page is on file:// and is not affected.
             if !MinestOffline.migrated { MinestOffline.disable(reason: reason) }
             respond(task, status: 200, data: Data("ok".utf8), ext: "txt", request: task.request)
-            DispatchQueue.main.async { NotificationCenter.default.post(name: .minestOfflineFallback, object: nil) }
         default:
             respond(task, status: 404, data: Data(), ext: "txt", request: task.request)
         }
@@ -312,6 +349,14 @@ enum MinestOfflineStore {
     private static func packPaths(_ m: [String: Any]?, _ name: String) -> [String] {
         guard let packs = m?["packs"] as? [String: Any], let p = packs[name] as? [String: Any], let files = p["files"] as? [[Any]] else { return [] }
         return files.compactMap { $0.first as? String }
+    }
+
+    static func packFiles(_ m: [String: Any]?, _ name: String) -> [(path: String, size: Int)] {
+        guard let packs = m?["packs"] as? [String: Any], let p = packs[name] as? [String: Any], let files = p["files"] as? [[Any]] else { return [] }
+        return files.compactMap { f in
+            guard let path = f.first as? String else { return nil }
+            return (path, (f.count > 1 ? (f[1] as? NSNumber)?.intValue : nil) ?? 0)
+        }
     }
 
     /// { online, storeBytes, stored: { path: bytes }, bundled: [manifest paths the app carries] }
@@ -350,10 +395,140 @@ enum MinestOfflineStore {
     }
 }
 
-extension Notification.Name {
-    /// the migration gave up: MinestWebView loads the page from file:// again
-    static let minestOfflineFallback = Notification.Name("MinestOfflineFallback")
+
+// MARK: - Downloading packs (the 离线内容 sheet)
+
+/// The page used to download a pack itself: it asked minest://app for each file, four at a time, read every one whole
+/// into its own memory and had no time limit — on the Duo the downloads stalled ("总是卡住，不能下载完成", 2026-11-30).
+/// Now the app downloads straight to disk (URLSessionDownloadTask, four at a time, three tries a file), keeps going when
+/// the sheet closes or the page reloads, and the page only starts, stops and reads the progress
+/// (minest://app/__offline/download?packs=a,b · /__offline/stop · /__offline/progress).
+final class MinestOfflineDownloader {
+    static let shared = MinestOfflineDownloader()
+    private let q = DispatchQueue(label: "minest.offline.download")
+    private let session: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        c.timeoutIntervalForRequest = 45            // no data for 45 s: that try failed
+        c.timeoutIntervalForResource = 20 * 60
+        c.waitsForConnectivity = false
+        c.httpMaximumConnectionsPerHost = 4
+        return URLSession(configuration: c)
+    }()
+    private var queue: [String] = [], current: String?
+    private var todo: [(path: String, size: Int)] = []
+    private var total = 0, done = 0, failed = 0, active = 0, run = 0
+    private var running = false, stopped = false, offline = false
+    private var tasks: [Int: URLSessionTask] = [:], nextId = 0
+    private var last: [String: Any] = [:]           // how the last download ended, for the page's notice
+
+    func start(_ names: [String]) {
+        q.async {
+            let m = MinestOfflineStore.manifest(), packs = (m?["packs"] as? [String: Any]) ?? [:]
+            let wanted = names.filter { packs[$0] != nil && $0 != "core" }
+            if self.running {
+                for n in wanted where n != self.current && !self.queue.contains(n) { self.queue.append(n) }
+                return
+            }
+            guard !wanted.isEmpty else { return }
+            self.queue = wanted; self.running = true; self.stopped = false; self.offline = false; self.run += 1
+            self.last = [:]
+            self.nextPack()
+        }
+    }
+
+    func stop() {
+        q.async {
+            guard self.running else { return }
+            self.stopped = true; self.queue = []; self.todo = []
+            self.tasks.values.forEach { $0.cancel() }
+            self.endIfIdle()
+        }
+    }
+
+    /// { running, pack, queue, total, done, failed, last: { pack, failed, stopped, offline, run } }
+    func progress() -> Data {
+        let o: [String: Any] = q.sync {
+            ["running": running, "pack": current ?? NSNull(), "queue": queue, "total": total, "done": done, "failed": failed, "run": run, "last": last]
+        }
+        return (try? JSONSerialization.data(withJSONObject: o)) ?? Data("{}".utf8)
+    }
+
+    // all below on q
+    private func nextPack() {
+        guard !stopped, !queue.isEmpty else { return finish() }
+        let name = queue.removeFirst()
+        current = name
+        let res = Bundle.main.resourceURL, fm = FileManager.default
+        todo = MinestOfflineStore.packFiles(MinestOfflineStore.manifest(), name).filter { f in
+            if let r = res, fm.fileExists(atPath: r.appendingPathComponent(f.path).path) { return false }
+            return !fm.fileExists(atPath: MinestOffline.siteStore.appendingPathComponent(f.path).path)
+        }
+        total = todo.reduce(0) { $0 + $1.size }; done = 0; failed = 0
+        if todo.isEmpty { last = ["pack": name, "failed": 0, "stopped": false, "offline": false, "run": run]; return nextPack() }
+        for _ in 0..<4 { pump() }
+    }
+
+    private func pump() {
+        guard !stopped else { return endIfIdle() }
+        if !MinestNetState.shared.online { offline = true; stopped = true; tasks.values.forEach { $0.cancel() }; return endIfIdle() }
+        guard !todo.isEmpty else { return endIfIdle() }
+        let f = todo.removeFirst()
+        active += 1
+        get(f, tries: 3)
+    }
+
+    private func get(_ f: (path: String, size: Int), tries: Int) {
+        var c = URLComponents(url: MinestOffline.site, resolvingAgainstBaseURL: false)!
+        c.percentEncodedPath = "/" + f.path.split(separator: "/").map { String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String($0) }.joined(separator: "/")
+        guard let url = c.url else { failed += 1; active -= 1; return pump() }
+        let id = nextId; nextId += 1
+        let dest = MinestOffline.siteStore.appendingPathComponent(f.path)
+        let t = session.downloadTask(with: url) { [weak self] tmp, response, error in
+            // the temporary file is gone once this returns: move it now
+            var ok = false
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 200, let tmp = tmp {
+                let fm = FileManager.default
+                do {
+                    try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                    try fm.moveItem(at: tmp, to: dest)
+                    var root = MinestOffline.storeRoot, v = URLResourceValues(); v.isExcludedFromBackup = true
+                    try? root.setResourceValues(v)
+                    ok = true
+                } catch { print("⚠️ [MinestOffline] could not keep \(f.path): \(error.localizedDescription)") }
+            }
+            guard let self = self else { return }
+            self.q.async {
+                self.tasks[id] = nil
+                if ok { self.done += f.size; self.active -= 1; return self.pump() }
+                let cancelled = (error as NSError?)?.code == NSURLErrorCancelled
+                if !self.stopped && !cancelled && tries > 1 && code != 404 && code != 403 {
+                    self.q.asyncAfter(deadline: .now() + 1.5) { self.get(f, tries: tries - 1) }
+                    return
+                }
+                if !cancelled { self.failed += 1 }
+                self.active -= 1; self.pump()
+            }
+        }
+        tasks[id] = t
+        t.resume()
+    }
+
+    private func endIfIdle() {
+        guard running, active == 0, stopped || todo.isEmpty else { return }
+        if let name = current { last = ["pack": name, "failed": failed, "stopped": stopped && !offline, "offline": offline, "run": run] }
+        if stopped { return finish() }
+        if (last["failed"] as? Int ?? 0) > 0 { queue = [] }   // "下载全部" stops at a pack that came back short
+        nextPack()
+    }
+
+    private func finish() {
+        running = false; current = nil; queue = []; todo = []; tasks = [:]; active = 0
+    }
 }
+
 
 // MARK: - Migration: read the old origins' storage
 
@@ -498,9 +673,10 @@ final class MinestOfflineMigration: NSObject, WKNavigationDelegate {
     return JSON.stringify(res);
     """#
 
-    /// minest://app/__offline/migrate.html?next=<page>: merges the two exports (the bundled page's file:// wins over the
-    /// Vercel origin; Vercel's other value is kept under "minest.migrated.site:<key>"), writes them into this origin,
-    /// then opens the page. Anything odd → /__offline/failed and the app goes back to file:// with nothing changed.
+    /// minest://app/__offline/migrate.html?next=<page>: the first page the app opens on its own (openPage) moves the
+    /// Vercel origin's data (as a first party: a few keys, a few small databases) into this origin, then opens the page.
+    /// The app's own page stays on file:// and nothing of it moves. Anything odd → /__offline/failed and the page opens
+    /// from https, as before.
     static let page = #"""
     <!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <title>Minest</title><style>
@@ -510,23 +686,23 @@ final class MinestOfflineMigration: NSObject, WKNavigationDelegate {
     i{display:block;width:140px;height:3px;margin:18px auto 0;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
     i::after{content:"";display:block;height:100%;width:40%;border-radius:2px;background:#7dd3fc;animation:m 1.1s cubic-bezier(.45,0,.55,1) infinite alternate}
     @keyframes m{to{transform:translateX(150%)}}@media (prefers-reduced-motion:reduce){i::after{animation:none;width:100%;opacity:.5}}
-    </style></head><body><main><b>正在准备离线版 Minest</b><small id="s">只需要这一次，数据会原样带过来</small><i></i></main><script>
+    </style></head><body><main><b>正在准备离线版</b><small id="s">只需要这一次，数据会原样带过来</small><i></i></main><script>
     (async function () {
       const say = (t) => { document.getElementById('s').textContent = t; };
-      const next = new URLSearchParams(location.search).get('next') || 'iphone18.0.html';
+      const next = new URLSearchParams(location.search).get('next') || '';
       const page = '/' + next.replace(/^\/+/, '');   // from the site root, not from /__offline/
-      const fail = async (why) => { try { await fetch('/__offline/failed?reason=' + encodeURIComponent(why)); } catch (e) {} say('暂时用原来的方式打开…'); };
+      // split so the handler's https://minest-app… → minest://app rewrite leaves this one alone
+      const onWeb = 'https:' + '//' + 'minest-app.vercel.app' + page;
+      const fail = async (why) => { try { await fetch('/__offline/failed?reason=' + encodeURIComponent(why)); } catch (e) {} say('暂时用原来的方式打开…'); location.replace(onWeb); };
       try {
+        if (!next) return fail('no page to open');
         if (!window.isSecureContext) return fail('minest://app is not a secure context');
-        if (localStorage.getItem('minest.migrated.v1')) { await fetch('/__offline/done'); return location.replace(page); }
+        if (localStorage.getItem('minest.migrated.v2')) { await fetch('/__offline/done'); return location.replace(page); }
         say('正在读取原来的数据…');
-        const [file, first, framed] = await Promise.all(['file', 'site', 'framed'].map((w) => fetch('/__offline/export-' + w + '.json').then((r) => r.json()).catch((e) => ({ error: String(e) }))));
-        // the Vercel origin as the embedded pages saw it (framed, needs the network) over the same origin as a first party
-        const site = { error: (first.error && framed.error) ? first.error + ' / ' + framed.error : null, ls: {}, idb: [], skipped: [] };
-        for (const s of [first, framed]) if (!s.error) { Object.assign(site.ls, s.ls || {}); site.idb = site.idb.filter((d) => !(s.idb || []).some((x) => x.name === d.name)).concat(s.idb || []); site.skipped = site.skipped.concat(s.skipped || []); }
-        if (file.error) return fail('file:// export: ' + file.error);
-        // the bundled page always wrote something (the native bridge stores its token there): empty means unreadable
-        if (!Object.keys(file.ls || {}).length) return fail('file:// export came back empty');
+        const site = await fetch('/__offline/export-site.json').then((r) => r.json()).catch((e) => ({ error: String(e) }));
+        if (site.error) return fail('site export: ' + site.error);
+        // an earlier attempt (v1) left part of the app page's storage here; nothing else has used this origin yet
+        localStorage.clear();
         const de = (v) => {
           if (v === null || typeof v !== 'object') return v;
           if (Array.isArray(v)) return v.map(de);
@@ -544,12 +720,9 @@ final class MinestOfflineMigration: NSObject, WKNavigationDelegate {
         };
         say('正在搬运数据…');
         let n = 0;
-        const siteLs = site.error ? {} : (site.ls || {});
-        for (const [k, v] of Object.entries(siteLs)) { if (!(k in file.ls)) { localStorage.setItem(k, v); n++; } else if (file.ls[k] !== v) localStorage.setItem('minest.migrated.site:' + k, v); }
-        for (const [k, v] of Object.entries(file.ls)) { localStorage.setItem(k, v); n++; }
+        for (const [k, v] of Object.entries(site.ls || {})) { localStorage.setItem(k, v); n++; }
         const dbs = new Map();
-        for (const d of (site.error ? [] : site.idb || [])) dbs.set(d.name, d);
-        for (const d of (file.idb || [])) dbs.set(d.name, d);          // the bundled page's database wins
+        for (const d of (site.idb || [])) dbs.set(d.name, d);
         const reqp = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
         for (const d of dbs.values()) {
           const db = await new Promise((ok, no) => {
@@ -572,7 +745,7 @@ final class MinestOfflineMigration: NSObject, WKNavigationDelegate {
           }
           db.close();
         }
-        localStorage.setItem('minest.migrated.v1', JSON.stringify({ at: Date.now(), items: n, siteError: site.error || null, framedError: framed.error || null, skipped: (file.skipped || []).concat(site.skipped || []) }));
+        localStorage.setItem('minest.migrated.v2', JSON.stringify({ at: Date.now(), items: n, skipped: site.skipped || [] }));
         await fetch('/__offline/done');
         location.replace(page);
       } catch (e) { fail(String(e && e.message || e)); }

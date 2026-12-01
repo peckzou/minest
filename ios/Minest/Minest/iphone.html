@@ -210139,7 +210139,7 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
 </style>
 <script id="mn-offline-ui-js">
 /* Minest offline · 离线内容 and the network's absence, said plainly (2026-11-29, DOCS/offline-v1.md, Phases 3 and 4).
-   In the app (the page on minest://app, see ios/Minest/Minest/MinestOffline.swift):
+   In the app (the page on file://, its site files through minest://app — see ios/Minest/Minest/MinestOffline.swift):
    · My World › Settings gets a row "离线内容": a sheet with the packs of offline-manifest.json — the core one is in the
      app; the others download here. A download is just asking minest://app for each file: the app keeps whatever it
      serves from the network, so a file asked for once is there offline. Already-kept files are skipped, so a stopped
@@ -210154,13 +210154,18 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
   'use strict';
   if (window.MinestOfflineUI) return;
   function forced() { try { return localStorage.getItem('minest.offline.ui.force') === '1'; } catch (e) { return false; } }
-  function inApp() { return location.protocol === 'minest:' || forced(); }
+  // the app's page stays on file:// (its data could not move: localStorage over the 5 MB a new origin gets) and asks
+  // minest://app for the site's files; pages the app opens on their own (worlds…) are on minest://app itself
+  function nativeApp() { return location.protocol === 'file:' && !!(window.webkit && window.webkit.messageHandlers); }
+  function inApp() { return location.protocol === 'minest:' || nativeApp() || forced(); }
   var APP = inApp(), WEB = !APP && /^https?:$/.test(location.protocol) && 'serviceWorker' in navigator;
   if (!APP && !WEB) return;
   /* the web: is offline turned on here — is /offline-sw.js running this page? */
   function webOn() { var c = WEB && navigator.serviceWorker.controller; return !!(c && /\/offline-sw\.js$/.test(c.scriptURL)); }
   function active() { return APP || webOn(); }
   var R = document.documentElement;
+  var BASE = location.protocol === 'file:' ? 'minest://app' : '';
+  function at(u) { return APP && u.charAt(0) === '/' ? BASE + u : u; }
 
   /* ---------- toast ---------- */
   var toastEl = null, toastT = 0;
@@ -210188,12 +210193,14 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
 
   /* ---------- manifest and status ---------- */
   var M = null, ST = null, el = null, job = null;
-  function get(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
+  function get(u) { u = at(u); return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
   function load() {
     if (WEB && !webOn()) {   // offline not turned on in this browser: the packs from the site, nothing kept
       return get('/offline-manifest.json').then(function (m) { M = m; ST = { online: navigator.onLine !== false, storeBytes: 0, stored: {}, bundled: [], web: true }; });
     }
-    return Promise.all([get('/offline-manifest.json'), get('/__offline/status')]).then(function (a) { M = a[0]; ST = a[1]; if (ST && typeof ST.online === 'boolean') online = ST.online && navigator.onLine !== false; });
+    return Promise.all([get('/offline-manifest.json'), get('/__offline/status')]).then(function (a) { M = a[0]; ST = a[1]; if (ST && typeof ST.online === 'boolean') online = ST.online && navigator.onLine !== false;
+      // a download the app is still running (the sheet was closed, the page reloaded): follow it again
+      if (APP && !job) return get('/__offline/progress').then(function (d) { if (d && d.running) watch(d); }, function () {}); });
   }
   /* the web's core pack also needs the page itself (the app carries its own) */
   function filesOf(name) {
@@ -210282,7 +210289,31 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     if (bar) bar.style.width = (job.total ? Math.round(job.b / job.total * 100) : 0) + '%';
   }
 
+  /* in the app the app downloads (MinestOfflineDownloader: to disk, retried, on when this sheet closes); the page only
+     follows /__offline/progress — it used to fetch every file itself and stalled on the Duo (2026-11-30) */
+  var follow = 0;
+  function native(names) {
+    if (job) return;
+    job = { native: true, pack: names[0], total: 0, b: 0, failed: 0, stop: false };
+    redraw();
+    get('/__offline/download?packs=' + encodeURIComponent(names.join(','))).then(watch, function () { job = null; redraw(); toast('暂时下载不了 · 稍后再试'); });
+  }
+  function watch(d) {
+    clearTimeout(follow);
+    if (!d || !d.running) {
+      if (job && job.native) { job = null; var L = d && d.last || {}; load().then(redraw, redraw);
+        if (L.stopped) toast('已停止 · 下次从这里继续');
+        else if (L.offline) toast('网络断了 · 联网后点“继续”');
+        else if (L.pack && M && M.packs[L.pack]) toast(L.failed ? M.packs[L.pack].title + ' 已下载，' + L.failed + ' 个文件没拿到（点“继续”再试）' : M.packs[L.pack].title + ' 已可离线使用'); }
+      return;
+    }
+    var was = job && job.pack;
+    job = { native: true, pack: d.pack, total: d.total, b: d.done, failed: d.failed, stop: false };
+    if (was !== d.pack) { load().then(redraw, redraw); } else tick();
+    follow = setTimeout(function () { get('/__offline/progress').then(watch, function () { follow = setTimeout(function () { watch(d); }, 1500); }); }, 700);
+  }
   function download(name, then) {
+    if (APP) return native([name]);
     if (job || !M || !M.packs[name]) return;
     var bund = {}; (ST.bundled || []).forEach(function (x) { bund[x] = 1; });
     var todo = filesOf(name).filter(function (f) { return !bund[f[0]] && !(ST.stored && ST.stored[f[0]] !== undefined); });
@@ -210296,7 +210327,7 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
       if (j.stop || !online) return active ? null : end();
       if (i >= todo.length) return active ? null : end();
       var f = todo[i++]; active++;
-      fetch('/' + f[0].split('/').map(encodeURIComponent).join('/'), { cache: 'no-store' })
+      fetch(at('/' + f[0].split('/').map(encodeURIComponent).join('/')), { cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(function () { j.b += f[1]; }, function () { j.failed++; })
         .then(function () { active--; tick(); next(); });
@@ -210314,6 +210345,7 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
   }
   function downloadAll() {
     var names = Object.keys(M.packs).filter(function (n) { return n !== 'core' || WEB; });
+    if (APP) return native(names);
     (function one(k) { if (k < names.length) download(names[k], function () { one(k + 1); }); })(0);
   }
   function remove(name) {
@@ -210325,7 +210357,7 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     if (b.hasAttribute('data-ox')) return close();
     if (b.hasAttribute('data-oback')) { close(); try { MinestSettings.open(); } catch (er) {} return; }
     if (b.hasAttribute('data-oget')) return download(b.getAttribute('data-oget'));
-    if (b.hasAttribute('data-ostop')) { if (job) { job.stop = true; } return; }
+    if (b.hasAttribute('data-ostop')) { if (job && job.native) get('/__offline/stop').then(watch, function () {}); else if (job) { job.stop = true; } return; }
     if (b.hasAttribute('data-odel')) return remove(b.getAttribute('data-odel'));
     if (b.hasAttribute('data-oall')) return downloadAll();
     if (b.hasAttribute('data-oclear')) return remove('all');

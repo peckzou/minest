@@ -76,10 +76,9 @@ def file_for(url_path):
     if url_path.startswith('..') or url_path.startswith('api/'):
         return None
     f = ROOT / url_path
-    if f.is_file():
-        return f
-    alt = ROOT / 'public' / url_path              # Vercel serves public/ at the root
-    return alt if alt.is_file() else None
+    # only what the site serves at that path: it does NOT serve public/ at the root (no framework) — a /models/x.glb
+    # that only exists as public/models/x.glb is a 404 there, and listing it left 3D 室内与模型 never finishing
+    return f if f.is_file() else None
 
 
 def crawl():
