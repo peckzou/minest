@@ -77,7 +77,7 @@ html.mn-start-reading #mn-start-exit{visibility:visible!important;pointer-events
     if(reading)setReading(false);restoreDock();clearTimeout(idle);unwatch.forEach(function(fn){fn();});unwatch=[];down=false;frame=null;dock=null;root.classList.remove('mn-start-active','mn-start-idle','mn-start-reading');
   }
   document.addEventListener('click',function(e){
-    if(!frame||!e.target.closest||!e.target.closest('.mn-bdock button')||e.target.closest('.mn-sk-tools,.mn-sk-back,.mn-sk-full'))return;
+    if(!frame||!e.target.closest||!e.target.closest('.mn-bdock button')||e.target.closest('.mn-sk-tools,.mn-sk-back,.mn-sk-full,[data-spatial-home-entry]'))return;   // Spatial Home goes in through the opening itself (app.js openFromDock)
     if(window.MinestCoreNav&&e.target.closest('.mn-sk-close,.mn-sys-exit'))return;
     openWeb(false);
   },true);

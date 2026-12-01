@@ -51,6 +51,7 @@ for (const page of pages) {
   assert.ok(support.includes(drop), page);
   if (html.includes('function packOpen()')) assert.match(html, /function packOpen\(\) \{[^]*?return Minest3D\.backpack\(\)\.then\(function \(T\)/, page);
   assert.equal(petBridge(html), petSource, page);
+  assert.match(html, /new ResizeObserver\(function \(\) \{ resize\(\); \}\)\.observe\(root\);\s+function resize\(\) \{\s+if \(!renderer \|\| !camera \|\| !root\.clientWidth\) return;/, page + ': the Mini Pet is measured when it comes on screen');
 }
 
 function run({query = '', boot, student = false, framed = false, storage = {}, web = false} = {}) {
