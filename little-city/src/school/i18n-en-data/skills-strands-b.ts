@@ -73,7 +73,7 @@ export const EN_SKILLS_STRANDS_B: Record<string, string> = {
   "字符 0 到 9 的 ASCII 码是 48 到 57，所以字符 9 的编码是 57 = 32 + 16 + 8 + 1。注意这是字符 9，不是数值 9。用 7 盏灯拼出 57。": "The ASCII codes of the characters 0 to 9 are 48 to 57, so the code of the character 9 is 57 = 32 + 16 + 8 + 1. Note that this is the character 9, not the number 9. Make 57 with 7 lights.",
   "用 7 位拼出字符 9": "Make the character 9 with 7 bits",
   "收到可疑邮件怎么办": "What to do with a suspicious email",
-  "收到可疑邮件，正确的步骤是：先停下来，不点链接也不下载附件；再检查发件人的地址和邮件里的小错误；然后不回复、不输入密码；最后向学校或服务商举报并删除。把四个步骤按顺序排好。": "When you get a suspicious email, the right steps are: stop first, and do not click links or download attachments; then check the sender's address and small mistakes in the email; then do not reply or enter a password; finally report it to your school or provider and delete it. Put the four steps in order.",
+  "收到可疑邮件，正确的步骤是：先停下来，不点链接也不下载附件；再检查发件人的地址和邮件里的小错误；然后向学校或服务商举报；最后删除，先举报再删除，才不会丢掉证据。不回复、不输入密码是全程都要守的规矩。把四个步骤按顺序排好。": "When you get a suspicious email, the right steps are: stop first, and do not click links or download attachments; then check the sender's address and small mistakes in the email; then report it to your school or provider; finally delete it, because deleting after reporting keeps the evidence. Never replying or entering a password is a rule for every step. Put the four steps in order.",
   "把四个步骤拖成正确的顺序": "Drag the four steps into the right order",
   // habits and teamwork
   "小组里的角色": "Roles in a group",
@@ -112,12 +112,12 @@ export const EN_SKILLS_STRANDS_B: Record<string, string> = {
   "第 5 周": "Week 5",
   "第 7 周": "Week 7",
   "计划、执行、检查、改进": "Plan, do, check, improve",
-  "做事可以像转圈一样不断变好：先计划，写下目标和办法；再执行，照计划去做；然后检查，看结果和目标差多少；最后改进，把学到的用到下一圈的计划里。点一点：下一步是什么？": "Work can keep getting better as it goes round in a circle. First plan: write down the goal and the method. Then do: follow the plan. Then check: see how far the result is from the goal. Finally improve: use what you learned in the plan of the next round. Tap: what is the next step?",
+  "做事可以像转圈一样不断变好：先计划，写下目标和办法；再执行，照计划去做；然后检查，看结果和目标差多少；最后改进，把学到的用到下一圈的计划里。点一点：下一步做什么？": "Work can keep getting better as it goes round in a circle. First plan: write down the goal and the method. Then do: follow the plan. Then check: see how far the result is from the goal. Finally improve: use what you learned in the plan of the next round. Tap: what is the next step?",
   "计划": "Plan",
   "执行": "Do",
   "检查": "Check",
   "改进": "Improve",
-  "点一点：下一步是什么？": "Tap: what is the next step?",
+  "点一点：下一步做什么？": "Tap: what is the next step?",
   // college music, visual arts and science
   "音乐的速度和力度": "Speed and loudness in music",
   "乐谱上的意大利语术语告诉演奏者怎么演奏：Allegro 是快板，速度很快；Adagio 是柔板，速度很慢；Forte 的意思是强，要弹得响；Piano 的意思是弱，要弹得轻。把术语和意思连起来。": "The Italian terms on a score tell the player how to play. Allegro is fast. Adagio is slow. Forte means loud, so play strongly. Piano means soft, so play gently. Connect each term to its meaning.",

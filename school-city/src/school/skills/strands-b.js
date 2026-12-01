@@ -170,7 +170,7 @@ export const STRANDS_B_SKILLS = {
                         zone: 1
                     },
                     {
-                        label: 'Pay for a legal ticket',
+                        label: 'Respect the rights of others',
                         zone: 1
                     }
                 ]
@@ -192,19 +192,19 @@ export const STRANDS_B_SKILLS = {
                         name: '联合国总部所在地',
                         lon: -74,
                         lat: 40.7,
-                        tol: 11
+                        tol: 6
                     },
                     {
                         name: '非洲联盟总部所在地',
                         lon: 38.7,
                         lat: 9,
-                        tol: 11
+                        tol: 6
                     },
                     {
                         name: '东盟秘书处所在地',
                         lon: 106.8,
                         lat: -6.2,
-                        tol: 11
+                        tol: 6
                     }
                 ]
             }
@@ -246,7 +246,7 @@ export const STRANDS_B_SKILLS = {
                         zone: 1
                     },
                     {
-                        label: 'correct horse battery staple',
+                        label: 'maple-orbit-quilt-seven',
                         zone: 1
                     }
                 ]
@@ -363,7 +363,7 @@ export const STRANDS_B_SKILLS = {
             id: 'nus-suspicious-mail',
             name: '收到可疑邮件怎么办',
             icon: '📧',
-            lesson: '收到可疑邮件，正确的步骤是：先停下来，不点链接也不下载附件；再检查发件人的地址和邮件里的小错误；然后不回复、不输入密码；最后向学校或服务商举报并删除。把四个步骤按顺序排好。',
+            lesson: '收到可疑邮件，正确的步骤是：先停下来，不点链接也不下载附件；再检查发件人的地址和邮件里的小错误；然后向学校或服务商举报；最后删除，先举报再删除，才不会丢掉证据。不回复、不输入密码是全程都要守的规矩。把四个步骤按顺序排好。',
             activity: {
                 kind: 'drag-sort',
                 mode: 'order',
@@ -371,8 +371,8 @@ export const STRANDS_B_SKILLS = {
                 cards: [
                     'Stop, do not click or download',
                     'Check the sender address and typos',
-                    'Do not reply or enter a password',
-                    'Report it and delete it'
+                    'Report it to your school or provider',
+                    'Delete it after reporting'
                 ],
                 start: [
                     3,
@@ -598,7 +598,7 @@ export const STRANDS_B_SKILLS = {
             id: 'vandy-pdca',
             name: '计划、执行、检查、改进',
             icon: '🔄',
-            lesson: '做事可以像转圈一样不断变好：先计划，写下目标和办法；再执行，照计划去做；然后检查，看结果和目标差多少；最后改进，把学到的用到下一圈的计划里。点一点：下一步是什么？',
+            lesson: '做事可以像转圈一样不断变好：先计划，写下目标和办法；再执行，照计划去做；然后检查，看结果和目标差多少；最后改进，把学到的用到下一圈的计划里。点一点：下一步做什么？',
             activity: {
                 kind: 'cycle-order',
                 stages: [
@@ -613,7 +613,7 @@ export const STRANDS_B_SKILLS = {
                     '🔍',
                     '🔧'
                 ],
-                caption: '点一点：下一步是什么？'
+                caption: '点一点：下一步做什么？'
             }
         }
     ],

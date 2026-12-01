@@ -179,7 +179,7 @@ export const STRANDS_SKILLS = {
                 width: 2,
                 maxPower: 20,
                 place: '地球',
-                caption: '把炮弹射进 40 米外的靶区'
+                caption: '把炮弹打进 40 米外的靶区'
             }
         }
     ],

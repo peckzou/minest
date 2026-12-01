@@ -24,7 +24,7 @@ export const EN_SKILLS_STRANDS: Record<string, string> = {
   "画出 V = 2t + 3": "Draw V = 2t + 3",
   "最远的射程在哪个角度": "The angle for the longest range",
   "不计空气阻力时，射程 = v² · sin2θ ÷ g。射程随角度先升后降，最高点的斜率为零，也就是 sin2θ = 1，θ = 45°。炮弹最大速度 20 米/秒时最远能飞 400 ÷ 9.8 ≈ 40.8 米，所以 40 米外的靶区只能用接近 45° 的角度、几乎满力才打得到。": "Without air resistance, range = v² · sin2θ ÷ g. The range rises and then falls as the angle grows, and at the top the slope is zero, which means sin2θ = 1 and θ = 45°. With a top speed of 20 m/s the shell can fly at most 400 ÷ 9.8 ≈ 40.8 m, so a target 40 m away can only be hit with an angle close to 45° and almost full power.",
-  "把炮弹射进 40 米外的靶区": "Shoot the shell into the target 40 m away",
+  "把炮弹打进 40 米外的靶区": "Shoot the shell into the target 40 m away",
   "论点句：表明立场": "Thesis sentence: take a stand",
   "论点句要表明一个别人可以反对的立场，而不是人人都同意的事实，后面的文章才有东西可论证。“Schools should start after nine”（学校应该九点以后上课）就是一个论点句。把词拖进横线，拼出这句话。": "A thesis states a position that someone could disagree with, not a fact everyone accepts, so the essay has something to argue. \"Schools should start after nine\" is a thesis. Drag the words onto the line to build it.",
   "学校应该九点以后上课": "Schools should start after nine o'clock",

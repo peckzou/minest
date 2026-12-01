@@ -56,7 +56,7 @@ export const STRANDS_B_SKILLS: Record<string, Skill[]> = {
         kind: 'drag-sort', mode: 'zones', zones: ['权利', '义务'], caption: '判断每一项是权利还是义务',
         cards: [
           { label: 'Speak freely', zone: 0 }, { label: 'Practice a religion', zone: 0 }, { label: 'Get a fair trial', zone: 0 },
-          { label: 'Pay taxes', zone: 1 }, { label: 'Obey the law', zone: 1 }, { label: 'Serve on a jury when called', zone: 1 }, { label: 'Pay for a legal ticket', zone: 1 },
+          { label: 'Pay taxes', zone: 1 }, { label: 'Obey the law', zone: 1 }, { label: 'Serve on a jury when called', zone: 1 }, { label: 'Respect the rights of others', zone: 1 },
         ],
       },
     },
@@ -67,7 +67,7 @@ export const STRANDS_B_SKILLS: Record<string, Skill[]> = {
       lesson: '联合国总部设在美国纽约；非洲联盟的总部在埃塞俄比亚的亚的斯亚贝巴；东南亚国家联盟的秘书处在印度尼西亚的雅加达。在世界地图上依次点出这三座城市。',
       activity: {
         kind: 'map-pin', map: 'world', caption: '依次点出联合国、非盟、东盟总部所在的城市',
-        targets: [{ name: '联合国总部所在地', lon: -74, lat: 40.7, tol: 11 }, { name: '非洲联盟总部所在地', lon: 38.7, lat: 9, tol: 11 }, { name: '东盟秘书处所在地', lon: 106.8, lat: -6.2, tol: 11 }],
+        targets: [{ name: '联合国总部所在地', lon: -74, lat: 40.7, tol: 6 }, { name: '非洲联盟总部所在地', lon: 38.7, lat: 9, tol: 6 }, { name: '东盟秘书处所在地', lon: 106.8, lat: -6.2, tol: 6 }],
       },
     },
   ],
@@ -79,7 +79,7 @@ export const STRANDS_B_SKILLS: Record<string, Skill[]> = {
         kind: 'drag-sort', mode: 'zones', zones: ['弱密码', '强密码'], caption: '判断每个密码是强还是弱',
         cards: [
           { label: '123456', zone: 0 }, { label: 'qwerty', zone: 0 }, { label: 'password1', zone: 0 },
-          { label: 'purple-tiger-lamp-84', zone: 1 }, { label: 'k9#Lm2$vQx7!', zone: 1 }, { label: 'correct horse battery staple', zone: 1 },
+          { label: 'purple-tiger-lamp-84', zone: 1 }, { label: 'k9#Lm2$vQx7!', zone: 1 }, { label: 'maple-orbit-quilt-seven', zone: 1 },
         ],
       },
     },
@@ -125,10 +125,10 @@ export const STRANDS_B_SKILLS: Record<string, Skill[]> = {
   nus: [
     {
       id: 'nus-suspicious-mail', name: '收到可疑邮件怎么办', icon: '📧',
-      lesson: '收到可疑邮件，正确的步骤是：先停下来，不点链接也不下载附件；再检查发件人的地址和邮件里的小错误；然后不回复、不输入密码；最后向学校或服务商举报并删除。把四个步骤按顺序排好。',
+      lesson: '收到可疑邮件，正确的步骤是：先停下来，不点链接也不下载附件；再检查发件人的地址和邮件里的小错误；然后向学校或服务商举报；最后删除，先举报再删除，才不会丢掉证据。不回复、不输入密码是全程都要守的规矩。把四个步骤按顺序排好。',
       activity: {
         kind: 'drag-sort', mode: 'order', caption: '把四个步骤拖成正确的顺序',
-        cards: ['Stop, do not click or download', 'Check the sender address and typos', 'Do not reply or enter a password', 'Report it and delete it'], start: [3, 1, 0, 2],
+        cards: ['Stop, do not click or download', 'Check the sender address and typos', 'Report it to your school or provider', 'Delete it after reporting'], start: [3, 1, 0, 2],
       },
     },
   ],
@@ -198,8 +198,8 @@ export const STRANDS_B_SKILLS: Record<string, Skill[]> = {
   vanderbilt: [
     {
       id: 'vandy-pdca', name: '计划、执行、检查、改进', icon: '🔄',
-      lesson: '做事可以像转圈一样不断变好：先计划，写下目标和办法；再执行，照计划去做；然后检查，看结果和目标差多少；最后改进，把学到的用到下一圈的计划里。点一点：下一步是什么？',
-      activity: { kind: 'cycle-order', stages: ['计划', '执行', '检查', '改进'], icons: ['📝', '🏃', '🔍', '🔧'], caption: '点一点：下一步是什么？' },
+      lesson: '做事可以像转圈一样不断变好：先计划，写下目标和办法；再执行，照计划去做；然后检查，看结果和目标差多少；最后改进，把学到的用到下一圈的计划里。点一点：下一步做什么？',
+      activity: { kind: 'cycle-order', stages: ['计划', '执行', '检查', '改进'], icons: ['📝', '🏃', '🔍', '🔧'], caption: '点一点：下一步做什么？' },
     },
   ],
   cambridge: [

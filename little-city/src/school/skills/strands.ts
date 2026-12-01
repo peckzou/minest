@@ -53,7 +53,7 @@ export const STRANDS_SKILLS: Record<string, Skill[]> = {
     {
       id: 'imp-best-angle', name: '最远的射程在哪个角度', icon: '🎯',
       lesson: '不计空气阻力时，射程 = v² · sin2θ ÷ g。射程随角度先升后降，最高点的斜率为零，也就是 sin2θ = 1，θ = 45°。炮弹最大速度 20 米/秒时最远能飞 400 ÷ 9.8 ≈ 40.8 米，所以 40 米外的靶区只能用接近 45° 的角度、几乎满力才打得到。',
-      activity: { kind: 'launch', g: 9.8, distance: 40, width: 2, maxPower: 20, place: '地球', caption: '把炮弹射进 40 米外的靶区' },
+      activity: { kind: 'launch', g: 9.8, distance: 40, width: 2, maxPower: 20, place: '地球', caption: '把炮弹打进 40 米外的靶区' },
     },
   ],
   oxford: [
