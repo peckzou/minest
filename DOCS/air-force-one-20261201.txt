@@ -1,0 +1,41 @@
+2026-12-01 — 空军一号 · 总统办公区 (air-force-one/): the forward main deck of the VC-25A, walkable
+
+What it copies: the VC-25A (Boeing 747-200B, SAM 28000 / 29000), the plane in service since 1990, not the 747-8
+(VC-25B or the 2025 interim jet). Its working area on the main deck: the President's office, the conference / dining
+room behind it, and the corridor down the port side; the suite in the nose and the cabins aft are behind closed doors.
+
+What is there
+- A 747 cabin section: curved sidewalls (about 6.1 m across at the shoulder, flat 2.30 m ceiling), windows on the
+  20-inch frame pitch with bezels, wells, glass and pull-down shades (some half down; 遮光板 lowers them all), wood
+  bulkheads and partitions with chair rail and raised panels, blue carpet with a gold lattice, downlights and cove light.
+- Office: wood executive desk with drawer pedestals and a leather inset, two multi-line phones, a monitor, the
+  President's Daily Brief folder, high-back leather chair; the presidential seal on the forward bulkhead over a
+  credenza; two guest chairs; a sofa under the starboard windows with seal pillows; end table and lamp; a media wall
+  with the moving map and two clocks (Washington, D.C. and Honolulu, live from the device clock).
+- Conference / dining room: eight-seat table with seal notepads, water, speakerphone and the presidential M&M's
+  boxes; screen on the aft bulkhead; coffee buffet; framed pictures.
+- Corridor: pictures, brass room plates, a VC-25A fact plaque, closed doors to the suite (forward) and to medical /
+  staff / press (aft).
+- Outside: sky, sun and two cloud decks sliding aft at about 280 m/s; the starboard wing (37.5° sweep, 7° dihedral)
+  with engines 3 and 4, seen from the rear conference-room windows. Sunlight falls through the starboard windows
+  onto the floor and the desk and dims as the shades come down. Engine rumble and air noise (🔊), light cruise motion
+  (off with reduced motion).
+- E (or tap) on an object opens a card about it; the chair seats you in the President's place; the folder opens the
+  daily brief: five questions from the aircraft deck, or from today's board when Spatial Home has four or more Anchor
+  Charts with text. Signing it is kept for the day (localStorage minest.af1.v1). The fact plaque gives the fact-sheet
+  figures (CF6-80C2B1 ×4, 231 ft 10 in, 195 ft 8 in, 630 mph, 45,100 ft, 7,800 mi, crew 26, 102 passengers).
+
+Not exact: there are no public plans of the cabin. Layout, sizes and finishes are drawn from published photographs
+and tours (desk, chair, sofa, seal, wood panelling, phones, the eight-seat table, corridor on the port side); colours,
+the clocks' cities, the route on the map (Andrews -> Hickam) and the pictures are chosen, not documented. The seal is
+painted by code. No photographs or models from elsewhere are used.
+
+Files: air-force-one/index.html; af/plan.js (section, walking, windows, hotspots, brief; loads in node), af/build.js
+(the cabin, merged by surface: about 20-30 draw calls, 36k triangles), af/app.js. Portal: my-world-interiors/entry.js
+'air-force-one'. Short URL /af1 (redirect in vercel.json).
+Tests: node --test tests/air-force-one/*.cjs (6).
+Checked in headless Chrome (SwiftShader, so no frame-rate claim): office, seal, sofa, windows, wing, conference room,
+corridor, seated view, the brief answered with the number keys and signed, walking corridor -> office with the W key,
+a 390 × 844 screen (no button under 44 px), no console errors. Chinese text in those screenshots showed as blanks
+because the sandbox has no CJK font. Not checked: a real phone or GPU, the sound, opening it from the big app pages.
+Preview: node tools/material-world/serve.cjs, then /air-force-one/ (?at=conference|corridor, ?mute=1, ?fresh=1).
