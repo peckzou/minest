@@ -1,0 +1,13 @@
+School City: interactive skills (2026-12-03)
+
+The text multiple-choice skills are gone. A skill is now { id, name, icon, lesson, activity: { kind, ...params } }
+(little-city/src/school/activity.ts). The player works the activity with the pointer; solving it learns the skill.
+
+Add a skill: one entry in a file under little-city/src/school/skills/ (list a new file in skills/index.ts).
+Add a kind: one file in little-city/src/ui/school/activities/kinds/ exporting { id, validate, create, solve, mount },
+and one line in activities/index.ts. validate/create/solve are pure (a Session state machine); mount uses
+scene.ts (mountScene) and ink.ts (canvas stage, wobbly ink drawing, sparkles). Kinds so far: slider-match,
+drag-sort (order and zones), pair-connect, launch.
+
+tests/school-city/activities.test.cjs replays kind.solve() on a fresh session for every skill; it must keep passing.
+Progress is kept under 'lc:school:v2' ({ skillId: { done, tries } }); the old 'lc:school' is ignored.
