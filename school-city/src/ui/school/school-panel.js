@@ -85,6 +85,7 @@ const LABELS = {
     }
 };
 const panelLang = ()=>currentLang() === 'zh' ? 'zh' : 'en';
+const schoolName = (s)=>panelLang() === 'zh' ? s.name : s.en;
 const label = (k)=>LABELS[k][panelLang()];
 const GROUPS = [
     {
@@ -241,12 +242,14 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
             }),
             el('span', {
                 class: 'lc-school-name',
-                text: s.name
+                text: schoolName(s)
             }),
-            el('span', {
-                class: 'lc-school-sub',
-                text: s.en
-            }),
+            ...panelLang() === 'zh' ? [
+                el('span', {
+                    class: 'lc-school-sub',
+                    text: s.en
+                })
+            ] : [],
             el('span', {
                 class: 'lc-school-sub',
                 text: `${p.done}/${p.total} ${label('skills')}`
@@ -256,12 +259,12 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
     }
     function showSchool(s) {
         stopAll();
-        heading.textContent = `${s.icon} ${s.name}`;
-        sub.textContent = `${s.en} · ${s.motto}`;
+        heading.textContent = `${s.icon} ${schoolName(s)}`;
+        sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
         upBtn.removeAttribute('hidden');
         body.replaceChildren(...whereRow(s), el('p', {
             class: 'lc-school-build',
-            text: `${label('build')}：${s.build}`
+            text: panelLang() === 'zh' ? `${label('build')}：${s.build}` : `${label('build')}: ${tr(s.build, 'en')}`
         }), ...s.skills.length ? s.skills.map((k)=>skillCard(s, k)) : [
             el('p', {
                 class: 'lc-school-say',

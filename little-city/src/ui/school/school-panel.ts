@@ -41,6 +41,8 @@ const LABELS = {
 } as const;
 type Label = keyof typeof LABELS;
 const panelLang = (): 'zh' | 'en' => (currentLang() === 'zh' ? 'zh' : 'en');
+/** The school's name in the player's language (English: the English name, which every school has). */
+const schoolName = (s: School): string => (panelLang() === 'zh' ? s.name : s.en);
 const label = (k: Label): string => LABELS[k][panelLang()];
 
 /** The groups of the list, in order. */
@@ -132,8 +134,8 @@ export function mountSchoolPanel(
       on: { click: () => showSchool(s) },
     }, [
       el('span', { class: 'lc-school-icon', text: s.icon }),
-      el('span', { class: 'lc-school-name', text: s.name }),
-      el('span', { class: 'lc-school-sub', text: s.en }),
+      el('span', { class: 'lc-school-name', text: schoolName(s) }),
+      ...(panelLang() === 'zh' ? [el('span', { class: 'lc-school-sub', text: s.en })] : []),
       el('span', { class: 'lc-school-sub', text: `${p.done}/${p.total} ${label('skills')}` }),
       bar(p.done, p.total),
     ]);
@@ -141,12 +143,12 @@ export function mountSchoolPanel(
 
   function showSchool(s: School): void {
     stopAll();
-    heading.textContent = `${s.icon} ${s.name}`;
-    sub.textContent = `${s.en} · ${s.motto}`;
+    heading.textContent = `${s.icon} ${schoolName(s)}`;
+    sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
     upBtn.removeAttribute('hidden');
     body.replaceChildren(
       ...whereRow(s),
-      el('p', { class: 'lc-school-build', text: `${label('build')}：${s.build}` }),
+      el('p', { class: 'lc-school-build', text: panelLang() === 'zh' ? `${label('build')}：${s.build}` : `${label('build')}: ${tr(s.build, 'en')}` }),
       ...(s.skills.length ? s.skills.map((k) => skillCard(s, k)) : [el('p', { class: 'lc-school-say', text: label('none') })]),
     );
     body.scrollTop = 0;

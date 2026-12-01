@@ -9,6 +9,7 @@
 // language of the activities on screen is kept here, set by mountScene from ctx.lang, and `T(text)` and `L(zh, en)` follow it.
 
 import { EN_ACTIVITIES } from './i18n-en-data/activities';
+import { EN_SCHOOL_BUILDS, EN_SCHOOL_MOTTOS } from './i18n-en-data/schools';
 import { EN_SKILLS_A } from './i18n-en-data/skills-a';
 import { EN_SKILLS_K12_HUMAN } from './i18n-en-data/skills-k12-human';
 import { EN_SKILLS_K12_LIFE } from './i18n-en-data/skills-k12-life';
@@ -30,6 +31,8 @@ const DICT: Record<string, string> = Object.assign(
   EN_SKILLS_UNI_HUMAN,
   EN_SKILLS_UNI_LIFE,
   EN_ACTIVITIES,
+  EN_SCHOOL_MOTTOS,
+  EN_SCHOOL_BUILDS,
 );
 
 /** Is there an English text for this Chinese string? */

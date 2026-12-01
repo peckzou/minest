@@ -187,3 +187,24 @@ test('a long English caption wraps at a space instead of running off the canvas'
     en.setActLang('zh');
   }
 });
+
+test('every school has an English motto and build text, and the English header strings have no Chinese', async () => {
+  const en = await built('src/school/i18n-en.js');
+  const { SCHOOLS } = await built('src/school/schools.js');
+  const bad = [];
+  for (const s of SCHOOLS) {
+    const texts = { name: s.en, motto: en.tr(s.motto, 'en'), build: en.tr(s.build, 'en') };
+    if (!en.hasEn(s.motto)) bad.push(`${s.id}: no English motto for ${s.motto}`);
+    if (!en.hasEn(s.build)) bad.push(`${s.id}: no English build text for ${s.build}`);
+    for (const [k, t] of Object.entries(texts)) if (CJK.test(t)) bad.push(`${s.id} ${k}: ${t}`);
+    assert.ok(/^[\x20-\x7e\u00c0-\u024f\u00e6\u00b7]+$/.test(s.en), `${s.id}: name ${s.en}`);
+    assert.strictEqual(en.tr(s.motto, 'zh'), s.motto, 'Chinese stays Chinese');
+  }
+  assert.deepStrictEqual(bad, []);
+});
+
+test('a Latin motto keeps its Latin and gets an English gloss', async () => {
+  const en = await built('src/school/i18n-en.js');
+  assert.strictEqual(en.tr('Veritas · 真理', 'en'), 'Veritas · Truth');
+  assert.strictEqual(en.tr('Fiat lux · 要有光', 'en'), 'Fiat lux · Let there be light');
+});
