@@ -3759,7 +3759,7 @@ function renderFlow() {
   } else if (P === 'gallery' && flow.roam) hud = `<span class="walk tip">Tap the floor to walk · drag to look round</span>` + btn('home', 'SIT DOWN', false, 'wide', 'key');
   else hud = `<span class="walk">${P === 'walk' ? 'Taking the list to the station…' : P === 'gallery' ? flow.awayText || 'At the display bay…' : 'Back to the typewriter…'}</span>`;
   el.innerHTML = hud; el.dataset.phase = P; $('tgt').hidden = P !== 'type' && P !== 'work';
-  $('hint').textContent = P === 'type' ? 'Tap the typewriter to type · Return after each word · Return on an empty line hands the list over'
+  $('hint').textContent = P === 'type' && craftSetup && !craftSetup.state.ready ? ['第 1 步 · 拖动样块选材质，拉下黄铜杆确认', '第 2 步 · 拖动样块选字体，拉下黄铜杆确认', '第 3 步 · 在调色盘上取一个颜色'][craftSetup.state.step] : P === 'type' ? 'Tap the typewriter to type · Return after each word · Return on an empty line hands the list over'
     : P === 'work' ? 'Hold the lever · turn the valve · flip the switch · pull PACK  (Space · 1 · 2 · Enter)' : '';
   $('hint').classList.toggle('off', P === 'work' && flow.auto);
 }
@@ -4579,7 +4579,7 @@ const toolkits = installToolkits({ THREE, scene, M, glassMat, std, canvasTex, me
     else if (name === 'lock') sfx.playToolheadLock();
   } });
 craftSetup = installCraftSetup({ THREE, scene, M, std, canvasTex, mesh, B, C, V, sm, reduce, mode: () => ui.mode,
-  onAdvance(st) { if (sfx && sfx.enabled) st.ready ? sfx.playToolheadLock() : sfx.playSubAssemblyPop(st.step); if (!cur.buf.length) { cur.dispose(); cur = newCur(); } if (st.step === 2) setDeskZone('palette'); if (st.ready) { notice('准备完成 · 现在可以把清单交给制造机器'); setDeskZone('all'); } },
+  onAdvance(st) { if (sfx && sfx.enabled) st.ready ? sfx.playToolheadLock() : sfx.playSubAssemblyPop(st.step); if (!cur.buf.length) { cur.dispose(); cur = newCur(); } if (st.step === 2) setDeskZone('palette'); if (st.ready) { notice('准备完成 · 现在可以把清单交给制造机器'); setDeskZone('all'); } renderFlow(); },
   onChange() {}
 });
 /* 2.0: the holo workspace drives the same production state with light controls instead of the room's hardware */
@@ -4633,7 +4633,7 @@ function chooseKit(id) {
   if (!MODES[id]) return false;
   if (cur.buf.length || flow.phase === 'work') { notice('先完成台上的这个词，再换工具'); return false; }
   if (ui.mode === id) { notice(`${MODES[id].label} 的工具已在工具车上`); return true; }
-  setMode(id); if (craftSetup) craftSetup.begin(id); setDeskZone('setup'); notice(`已取下 ${MODES[id].label} 工具套件 · 第一步：拖动选材质`); return true;
+  setMode(id); if (craftSetup) craftSetup.begin(id); setDeskZone('setup'); renderFlow(); notice(`已取下 ${MODES[id].label} 工具套件 · 第一步：拖动选材质`); return true;
 }     // the craft in hand: the word on the platform keeps its own
 for (const b of $('wsSwitch').children) { b.classList.toggle('on', b.dataset.ws === WS); b.setAttribute('aria-pressed', String(b.dataset.ws === WS)); b.title = WORKSPACES[b.dataset.ws]; b.addEventListener('click', () => setWorkspace(b.dataset.ws)); }
 $('tabGal').addEventListener('click', e => { e.currentTarget.blur(); openPanel('gal'); });
