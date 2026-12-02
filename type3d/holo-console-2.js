@@ -154,7 +154,7 @@ export function installHoloConsole(ctx) {
     L.lead = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-IW / 2 + 0.02, IH / 2, 0), new THREE.Vector3(-IW / 2 + 0.02, IH / 2 + 0.1 + i * 0.135, 0)]), lineMat(i === 4 ? AM : CY, 0)); g.add(L.lead);
     return L;
   });
-  hit(core, IW * 1.05, IH * 1.25, 0.5, { type: 'item' });
+  const itemHit = hit(core, IW * 1.05, IH * 1.25, 0.5, { type: 'item' });
   // four tool emitters at the corners of the cage: the armed one keeps a beam on the Item
   const emitters = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([sx, sy], i) => {
     const g = add(core, new THREE.Group(), sx * 1.02, sy * 0.62, 0.12);
@@ -407,7 +407,7 @@ export function installHoloConsole(ctx) {
       lastStep = step;
     }
     // the page forms the real piece in the core: the layered Item steps aside until the next Item is started
-    const choice = [st.mode, s.step, s.material, s.font, st.colorHex].join('|');
+    const choice = [st.mode, s.step, s.material, s.font, st.colorHex, st.word].join('|');
     if (st.fab) hideItem = made = true; else if (lastFab) shown = choice; else if (hideItem && choice !== shown) hideItem = false;
     hideK += ((hideItem ? 1 : 0) - hideK) * ease(dt * 6); liftK += ((made ? 1 : 0) - liftK) * ease(dt * 6);   // the finished piece keeps the centre; the next Item is laid out above it
     if (!!st.fab !== lastFab) { lastFab = !!st.fab; if (st.fab) { fire(GR); setExplode(0); } else { doneT = 0; fire(0xffffff); } }
@@ -451,7 +451,7 @@ export function installHoloConsole(ctx) {
     if (!spin.held) { spin.yaw += spin.vel * dt; spin.vel *= Math.exp(-dt * 1.6); if (Math.abs(spin.vel) < 0.15) spin.yaw += (Math.round(spin.yaw / TAU) * TAU - spin.yaw) * ease(dt * 2.2); }
     const fabA = st.fab ? 1 : 0; update.fab = (update.fab || 0) + (fabA - (update.fab || 0)) * ease(dt * 5); const F = update.fab;
     item.rotation.y = spin.yaw + E * -0.72 + Math.sin(time * 0.5) * 0.12 * motion * (1 - E); item.rotation.x = E * 0.1;
-    item.visible = hideK < 0.97; item.scale.setScalar(Math.max(0.001, boot(0.05) * (1 + state.pulse * 0.06) * (1 - hideK) * (1 - liftK * 0.2))); item.position.y = liftK * 0.62 - hideK * 0.5;
+    item.visible = hideK < 0.97; item.scale.setScalar(Math.max(0.001, boot(0.05) * (1 + state.pulse * 0.06) * (1 - hideK) * (1 - liftK * 0.2))); item.position.y = liftK * 0.62 - hideK * 0.5; itemHit.position.y = item.position.y;
     layers.forEach((L, i) => {
       L.g.position.z = (i - 2) * (0.012 + E * 0.4) + Math.sin(time * 1.1 + i) * 0.012 * E * motion;
       const k = (1 - hideK) * (i === 3 && !(s.color || step >= 2) ? 0.25 : 1) * (i === 2 && step < 1 ? 0.75 : 1);
