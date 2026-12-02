@@ -359,7 +359,7 @@ body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
 @media (pointer:coarse){#wsSwitch button{min-height:34px;padding:0 13px}}
 @media (max-width:560px){#viewBtn{position:relative;top:38px}}
 body.ws-wood{--ink:#f1e7d8;--dim:rgba(241,231,216,.52);--faint:rgba(241,231,216,.16);--g:#ff5a2a;--panel:rgba(18,12,8,.76);--warn:#ffb36b}
-#holoKeys{display:none}body.ws-holo #holoKeys{display:inline-block}
+#holoKeys{display:none}body.ws-holo #holoKeys{display:inline-block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tkbh,0px) + max(46px,env(safe-area-inset-bottom) + 40px));z-index:6;white-space:nowrap}
 body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{display:none!important}
 </style>
 </head>
