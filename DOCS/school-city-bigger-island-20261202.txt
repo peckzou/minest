@@ -212,3 +212,25 @@ FEAT-003 and FEAT-004: Places to discover, performance, notes (2026-12-05)
     after  (this branch):                             resolve 3.40 / 2.62 / 2.65 s, heap used 49 MB, rss 245 MB
   The first run includes module loading; later runs are about 0.3 s slower (districts, 500 more trees). The earlier note of 1.7 s and
   340 MB came from a different method (the browser build); the numbers here are comparable with each other only.
+
+== Finishing round (review of the beautification round) ==
+- U13 country lanes: the one-in-three hedge thinning now applies only to a town with 20 or more university buildings
+  (the School City); every other town and City mode keep upstream's hedgerows. NOTICE.md updated.
+- Level-up on a Place find: hero.ts findPlaces compares the level before and after the finds' XP and queues the same
+  level-up sequence a skill plays (no gear card). The sequence outcome has gear: null.
+- bonusXp: progress.ts has setBonusXpSource(); learnerOfProgress and learnOutcome use it when no bonusXp is passed.
+  main.ts registers placesXp(placesFound), so no caller can compute a lower level.
+- Facilities: the scenario now always console.error()s a facility that fails to build; districts.test.cjs asserts that
+  every DISTRICT_THINGS entry has a block in the built world.
+- Locate height: Place locate passes hero.groundAt(...) = ny / CELL_H (levels); the school panel passes
+  centerOf(slot).y = 1 + floors / 2 (levels). Same unit (levels, the unit glideTo takes). No change.
+- Orchard note no longer mentions beehives (zh and English).
+- Ink: LOOK.inkOverview (width) and LOOK.inkOverviewStrength (edge strength) are new, default 1 (= upstream).
+  At the far overview the outline width and the silhouette/seam/crease strengths are scaled by them, fading back to
+  1 at playing zoom (same closeness as the widths). main.ts sets 0.55 and 0.7 for the School City only (its scenario,
+  the saved town, or the first visit); other scenarios and random islands keep 1. Hedges are thinned by U13 above;
+  the dark tree dots are tree outlines and get thinner with the rest. Not seen in a browser.
+- Decision, hard-coded homes, kindergarten, chapel, lighthouse and the walkability test proxy: left as they are. They are
+  fixed slots the skills panel also reads (school-town.ts), so deriving them from anchors would move the school
+  buildings the panel's "where" rows point at; the test proxy (nodes of the plan's paths) matches how the plan lays
+  streets. Revisit if the town layout becomes generated.

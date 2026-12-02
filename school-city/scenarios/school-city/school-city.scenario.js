@@ -150,7 +150,7 @@ export default scenario({
                 });
                 else if (t.kind === 'windmill') b.put('windmill', t.x, t.z);
             } catch (e) {
-                if (globalThis.SCHOOL_DEBUG) console.error('facility skipped', JSON.stringify(t), String(e));
+                console.error('school-city: facility skipped', JSON.stringify(t), String(e));
             }
         }
         const tree = (x, z)=>{

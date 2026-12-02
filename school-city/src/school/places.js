@@ -166,8 +166,8 @@ const SPECS = [
         id: 'orchard',
         zh: '果园',
         en: 'Orchard',
-        zhNote: '果树排得整整齐齐，树下有蜂箱。',
-        enNote: 'Fruit trees in rows, with beehives beneath.',
+        zhNote: '果树排得整整齐齐，树下的草修得短短的。',
+        enNote: 'Fruit trees in tidy rows, with the grass mown short beneath.',
         zhHint: '城南的果树林',
         enHint: 'The rows of fruit trees in the south',
         at: [

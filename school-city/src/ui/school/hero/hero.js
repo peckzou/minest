@@ -5,7 +5,7 @@ import { poseOf, rigMatrices } from '../../../parts/people/pose.js';
 import { createRouter } from '../../../life/people/route.js';
 import { AVENUE_X, MAIN_STREET_Z, centerOf, slotOf } from '../../../school/school-town.js';
 import { PLACE_XP, discover } from '../../../school/places.js';
-import { RARITY_INFO, STAT_NAMES } from '../../../school/gear.js';
+import { RARITY_INFO, STAT_NAMES, levelOf } from '../../../school/gear.js';
 import { JUMP_SECONDS, RUN_FROM, RUN_SPEED, WALK_SPEED, clamp, easeOut, effectBudget, followStep, glideFactor, jumpAt, makePath, nearestNode, pickNode, pop, readHero, sampleAt, settle, timelineOf, turnBetween, walkSpeed, widthFor, writeHero } from '../../../school/hero-logic.js';
 import { sharedAudioContext } from '../activities/kinds/piano-rhythm.js';
 import { auraMesh, bitMesh, bookMesh, BIT_COLORS, companionMesh, wornArt } from './gear-art.js';
@@ -850,7 +850,7 @@ export function createHero(deps) {
             followHold = 2.5;
         }
         ensureBits();
-        if (s.outcome.fresh) fx.flyCard(s.outcome.gear, s.from, screenPoint(), s.tl.fly * 1000, s.budget.motion);
+        if (s.outcome.fresh && s.outcome.gear) fx.flyCard(s.outcome.gear, s.from, screenPoint(), s.tl.fly * 1000, s.budget.motion);
     }
     function runSequence(dt) {
         const s = seq;
@@ -858,12 +858,12 @@ export function createHero(deps) {
         s.t += dt;
         const tl = s.tl;
         const g = s.outcome.gear;
-        const rar = RARITY_INFO[g.rarity];
+        const rar = g ? RARITY_INFO[g.rarity] : null;
         if (s.outcome.fresh && !(s.fired & 1) && s.t >= tl.jump) {
             s.fired |= 1;
             startJump(0.9);
         }
-        if (s.outcome.fresh && !(s.fired & 2) && s.t >= tl.flash) {
+        if (g && rar && s.outcome.fresh && !(s.fired & 2) && s.t >= tl.flash) {
             s.fired |= 2;
             const learner = deps.learner();
             const equippedNow = learner.equipped[g.slot]?.skillId === g.skillId;
@@ -960,6 +960,28 @@ export function createHero(deps) {
             fx.say(`+${PLACE_XP} ${word('xp')}`, '#d98f1c', screenPoint(), 300 * i + 150, 1);
         });
         if (b.motion && jumpT < 0) startJump(0.4);
+        const now = deps.learner().level;
+        const was = levelOf(now.xp - fresh.length * PLACE_XP);
+        if (placed && now.level > was.level) {
+            queue.push({
+                outcome: {
+                    gear: null,
+                    before: was,
+                    after: now,
+                    newSets: [],
+                    fresh: false
+                },
+                from: null,
+                onEnd: ()=>undefined,
+                t: 0,
+                tl: timelineOf(true, false, b.pace),
+                budget: b,
+                fired: 0,
+                levelUp: true,
+                setDone: false
+            });
+            if (!seq) nextSequence();
+        }
         onDiscoverCb?.(fresh);
     }
     function firstPlace() {

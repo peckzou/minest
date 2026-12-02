@@ -141,8 +141,8 @@ export default scenario({
         else if (t.kind === 'house') b.house(t.x, t.z, { floors: t.floors, color: t.color });
         else if (t.kind === 'windmill') b.put('windmill', t.x, t.z);
       } catch (e) {
-        // A facility that does not fit its ground is left out; the tests count what is there.
-        if ((globalThis as { SCHOOL_DEBUG?: boolean }).SCHOOL_DEBUG) console.error('facility skipped', JSON.stringify(t), String(e));
+        // A facility that does not fit its ground is left out, and said so (always): the districts test also asserts that each one stands.
+        console.error('school-city: facility skipped', JSON.stringify(t), String(e));
       }
     }
 

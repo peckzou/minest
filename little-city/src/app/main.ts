@@ -50,7 +50,7 @@ import { createInterface, type Interface } from '@/ui/interface';
 import { mountSchoolPanel, type SchoolPanel } from '@/ui/school/school-panel'; // minest: the School City's skills panel
 import { createHero } from '@/ui/school/hero/hero'; // minest: the School City's learner character
 import { mountHeroPanel } from '@/ui/school/hero/hero-panel';
-import { learnerOfProgress, readProgress } from '@/ui/school/progress';
+import { learnerOfProgress, readProgress, setBonusXpSource } from '@/ui/school/progress';
 import { placesXp, readPlaces } from '@/school/places'; // minest: Places found
 import { decodeTown, encodeTown, isTall, loadTown } from '@/world/save';
 import type { PostTown } from '@/ui/forum-button';
@@ -63,6 +63,7 @@ import { browserLibrary } from './library';
 import { createKeeper, ID_KEY } from './towns';
 import { dismissLoader } from './loader';
 import { setCoat } from '@/style/coats'; // minest
+import { setStyle } from '@/core/style'; // minest
 import type { Decor } from '@/minest/decor'; // minest
 import { consoleAnswers, consoleHello, consoleLang, consoleMode, rest, sendConsole } from './console'; // minest: My World's console
 import { connectConsole } from '@/ui/console-keys'; // minest
@@ -127,6 +128,8 @@ const shared = consoleMode ? null : townFromHash(location.hash);
 let visiting = false;
 let start: GameStart;
 let scenarioCamera: CameraSpec | undefined;
+// minest: the School City (its scenario, the player's saved town, or the first visit) draws its overview with lighter ink.
+let schoolLook = false;
 if (shared?.ok) {
   start = townOf(shared.world);
   visiting = saved !== null;
@@ -135,8 +138,10 @@ if (shared?.ok) {
   const built = buildScenario(scn);
   start = { world: built.world, terrain: built.terrain, resolve: scenarioResolveOptions(scn) };
   scenarioCamera = built.cameras[0];
+  schoolLook = scn.name === 'school-city';
 } else if (saved) {
   start = townOf(saved);
+  schoolLook = true;
   keeper.current = keeper.savedId;
 } else if (consoleMode && asked?.start === 'island') {
   start = freshIsland(newSeed());
@@ -147,8 +152,13 @@ if (shared?.ok) {
   const built = buildScenario((await import('../../scenarios/school-city/school-city.scenario')).default);
   start = townOf(built.world);
   scenarioCamera = built.cameras[0];
+  schoolLook = true;
 } else {
   start = freshIsland(seedParam !== null ? Number(seedParam) | 0 : newSeed());
+}
+if (schoolLook) {
+  setStyle('look', 'inkOverview', 0.55);
+  setStyle('look', 'inkOverviewStrength', 0.7);
 }
 
 // ── device settings ──────────────────────────────────────────────────────
@@ -575,6 +585,7 @@ ui = createInterface({
 // minest: the School City's learner (a figure in the town that wears what is learned) and its sheet.
 let schoolPanel: SchoolPanel | null = null;
 const placesFound = readPlaces(storage());
+setBonusXpSource(() => placesXp(placesFound));
 const schoolLearner = () => learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()), placesXp(placesFound));
 const hero = createHero({
   view,

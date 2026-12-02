@@ -22,7 +22,7 @@ import { createRouter, type Router } from '@/life/people/route';
 import { AVENUE_X, MAIN_STREET_Z, centerOf, slotOf } from '@/school/school-town';
 import { PLACE_XP, discover, type Place } from '@/school/places';
 import type { School } from '@/school/schools';
-import { RARITY_INFO, STAT_NAMES, type Gear, type Learner, type Slot } from '@/school/gear';
+import { RARITY_INFO, STAT_NAMES, levelOf, type Gear, type Learner, type Slot } from '@/school/gear';
 import {
   JUMP_SECONDS, RUN_FROM, RUN_SPEED, WALK_SPEED, clamp, easeOut, effectBudget, followStep, glideFactor, jumpAt, makePath, nearestNode,
   pickNode, pop, readHero, sampleAt, settle, timelineOf, turnBetween, walkSpeed, widthFor, writeHero,
@@ -221,8 +221,10 @@ export function createHero(deps: HeroDeps): Hero {
   let dustClock = 0;
 
   // ---- sequences ----
+  /** A learned skill's outcome; a Place find that raises the level has no gear and nothing fresh. */
+  type SeqOutcome = Omit<LearnOutcome, 'gear'> & { gear: Gear | null };
   interface Seq {
-    outcome: LearnOutcome; from: { x: number; y: number } | null; onEnd: () => void;
+    outcome: SeqOutcome; from: { x: number; y: number } | null; onEnd: () => void;
     t: number; tl: Timeline; budget: Budget; fired: number; levelUp: boolean; setDone: boolean;
   }
   const queue: Seq[] = [];
@@ -778,7 +780,7 @@ export function createHero(deps: HeroDeps): Hero {
       followHold = 2.5;
     }
     ensureBits();
-    if (s.outcome.fresh) fx.flyCard(s.outcome.gear, s.from, screenPoint(), s.tl.fly * 1000, s.budget.motion);
+    if (s.outcome.fresh && s.outcome.gear) fx.flyCard(s.outcome.gear, s.from, screenPoint(), s.tl.fly * 1000, s.budget.motion);
   }
 
   function runSequence(dt: number): void {
@@ -787,12 +789,12 @@ export function createHero(deps: HeroDeps): Hero {
     s.t += dt;
     const tl = s.tl;
     const g = s.outcome.gear;
-    const rar = RARITY_INFO[g.rarity];
+    const rar = g ? RARITY_INFO[g.rarity] : null;
     if (s.outcome.fresh && !(s.fired & 1) && s.t >= tl.jump) {
       s.fired |= 1;
       startJump(0.9);
     }
-    if (s.outcome.fresh && !(s.fired & 2) && s.t >= tl.flash) {
+    if (g && rar && s.outcome.fresh && !(s.fired & 2) && s.t >= tl.flash) {
       s.fired |= 2;
       // The gear appears on the figure, in a flash and a splash of ink.
       const learner = deps.learner();
@@ -878,6 +880,16 @@ export function createHero(deps: HeroDeps): Hero {
       fx.say(`+${PLACE_XP} ${word('xp')}`, '#d98f1c', screenPoint(), 300 * i + 150, 1);
     });
     if (b.motion && jumpT < 0) startJump(0.4);
+    // The XP of the finds may carry the learner over a level: the same sequence as a learned skill's, without the gear.
+    const now = deps.learner().level;
+    const was = levelOf(now.xp - fresh.length * PLACE_XP);
+    if (placed && now.level > was.level) {
+      queue.push({
+        outcome: { gear: null, before: was, after: now, newSets: [], fresh: false }, from: null, onEnd: () => undefined,
+        t: 0, tl: timelineOf(true, false, b.pace), budget: b, fired: 0, levelUp: true, setDone: false,
+      });
+      if (!seq) nextSequence();
+    }
     onDiscoverCb?.(fresh);
   }
 

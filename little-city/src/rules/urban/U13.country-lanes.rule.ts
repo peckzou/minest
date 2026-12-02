@@ -45,6 +45,8 @@ const MILE = 8;
 const GATE_RUN = 5;
 /** No two milestones nearer than this (two lanes' lattices can fall close by a crossing). */
 const MILE_GAP = 5;
+/** A town with this many university buildings is the School City (minest). */
+const SCHOOL_CITY_UNIVERSITIES = 20;
 
 export default defineRule<Placed[]>({
   id: RULE,
@@ -52,7 +54,11 @@ export default defineRule<Placed[]>({
   tier: 2,
   priority: 870,
   about: 'Reads: countryside (lane cells with nothing built near), streets, wildGrass, landUse, clearways. Claims: the slots of its field gates and milestones; hedgerows claim nothing.',
-  find({ facts, seed }) {
+  find({ facts, plan, seed }) {
+    // minest: the School City (a town of many universities) thins its hedgerows; every other town keeps upstream's.
+    let universities = 0;
+    for (const r of plan.roles.values()) if (r.role === 'university') universities++;
+    const thin = universities >= SCHOOL_CITY_UNIVERSITIES;
     const clear = clearways(facts);
     const grass = wildGrass(facts);
     const uses = landUse(facts);
@@ -94,8 +100,8 @@ export default defineRule<Placed[]>({
           if (verge(c, d) !== NO_CELL) want.push(d);
           else if (verge(c, opposite(d)) !== NO_CELL && !sides(c).includes(opposite(d))) want.push(opposite(d));
         }
-        // minest: a hedgerow only along every third stretch of six cells, so a long lane is not walled in.
-        if (want.length && Math.floor((keyX(c) + keyZ(c)) / 6) % 3 === 0) hedged.set(c, want);
+        // minest: in the School City a hedgerow only along every third stretch of six cells, so a long lane is not walled in.
+        if (want.length && (!thin || Math.floor((keyX(c) + keyZ(c)) / 6) % 3 === 0)) hedged.set(c, want);
       }
     }
     const isHedged = (c: CellKey, d: Dir4): boolean => c !== NO_CELL && (hedged.get(c)?.includes(d) ?? false);

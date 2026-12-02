@@ -67,6 +67,15 @@ test('every district has an English name, a place on the island and no building 
   assert.ok(d.DISTRICTS.length >= 10, 'at least ten districts');
 });
 
+test('every facility of DISTRICT_THINGS is in the built world', async () => {
+  const { r } = await resolve();
+  const d = await built('src/school/school-districts.js');
+  const built_ = new Set();
+  for (const cell of r.world.blocks.keys()) built_.add(at(cell).join());
+  const missing = d.DISTRICT_THINGS.filter((t) => t.kind !== 'tree' && !d.thingCells(t).some(([x, z]) => built_.has(x + ',' + z)));
+  assert.deepStrictEqual(missing, [], 'facilities that failed to build: ' + JSON.stringify(missing));
+});
+
 test('facilities stand on level ground and decks lie level with the shore', async () => {
   const { ground } = await resolve();
   const d = await built('src/school/school-districts.js');

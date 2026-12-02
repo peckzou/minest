@@ -1862,13 +1862,16 @@ export function createTownView(canvas, opts = {}) {
             cu.uUp.value.copy(pu.uUp.value);
             cu.uForward.value.copy(pu.uForward.value);
             cu.uCss.value = css;
-            const outline = (LOOK.inkWidthFar + (LOOK.inkWidth - LOOK.inkWidthFar) * closeness) * Math.max(0.7, beyond);
+            const farShare = 1 - closeness;
+            const thin = 1 - (1 - LOOK.inkOverview) * farShare;
+            const strong = 1 - (1 - LOOK.inkOverviewStrength) * farShare;
+            const outline = (LOOK.inkWidthFar + (LOOK.inkWidth - LOOK.inkWidthFar) * closeness) * Math.max(0.7, beyond) * thin;
             const ease = Math.min(1, Math.max(0, (closeness - 0.25) / 0.6));
             const inner = outline + (Math.min(outline, LOOK.inkWidthInner) - outline) * ease * ease * (3 - 2 * ease);
             cu.uThick.value = outline;
             cu.uInner.value = inner / Math.max(1e-3, outline);
             cu.uDepthT.value = LOOK.inkDepth;
-            cu.uWeights.value.set(LOOK.inkSilhouette, LOOK.inkSeam * detail, LOOK.inkCrease * detail);
+            cu.uWeights.value.set(LOOK.inkSilhouette * strong, LOOK.inkSeam * detail * strong, LOOK.inkCrease * detail * strong);
             cu.uWobble.value = LOOK.wobble;
             cu.uBoil.value = LOOK.boil;
             cu.uPaperAmt.value = LOOK.paper;

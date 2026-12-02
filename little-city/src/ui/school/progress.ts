@@ -78,8 +78,15 @@ export function totalProgress(progress: Progress): { done: number; total: number
 // All of it is worked out from the record above: nothing more is stored, so old records stay valid and the key stays
 // 'lc:school:v2'.
 
+let bonusSource: () => number = () => 0;
+/** Where the XP from outside the skills (the Places found) comes from; a caller that passes no `bonusXp` gets it, so it never computes a lower level. */
+export function setBonusXpSource(source: () => number): void {
+  bonusSource = source;
+}
+const bonusXpNow = (): number => bonusSource();
+
 /** The gear, level, stats, set bonuses and strand mastery of a progress record. */
-export function learnerOfProgress(progress: Progress, bonusXp = 0): Learner {
+export function learnerOfProgress(progress: Progress, bonusXp: number = bonusXpNow()): Learner {
   return learnerOf(progress, undefined, bonusXp);
 }
 
@@ -103,7 +110,7 @@ export interface LearnOutcome {
 }
 
 /** Level before and after a skill is marked done, and the set bonuses it newly completes: for the level-up effect. */
-export function learnOutcome(progress: Progress, skill: Skill, bonusXp = 0): LearnOutcome {
+export function learnOutcome(progress: Progress, skill: Skill, bonusXp: number = bonusXpNow()): LearnOutcome {
   const was = progress[skill.id]?.done === true;
   const before = learnerOf(progress, undefined, bonusXp);
   const setsBefore = new Set(before.bonuses.map((b) => b.strand));

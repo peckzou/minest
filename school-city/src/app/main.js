@@ -20,7 +20,7 @@ import { createInterface } from '../ui/interface.js';
 import { mountSchoolPanel } from '../ui/school/school-panel.js';
 import { createHero } from '../ui/school/hero/hero.js';
 import { mountHeroPanel } from '../ui/school/hero/hero-panel.js';
-import { learnerOfProgress, readProgress } from '../ui/school/progress.js';
+import { learnerOfProgress, readProgress, setBonusXpSource } from '../ui/school/progress.js';
 import { placesXp, readPlaces } from '../school/places.js';
 import { decodeTown, encodeTown, isTall, loadTown } from '../world/save.js';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics.js';
@@ -32,6 +32,7 @@ import { browserLibrary } from './library.js';
 import { createKeeper, ID_KEY } from './towns.js';
 import { dismissLoader } from './loader.js';
 import { setCoat } from '../style/coats.js';
+import { setStyle } from '../core/style.js';
 import { consoleAnswers, consoleHello, consoleLang, consoleMode, rest, sendConsole } from './console.js';
 import { connectConsole } from '../ui/console-keys.js';
 import { currentLang, LANG_KEY, loadLanguage, pickLang, t } from '../i18n/index.js';
@@ -82,6 +83,7 @@ const shared = consoleMode ? null : townFromHash(location.hash);
 let visiting = false;
 let start;
 let scenarioCamera;
+let schoolLook = false;
 if (shared?.ok) {
     start = townOf(shared.world);
     visiting = saved !== null;
@@ -94,8 +96,10 @@ if (shared?.ok) {
         resolve: scenarioResolveOptions(scn)
     };
     scenarioCamera = built.cameras[0];
+    schoolLook = scn.name === 'school-city';
 } else if (saved) {
     start = townOf(saved);
+    schoolLook = true;
     keeper.current = keeper.savedId;
 } else if (consoleMode && asked?.start === 'island') {
     start = freshIsland(newSeed());
@@ -103,8 +107,13 @@ if (shared?.ok) {
     const built = buildScenario((await import('../../scenarios/school-city/school-city.scenario.js')).default);
     start = townOf(built.world);
     scenarioCamera = built.cameras[0];
+    schoolLook = true;
 } else {
     start = freshIsland(seedParam !== null ? Number(seedParam) | 0 : newSeed());
+}
+if (schoolLook) {
+    setStyle('look', 'inkOverview', 0.55);
+    setStyle('look', 'inkOverviewStrength', 0.7);
 }
 const inkParam = params.get('ink');
 setCoat(params.get('original') === '1' ? null : params.get('coat'));
@@ -518,6 +527,7 @@ ui = createInterface({
 });
 let schoolPanel = null;
 const placesFound = readPlaces(storage());
+setBonusXpSource(()=>placesXp(placesFound));
 const schoolLearner = ()=>learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()), placesXp(placesFound));
 const hero = createHero({
     view,
