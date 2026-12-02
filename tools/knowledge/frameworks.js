@@ -253,7 +253,7 @@
       dropStage();
       var host = document.createElement('div'); host.className = 'fw-stage';
       ui.stage = { id: f.id, host: host, api: null };
-      ui.stage.api = FX.mount(host, { type: f.structureType, concepts: f.concepts, relationships: f.relationships, color: COL[f.collection][1], title: f.myName || f.name,
+      ui.stage.api = FX.mount(host, { model: f.id, type: f.structureType, concepts: f.concepts, relationships: f.relationships, color: COL[f.collection][1], title: f.myName || f.name,
         groupColors: f.id === 'periodic-table' ? ECOL : null, ratings: lastRatings(f), cat: ui.cat || '',
         onSelect: function (id) {
           if (!ui.open || ui.fw !== f.id) return;

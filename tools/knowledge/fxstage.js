@@ -127,12 +127,17 @@
     '.fxs-cap b{display:block;font-size:14px;font-weight:700;letter-spacing:-.1px}',
     '.fxs-cap small{display:block;font-size:11.5px;opacity:.72}',
     '.fxs-cap span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;opacity:.86;margin-top:2px}',
+    'html.kn-light .fxs.fxs-dk{background:#0b0f1c}html.kn-light .fxs.fxs-dk .fxs-hint,html.kn-light .fxs.fxs-dk .fxs-prog,html.kn-light .fxs.fxs-dk .fxs-cap{color:rgba(236,240,255,.9)}',
+    'html.kn-light .fxs.fxs-dk .fxs-prog{background:rgba(12,16,30,.62)}html.kn-light .fxs.fxs-dk .fxs-cap{background:rgba(12,16,30,.7)}html.kn-light .fxs.fxs-dk .fxs-ctl button{background:rgba(12,16,30,.66);color:rgba(236,240,255,.9);border-color:rgba(160,172,214,.34)}',
+    '.fxs.fxs-lt{background:#eef1f8}.fxs.fxs-lt .fxs-hint,.fxs.fxs-lt .fxs-prog,.fxs.fxs-lt .fxs-cap{color:#1d2238}.fxs.fxs-lt .fxs-prog{background:rgba(255,255,255,.72)}.fxs.fxs-lt .fxs-cap{background:rgba(255,255,255,.82)}.fxs.fxs-lt .fxs-ctl button{background:rgba(255,255,255,.78);color:#1d2238;border-color:rgba(60,70,110,.2)}',
     '@media (prefers-reduced-motion:reduce){.fxs-cap,.fxs-hint,.fxs-ctl button{transition:none}}'
   ].join('\n');
   function css() { if (doc.getElementById('fxs-css')) return; var s = doc.createElement('style'); s.id = 'fxs-css'; s.textContent = CSS; doc.head.appendChild(s); }
 
   // ------------------------------------------------------------------ the stage
-  var SCENES = {};
+  var SCENES = {}, MODELS = {};
+  /** helpers a model's own scene may use (tools/knowledge/fxmodels.js) */
+  var KIT = { TAU: TAU, PAL: PAL, FONT: FONT, reduce: reduce, clamp: clamp, rgba: rgba, mix: mix, easeOut: easeOut, backOut: backOut, byOrder: byOrder, short: short, snapRot: snapRot, topStep: topStep };
   function mount(host, opt) {
     opt = opt || {}; css();
     var type = opt.type === 'world' ? 'world' : SCENES[opt.type] ? opt.type : 'dimensions';
@@ -177,11 +182,13 @@
     };
     st.colorOf = function (group, groups) { var i = groups ? groups.indexOf(group) : -1; return i < 0 ? st.col : PAL[i % PAL.length]; };
 
-    scene = SCENES[type](st, ctx);
+    scene = opt.model && MODELS[opt.model] ? MODELS[opt.model](st, ctx, KIT) : SCENES[type](st, ctx);
+    if (scene.hint) hintEl.textContent = scene.hint;
+    if (scene.dark) el.classList.add('fxs-dk'); else if (scene.light) el.classList.add('fxs-lt');   // …and a daylight picture keeps the light dress in the dark look                                   // a picture with its own night keeps the dark dress in the light look
 
     // ---- view
     function theme() {
-      st.dark = opt.dark != null ? !!opt.dark : !doc.documentElement.classList.contains('kn-light');
+      st.dark = scene && scene.dark ? true : scene && scene.light ? false : opt.dark != null ? !!opt.dark : !doc.documentElement.classList.contains('kn-light');
       st.ink = st.dark ? '#eef1ff' : '#1b2036'; st.sub = st.dark ? 'rgba(214,222,255,.62)' : 'rgba(40,48,80,.62)'; st.line = st.dark ? 'rgba(150,164,214,.28)' : 'rgba(60,72,120,.22)';
       st.face = st.dark ? '#0b0f1c' : '#eef1f8';
     }
@@ -244,6 +251,7 @@
       for (var i = st.sparks.length - 1; i >= 0; i--) { var p = st.sparks[i]; p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy = p.vy * 0.96 + 0.05; p.life -= 0.022; if (p.life <= 0) st.sparks.splice(i, 1); }
     }
     function backdrop() {
+      if (scene.backdrop) { scene.backdrop(st.w, st.h); return; }
       var w = st.w, h = st.h, g = ctx.createRadialGradient(w / 2, h * 0.46, 10, w / 2, h * 0.46, Math.max(w, h) * 0.75);
       if (st.dark) { g.addColorStop(0, mix('#111831', st.col, 0.16)); g.addColorStop(1, '#070a14'); } else { g.addColorStop(0, mix('#ffffff', st.col, 0.07)); g.addColorStop(1, mix('#e6eaf5', st.col, 0.08)); }
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
@@ -820,5 +828,5 @@
     return scene;
   };
 
-  return { mount: mount, types: Object.keys(SCENES), _t: { buildTree: buildTree, treeLayout: treeLayout, atomOf: atomOf, snapRot: snapRot, topStep: topStep, worldConcepts: worldConcepts } };
+  return { mount: mount, types: Object.keys(SCENES), models: MODELS, model: function (id, make) { MODELS[id] = make; }, _t: { buildTree: buildTree, treeLayout: treeLayout, atomOf: atomOf, snapRot: snapRot, topStep: topStep, worldConcepts: worldConcepts } };
 });
