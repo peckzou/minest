@@ -1,23 +1,11 @@
 'use strict';
-// My World's buildings in the little city (little-city/src/minest): every Almanac recipe makes what it says, the other
-// buildings of every scenario stay what they were, and blueprints set down are read back as their building.
-const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const { spawnSync } = require('node:child_process'), { pathToFileURL } = require('node:url');
-const repo = path.resolve(__dirname, '../..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'lc-bld-'));
-test.after(() => fs.rmSync(out, { recursive: true, force: true }));
-test.before(() => { const r = spawnSync(process.execPath, ['--no-warnings', path.join(repo, 'tools/little-city/build-static.mjs'), '--modules', '--out', out], { encoding: 'utf8' }); assert.strictEqual(r.status, 0, r.stderr); fs.writeFileSync(path.join(out, 'package.json'), '{"type":"module"}\n'); });
-const M = (p) => import(pathToFileURL(path.join(out, 'src', p)).href);
+// My World's buildings in the little city (little-city/src/minest): looks, pictures, Auto blocks, coats, moving pieces and clips.
+// The Almanac recipes, the other scenarios and the blueprints are in buildings-recipes-*, buildings-scenarios-* and
+// buildings-blueprints (the release runner gives each file 30 s).
+const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
+const { repo, setup } = require('./buildings-shared.js');
+const M = setup();
 
-/** The bigger maps (84 x 84, then 150 x 150) left a few upstream scenarios that cannot be built at all: they place things at fixed
-    coordinates on a generated island, and the island is not there any more (a dock or stairs inside the ground, a floor on water, no
-    ground to shape, no site for a bridge). Those are counted and passed over; the rest are checked. */
-const UNBUILT = /inside the ground|no ground to shape|cannot go on water|needs firm ground|no crossing or pier site/;
-const tryBuild = (f, skipped, name) => { try { return f(); } catch (e) { if (!UNBUILT.test(e.message)) throw e; skipped.push(name); return null; } };
-test('every Almanac recipe, upstream ones too, makes the building it promises', async () => {
-  const { ENTRIES, guideScenario } = await M('guide/entries.js'), { contentsOf, holds } = await M('guide/proof.js'), { resolveScenario } = await M('scenario/scenario.js');
-  const skipped = []; for (const e of ENTRIES) for (const also of [undefined, ...(e.also ?? []).map((_, i) => i)]) { const r = tryBuild(() => resolveScenario(guideScenario(e, also)), skipped, e.id); if (!r) continue; const t = contentsOf(r.shape, r.dressing); assert.strictEqual(holds(e.proof, t), true, e.id + ' made ' + [...t.roles]); }
-  assert.ok(skipped.length <= 3 && !skipped.some((id) => id.startsWith('minest-')), 'not built: ' + skipped.join());
-});
 test('each of the sixteen has its look, its picture, its collection stamp, Chinese words and a room name', async () => {
   const { BUILDINGS, NATIVE } = await M('minest/buildings.js'), { ENTRIES, guideScenario } = await M('guide/entries.js'), { COLLECTION } = await M('guide/collection.js'), { resolveScenario } = await M('scenario/scenario.js');
   const zh = JSON.parse(fs.readFileSync(path.join(repo, 'little-city/src/i18n/locales/zh.json'), 'utf8')), C = require('../../tools/city-mode/city-mode.js');
@@ -32,29 +20,12 @@ test('each of the sixteen has its look, its picture, its collection stamp, Chine
   for (const [k, id] of Object.entries(NATIVE)) assert.ok(ENTRIES.some((e) => e.id === id), k + ' → ' + id);
   const seen = BUILDINGS.flatMap((b) => b.mw); assert.strictEqual(new Set(seen).size, seen.length, 'one building per kind'); for (const k of seen) assert.ok(!(k in NATIVE), k);
 });
-test('no other building in any of the game\'s scenarios changes, but the ten-storey houses', async () => {
-  const { allScenarios } = await M('scenario/discover.js'), { buildScenario } = await M('scenario/scenario.js'), { allRules } = await M('resolve/engine/discover.js'), { resolveShape } = await M('resolve/index.js');
-  const all = allRules(), without = all.filter((r) => !/^N0[123]\./.test(r.id)); assert.strictEqual(all.length - without.length, 3); const changed = [];
-  const skipped = []; for (const { scenario } of allScenarios()) { const b = tryBuild(() => buildScenario(scenario), skipped, scenario.name); if (!b) continue; const own = scenario.rules ?? [], x = resolveShape(b.world, b.terrain, { rules: [...without, ...own] }), y = resolveShape(b.world, b.terrain, { rules: [...all, ...own] }); for (const [id, { role }] of y.roles) { const was = x.roles.get(id)?.role; if (was !== role) changed.push(scenario.name + ' ' + was + '→' + role); } }
-  // grown-castle replays a saved town on a generated island: on the 150 x 150 island the starting trees happen to stand six round its watchtower
-  // (a Minest pagoda). That follows from the island, not from the rules.
-  const incidental = (c) => c === 'grown-castle watchtower→pagoda'; changed.splice(0, changed.length, ...changed.filter((c) => !incidental(c)));
-  assert.deepStrictEqual([...new Set(changed.map((c) => c.split('→')[1]))], ['skyscraper']); assert.ok(changed.every((c) => c.startsWith('tall ')), changed.join()); assert.ok(skipped.length <= 6, 'not built: ' + skipped.join());
-});
 test('Auto blocks make them too', async () => {
   const { scenario, resolveScenario } = await M('scenario/scenario.js');
   const roles = (build) => [...resolveScenario(scenario({ name: 'auto-test', seed: 5, terrain: 'flat', about: '', build })).shape.roles.values()].map((r) => r.role);
   assert.ok(roles((b) => { b.auto(18, 18, { w: 4, d: 2, floors: 2 }); for (const x of [18, 19, 21]) b.put('pillar', x, 20); }).includes('museum'));
   assert.ok(roles((b) => { b.auto(18, 18, { w: 3, d: 2, floors: 2 }); b.put('marble', 17, 19).put('marble', 21, 19); }).includes('library'));
   assert.ok(roles((b) => { b.auto(18, 18, { w: 4, d: 2 }); b.put('fountain', 18, 20).put('fountain', 21, 20); }).includes('aquarium'));
-});
-test('a blueprint is set down whole, or refused whole, and read back as its building', async () => {
-  const { blueprints, layBlueprint } = await M('minest/blueprint.js'), { flatTerrain } = await M('scenario/scenario.js'), { emptyWorld, applyEdit } = await M('world/world.js'), { resolveShape, resolveDressing } = await M('resolve/index.js'), { contentsOf, holds } = await M('guide/proof.js');
-  const t = flatTerrain(3), list = blueprints(); assert.ok(list.length >= 40, String(list.length)); const bad = [];
-  for (const e of list) { const l = layBlueprint(e.id, emptyWorld(3, 1), t, 24, 24); assert.ok(l.ok, e.id + ' ' + l.why); let w = emptyWorld(3, 1); for (const ed of l.edits) w = applyEdit(w, t, ed); const s = resolveShape(w, t); if (holds(e.proof, contentsOf(s, resolveDressing(s))) !== true) bad.push(e.id); }
-  assert.deepStrictEqual(bad, []);
-  const one = layBlueprint('museum', emptyWorld(3, 1), t, 24, 24); let w = emptyWorld(3, 1); for (const ed of one.edits) w = applyEdit(w, t, ed);
-  assert.strictEqual(layBlueprint('museum', w, t, 24, 24).why, 'taken'); assert.strictEqual(layBlueprint('museum', emptyWorld(3, 1), t, 4, 24).ok, false); assert.strictEqual(layBlueprint('museum', emptyWorld(3, 1), t, 1, 1).why, 'level'); assert.strictEqual(layBlueprint('nothing', emptyWorld(3, 1), t, 24, 24).ok, false);
 });
 test('Original leaves upstream\'s rules only, and the coats leave its look as it was', async () => {
   const { isMinestRule } = await M('minest/original.js'), { allRules } = await M('resolve/engine/discover.js'), { COATS, setCoat, coat } = await M('style/coats.js'), { LOOK } = await M('style/look.js');

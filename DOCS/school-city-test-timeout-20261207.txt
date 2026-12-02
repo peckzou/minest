@@ -1,0 +1,24 @@
+School City: buildings test split for the release runner's 30 s limit (2026-12-07)
+
+Why
+- tools/release/check.mjs runs every tests/*/*.test.cjs as its own process and kills it after 30 s.
+- After the 150 x 150 island (PR #79), tests/school-city/buildings.test.cjs took about 120 s on a dev box under load, and timed out on CI.
+  Most of the time went to two tests:
+  - Every Almanac recipe resolved (152 scenarios): about 32 s.
+  - Every game scenario resolved twice, with and without the N01-N03 rules (319 scenarios): about 69 s. Of that, about 45 s is spent
+    importing scenario/discover.js, because importing it loads all 319 scenario modules and many of them lay out their island at import.
+
+What changed (tests only, no source change)
+- tests/school-city/buildings-shared.js: builds the little city into a temp folder (setup) and holds the two heavy checks, each taking
+  part k of n (every n-th item). It is named .js so that `node --test tests/school-city/*.cjs` does not run it as a test file.
+- buildings-recipes-1..4.test.cjs: the Almanac check in 4 parts. buildings-scenarios-1..8.test.cjs: the scenario check in 8 parts.
+  Each scenario part imports only its own scenario files from the build's scenarios/ folder, not scenario/discover.js.
+- buildings-blueprints.test.cjs: the blueprint test, moved out of buildings.test.cjs. buildings.test.cjs keeps the other six tests.
+- Assertions per part: the scenario part that holds 'tall' must change houses to skyscraper and nothing else; every other part must change
+  nothing (grown-castle's watchtower to pagoda is still allowed). Scenarios passed over as unbuildable must be one of the six named ones
+  (before: at most six in total). Almanac recipes may not be passed over at all (before: up to three upstream ones; none are today).
+
+Timings (same spawn, 30 s timeout and SIGKILL as check.mjs; load average about 9.5 on 8 cores)
+- Before: buildings.test.cjs about 120 s.
+- After: the slowest new file takes 19.4 s, and buildings.test.cjs takes 12 s.
+- On the same box, districts/places/rules/variety.test.cjs take 49-53 s and pass on CI, so CI runs at least 1.75x faster than this box.
