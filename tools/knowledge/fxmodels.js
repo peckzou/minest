@@ -31,6 +31,7 @@
     if (cfg.backdrop) scene.backdrop = function (w, h) { cfg.backdrop(w, h, e); };
     scene.draw = function () {
       cfg.draw(e);
+      if (st.opt.bare) return;   // a still picture for a thumbnail: the scene alone
       spots.forEach(function (s) {
         var c = st.by[s.id]; if (!c || s.hidden) return;
         var a = act[s.id], h = hov[s.id], pr = 6 + (K.reduce ? 2 : (Math.sin(e.t * 2.4 + s.x * 0.05) * 0.5 + 0.5) * 5) + h * 3;

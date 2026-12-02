@@ -101,6 +101,7 @@
       var f = el('span', 'face'); f.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + k[1] + '</svg>'; add(f, el('b', '', c.zh)); b.appendChild(f); rc.appendChild(b); }); inv.appendChild(rc);
     var r3 = row('seals'); if (!concepts.length) r3.appendChild(el('p', 'bag-dim', '还没有概念。造出第一件东西，它会带来一个。'));
     concepts.forEach(function (c) { var t = tile('bag-seal' + (c.level >= 4 ? ' full' : ''), is('concept', c.id), function () { pick('concept', c.id); }); t.style.setProperty('--p', (c.level / 4 * 100) + '%'); t.title = c.title + '：' + Core.LEVELS[c.level]; add(t, el('i', '', c.title.charAt(0)), el('span', '', c.title.length > 5 ? c.title.slice(0, 4) + '…' : c.title)); r3.appendChild(t); }); inv.appendChild(r3);
+    if (root.PICodex) root.PICodex.shelf(inv);   // tools, concepts and models as pictures (quest-codex.js)
     var r4 = row('notes'); NOTES.forEach(function (n) { var k = Q.items(n[0]).length, t = tile('bag-note' + (k ? '' : ' none'), is('note', n[0]), function () { pick('note', n[0]); }); t.title = n[2]; add(t, el('b', '', n[1]), el('u', '', String(k))); r4.appendChild(t); }); inv.appendChild(r4);
     add(main, hero(W), inv); bag.appendChild(main); var t = el('div', 'bag-tray'); tray(t); bag.appendChild(t); bd.appendChild(bag); fresh = false;
   };

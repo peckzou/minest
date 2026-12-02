@@ -171,7 +171,7 @@
   root.PIQuestFigures = { ids: ids, has: function (id) { return ids.indexOf(id) >= 0; },
     mount: function (host, t, getValues) {
       if (!t || ids.indexOf(t.id) < 0) return null;
-      return FX.mount(host, { model: 'q:' + t.id, type: 'cycle', color: '#e9c46a', title: t.name, dark: true, hint: null, inputs: getValues || function () { return {}; },
+      return FX.mount(host, { model: 'q:' + t.id, type: 'cycle', color: '#e9c46a', title: t.name, dark: true, hint: null, labels: { tour: '▶ 导览', pause: '❚❚ 暂停', seen: '%n 处都看过了' }, inputs: getValues || function () { return {}; },
         concepts: t.steps.map(function (s, k) { return { id: s.id, name: s.label.replace(/[（(].*$/, '').replace(/[：:].*$/, ''), summary: s.label, order: k, options: s.options }; }) });
     } };
 })(typeof window !== 'undefined' ? window : this);
