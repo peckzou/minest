@@ -71,7 +71,11 @@
   // …and before anything else gets the press (the Dock asks the opening screen first): ✕ / ‹ while the overlay is open close it
   document.addEventListener('click', function (e) {
     var k = e.target && e.target.closest && e.target.closest('.mn-bdock .mn-sk-close, .mn-bdock .mn-sk-back');
-    if (k && document.querySelector('.mn-phil') && philClose()) { e.stopImmediatePropagation(); e.preventDefault(); }
+    if (!k || !document.querySelector('.mn-phil')) return;
+    // ‹ first steps back inside the page when it has its own way back (a Lab model → the Lab's index)
+    var o = k.classList.contains('mn-sk-back') ? subOpen() : null;
+    if (o && o.s.back && o.s.back(o.d)) { e.stopImmediatePropagation(); e.preventDefault(); setTimeout(subSync, 300); return; }
+    if (philClose()) { e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
   /* full-screen sub-apps (a same-origin frame over everything): while one is open the Dock holds its keys and nothing
      else — its own top buttons and mode bar give way (a style put into the frame), each Dock key presses the original
@@ -122,6 +126,39 @@
     },
     exit: function () { var T = window.MinestTypeWorkshop; if (T && T.close) { T.close(); return true; } return false; }
   }, {
+    // Philosophers' Island (philosophers-island/philosophers.html in the philosophy overlay): 罗盘, and the folds of its
+    // quest card and its bottom-right panel (the cinematic's 跳过 and the first-run guide stay: they pass)
+    id: 'island', host: '.mn-phil', match: function (h) { var f = h.querySelector('iframe'); return !!(f && /philosophers-island\//.test(f.src)); },
+    hide: '#compass-top-btn, #zs-fold, .q-fold',
+    keys: function (d) {
+      var out = [], add = function (id, el, label, icon) { if (el) out.push({ id: id, el: el, label: label, icon: icon }); };
+      var c = d.getElementById('compass-top-btn');
+      add('compass', c, c ? '罗盘 · ' + c.textContent.replace(/[^0-9/ ]/g, '').trim() : '罗盘', svgUse('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'));
+      add('quest', d.querySelector('.q-fold'), '任务卡 · 收起 / 展开', svgUse('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5"/>'));
+      add('panel', d.getElementById('zs-fold'), '面板 · 收起 / 展开', svgUse('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14h18"/>'));
+      return out;
+    },
+    exit: function () { return philClose(); }
+  }, {
+    // the Thinking Lab's models (philosophy/models/*.html in the philosophy overlay): a model's ← 总目录 is the Dock's ‹,
+    // 收起 / 展开原文 and ↺ 重置本关 are Dock keys (its stage tabs stay: they are the model)
+    id: 'lab', host: '.mn-phil', match: function (h) { var f = h.querySelector('iframe'); return !!(f && /philosophy\/models\//.test(f.src)); },
+    hide: '[data-mn-du-hide]',
+    keys: function (d) {
+      var out = [];
+      [].forEach.call(d.querySelectorAll('button'), function (b) {
+        var t = b.textContent.replace(/\s+/g, ' ').trim(), id = null, label, icon;
+        if (/^←\s*总目录/.test(t)) { b.setAttribute('data-mn-du-hide', ''); return; }
+        if (/^(收起|展开)原文/.test(t)) { id = 'src'; label = t.replace(/\s*\(.*\)\s*$/, '') + ' · Sources'; icon = svgUse('<path d="M4 5h7a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-5a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h5z"/>'); }
+        else if (/^↺\s*重置/.test(t)) { id = 'reset'; label = '重置本关 · Reset'; icon = svgUse('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'); }
+        if (!id) return;
+        b.setAttribute('data-mn-du-hide', ''); out.push({ id: id, el: b, label: label, icon: icon });
+      });
+      return out;
+    },
+    back: function (d) { var b = [].filter.call(d.querySelectorAll('button'), function (x) { return /^←\s*总目录/.test(x.textContent.trim()); })[0]; if (b) { b.click(); return true; } return false; },
+    exit: function () { return philClose(); }
+  }, {
     // Study Arcade (drawn in this page): its top-right row — Teacher · Join · Locker, background, End — and its ✕
     id: 'arcade', host: 'body > .arcade', inline: true,
     hide: 'html.mn-sysbar:not(.student-mode) body > .arcade .ar-top .ar-btn',
@@ -138,7 +175,7 @@
   }];
   var sub = null, subG = null, subSig = '', subT = 0;
   function subOpen() {
-    for (var i = 0; i < SUBS.length; i++) { var h = document.querySelector(SUBS[i].host); if (h && h.isConnected && (!SUBS[i].inline || getComputedStyle(h).display !== 'none')) { var d = SUBS[i].inline ? h : frameDoc(h); if (d) return { s: SUBS[i], h: h, d: d }; } }
+    for (var i = 0; i < SUBS.length; i++) { var h = document.querySelector(SUBS[i].host); if (h && h.isConnected && (!SUBS[i].inline || getComputedStyle(h).display !== 'none') && (!SUBS[i].match || SUBS[i].match(h))) { var d = SUBS[i].inline ? h : frameDoc(h); if (d) return { s: SUBS[i], h: h, d: d }; } }
     return null;
   }
   function subStyle(o) {
