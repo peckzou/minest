@@ -112846,6 +112846,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       expandAll: function (on) { if (scene.expandAll) scene.expandAll(on); wake(); },
       tour: function (on) { setTour(on !== false); },
       /** n settled frames at once, drawn now (for a still picture: see snapshot) */
+      contentBox: function () { return inkBox(st, ctx, draw); },
       frame: function (n) { theme(); for (var i = 0; i < (n || 1); i++) { st.t += 0.016; update(0.016); } draw(); return cv; },
       wake: function () { measure(); wake(); },
       destroy: function () { dead = true; if (raf) root.cancelAnimationFrame(raf); if (ro) ro.disconnect(); if (io) io.disconnect(); doc.removeEventListener('visibilitychange', onVis); if (el.parentNode) el.parentNode.removeChild(el); },
@@ -113312,20 +113313,49 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     return scene;
   };
 
+  /** where a scene actually draws: runs fn() with the context watched and returns the box, in the scene's own
+      coordinates, round everything it stroked, filled or wrote — leaving out what is as wide or as tall as the canvas
+      (skies, grounds, washes) and soft glows. null when nothing was caught. */
+  function inkBox(st, ctx, fn) {
+    if (!ctx.getTransform) return null;
+    var W = ctx.canvas.width, H = ctx.canvas.height, box = null, path = null, keep = {}, names = ['beginPath', 'moveTo', 'lineTo', 'arc', 'ellipse', 'rect', 'quadraticCurveTo', 'bezierCurveTo', 'arcTo', 'fill', 'stroke', 'fillRect', 'strokeRect', 'fillText'];
+    function px(x, y) { var m = ctx.getTransform(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; }
+    function grow(b, p) { if (!b) return [p[0], p[1], p[0], p[1]]; if (p[0] < b[0]) b[0] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[0] > b[2]) b[2] = p[0]; if (p[1] > b[3]) b[3] = p[1]; return b; }
+    function pt(x, y) { path = grow(path, px(x, y)); }
+    function around(x, y, rx, ry) { pt(x - rx, y - ry); pt(x + rx, y - ry); pt(x - rx, y + ry); pt(x + rx, y + ry); }
+    function take(b) { if (!b || ctx.globalAlpha < 0.08) return; var x0 = Math.max(0, b[0]), y0 = Math.max(0, b[1]), x1 = Math.min(W, b[2]), y1 = Math.min(H, b[3]); if (x1 <= x0 && y1 <= y0) return; if (x1 - x0 > W * 0.72 || y1 - y0 > H * 0.72) return; box = grow(grow(box, [x0, y0]), [x1, y1]); }
+    var on = { beginPath: function () { path = null; }, moveTo: pt, lineTo: pt, arc: function (x, y, r) { around(x, y, r, r); }, ellipse: function (x, y, rx, ry) { var r = Math.max(rx, ry); around(x, y, r, r); },
+      rect: function (x, y, w, h) { pt(x, y); pt(x + w, y + h); }, quadraticCurveTo: function (cx, cy, x, y) { pt(cx, cy); pt(x, y); }, bezierCurveTo: function (a, b, c, d2, x, y) { pt(a, b); pt(c, d2); pt(x, y); }, arcTo: function (a, b, c, d2) { pt(a, b); pt(c, d2); },
+      fill: function () { if (typeof ctx.fillStyle === 'string') take(path); }, stroke: function () { take(path); },
+      fillRect: function (x, y, w, h) { if (typeof ctx.fillStyle !== 'string') return; var a = px(x, y), b = px(x + w, y + h); take([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]); },
+      strokeRect: function (x, y, w, h) { var a = px(x, y), b = px(x + w, y + h); take([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]); },
+      fillText: function (t, x, y) { var a = px(x, y); take([a[0] - 4, a[1] - 4, a[0] + 4, a[1] + 4]); } };
+    names.forEach(function (n) { keep[n] = ctx[n]; ctx[n] = function () { try { on[n].apply(null, arguments); } catch (e) {} return keep[n].apply(ctx, arguments); }; });
+    try { fn(); } finally { names.forEach(function (n) { delete ctx[n]; }); }
+    if (!box) return null;
+    var z = st.cam.z, w2 = function (p) { return [(p[0] / st.dpr - st.w / 2) / z - st.cam.x, (p[1] / st.dpr - st.h / 2) / z - st.cam.y]; }, a = w2([box[0], box[1]]), b = w2([box[2], box[3]]);
+    return [a[0], a[1], b[0], b[1]];
+  }
   /** a still picture of a scene, as a canvas of w × h CSS pixels: the scene settled, without beacons, names or controls.
       Used for thumbnails; the scene is mounted off screen for a moment and taken away again. */
   function snapshot(opt, w, h) {
-    var host = doc.createElement('div'), o = {}, k; for (k in opt) o[k] = opt[k]; o.still = true; o.bare = true; o.sel = null; o.onSelect = null; if (o.zoom == null) o.zoom = 1.35;
+    var host = doc.createElement('div'), o = {}, k; for (k in opt) o[k] = opt[k]; o.still = true; o.bare = true; o.sel = null; o.onSelect = null;
     host.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + w + 'px;height:' + h + 'px;visibility:hidden;pointer-events:none';
     doc.body.appendChild(host);
     var out = doc.createElement('canvas'), api = null;
     try {
       api = mount(host, o); api.el.style.cssText += ';height:' + h + 'px;min-height:0;margin:0;border-radius:0';
-      api.wake(); var src = api.frame(12); out.width = src.width; out.height = src.height; out.getContext('2d').drawImage(src, 0, 0);
+      api.wake(); var src = api.frame(12), s2 = api._st, bb = o.zoom ? null : api.contentBox();
+      if (bb) {   // look at what the scene drew, not at its whole stage: nothing at the edge is cut off, and nothing is tiny
+        var sb = s2.bounds, x0 = Math.max(bb[0], sb[0]) - 14, y0 = Math.max(bb[1], sb[1]) - 12, x1 = Math.min(bb[2], sb[2]) + 14, y1 = Math.min(bb[3], sb[3]) + 12, z0 = s2.cam.z;
+        var z = clamp(Math.min(w / (x1 - x0), h / (y1 - y0)), z0, z0 * 2.4);
+        s2.cam.z = s2.cam.tz = z; s2.cam.x = s2.cam.tx = -(x0 + x1) / 2; s2.cam.y = s2.cam.ty = -(y0 + y1) / 2; s2.userCam = true; src = api.frame(1);
+      }
+      out.width = src.width; out.height = src.height; out.getContext('2d').drawImage(src, 0, 0);
     } finally { if (api) api.destroy(); if (host.parentNode) host.parentNode.removeChild(host); }
     return out;
   }
-  return { mount: mount, snapshot: snapshot, types: Object.keys(SCENES), models: MODELS, model: function (id, make) { MODELS[id] = make; }, _t: { buildTree: buildTree, treeLayout: treeLayout, atomOf: atomOf, snapRot: snapRot, topStep: topStep, worldConcepts: worldConcepts } };
+  return { mount: mount, snapshot: snapshot, measure: inkBox, types: Object.keys(SCENES), models: MODELS, model: function (id, make) { MODELS[id] = make; }, _t: { buildTree: buildTree, treeLayout: treeLayout, atomOf: atomOf, snapRot: snapRot, topStep: topStep, worldConcepts: worldConcepts } };
 });
 /* Minest · a picture of its own for each framework (window.MinestFxModels; registers scenes with MinestFxStage).
    The stage (fxstage.js) can draw any framework by its structure type. Here a framework gets the picture its own idea

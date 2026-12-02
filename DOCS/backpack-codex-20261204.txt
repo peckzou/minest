@@ -23,3 +23,16 @@ Honest limits
   model card, one concept card, and one screenshot each of 49 of the 100 concept pictures; the other 51 opened
   without errors but were not looked at. Not checked: a real phone, reduced motion, memory use with all 216 drawn.
 - Not deployed.
+
+Follow-up (same day): the two limits above were worked on.
+- Thumbnails: no fixed zoom any more. The stage measures where the scene actually draws (MinestFxStage.measure watches
+  the canvas calls of one frame, leaving out full-width skies/grounds and glows) and frames the still on that box, so
+  nothing at the edge is cut and nothing is tiny.
+- Concept pictures: the four points now stand at the edges of what the scene draws (measured once), not at the corners
+  of the stage; and every one of the 100 answers every point: definition brackets the whole scene and slows it,
+  example plays the scene again from the start, use passes a glass over it (it follows the pointer and shows the scene
+  larger), misuse makes it run too fast, shake, and stamps it. These four behaviours are the same for all concepts;
+  62 concepts also have a change of their own for one or more points, 38 have only the shared ones.
+- Checked: unit tests; in headless Chrome the concept and model grids (thumbnails framed, none blank) and one concept
+  with each of its four points chosen. The glass was only seen passing over an empty part of a scene in the
+  screenshots, so its enlarged view was not confirmed by eye.

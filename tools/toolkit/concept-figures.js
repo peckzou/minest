@@ -41,11 +41,55 @@
         alpha: function (a, fn) { ctx.globalAlpha = a; fn(); ctx.globalAlpha = 1; },
         at: function (x, y, rot, fn) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); fn(); ctx.restore(); }
       };
+      /* What every concept's picture does when one of its four points is chosen — on top of whatever the scene itself does:
+           definition  the whole thing is bracketed and slows down, so it can be looked at as one thing
+           example     the scene starts again from the beginning: the example is played once more
+           use         a glass passes over the scene (it follows the pointer); under it the scene is seen larger
+           misuse      the scene runs too fast, shakes, and is stamped — the idea pushed further than it goes
+         The four points stand at the edges of what the scene draws (measured once), not at the corners of the stage. */
+      var clock = 0, bb = null, zero = { d: 0, e: 0, u: 0, m: 0 }, COL = ['#8fd0ff', '#9bffb4', '#ffd166', '#ff9f8a'];
+      function place(e) {
+        var b = at ? null : (FX.measure ? FX.measure(st, ctx, function () { draw(e, d, zero); }) : null);
+        bb = b ? [Math.max(-286, b[0]), Math.max(-150, b[1]), Math.min(286, b[2]), Math.min(150, b[3])] : [-210, -120, 210, 120];
+        if (at) return;
+        var cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2, P = [[cx, Math.max(-176, bb[1] - 22), -1], [Math.max(-286, bb[0] - 24), cy, 1], [Math.min(286, bb[2] + 24), cy, 1], [cx, Math.min(172, bb[3] + 24), 1]];
+        PARTS.forEach(function (p, i) { var s2 = e.by[p]; s2.x = P[i][0]; s2.y = P[i][1]; s2.lx = P[i][0]; s2.ly = P[i][1] + P[i][2] * 20; });
+      }
       return F(st, ctx, K, {
-        bounds: [-312, -200, 312, 200], hint: 'Tap a point: what it is, an example, the question it asks, how it goes wrong',
-        spots: PARTS.map(function (p, i) { return { id: p, x: pos[i][0], y: pos[i][1], ly: pos[i][1] + (pos[i][1] < -60 ? -22 : 22), r: 30, max: 14, col: ['#8fd0ff', '#9bffb4', '#ffd166', '#ff9f8a'][i] }; }),
+        bounds: [-312, -200, 312, 200], hint: 'Tap a point: what it is · an example · the question it asks · how it goes wrong',
+        spots: PARTS.map(function (p, i) { return { id: p, x: pos[i][0], y: pos[i][1], ly: pos[i][1] + (pos[i][1] < -60 ? -22 : 22), r: 30, max: 14, col: COL[i] }; }),
         backdrop: function (w, h) { sky(ctx, w, h, bg); },
-        draw: function (e) { d.t = e.t; draw(e, d, { d: e.act.definition, e: e.act.example, u: e.act.use, m: e.act.misuse }); }
+        update: function (dt, e) { if (!R) clock += dt * (1 - 0.65 * e.act.definition + 1.6 * e.act.misuse); },
+        onSelect: function (id) { if (id === 'example' && !R) clock = 0; },
+        draw: function (e) {
+          var A = { d: e.act.definition, e: e.act.example, u: e.act.use, m: e.act.misuse };
+          if (st.opt.bare) { d.t = e.t; draw(e, d, zero); return; }
+          if (!bb) { d.t = e.t; place(e); }
+          d.t = R ? 0 : clock;
+          var x0 = bb[0] - 12, y0 = bb[1] - 10, x1 = bb[2] + 12, y1 = bb[3] + 10, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+          ctx.save();
+          if (A.m > 0.02 && !R) { ctx.translate(cx, cy); ctx.rotate(Math.sin(clock * 11) * 0.006 * A.m); ctx.translate(-cx + Math.sin(clock * 37) * 1.6 * A.m, -cy + Math.cos(clock * 29) * 1.2 * A.m); }
+          draw(e, d, A);
+          ctx.restore();
+          if (A.d > 0.02) {   // the whole of it, bracketed
+            ctx.globalAlpha = A.d; ctx.strokeStyle = COL[0]; ctx.lineWidth = 2; ctx.setLineDash([9, 7]); ctx.lineDashOffset = R ? 0 : -e.t * 14; st.rr(x0, y0, x1 - x0, y1 - y0, 16); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+            ctx.lineWidth = 4; [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(function (c) { ctx.beginPath(); ctx.moveTo(c[0] + c[2] * 22, c[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0], c[1] + c[3] * 22); ctx.stroke(); }); ctx.globalAlpha = 1;
+          }
+          if (A.e > 0.02) {   // played again: a small dial that fills as the example runs
+            var ex = x0 + 16, ey = y0 + 16; ctx.globalAlpha = A.e; ctx.fillStyle = 'rgba(10,14,26,.8)'; ctx.beginPath(); ctx.arc(ex, ey, 13, 0, TAU); ctx.fill(); ctx.strokeStyle = COL[1]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ex, ey, 13, -Math.PI / 2, -Math.PI / 2 + TAU * (R ? 1 : (clock % 5) / 5)); ctx.stroke();
+            ctx.fillStyle = COL[1]; ctx.beginPath(); ctx.moveTo(ex - 4, ey - 6); ctx.lineTo(ex + 7, ey); ctx.lineTo(ex - 4, ey + 6); ctx.fill(); ctx.globalAlpha = 1;
+          }
+          if (A.u > 0.04) {   // the glass: the scene, larger, under it
+            var inside = st.ptr.on && st.ptr.x > x0 - 30 && st.ptr.x < x1 + 30 && st.ptr.y > y0 - 30 && st.ptr.y < y1 + 30, lx = inside ? st.ptr.x : cx + Math.sin(R ? 0.6 : e.t * 0.7) * (x1 - x0) * 0.32, ly = inside ? st.ptr.y : cy + Math.sin(R ? 0.3 : e.t * 1.1) * (y1 - y0) * 0.14, lr = 54 * (0.5 + 0.5 * A.u);
+            ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.clip(); ctx.fillStyle = 'rgba(12,16,30,.96)'; ctx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2); ctx.translate(lx, ly); ctx.scale(1.5, 1.5); ctx.translate(-lx, -ly); draw(e, d, A); ctx.restore();
+            ctx.strokeStyle = COL[2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.stroke(); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(lx + lr * 0.72, ly + lr * 0.72); ctx.lineTo(lx + lr * 1.25, ly + lr * 1.25); ctx.stroke();
+            ctx.fillStyle = COL[2]; ctx.font = '800 15px ' + K.FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', lx + lr * 0.72, ly - lr * 0.84);
+          }
+          if (A.m > 0.02) {   // pushed too far
+            ctx.globalAlpha = A.m; ctx.fillStyle = 'rgba(255,70,56,.09)'; st.rr(x0, y0, x1 - x0, y1 - y0, 16); ctx.fill();
+            ctx.save(); ctx.translate(x1 - 34, y0 + 24); ctx.rotate(-0.2); ctx.strokeStyle = COL[3]; ctx.lineWidth = 2.6; st.rr(-30, -14, 60, 28, 6); ctx.stroke(); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-9, -7); ctx.lineTo(9, 7); ctx.moveTo(9, -7); ctx.lineTo(-9, 7); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+          }
+        }
       });
     });
   }
