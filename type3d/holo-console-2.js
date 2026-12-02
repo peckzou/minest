@@ -246,7 +246,7 @@ export function installHoloConsole(ctx) {
   hit(rail, 0.9, 0.34, 0.1, { type: 'explode' }, 0, 0, 0);
 
   /* ───────── the process dial: fourteen crafts on a ring ───────── */
-  const ring = add(root, new THREE.Group(), 0, 0.42, 0), RING_R = 2.52, N = HOLO_CRAFTS.length, FOLD = 0.5;
+  const ring = add(root, new THREE.Group(), 0, 0.42, 0), RING_R = 2.52, N = HOLO_CRAFTS.length, FOLD = 0.5, HALF = Math.PI / N;
   const ringS = { rot: 0, vel: 0, held: false };
   flat(new THREE.RingGeometry(RING_R - 0.33, RING_R - 0.325, 96), glow(CY, 0.5), ring, 0, -0.12, 0); flat(new THREE.RingGeometry(RING_R + 0.3, RING_R + 0.305, 96), glow(CY, 0.3), ring, 0, -0.12, 0);
   const craftKeys = HOLO_CRAFTS.map((id, i) => {
@@ -481,8 +481,8 @@ export function installHoloConsole(ctx) {
     ring.scale.setScalar(0.6 + 0.4 * boot(0));
     // every key stays readable: the ring is folded onto the front half, and a key crossing the back seam fades as it swaps sides
     craftKeys.forEach((k, i) => {
-      let th = (k.a + ringS.rot) % TAU; if (th > Math.PI) th -= TAU; if (th < -Math.PI) th += TAU;
-      const ph = th * FOLD + 0.07 * Math.tanh(th / 0.2), seam = clamp((Math.PI - Math.abs(th)) / 0.25, 0, 1);
+      let th = (k.a + ringS.rot) % TAU; if (th > Math.PI + HALF) th -= TAU; if (th <= -Math.PI + HALF) th += TAU;   // the seam sits half a key past the back, so no key rests on it
+      const ph = th * FOLD + 0.07 * Math.tanh(th / 0.2), seam = clamp(Math.min(Math.PI + HALF - th, th + Math.PI - HALF) / 0.2, 0, 1);
       k.g.position.x = Math.sin(ph) * RING_R; k.g.position.z = Math.cos(ph) * RING_R; k.g.rotation.y = ph * 0.55;
       const on = i === sel ? 1 : 0; k.on += (on - k.on) * ease(dt * 9); k.g.position.y = k.on * 0.16; k.g.scale.setScalar(Math.max(0.001, (0.84 + k.on * 0.41) * seam)); k.p.material.opacity = (0.55 + 0.45 * k.on) * seam;
     });
