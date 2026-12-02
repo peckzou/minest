@@ -84,10 +84,10 @@ html{scroll-behavior:smooth}
 <div class="wrap">
 <header>
   <h1>Minest 更新清单 · 2026-11-23 → 12-02</h1>
-  <p class="sub">按版本号、时间、模块、平台整理。截图取自线上版本 <span class="mono">main 2d238620</span>（2026-12-02 16:10 上线）。</p>
+  <p class="sub">按版本号、时间、模块、平台整理。截图取自线上版本 <span class="mono">main 1df07cab</span>（2026-12-02 16:08 上线）。</p>
   <div class="stats">
-    <span>提交 <b>454</b> 个</span>
-    <span>合并 PR <b>45</b> 个 + Trinity 分支</span>
+    <span>提交 <b>473</b> 个</span>
+    <span>合并 PR <b>46</b> 个 + Trinity 分支</span>
     <span>当前版本 <b class="mono">desktop 2.7 · mobile 2.6 · iPad 2.7 · Duo 2.3 · iOS App 13.2</b></span>
   </div>
   <p class="note"><b>注意：</b>从 2026-12-02 起，每次上线都按 <span class="mono">DOCS/changelog/README.md</span> 的流程更新这份日志：升版本号、写版本条目、时间线、模块、平台和截图，然后运行 <span class="mono">python3 tools/changelog/build.py</span>。版本号和日志对不上时，发布测试会失败。</p>
@@ -195,7 +195,7 @@ html{scroll-behavior:smooth}
     <li>思维工具：Philosopher&#x27;s Lab 90 个模型补全条目（共 136 个可用）；新增 100 个思维模型和 100 个概念工具；36 个框架各有自己的图。</li>
   </ul></div>
 
-  <div class="day"><div class="d">12-02<small>周三 · 43 提交 + 合并</small></div><ul>
+  <div class="day"><div class="d">12-02<small>周三 · 61 提交 + 合并</small></div><ul>
     <li><span class="tag ver">desktop 2.7 · mobile 2.6 · iPad 2.7 · Duo 2.3</span> </li>
     <li>106 个思维模型、100 个概念工具全部配图；背包图鉴用缩略图展示工具、概念、模型。</li>
     <li>所有按钮统一进 Dock：Holo Lab、魔法打字工坊、学习游戏厅、哲学家之岛、Lab 模型页的按键都交给 Dock，全屏层的关闭 / 返回由 Dock 的 ✕ / ‹ 代按。</li>
@@ -207,6 +207,7 @@ html{scroll-behavior:smooth}
     <li>打字工坊：3D 弹出立体场景、模式控制台、卡片锻造。</li>
     <li>学校之城扩大到 150×150（面积约 3.2 倍）：大学分 4 个校区，中小学排在两条学校街上；建筑形态多样、街道弯曲、有地形起伏；湖边码头、栈道、公园、花园、球场等设施；25 个可走近发现的地点（一次性经验值和发现列表）。旧的 84×84 分享码不再能载入，会显示提示并打开预设城市。 <span class="tag pr">#79</span></li>
     <li>更新日志定为固定流程：数据在 <span class="mono">DOCS/changelog/changelog.json</span>，<span class="mono">tools/changelog/build.py</span> 生成页面，发布测试检查版本号和日志是否一致。</li>
+    <li>书房落地钟 2.0「钟里有城」：一座可以上弦、会报时的埃利科特（Ellicott）八日落地钟，打开钟门能看到重锤和钟摆；穿过表盘进入机芯，齿轮之间是一座半木结构的微缩小镇，有钟楼，可以走进去逛。独立页面 <span class="mono">/clock-microworld-2/</span>，原来的书房不变。 <span class="tag pr">#80</span></li>
   </ul></div>
 </section>
 
@@ -267,6 +268,18 @@ html{scroll-behavior:smooth}
         <li><span class="dt">11-30</span>维多利亚书房用 CC0 家具重建；开场 5 秒无操作自动进书房；不在屏幕上时暂停渲染；背包模型按需加载。</li>
         <li><span class="dt">12-01</span>桌面全息舞者，可触摸。</li>
         <li><span class="dt">12-02</span>空军一号成为房间（见下）；火车外景。</li>
+      </ul></div>
+    </article>
+
+    <article class="mod">
+      <figure><img src="shots/clock-microworld.jpg" alt="书房里的维多利亚落地钟，底部有穿过表盘、打开钟门上弦、开启钟声三个按钮" loading="lazy"><figcaption>12-02 · 钟里有城（线上）</figcaption></figure>
+      <div><div class="head"><h3>书房落地钟 2.0 · 钟里有城</h3><span class="tag pr">#80</span></div>
+      <div class="plat"><span>全平台 · 独立页面</span><span><span class="mono">/clock-microworld-2/</span></span></div>
+      <ul>
+        <li><span class="dt">12-02</span>埃利科特八日落地钟：齿条报时、可以手摇上弦（上弦计量条）、打开钟门能看到重锤和钟摆；秒针和显示的时间对齐；减弱动态时仍能手动播放报时。</li>
+        <li><span class="dt">12-02</span>穿过表盘进入机芯：齿轮间是一座半木结构的微缩小镇，有钟楼；可以切换到步行模式，触屏和键盘都能走；鹅卵石路面平滑。</li>
+        <li><span class="dt">12-02</span>桌面端有 HDR 光晕和景深；手机端降低分辨率、跳过后处理。还没在真实 GPU 上测过 60fps。</li>
+        <li><span class="dt">说明</span>这是独立页面，书房（Spatial Home 里的维多利亚书房）本身没变，还没从书房里接入入口。</li>
       </ul></div>
     </article>
 
@@ -477,7 +490,7 @@ html{scroll-behavior:smooth}
 <section id="pending">
   <h2>还没上线的</h2>
   <div class="pend">
-    <div><b>PR #80</b> · 还在更新，没动。（#79 已在 12-02 合并上线。）</div>
+    <div><b>PR #81</b> · 新增「我的物质世界博览会 2.0」（Marble 风格，独立页面），还在开着，没上线。</div>
     <div><b>offline-unified</b> · （本地分支，7 个提交，30 小时前）· 另一套离线方案：以 #14 的内容包为准，替换掉今天刚上线的 #63 的 minest://app 和网页离线缓存。和 #63 二选一，等你决定。分支里还包括 Duo 上学生不显示 Dock、Live 关卡里的动态卡片和 Knowledge Drive，这部分 #69 / #74 已经上线了类似功能。</div>
     <div><b>codex/wordlist-preview-actions、codex/wordlist-card-preview-current、codex/teacher-blooket-ui</b> · 8–10 天前，不在「3 周以上」范围内，没处理。</div>
     <div><b>确认已上线或已被取代、不再上线的旧分支</b> · duo-v1（控制台、展示机、文字工坊都已在 main；独立圣托里尼原型页没上）、#12 唐顿庄园、#13 拜伯里、feat/voxel-levels-rooms、feature/badge-awards-summary（徽章功能已在 main；badge2.0 / 3.0 原型页没上）、setup/ios-source 和 claude/html-update（两个月前的旧版 iphone 页，上了会倒退）、claude/sleepy-mayer（被 #63 取代）。</div>
