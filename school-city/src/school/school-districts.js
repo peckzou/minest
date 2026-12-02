@@ -249,7 +249,7 @@ paths.push([
     SUMMIT[0],
     SUMMIT[1] + 2
 ]);
-gardens.push(...cells(R(SUMMIT[0] - 3, SUMMIT[1] - 3, SUMMIT[0] + 3, SUMMIT[1] + 3), (x, z)=>x === SUMMIT[0] && z === SUMMIT[1] || x === SUMMIT[0] && z > SUMMIT[1]));
+gardens.push(...cells(R(SUMMIT[0] - 2, SUMMIT[1] - 3, SUMMIT[0] + 2, SUMMIT[1] + 3), (x, z)=>x === SUMMIT[0] && z === SUMMIT[1] || x === SUMMIT[0] && z > SUMMIT[1]));
 things.push({
     kind: 'tower',
     x: PX + 7,
@@ -300,6 +300,7 @@ for(let x = PARK.x0 + 2; x <= PARK.x1 - 2; x += 5)trees.push([
         ROSE.x1 + 2,
         mid
     ]);
+    gardens.push(...cells(R(ROSE.x0 - 3, mid, ROSE.x0 - 1, mid)));
     for (const x of xs)gardens.push(...cells(R(x, ROSE.z0, x + 3, mid - 1)), ...cells(R(x, mid + 1, x + 3, ROSE.z1)));
 }{
     paths.push(...row(BOTANIC.x0 - 1, BOTANIC.x1 + 2, BOTANIC.z0));
@@ -307,6 +308,7 @@ for(let x = PARK.x0 + 2; x <= PARK.x1 - 2; x += 5)trees.push([
         BOTANIC.x1 + 2,
         BOTANIC.z0
     ]);
+    gardens.push(...cells(R(BOTANIC.x0 - 4, BOTANIC.z0, BOTANIC.x0 - 2, BOTANIC.z0)));
     const gz = BOTANIC.z0 + 2;
     gardens.push(...cells(R(BOTANIC.x0, BOTANIC.z0 + 1, BOTANIC.x1, BOTANIC.z1)));
     for (const x of [

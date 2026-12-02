@@ -242,3 +242,8 @@ Finish pass 2 (2026-12-07)
 - Lakeside: the plateau north of the pier was natural level-2 land. New `lows` input of designRelief and DISTRICT_LOWS (the strip north of the lake) level it to 1 without raising any sea.
 - Rose garden: the two cross walks and the left stub ended in the grass; now one walk through the beds to the east street.
 - Checks: tests/school-city 111 pass, tests/city-mode 16 pass. Heights were read back from the build (terraces 2 wide, summit 6 over 5).
+
+FEAT-003 (finish pass 2)
+- Rough-quality ink: the pixelRatio reduction (roughShare) now weighs by 1 - closeness^2 (every zoom short of playing zoom) and not by farShare, and the outline width also shrinks by up to half of it. Only when a look sets inkOverview* (the School City); other scenarios are unchanged.
+- Observatory lawn: its 7 x 7 square touched the sea on the west, so R-G01 made it a reed bed (reeds, lily pads, puddles). The lawn is now 5 x 7 (x +-2), a park lawn.
+- Rose garden and botanical garden: the walks' west ends stopped in wild grass and frayed into dirt trails (U06). A three-cell lawn now lies past each end, so no trail forms.

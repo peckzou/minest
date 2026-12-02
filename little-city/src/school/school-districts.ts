@@ -138,7 +138,8 @@ things.push({ kind: 'tower', x: SUMMIT[0], z: SUMMIT[1], floors: 5, color: 7 });
 gates.push([SUMMIT[0], SUMMIT[1] + 2]);
 paths.push([SUMMIT[0], SUMMIT[1] + 2]);
 // Grass round the tower instead of bare ground (the walk down keeps its column).
-gardens.push(...cells(R(SUMMIT[0] - 3, SUMMIT[1] - 3, SUMMIT[0] + 3, SUMMIT[1] + 3), (x, z) => (x === SUMMIT[0] && z === SUMMIT[1]) || (x === SUMMIT[0] && z > SUMMIT[1])));
+// Five columns wide: a seventh column on the west touches the sea, which turns the whole lawn into a reed marsh (R-G01).
+gardens.push(...cells(R(SUMMIT[0] - 2, SUMMIT[1] - 3, SUMMIT[0] + 2, SUMMIT[1] + 3), (x, z) => (x === SUMMIT[0] && z === SUMMIT[1]) || (x === SUMMIT[0] && z > SUMMIT[1])));
 
 // Market square: the clock tower and the obelisk at the plaza. The tower stands a column off its edge (R-T03: within 2).
 things.push({ kind: 'tower', x: PX + 7, z: PZ + 1, floors: 5, color: 6 });
@@ -159,6 +160,8 @@ for (let x = PARK.x0 + 2; x <= PARK.x1 - 2; x += 5) trees.push([x, PARK.z0], [x 
   // One walk through the middle of the beds, to the street on the east (no spur ends in the grass).
   paths.push(...row(ROSE.x0, ROSE.x1 + 2, mid));
   gates.push([ROSE.x1 + 2, mid]);
+  // A little lawn past the walk's west end, so it stops in a garden and not in a frayed dirt trail (U06).
+  gardens.push(...cells(R(ROSE.x0 - 3, mid, ROSE.x0 - 1, mid)));
   for (const x of xs) gardens.push(...cells(R(x, ROSE.z0, x + 3, mid - 1)), ...cells(R(x, mid + 1, x + 3, ROSE.z1)));
 }
 
@@ -166,6 +169,7 @@ for (let x = PARK.x0 + 2; x <= PARK.x1 - 2; x += 5) trees.push([x, PARK.z0], [x 
 {
   paths.push(...row(BOTANIC.x0 - 1, BOTANIC.x1 + 2, BOTANIC.z0));
   gates.push([BOTANIC.x1 + 2, BOTANIC.z0]);
+  gardens.push(...cells(R(BOTANIC.x0 - 4, BOTANIC.z0, BOTANIC.x0 - 2, BOTANIC.z0)));
   const gz = BOTANIC.z0 + 2;
   gardens.push(...cells(R(BOTANIC.x0, BOTANIC.z0 + 1, BOTANIC.x1, BOTANIC.z1)));
   for (const x of [BOTANIC.x0 + 2, BOTANIC.x0 + 6, BOTANIC.x0 + 10]) things.push({ kind: 'house', x, z: gz, floors: 1, color: 4 });

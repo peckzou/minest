@@ -1664,8 +1664,11 @@ export function createTownView(canvas: HTMLCanvasElement, opts: ViewOptions = {}
       // Rough quality levels draw at a pixelRatio under 1, where no line is thinner than 1 / pixelRatio CSS pixels: the overview's
       // strength also falls with the pixelRatio, so a rough level reads like a clean one (only when a look sets inkOverview*).
       const roughShare = LOOK.inkOverview < 1 || LOOK.inkOverviewStrength < 1 ? Math.max(0, 1 - Math.min(1, pixelRatio)) : 0;
-      const strong = (1 - (1 - LOOK.inkOverviewStrength) * farShare) * (1 - roughShare * farShare);
-      const outline = (LOOK.inkWidthFar + (LOOK.inkWidth - LOOK.inkWidthFar) * closeness) * Math.max(0.7, beyond) * thin;
+      // It applies at every zoom short of playing zoom (not only far out: the default zoom is mid-way), fading out as the view comes in.
+      const roughW = roughShare * (1 - closeness * closeness);
+      const strong = (1 - (1 - LOOK.inkOverviewStrength) * farShare) * (1 - roughW);
+      // A device pixel is the least a line can be: at a pixelRatio under 1 the width in CSS pixels shrinks with it (tree outlines and seams read as specks otherwise).
+      const outline = (LOOK.inkWidthFar + (LOOK.inkWidth - LOOK.inkWidthFar) * closeness) * Math.max(0.7, beyond) * thin * (1 - 0.5 * roughW);
       const ease = Math.min(1, Math.max(0, (closeness - 0.25) / 0.6));
       const inner = outline + (Math.min(outline, LOOK.inkWidthInner) - outline) * ease * ease * (3 - 2 * ease);
       cu.uThick.value = outline;
