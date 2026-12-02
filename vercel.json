@@ -53,10 +53,6 @@
       "destination": "/material-world/index.html"
     },
     {
-      "source": "/material2",
-      "destination": "/material-world-2/index.html"
-    },
-    {
       "source": "/expo",
       "destination": "/material-world/index.html"
     },
@@ -223,6 +219,11 @@
   },
   "outputDirectory": ".",
   "redirects": [
+    {
+      "source": "/material2",
+      "destination": "/material-world-2/",
+      "permanent": false
+    },
     {
       "source": "/rv-world",
       "destination": "/rv-world/",

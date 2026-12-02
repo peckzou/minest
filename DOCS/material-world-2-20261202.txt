@@ -27,3 +27,22 @@ Checked in headless Chrome (software GL) at 1180 × 820 and 390 × 780: the page
 to a place and opens it, three things kept complete a quest, backpack, search and the pause menu work.
 node --test tests/material-world-2/*.cjs (5). Not checked: a real phone or tablet, frame rate on real hardware.
 The interface is Chinese only; it is not yet in tools/i18n. Nothing links to 2.0 from My World yet.
+
+Second pass, the same day (the user's calls after the first pictures)
+- The grey spire was ugly: the mountain is now 1.0's kind, off to the north-west, with flat facets, warm rock, a snow
+  cap, grass on its ledges, a waterfall and a brook into a lake (you can swim in it), boulders at its foot. Flowers in
+  drifts, reeds and lily pads, palms on the sand, a pier and sailing boats in the south bay.
+- 1.0's twenty buildings are back: the page loads material-world/mw/houses.js as it is and calls
+  MaterialHouses.build for each house (colours converted from 1.0's linear values, materials made matte). The things
+  stand on the plinth and shelf in the open front, as in 1.0. The 24 racks stay market stalls.
+- The main island has three times the area (every length × √3).
+- The round island of 1.0 is a second island to the west, joined by a plank bridge, part of the same world: the
+  places of the first three stages of life (15) stand there on one ring, the other 29 on the main island's two rings.
+  The guide walks across the bridge by itself.
+- Language: English by default, Chinese when Minest's shared setting minest.lang is 'zh'; the 中文 / EN button (top
+  right, also in the pause menu) switches and writes that setting. English wording of ideas, stages and houses is in
+  mw2/en.js. The 500 one-sentence descriptions exist only in Chinese: in English a card says which three ideas the
+  thing teaches instead (en.js THINGS takes real translations by id when they are written).
+- From the review: /material2 is a redirect, not a rewrite (relative paths); the backpack is read again before each
+  change and on the storage event, so two tabs do not overwrite each other; the guide's choices scroll on short screens.
+node --test tests/material-world-2/*.cjs (8). Checked again in headless Chrome at both sizes, in English.

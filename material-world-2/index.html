@@ -1,22 +1,23 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1565d8">
 <link rel="icon" href="data:,">
-<title>Minest · 我的物质世界博览会 2.0</title>
-<link rel="stylesheet" href="mw2/style.css?v=1">
+<title>Minest · My Material World Expo 2.0</title>
+<link rel="stylesheet" href="mw2/style.css?v=2">
 </head>
 <body>
-<canvas id="gl" aria-label="我的物质世界博览会 2.0：一座小岛上的 20 间茅草屋和 24 个集市摊位，摆着 500 件东西。"></canvas>
-<div id="boot" role="status">正在划向小岛…</div>
+<canvas id="gl" aria-label="我的物质世界博览会 2.0：一座小岛上的 20 座建筑和 24 个集市摊位，摆着 500 件东西。"></canvas>
+<div id="boot" role="status">Paddling to the island… 正在划向小岛…</div>
 
 <button type="button" id="quest" aria-label="任务本">
   <svg class="book" viewBox="0 0 54 62" aria-hidden="true"><g transform="rotate(-7 27 31)"><rect x="8" y="6" width="40" height="50" rx="3" fill="#fff" stroke="#c9ccd2" stroke-width="1.5"/><path d="M14 6v50" stroke="#d8dade" stroke-width="1.5"/><g fill="#8e939c"><circle cx="11" cy="13" r="2"/><circle cx="11" cy="22" r="2"/><circle cx="11" cy="31" r="2"/><circle cx="11" cy="40" r="2"/><circle cx="11" cy="49" r="2"/></g><path d="M21 20c6 2 4 10 12 9s5 9 9 12" fill="none" stroke="#9aa0aa" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M36 40l7 7m0-7l-7 7" stroke="#e3262e" stroke-width="2.6" stroke-linecap="round"/></g></svg>
-  <span class="chip"><small id="questK">物质世界博览会 2.0</small><b id="questT">去集市上找找看</b></span>
+  <span class="chip"><small id="questK">Material World Expo 2.0</small><b id="questT">&nbsp;</b></span>
 </button>
-<button type="button" id="pause" aria-label="暂停与菜单"><i></i><i></i></button>
+<button type="button" id="langBtn" aria-label="切换到中文">中文</button>
+<button type="button" id="pause" aria-label="Pause and menu"><i></i><i></i></button>
 
 <div id="pad" aria-hidden="true"><i id="knob"></i></div>
 
@@ -37,11 +38,13 @@
 <button type="button" id="prompt" hidden></button>
 <div id="bubbles" hidden></div>
 <div id="sheet" hidden></div>
-<noscript>这座小岛需要 JavaScript。</noscript>
+<noscript>This island needs JavaScript. 这座小岛需要 JavaScript。</noscript>
 <script src="../philosophers-island/vendor/three.min.js"></script>
 <script src="../vendor/GLTFLoader.js"></script>
 <script src="../material-world/mw/data.js?v=25"></script>
-<script src="mw2/world.js?v=1"></script>
-<script src="mw2/ui.js?v=1"></script>
+<script src="../material-world/mw/houses.js?v=25"></script>
+<script src="mw2/en.js?v=2"></script>
+<script src="mw2/world.js?v=2"></script>
+<script src="mw2/ui.js?v=2"></script>
 </body>
 </html>

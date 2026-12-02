@@ -10,11 +10,13 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 
 #quest { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; text-align: left; z-index: 3; }
 #quest .book { width: 50px; height: 58px; filter: drop-shadow(0 3px 5px rgba(0,30,90,.28)); position: relative; z-index: 1; }
-#quest .chip { margin-left: -8px; background: #fff; border-radius: 5px; padding: 5px 12px 6px 14px; box-shadow: 0 3px 10px rgba(0,30,90,.2); max-width: min(58vw, 380px); }
+#quest .chip { margin-left: -8px; background: #fff; border-radius: 5px; padding: 5px 12px 6px 14px; box-shadow: 0 3px 10px rgba(0,30,90,.2); max-width: min(calc(100vw - 236px), 420px); min-width: 0; box-sizing: border-box; }
 #quest small { display: block; font-size: 10.5px; font-weight: 600; color: #6c7078; }
 #quest b { display: block; font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #pause { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); width: 46px; height: 46px; border-radius: 50%;
   background: rgba(120,150,205,.72); display: flex; align-items: center; justify-content: center; gap: 6px; z-index: 3; }
+#langBtn { position: fixed; right: calc(max(14px, env(safe-area-inset-right)) + 56px); top: max(14px, env(safe-area-inset-top)); height: 46px; min-width: 46px; padding: 0 14px; border-radius: 23px;
+  background: rgba(120,150,205,.72); color: #fff; font-weight: 800; font-size: 13.5px; z-index: 3; }
 #pause i { width: 6px; height: 19px; border-radius: 2px; background: #fff; }
 
 #pad { position: fixed; left: max(34px, env(safe-area-inset-left)); bottom: max(46px, env(safe-area-inset-bottom)); width: 118px; height: 118px; border-radius: 50%;
@@ -40,7 +42,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 #prompt kbd { font: 800 11px/1 ui-monospace, Menlo, monospace; background: #111; color: #fff; padding: 3px 6px; border-radius: 4px; margin-left: 8px; }
 @media (pointer: coarse) { #prompt kbd { display: none; } }
 
-#bubbles { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 150px); display: flex; flex-direction: column; align-items: flex-end; gap: 7px; z-index: 4; max-width: min(78vw, 360px); }
+#bubbles { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 150px); display: flex; flex-direction: column; align-items: flex-end; gap: 7px; z-index: 4; max-width: min(78vw, 360px);
+  max-height: calc(100% - max(14px, env(safe-area-inset-bottom)) - 162px); overflow-y: auto; padding: 4px 2px; box-sizing: border-box; }
 #bubbles button, #bubbles p { margin: 0; background: #fff; border-radius: 14px; padding: 8px 13px; font-size: 13.5px; font-weight: 700; text-align: left; box-shadow: 0 3px 10px rgba(0,30,90,.25); }
 #bubbles p { font-weight: 600; background: #0c0c0e; color: #fff; }
 #bubbles button:last-child { border-bottom-right-radius: 3px; }
@@ -98,6 +101,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .stageTabs button.on { background: #111; color: #fff; }
 
 @media (max-width: 640px) {
+  #langBtn { height: 40px; min-width: 40px; padding: 0 10px; font-size: 12.5px; right: calc(max(14px, env(safe-area-inset-right)) + 52px); top: max(17px, env(safe-area-inset-top)); }
   #pad { width: 104px; height: 104px; left: 22px; bottom: 30px; } #knob { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
   #tools { grid-template-columns: 52px 86px; grid-template-rows: 38px 58px; } #talkie { width: 86px; } #pack { width: 48px; } #lens { width: 30px; }
   #bubbles { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 126px); }
