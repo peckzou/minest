@@ -734,6 +734,184 @@
     }
   });
 
+  // ================================================================== COMPARE
+  /* Perspectives — one solid, lit from different sides: a circle on one wall, a rectangle on the other. Each viewer is
+     right about the shadow; only together do they give the thing. */
+  tk('perspectives', {
+    hint: 'One thing, two shadows. Each viewer is right about what they see', sky: [[0, '#12162a'], [1, '#1e2440']],
+    spots: [{ id: 'issue', x: 0, y: 30, ly: 110 }, { id: 'views', x: -230, y: 110, ly: 150 }, { id: 'grid', x: 0, y: -130, below: false }, { id: 'synthesis', x: 240, y: 110, ly: 150 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('views', 5, 2), syn = I.has('synthesis') ? 1 : A.synthesis, rot = K.reduce ? 0.6 : t * 0.5;
+      ctx.fillStyle = '#232a48'; ctx.fillRect(-300, -150, 150, 190); ctx.fillRect(150, -150, 150, 190);
+      ctx.fillStyle = K.rgba('#8fd0ff', 0.75); ctx.beginPath(); ctx.arc(-225, -55, 46, 0, TAU); ctx.fill(); ctx.fillStyle = K.rgba('#ffd166', 0.75); ctx.fillRect(196, -108, 58, 106); d.text('“a circle”', -225, 20, 10.5, '#8fd0ff', 700); d.text('“a rectangle”', 225, 20, 10.5, '#ffd166', 700);
+      [[-1, '#8fd0ff'], [1, '#ffd166']].forEach(function (s) { var g = ctx.createLinearGradient(-s[0] * 40, 0, s[0] * 180, 0); g.addColorStop(0, K.rgba(s[1], 0.3)); g.addColorStop(1, K.rgba(s[1], 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-s[0] * 40, 30); ctx.lineTo(s[0] * 160, -110); ctx.lineTo(s[0] * 160, 10); ctx.fill(); });
+      st.glow(0, 20, 70 + syn * 30, '#ffffff', 0.2 + syn * 0.3); var w = 36 * Math.abs(Math.cos(rot)) + 10; ctx.fillStyle = '#c9cfe0'; ctx.fillRect(-36, -30, 72, 100); ctx.fillStyle = '#e9edf8'; ctx.beginPath(); ctx.ellipse(0, -30, 36, 12, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#a9b0c6'; ctx.beginPath(); ctx.ellipse(0, 70, 36, 12, 0, 0, Math.PI); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-36 + (Math.sin(rot) * 0.5 + 0.5) * 60, -30, 10, 100);
+      for (k = 0; k < n; k++) { var a = Math.PI * (0.15 + 0.7 * k / (n - 1)), x = Math.cos(a) * 190, y = 60 + Math.sin(a) * 70; ctx.globalAlpha = k < I.n('views', 5) ? 1 : 0.3; person(ctx, x, y + 26, 40, K.PAL[k], { arms: 0.3 }); ctx.strokeStyle = K.rgba(K.PAL[k], 0.5); ctx.lineWidth = 1.2; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(0, 30); ctx.stroke(); ctx.setLineDash([]); } ctx.globalAlpha = 1;
+    }
+  });
+
+  /* Steelman — the straw figure is easy to knock over and proves nothing. Give the other view its best reasons, piece
+     by piece, until it stands in steel; then answer that. */
+  tk('steelman', {
+    hint: 'Not the straw figure. Arm the other view with its best reasons — then answer', sky: [[0, '#171a26'], [0.82, '#272c3e'], [0.82, '#33302a'], [1, '#1e1c18']],
+    spots: [{ id: 'view', x: -200, y: 20, ly: 130 }, { id: 'reasons', x: 0, y: -110, below: false }, { id: 'strong', x: 120, y: 20, ly: 130 }, { id: 'accept', x: 120, y: -110, below: false }, { id: 'reply', x: 262, y: 60, ly: 130 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('reasons', 5), ai = I.idx('accept');
+      ctx.strokeStyle = '#c9a85a'; ctx.lineWidth = 6; ctx.lineCap = 'round'; var sw = K.reduce ? 0 : Math.sin(t * 2) * 0.08; ctx.save(); ctx.translate(-200, 104); ctx.rotate(sw); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -110); ctx.moveTo(-44, -70); ctx.lineTo(44, -70); ctx.stroke(); ctx.fillStyle = '#d9b86a'; ctx.beginPath(); ctx.arc(0, -124, 18, 0, TAU); ctx.fill(); for (k = 0; k < 8; k++) { ctx.strokeStyle = '#e6c878'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-44 + k * 12.5, -70); ctx.lineTo(-48 + k * 12.5, -52 + (k % 2) * 6); ctx.stroke(); } ctx.restore();
+      d.arrow(-140, 20, 60, 20, 'rgba(255,255,255,.4)', 2, [5, 6]);
+      var x = 120; person(ctx, x, 104, 120, '#9aa6bc', { arms: 0.3 });
+      var parts = [function () { st.rr(x - 20, -4, 40, 46, 6); ctx.fill(); }, function () { ctx.beginPath(); ctx.arc(x, -2, 19, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 19, -2, 38, 6); }, function () { ctx.beginPath(); ctx.moveTo(x - 62, 6); ctx.lineTo(x - 30, 6); ctx.lineTo(x - 30, 40); ctx.quadraticCurveTo(x - 46, 58, x - 62, 40); ctx.fill(); }, function () { ctx.fillRect(x + 34, -46, 5, 70); ctx.fillRect(x + 26, 16, 21, 5); }, function () { ctx.fillRect(x - 18, 50, 14, 50); ctx.fillRect(x + 4, 50, 14, 50); }];
+      for (k = 0; k < 5; k++) { ctx.fillStyle = k < n ? '#cfd6e6' : 'rgba(207,214,230,.14)'; parts[k](); }
+      st.glow(x, 20, 100, '#cfe6ff', n * 0.06 + A.strong * 0.2);
+      for (k = 0; k < Math.max(n, 1); k++) { ctx.fillStyle = k < n ? '#ffd166' : 'rgba(255,209,102,.3)'; ctx.beginPath(); ctx.arc(-40 + k * 20, -110, 6, 0, TAU); ctx.fill(); }
+      d.text(ai < 0 ? 'would they accept it?' : ai === 0 ? '“yes, that is my view”' : '“not quite”', 120, -86, 10.5, ai === 0 ? '#9bffb4' : 'rgba(255,255,255,.65)');
+      ctx.globalAlpha = I.has('reply') ? 1 : 0.35; person(ctx, 262, 104, 80, '#ffd166', { arms: 0.3 }); d.arrow(240, 40, 170, 30, '#ffd166', 2.4); ctx.globalAlpha = 1;
+    }
+  });
+
+  /* Argument map — an arch. The conclusion is the keystone; it stays up only because every stone under it holds, the
+     ones that were never said aloud included; objections are blows aimed at particular stones. */
+  tk('argument-map', {
+    hint: 'The conclusion is the keystone. Which stone under it would give?', sky: [[0, '#151a28'], [0.84, '#25304a'], [0.84, '#302c28'], [1, '#1c1a18']],
+    spots: [{ id: 'conclusion', x: 0, y: -116, ly: -160 }, { id: 'premises', x: -128, y: 0, lx: -190, ly: 0, al: 'right' }, { id: 'assess', x: 0, y: 60, ly: 92 }, { id: 'hidden', x: 128, y: 0, lx: 190, ly: 0, al: 'left' }, { id: 'objections', x: -240, y: -110, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, np = I.n('premises', 5), nh = I.n('hidden', 3), no = I.n('objections', 4), N = 9, as = I.has('assess');
+      for (k = 0; k < N; k++) { var a0 = Math.PI + k * Math.PI / N, a1 = a0 + Math.PI / N - 0.02, key = k === 4, left = k < 4, idx = left ? k : 8 - k, real = key ? true : left ? idx < np : idx < nh, hid = !left && !key;
+        ctx.beginPath(); ctx.arc(0, 110, 150, a0, a1); ctx.arc(0, 110, 104, a1, a0, true); ctx.closePath(); ctx.fillStyle = key ? K.mix('#ffd166', '#ffffff', A.conclusion * 0.3) : real ? (hid ? 'rgba(196,166,255,.55)' : '#b9ae98') : 'rgba(185,174,152,.12)'; ctx.fill(); ctx.strokeStyle = hid ? '#c4a6ff' : '#3a332a'; ctx.lineWidth = 1.6; if (hid) ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+        if (as && real && !key && (k * 3) % 4 === 1) { var am = (a0 + a1) / 2; ctx.strokeStyle = '#ff7a6a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(Math.cos(am) * 108, 110 + Math.sin(am) * 108); ctx.lineTo(Math.cos(am + 0.05) * 126, 110 + Math.sin(am + 0.05) * 126); ctx.lineTo(Math.cos(am - 0.04) * 146, 110 + Math.sin(am - 0.04) * 146); ctx.stroke(); } }
+      ctx.fillStyle = '#b9ae98'; ctx.fillRect(-150, 110, 46, 14); ctx.fillRect(104, 110, 46, 14);
+      for (k = 0; k < no; k++) { var u = K.reduce ? 0.7 : (t * 0.5 + k * 0.3) % 1, sx = -270 + k * 10, sy = -120 + k * 26, tx = -110 + k * 20, ty = -10 + k * 6; ctx.fillStyle = '#ff9f6b'; ctx.beginPath(); ctx.arc(lerp(sx, tx, u), lerp(sy, ty, u) - Math.sin(u * Math.PI) * 20, 6, 0, TAU); ctx.fill(); }
+      person(ctx, -262, -60, 40, no ? '#ff9f6b' : 'rgba(255,159,107,.35)', { arms: 0.2, armR: 0.9 });
+    }
+  });
+
+  /* Fallacy check — a chain is as good as its links, and one of these is not iron. Find which, name it, and forge a
+     proper link in its place. */
+  tk('fallacy-check', {
+    hint: 'One link is not iron. Find it, name it, forge a proper one', sky: [[0, '#16182a'], [1, '#262842']],
+    spots: [{ id: 'argument', x: -230, y: -10, ly: 40 }, { id: 'suspects', x: 0, y: -120, below: false }, { id: 'where', x: 20, y: -10, ly: 40 }, { id: 'repair', x: 20, y: 110, ly: 150 }, { id: 'verdict', x: 250, y: -10, ly: 40 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, ns = (I.v('suspects') || []).length, fix = I.has('repair'), found = I.has('where') || A.where > 0.3, vi = I.idx('verdict');
+      for (k = 0; k < 9; k++) { var x = -220 + k * 55, bad = k === 4; ctx.strokeStyle = bad ? (fix ? '#9bffb4' : '#c9a85a') : '#b9c2d6'; ctx.lineWidth = bad && !fix ? 4 : 8; if (bad && !fix) ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.ellipse(x, -10 + (bad && !fix && !K.reduce ? Math.sin(t * 6) * 2 : 0), 32, 15 - (k % 2) * 6, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+      if (found) { ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -10, 44, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(32, 20); ctx.lineTo(56, 46); ctx.stroke(); }
+      (st.by.suspects.options || []).forEach(function (o, i) { var on = I.on('suspects', o[0]), x = -150 + i * 60; ctx.fillStyle = on ? '#ff9f6b' : 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.moveTo(x - 20, -132); ctx.lineTo(x + 14, -132); ctx.lineTo(x + 22, -122); ctx.lineTo(x + 14, -112); ctx.lineTo(x - 20, -112); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(255,159,107,.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, -112); ctx.lineTo(0, -26); ctx.stroke(); } });
+      ctx.fillStyle = '#3a3a44'; ctx.fillRect(-30, 96, 60, 10); ctx.fillRect(-12, 106, 24, 20); st.glow(0, 90, 30, '#ff8a3c', fix ? 0.2 : 0.5); ctx.strokeStyle = fix ? '#9bffb4' : '#ff8a3c'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 88, 20, 8, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = vi < 0 ? 'rgba(255,255,255,.2)' : ['#9bffb4', '#ffd166', '#ff7a6a'][vi] || '#ffd166'; ctx.beginPath(); ctx.moveTo(250, -40); ctx.lineTo(280, -10); ctx.lineTo(250, 20); ctx.fill();
+    }
+  });
+
+  /* Competing hypotheses — a line-up. Do not ask which suspect the evidence suits best; ask which each piece rules
+     out. The one left with fewest marks against stays standing. */
+  tk('competing-hypotheses', {
+    hint: 'Not which fits best — which does each piece of evidence rule out?', sky: [[0, '#14161e'], [0.84, '#22252f'], [0.84, '#2a2a2a'], [1, '#181818']],
+    spots: [{ id: 'question', x: 0, y: -150, below: false }, { id: 'hyps', x: 0, y: 30, ly: 132 }, { id: 'evidence', x: -250, y: 110 }, { id: 'grid', x: 250, y: -80, below: false }, { id: 'conclusion', x: 250, y: 110 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, j, n = I.n('hyps', 5, 3), ne = I.n('evidence', 6), g = I.has('grid'), marks = [3, 0, 2, 1, 2], con = I.has('conclusion');
+      for (k = 0; k < 6; k++) { ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-200, -90 + k * 30); ctx.lineTo(200, -90 + k * 30); ctx.stroke(); }
+      for (k = 0; k < n; k++) { var x = -160 + k * (320 / (n - 1)), out = g && marks[k] > 0, real = k < Math.max(3, I.n('hyps', 5)); ctx.globalAlpha = real ? (out ? 0.4 : 1) : 0.25; if (g && !out) st.glow(x, 20, 70, '#9bffb4', 0.35); person(ctx, x, 100, 110, g && !out ? '#9bffb4' : '#b9c2d6', { arms: 0.2 });
+        ctx.fillStyle = '#f3efe4'; st.rr(x - 13, 34, 26, 16, 2); ctx.fill(); d.text(String.fromCharCode(65 + k), x, 42, 11, '#181818', 800);
+        if (g) for (j = 0; j < marks[k]; j++) { ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 12 + j * 10, -40); ctx.lineTo(x - 5 + j * 10, -30); ctx.moveTo(x - 5 + j * 10, -40); ctx.lineTo(x - 12 + j * 10, -30); ctx.stroke(); } } ctx.globalAlpha = 1;
+      for (k = 0; k < Math.max(ne, 1); k++) { ctx.globalAlpha = k < ne ? 1 : 0.3; ctx.fillStyle = '#ffd166'; st.rr(-280 + (k % 3) * 22, 84 + Math.floor(k / 3) * 22, 17, 17, 3); ctx.fill(); } ctx.globalAlpha = 1;
+      star(ctx, 250, 96, con ? 7 : 4, con ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Dialectical analysis — two cliffs facing each other. Stand on one long enough and you see what it lacks; the
+     other cliff has it and lacks the first. The bridge is built from stone of both, and it stands higher. */
+  tk('dialectical-analysis', {
+    hint: 'Each cliff has what the other lacks. Build the bridge from both', sky: [[0, '#171428'], [1, '#2a2444']],
+    spots: [{ id: 'position', x: -200, y: 30, ly: 130 }, { id: 'tension', x: -96, y: 60, lx: 0, ly: 96 }, { id: 'opposite', x: 200, y: 30, ly: 130 }, { id: 'keep', x: 0, y: -40, ly: -6 }, { id: 'higher', x: 0, y: -120, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, nk = I.n('keep', 6), hi = I.has('higher') ? 1 : A.higher, ten = I.has('tension') || A.tension > 0.3;
+      ctx.fillStyle = '#5a6a9a'; ctx.beginPath(); ctx.moveTo(-320, 176); ctx.lineTo(-320, 0); ctx.lineTo(-110, 0); ctx.lineTo(-90, 176); ctx.fill(); ctx.fillStyle = '#9a6a5a'; ctx.beginPath(); ctx.moveTo(320, 176); ctx.lineTo(320, 0); ctx.lineTo(110, 0); ctx.lineTo(90, 176); ctx.fill();
+      if (ten) { ctx.strokeStyle = '#0c0a18'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-112, 2); ctx.lineTo(-124, 30); ctx.lineTo(-108, 54); ctx.lineTo(-120, 90); ctx.stroke(); if (!K.reduce) for (k = 0; k < 3; k++) { var u = (t * 0.5 + k * 0.33) % 1; ctx.fillStyle = 'rgba(90,106,154,' + (1 - u) + ')'; ctx.fillRect(-104 + k * 6, 10 + u * 150, 6, 6); } }
+      person(ctx, -200, 0, 50, '#cfd8ff', { arms: 0.3 }); person(ctx, 200, 0, 50, '#ffd0c0', { arms: 0.3 });
+      for (k = 0; k < 6; k++) { var a = Math.PI + (k + 0.5) * Math.PI / 6, x = Math.cos(a) * 120, y = -10 + Math.sin(a) * 86, on = k < nk; ctx.fillStyle = on ? (k % 2 ? '#9a6a5a' : '#5a6a9a') : 'rgba(255,255,255,.08)'; ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); st.rr(-26, -12, 52, 24, 4); ctx.fill(); ctx.restore(); }
+      ctx.globalAlpha = 0.25 + hi * 0.75; st.glow(0, -120, 60, '#ffd166', 0.5); person(ctx, 0, -98, 44, '#ffd166', { arms: 0.9 }); ctx.globalAlpha = 1;
+    }
+  });
+
+  /* Reductio — grant the claim and walk where it leads. If the road ends at something that cannot be, come back: the
+     claim, or one of the steps, has to go. */
+  tk('reductio', {
+    hint: 'Grant it, and walk where it leads. Then come back and say what must go', sky: [[0, '#151826'], [0.6, '#262c44'], [0.6, '#2c3028'], [1, '#191c16']],
+    spots: [{ id: 'claim', x: -240, y: 40, ly: 96 }, { id: 'steps', x: -40, y: 40, ly: 96 }, { id: 'absurd', x: 200, y: -30, ly: -130 }, { id: 'verdict', x: -240, y: -90, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('steps', 6, 3), ab = I.has('absurd') || A.absurd > 0.3, vi = I.idx('verdict');
+      ctx.fillStyle = '#ffd166'; st.rr(-272, 20, 64, 34, 6); ctx.fill(); d.text('suppose…', -240, 37, 11, '#3a2a0a', 800);
+      for (k = 0; k < n; k++) { var x = -170 + k * (290 / n), on = k < I.n('steps', 6); ctx.fillStyle = on ? '#b9c2d6' : 'rgba(185,194,214,.25)'; ctx.beginPath(); ctx.ellipse(x, 44, 20, 8, 0, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#0c0e14'; ctx.beginPath(); ctx.moveTo(140, 30); ctx.lineTo(320, 30); ctx.lineTo(320, 176); ctx.lineTo(150, 176); ctx.fill();
+      ctx.save(); ctx.translate(200, -40); ctx.rotate(K.reduce ? 0 : t * 0.3); st.glow(0, 0, 60, '#ff6b5a', ab ? 0.5 : 0.15); ctx.strokeStyle = ab ? '#ff9f8a' : 'rgba(255,159,138,.35)'; ctx.lineWidth = 9; ctx.lineJoin = 'miter';
+      [[0, -40, 38, 26, 20, 26], [38, 26, -38, 26, -29, 10], [-38, 26, 0, -40, 9, -24]].forEach(function (p, i) { ctx.strokeStyle = K.rgba(['#ff9f8a', '#ffd0c8', '#c96a5a'][i], ab ? 1 : 0.35); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[2], p[3]); ctx.stroke(); }); ctx.restore(); d.text('this cannot be', 200, 6, 10.5, ab ? '#ffb0a0' : 'rgba(255,255,255,.4)', 700);
+      var back = vi >= 0, u = K.reduce ? 0.5 : (t * 0.12) % 1, wx = back ? lerp(130, -200, u) : lerp(-200, 130, u); person(ctx, wx, 44, 36, '#fff3dc', { stride: Math.sin(t * 8), lean: back ? -0.1 : 0.1 });
+      ctx.strokeStyle = vi < 0 ? 'rgba(255,255,255,.3)' : '#ff7a6a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-256, -106); ctx.lineTo(-224, -74); ctx.moveTo(-224, -106); ctx.lineTo(-256, -74); ctx.stroke();
+    }
+  });
+
+  /* Analogy — a bridge thrown from the case we know to the case we do not. Each likeness that matters is a plank;
+     each difference that matters is a plank missing. Would you walk it? */
+  tk('analogy-check', {
+    hint: 'Likenesses are planks; differences are gaps. Would you walk across?', sky: [[0, '#14202e'], [0.7, '#24384c'], [0.7, '#143049'], [1, '#0a1c2e']],
+    spots: [{ id: 'analogy', x: 0, y: -130, below: false }, { id: 'similar', x: -70, y: 10, ly: 56 }, { id: 'different', x: 70, y: 10, ly: 56 }, { id: 'matter', x: 0, y: 110 }, { id: 'verdict', x: 250, y: -80, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, ns = I.n('similar', 6), nd = I.n('different', 6), mi = I.idx('matter'), gaps = mi === 0 || mi < 0 ? nd : mi === 1 ? Math.ceil(nd / 2) : 0, N = 10;
+      ctx.fillStyle = '#3a5a44'; ctx.fillRect(-320, 0, 150, 200); ctx.fillStyle = '#5a4a6a'; ctx.fillRect(170, 0, 150, 200);
+      d.text('B — the known', -245, -50, 11, '#bfe6c8', 700); d.text('A — the new', 245, -50, 11, '#dcc8f0', 700); ctx.fillStyle = '#bfe6c8'; ctx.fillRect(-270, -30, 50, 30); ctx.fillStyle = '#dcc8f0'; ctx.beginPath(); ctx.arc(245, -16, 17, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#d9c4a3'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-170, -30); ctx.quadraticCurveTo(0, 0, 170, -30); ctx.moveTo(-170, 0); ctx.quadraticCurveTo(0, 30, 170, 0); ctx.stroke();
+      for (k = 0; k < N; k++) { var x = -153 + k * 34, sag = 30 * (1 - Math.pow((x) / 170, 2)) * 0.5, missing = k >= N - Math.min(gaps, 5) - 2 && k < N - 2 && gaps > 0, has = k < 2 + ns || true; ctx.fillStyle = missing ? 'rgba(255,107,90,.18)' : (k - 2 < ns && k >= 2 ? '#d9b38a' : 'rgba(217,179,138,.45)'); st.rr(x - 13, sag - 2, 26, 8, 2); ctx.fill(); if (missing) { ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]); ctx.strokeRect(x - 13, sag - 2, 26, 8); ctx.setLineDash([]); } }
+      var u = K.reduce ? 0.3 : (t * 0.1) % 1, stop = gaps > 2 ? Math.min(u, 0.45) : u, wx = -160 + stop * 320; person(ctx, wx, 30 * (1 - Math.pow(wx / 170, 2)) * 0.5 - 2, 34, '#fff3dc', { stride: stop < u ? 0 : Math.sin(t * 8), arms: stop < u ? 0.9 : 0.3 });
+      d.text(mi < 0 ? 'do the differences matter?' : gaps > 2 ? 'they matter' : 'they do not', 0, 96, 10.5, 'rgba(255,255,255,.7)');
+      star(ctx, 250, -80, I.has('verdict') ? 7 : 4, I.has('verdict') ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Rights in conflict — two circles that overlap. Each has a core that must not be cut into; the answer is the place
+     in the overlap that takes least from either. */
+  tk('rights-conflict', {
+    hint: 'Two rights overlap. Find the place that cuts least into the core of each', sky: [[0, '#14182a'], [1, '#222a46']],
+    spots: [{ id: 'rights', x: 0, y: -140, below: false }, { id: 'grid', x: -150, y: 10, ly: 130 }, { id: 'options', x: 0, y: 10, ly: 96 }, { id: 'test', x: 250, y: 110 }, { id: 'decision', x: 0, y: -40, ly: -80 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, no = I.n('options', 5, 2), tn = (I.v('test') || []).length, dec = I.has('decision'), pul = K.reduce ? 0 : Math.sin(t * 1.5) * 4;
+      [[-80, '#8fd0ff'], [80, '#ffd166']].forEach(function (c) { ctx.fillStyle = K.rgba(c[1], 0.2); ctx.beginPath(); ctx.arc(c[0], 10, 130 + pul, 0, TAU); ctx.fill(); ctx.strokeStyle = c[1]; ctx.lineWidth = 2; ctx.stroke(); st.glow(c[0] * 1.5, 10, 60, c[1], 0.3 + A.grid * 0.3); ctx.fillStyle = K.rgba(c[1], 0.75); ctx.beginPath(); ctx.arc(c[0] * 1.5, 10, 40, 0, TAU); ctx.fill(); d.text('core', c[0] * 1.5, 10, 11, '#12182a', 800); });
+      for (k = 0; k < no; k++) { var y = -50 + k * (120 / (no - 1)), x = (k - (no - 1) / 2) * 22, best = k === Math.floor(no / 2), on = k < I.n('options', 5); ctx.fillStyle = dec && best ? '#9bffb4' : on ? '#ffffff' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, y, dec && best ? 10 : 6, 0, TAU); ctx.fill(); if (dec && best) st.glow(x, y, 30, '#9bffb4', 0.6); e.by.decision.x = 0; e.by.decision.y = 10; }
+      for (k = 0; k < 4; k++) { ctx.fillStyle = k < tn ? '#9bffb4' : 'rgba(255,255,255,.2)'; st.rr(222 + k * 16, 84, 12, 12, 3); ctx.fill(); }
+    }
+  });
+
+  /* Stakeholders — a table with a chair for everyone the decision touches. Some chairs are easy to fill; the ones at
+     the far end, for those with no voice, stay empty unless someone pulls them out. */
+  tk('stakeholder-ethics', {
+    hint: 'A chair for everyone it touches. Whose chair is still empty?', sky: [[0, '#191624'], [1, '#2a2438']],
+    spots: [{ id: 'decision', x: 0, y: 10, ly: 50 }, { id: 'stakeholders', x: -180, y: -100, below: false }, { id: 'grid', x: -250, y: 110 }, { id: 'voiceless', x: 180, y: -100, below: false }, { id: 'adjust', x: 250, y: 110 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, ns = I.n('stakeholders', 6), V = (st.by.voiceless.options || []).map(function (o) { return I.on('voiceless', o[0]); });
+      ctx.fillStyle = '#6a4a30'; ctx.beginPath(); ctx.ellipse(0, 10, 180, 70, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#8a6240'; ctx.beginPath(); ctx.ellipse(0, 4, 180, 70, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#f3efe4'; st.rr(-26, -12, 52, 34, 3); ctx.fill();
+      for (k = 0; k < 10; k++) { var a = -Math.PI + (k + 0.5) * TAU / 10, x = Math.cos(a) * 214, y = 6 + Math.sin(a) * 100, vo = k >= 6, idx = vo ? k - 6 : k, filled = vo ? V[idx] : idx < ns;
+        ctx.fillStyle = vo ? 'rgba(196,166,255,.5)' : 'rgba(255,255,255,.2)'; st.rr(x - 13, y - 6, 26, 26, 5); ctx.fill(); if (vo && !filled) { ctx.strokeStyle = '#c4a6ff'; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]); ctx.strokeRect(x - 15, y - 34, 30, 54); ctx.setLineDash([]); }
+        if (filled) person(ctx, x, y + 14, 44, vo ? '#c4a6ff' : K.PAL[k % 8], { arms: 0.3 }); }
+      for (k = 0; k < 3; k++) { ctx.fillStyle = I.has('grid') ? '#8fd0ff' : 'rgba(255,255,255,.2)'; ctx.fillRect(-270 + k * 16, 104 - (k + 1) * 9, 11, (k + 1) * 9); }
+      ctx.strokeStyle = I.has('adjust') ? '#9bffb4' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(250, 92, 13, 0.6, TAU - 0.3); ctx.stroke();
+    }
+  });
+
+  /* Trolley cases — the same five and the same one, twice. In one picture a hand is on a lever; in the other it is on
+     a back. If the answers differ, something other than the numbers is doing the work. */
+  tk('trolley-variants', {
+    hint: 'Five and one, twice. A hand on a lever — or a hand on a back?', sky: [[0, '#151a26'], [1, '#232c40']],
+    spots: [{ id: 'cases', x: 0, y: -150, below: false }, { id: 'grid', x: 0, y: 0, ly: 30 }, { id: 'difference', x: 0, y: 120 }, { id: 'principle', x: -250, y: 120 }, { id: 'apply', x: 250, y: 120 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, u = K.reduce ? 0.3 : (t * 0.14) % 1, df = I.has('difference') || A.difference > 0.3;
+      [-1, 1].forEach(function (s) { var ox = s * 150; ctx.fillStyle = 'rgba(255,255,255,.04)'; st.rr(ox - 130, -120, 260, 190, 12); ctx.fill();
+        ctx.strokeStyle = '#8a93a8'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(ox - 120, 30); ctx.lineTo(ox + 120, 30); ctx.stroke(); if (s < 0) { ctx.beginPath(); ctx.moveTo(ox - 30, 30); ctx.quadraticCurveTo(ox + 30, 30, ox + 110, -40); ctx.stroke(); }
+        for (k = 0; k < 5; k++) person(ctx, ox + 60 + k * 11, 30, 22, '#ffd166', {});
+        if (s < 0) { person(ctx, ox + 100, -34, 22, '#ff8fb0', {}); person(ctx, ox - 40, 64, 30, '#8fd0ff', { arms: 0.2, armR: 0.7 }); ctx.strokeStyle = '#e9e4d8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ox - 26, 56); ctx.lineTo(ox - 18, 36); ctx.stroke(); if (df) { ctx.strokeStyle = '#9bffb4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox - 22, 46, 16, 0, TAU); ctx.stroke(); } }
+        else { ctx.strokeStyle = '#6a7488'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(ox - 60, -20); ctx.lineTo(ox + 20, -20); ctx.moveTo(ox - 50, -20); ctx.lineTo(ox - 50, 30); ctx.moveTo(ox + 10, -20); ctx.lineTo(ox + 10, 30); ctx.stroke(); person(ctx, ox - 8, -22, 26, '#ff8fb0', {}); person(ctx, ox - 30, -22, 30, '#8fd0ff', { arms: 0.2, armR: 0.8 }); if (df) { ctx.strokeStyle = '#ff9f6b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox - 18, -38, 16, 0, TAU); ctx.stroke(); } }
+        var tx = ox - 116 + u * 110; ctx.fillStyle = '#e8566c'; st.rr(tx - 16, 10, 32, 18, 4); ctx.fill(); d.text(s < 0 ? 'switch' : 'footbridge', ox, -104, 11, 'rgba(255,255,255,.7)', 700); });
+      d.text('5 : 1', -150, 56, 10); d.text('5 : 1', 150, 56, 10); d.text('=', 0, 0, 26, df ? '#ff9f6b' : 'rgba(255,255,255,.4)', 800); if (df) { ctx.strokeStyle = '#ff9f6b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, 12); ctx.lineTo(10, -12); ctx.stroke(); }
+      var pi = I.idx('principle'); ctx.fillStyle = pi < 0 ? 'rgba(255,255,255,.2)' : '#c4a6ff'; st.rr(-272, 96, 44, 22, 5); ctx.fill(); ctx.fillStyle = I.has('apply') ? '#9bffb4' : 'rgba(255,255,255,.2)'; st.rr(228, 96, 44, 22, 5); ctx.fill();
+    }
+  });
+
   // END FIGURES
   root.MinestModelFigures = { ids: ids, has: function (id) { return ids.indexOf(id) >= 0; } };
 })(typeof window !== 'undefined' ? window : this);
