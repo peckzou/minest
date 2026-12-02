@@ -40,7 +40,7 @@ export default scenario({
     check.equal(new Set(long.filter((f) => f.variant === 'gabled').map((f) => f.dir)).size, 2, 'sides of the long house with dormers');
     const cross = check.hasFeature({ type: 'dormer', variant: 'cross-gable', on: [15, 1, 18] });
     const door = check.hasFeature({ type: 'door', on: [15, 1, 18] })[0]!;
-    check.ok((cross[0]!.cell! & 16383) === (door.cell! & 16383) && cross[0]!.dir === door.dir, 'the cross gable stands over the main door');
+    check.ok((cross[0]!.cell! & 65535) === (door.cell! & 65535) && cross[0]!.dir === door.dir, 'the cross gable stands over the main door');
     // The manor: always, and on more than one side.
     check.role(8, 1, 17, 'manor');
     const manor = check.hasFeature({ type: 'dormer', on: [8, 1, 17] }, 4);

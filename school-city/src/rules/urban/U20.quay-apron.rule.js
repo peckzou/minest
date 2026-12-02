@@ -20,10 +20,10 @@ export default defineRule({
         const quay = new Set();
         for (const [id, { role }] of plan.roles){
             if (role !== 'quay' && role !== 'quay-wall' && role !== 'port') continue;
-            for (const c of facts.structures.get(id)?.cells ?? [])quay.add(keyX(c) + keyZ(c) * 128);
+            for (const c of facts.structures.get(id)?.cells ?? [])quay.add(keyX(c) + keyZ(c) * 256);
         }
         if (!quay.size) return [];
-        const isQuay = (x, z)=>quay.has(x + z * 128);
+        const isQuay = (x, z)=>quay.has(x + z * 256);
         const isStreet = (x, z)=>{
             const g = groundCell(facts, x, z);
             return g >= 0 && facts.world.floors.get(g) === 'path';
@@ -36,7 +36,7 @@ export default defineRule({
         const cells = [];
         const waterSide = new Map();
         for (const q of quay){
-            const qx = q % 128, qz = Math.floor(q / 128);
+            const qx = q % 256, qz = Math.floor(q / 256);
             for(let dz = -GAP; dz <= GAP; dz++){
                 for(let dx = -GAP; dx <= GAP; dx++){
                     const x = qx + dx, z = qz + dz;

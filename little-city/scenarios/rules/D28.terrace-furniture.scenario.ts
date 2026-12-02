@@ -5,6 +5,7 @@
 //   a terrace laid as a roof garden  nothing on it: it is a garden
 
 import { scenario } from '@/scenario';
+import { KEY_LEVEL } from '@/core/grid';
 
 export default scenario({
   name: 'D28.terrace-furniture',
@@ -29,7 +30,7 @@ export default scenario({
     check.ok(mine.length >= 2, `some terraces are furnished (${mine.length})`);
     for (const p of mine) {
       if (!('cell' in p.at)) continue;
-      const under = plan.structureAt.get(p.at.cell - 4096);
+      const under = plan.structureAt.get(p.at.cell - KEY_LEVEL);
       check.ok(terraces.some((t) => t.structure === under), 'furniture stands on a terrace');
       check.ok(!plan.world.floors.has(p.at.cell), 'never on a roof garden');
     }

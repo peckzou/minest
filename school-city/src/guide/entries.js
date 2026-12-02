@@ -1,3 +1,4 @@
+import { columnIndex } from '../core/grid.js';
 import { scenario } from '../scenario/index.js';
 import beachScn from '../../scenarios/life/L63.beach.scenario.js';
 import supperScn from '../../scenarios/life/L65.supper.scenario.js';
@@ -1282,7 +1283,7 @@ const LISTED = [
                 20,
                 21,
                 22
-            ])cols.push(x + z * 48);
+            ])cols.push(columnIndex(x, z));
             b.edit({
                 type: 'land',
                 up: [],

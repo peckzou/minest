@@ -33,7 +33,7 @@ describe('placing blocks', () => {
   test('the target must be inside the grid', () => {
     expect(tryPlace(w0, 'house', 10, 1, 10).ok).toBe(true);
     expect(canApply(w0, flat, { type: 'placeBlock', cell: -1, kind: 'house', color: 0, from: null })).toEqual({ ok: false, reason: 'outside the map' });
-    expect(canApply(w0, flat, { type: 'placeBlock', cell: key(10, SIZE_Y - 1, 10) + (1 << 14), kind: 'house', color: 0, from: null }).ok).toBe(false);
+    expect(canApply(w0, flat, { type: 'placeBlock', cell: key(10, SIZE_Y - 1, 10) + (1 << 16), kind: 'house', color: 0, from: null }).ok).toBe(false);
     expect(canApply(w0, flat, { type: 'placeBlock', cell: 1.5, kind: 'house', color: 0, from: null }).ok).toBe(false);
   });
 
@@ -199,7 +199,7 @@ describe('edge pieces', () => {
     expect(edge(both, edgeKey(10, 1, 10, 'S')).ok).toBe(true); // open on the south side
     expect(edge(both, edgeKey(10, 2, 10, 'E')).ok).toBe(true); // along a roof
     expect(edge(place(w0, 'tree', 10, 1, 10), edgeKey(10, 1, 10, 'E')).ok).toBe(true); // a tree is not solid
-    expect(edge(w0, edgeKey(83, 1, 10, 'E')).ok).toBe(false); // the map's own edge
+    expect(edge(w0, edgeKey(149, 1, 10, 'E')).ok).toBe(false); // the map's own edge
   });
 
   test('the edge between a terrace and its cliff foot', () => {
@@ -299,8 +299,8 @@ describe('edits at bounds are refused (Review Focus 3)', () => {
     for (let y = 1; y < SIZE_Y; y++) w = place(w, 'house', 10, y, 10, { color: 0 });
     expect(w.blocks.size).toBe(SIZE_Y - 1);
     expect(tryPlace(w, 'house', 10, SIZE_Y, 10).ok).toBe(false);
-    expect(canApply(w, flat, { type: 'placeFloor', cell: key(10, SIZE_Y - 1, 10) + (1 << 14), floor: 'path' }).ok).toBe(false);
-    for (const [x, z] of [[0, 0], [83, 83], [0, 83]] as const) expect(tryPlace(w0, 'house', x, 0, z).ok).toBe(true);
+    expect(canApply(w, flat, { type: 'placeFloor', cell: key(10, SIZE_Y - 1, 10) + (1 << 16), floor: 'path' }).ok).toBe(false);
+    for (const [x, z] of [[0, 0], [149, 149], [0, 149]] as const) expect(tryPlace(w0, 'house', x, 0, z).ok).toBe(true);
     const bad: unknown[] = [
       null,
       {},
@@ -324,8 +324,8 @@ describe('edits at bounds are refused (Review Focus 3)', () => {
   test('every cell of a column edge can be tried without throwing', () => {
     let count = 0;
     for (let y = 0; y < SIZE_Y + 2; y++) {
-      for (const x of [-1, 0, 83, 84]) {
-        const cell: CellKey = x < 0 || x > 83 ? -1 : key(x, Math.min(y, SIZE_Y - 1), 0) + (y > SIZE_Y - 1 ? 1 << 14 : 0);
+      for (const x of [-1, 0, 149, 150]) {
+        const cell: CellKey = x < 0 || x > 149 ? -1 : key(x, Math.min(y, SIZE_Y - 1), 0) + (y > SIZE_Y - 1 ? 1 << 16 : 0);
         const r = canApply(w0, flat, { type: 'placeBlock', cell, kind: 'pillar', color: 0, from: null });
         if (r.ok) count++;
       }

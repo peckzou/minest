@@ -84,7 +84,7 @@ function carriedByGround(prev, next, d) {
     for(let i = 0; i < ha.length; i++)if (ha[i] !== hb[i]) d.ground.set(i, hb[i] > ha[i] ? 1 : -1);
     if (d.ground.size === 0) return;
     const dyOf = (c)=>d.ground.get(keyX(c) + keyZ(c) * SIZE_X) ?? 0;
-    const step = 1 << 14;
+    const step = 1 << 16;
     const a = prev.world, b = next.world;
     const placed = new Set(d.placed);
     const gone = new Set();
@@ -117,7 +117,7 @@ function carriedByGround(prev, next, d) {
     const erased = [];
     for (const e of d.edgesErased){
         const c = e >> 1;
-        const dy = dyOf(c) || dyOf(c + (e & 1 ? 128 : 1));
+        const dy = dyOf(c) || dyOf(c + (e & 1 ? 256 : 1));
         const to = e + dy * step * 2;
         if (dy !== 0 && put.has(to)) put.delete(to);
         else erased.push(e);

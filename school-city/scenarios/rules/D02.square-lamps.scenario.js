@@ -115,10 +115,10 @@ export default scenario({
         const corners = (x0, z0, x1, z1)=>lamps.filter((p)=>p.variant === 'post' && 'cell' in p.at && [
                     x0,
                     x1
-                ].includes(p.at.cell & 127) && [
+                ].includes(p.at.cell & 255) && [
                     z0,
                     z1
-                ].includes(p.at.cell >> 7 & 127) && p.at.pos.length === 2).length;
+                ].includes(p.at.cell >> 8 & 255) && p.at.pos.length === 2).length;
         check.equal(corners(6, 10, 10, 14), 4, 'corner lamps of the 5 × 5');
         check.equal(corners(14, 10, 17, 13), 4, 'corner lamps of the 4 × 4');
         check.equal(corners(21, 10, 25, 14), 4, 'corner lamps of the fountain square');

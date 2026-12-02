@@ -68,7 +68,7 @@ describe('saving the reshaped land', () => {
       w = applyEdit(w, terrain, { type: 'land', up: [col, col + 1], down: [] });
       w = applyEdit(w, terrain, { type: 'land', up: [], down: [columnIndex(20, 20)] });
       // Either format may be written (the shorter); both must hold the town.
-      expect(encodeDeflated(w).startsWith('TEME')).toBe(true);
+      expect(encodeDeflated(w).startsWith('UzME')).toBe(true);
       expect(decodeTown(encodeDeflated(w))).toEqual(decodeTown(encodeTown(w)));
       expect(decodeTown(encodeRanged(w))).toEqual(decodeTown(encodeDeflated(w)));
       const code = encodeTown(w);
@@ -88,7 +88,7 @@ describe('saving the reshaped land', () => {
     const t = generateTerrain(21, 2);
     let w = initialWorld(21, t, 2);
     let target = -1;
-    for (let i = 0; i < t.height.length && target < 0; i++) if (t.height[i] === 1 && i % 84 > 12 && i % 84 < 36 && i > 84 * 12) target = i;
+    for (let i = 0; i < t.height.length && target < 0; i++) if (t.height[i] === 1 && i % 150 > 12 && i % 150 < 36 && i > 150 * 12) target = i;
     w = applyEdit(w, t, { type: 'land', up: [target], down: [] });
     const r = decodeTown(encodeTown(w));
     expect(r.ok).toBe(true);
@@ -124,7 +124,7 @@ describe('saving the reshaped land', () => {
     let h = 0x811c9dc5;
     for (let i = 0; i < changed.length; i++) h = Math.imul(h ^ changed[i]!, 0x01000193);
     const sum = h >>> 0;
-    const head = Uint8Array.from([0x4c, 0x43, 4, sum & 255, (sum >>> 8) & 255, (sum >>> 16) & 255, sum >>> 24]);
+    const head = Uint8Array.from([0x53, 0x33, 4, sum & 255, (sum >>> 8) & 255, (sum >>> 16) & 255, sum >>> 24]);
     const packed = deflateRaw(changed);
     const all = new Uint8Array(head.length + packed.length);
     all.set(head);

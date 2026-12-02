@@ -17,7 +17,7 @@ const doors = defineRule({
   tier: 1,
   priority: 940,
   about: 'Fixture only: a door on the south side of every ground-floor house block, standing in for J06.',
-  find: ({ facts }) => [...facts.kinds].filter(([cell, kind]) => kind === 'house' && !facts.kinds.has(cell - (1 << 14))).map(([cell]) => ({ anchor: cell, structure: facts.structureAt.get(cell)! })),
+  find: ({ facts }) => [...facts.kinds].filter(([cell, kind]) => kind === 'house' && !facts.kinds.has(cell - (1 << 16))).map(([cell]) => ({ anchor: cell, structure: facts.structureAt.get(cell)! })),
   apply: (c, out) => void out.feature({ type: 'door', structure: c.structure!, cell: c.anchor, dir: S, variant: 'plain', params: { main: 1 } }),
 });
 

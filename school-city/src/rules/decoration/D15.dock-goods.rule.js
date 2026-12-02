@@ -34,7 +34,7 @@ export default defineRule({
             for (const f of plan.featuresByStructure.get(s.id) ?? []){
                 if ((f.type === 'pier-head' || f.type === 'ramp' || f.type === 'dock-goods' || f.type === 'dock-crane') && f.cell !== undefined) skip.add(f.cell);
             }
-            const deck = s.cells.filter((c)=>!skip.has(c) && !facts.kinds.has(c + (1 << 14)) && keyY(c) < 30).map((c)=>c + (1 << 14));
+            const deck = s.cells.filter((c)=>!skip.has(c) && !facts.kinds.has(c + (1 << 16)) && keyY(c) < 30).map((c)=>c + (1 << 16));
             const pick = (cell, from, salt)=>{
                 const start = hash(seed, RULE, salt, cell) % from.length;
                 for(let i = 0; i < from.length; i++){

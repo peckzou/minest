@@ -32,7 +32,7 @@ export default scenario({
     const at = (x: number, z: number): number =>
       bare.filter((f) => {
         const c = Math.floor(f.edge! / 2);
-        return (c & 127) >= x - 1 && (c & 127) <= x + 3 && ((c >> 7) & 127) >= z - 1 && ((c >> 7) & 127) <= z + 3;
+        return (c & 255) >= x - 1 && (c & 255) <= x + 3 && ((c >> 8) & 255) >= z - 1 && ((c >> 8) & 255) <= z + 3;
       }).length;
     check.equal(at(10, 10), 12, 'every piece round the pitched roof is bare');
     check.equal(at(18, 10), 0, 'the roof terrace keeps its railing');

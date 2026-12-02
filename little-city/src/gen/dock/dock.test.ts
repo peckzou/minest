@@ -294,7 +294,7 @@ describe('dock rules', () => {
     const plan = town((b) => docks(b, run(36, 26, 38, 26)));
     const rails = plan.featuresByStructure.get(at(plan, 36, 26).id)!.filter((f) => f.type === 'railing');
     expect(rails.length).toBe(6);
-    expect(rails.every((f) => f.variant === 'rope' && (f.dir === 0 || f.dir === 2) && f.cell! >> 14 === 1)).toBe(true);
+    expect(rails.every((f) => f.variant === 'rope' && (f.dir === 0 || f.dir === 2) && f.cell! >> 16 === 1)).toBe(true);
     expect(plan.features.some((f) => f.type === 'bollard')).toBe(false);
   });
 

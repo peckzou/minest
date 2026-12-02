@@ -300,7 +300,7 @@ function stiltsOf(s, plan, cells) {
                 c.z + 1
             ]
         ]){
-            const k = vx + vz * 64;
+            const k = vx + vz * 256;
             if (seen.has(k)) continue;
             seen.add(k);
             const round = [
@@ -598,7 +598,7 @@ export function drawDock(b, s, plan) {
                 });
             };
             for (const [k, st] of stilts){
-                const vx = k % 64, vz = k / 64 | 0;
+                const vx = k % 256, vz = k / 256 | 0;
                 for (const alongX of [
                     true,
                     false
@@ -606,7 +606,7 @@ export function drawDock(b, s, plan) {
                     const side = openEdge(cells, vx, vz, alongX);
                     if (side === null) continue;
                     for(let step = 1; step <= 2; step++){
-                        const far = stilts.get(alongX ? k + step : k + step * 64);
+                        const far = stilts.get(alongX ? k + step : k + step * 256);
                         if (far) {
                             strut(st, far);
                             strut(far, st);

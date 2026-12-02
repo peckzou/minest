@@ -41,7 +41,7 @@ export default scenario({
     check.equal(check.sockets({ type: 'chimney-top' }).length, check.features({ type: 'chimney' }).length, 'chimney-top sockets');
     // Two chimneys of one house are never on neighbouring cells.
     const six = check.features({ type: 'chimney', on: [8, 1, 10] });
-    const dx = Math.abs((six[0]!.cell! & 127) - (six[1]!.cell! & 127)), dz = Math.abs(((six[0]!.cell! >> 7) & 127) - ((six[1]!.cell! >> 7) & 127));
+    const dx = Math.abs((six[0]!.cell! & 255) - (six[1]!.cell! & 255)), dz = Math.abs(((six[0]!.cell! >> 8) & 255) - ((six[1]!.cell! >> 8) & 255));
     check.ok(dx + dz >= 2, 'the two chimneys stand apart');
   },
 });

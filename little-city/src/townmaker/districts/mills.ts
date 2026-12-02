@@ -38,9 +38,9 @@ function mills(g: Grower): [number, number][] {
   const out: [number, number][] = [];
   const seen = new Set<number>();
   for (const [c, b] of g.world.blocks) {
-    if (b.kind !== 'windmill' || seen.has(c & 16383)) continue;
-    seen.add(c & 16383);
-    out.push([c & 127, (c >> 7) & 127]);
+    if (b.kind !== 'windmill' || seen.has(c & 65535)) continue;
+    seen.add(c & 65535);
+    out.push([c & 255, (c >> 8) & 255]);
   }
   return out;
 }

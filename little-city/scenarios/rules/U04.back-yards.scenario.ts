@@ -41,7 +41,7 @@ export default scenario({
   expect(_plan, dressing, check) {
     const mine = dressing.props.filter((p) => p.rule === 'U04.back-yards');
     const inBox = (x0: number, z0: number, x1: number, z1: number): typeof mine =>
-      mine.filter((p) => 'cell' in p.at && (p.at.cell & 127) >= x0 && (p.at.cell & 127) <= x1 && ((p.at.cell >> 7) & 127) >= z0 && ((p.at.cell >> 7) & 127) <= z1);
+      mine.filter((p) => 'cell' in p.at && (p.at.cell & 255) >= x0 && (p.at.cell & 255) <= x1 && ((p.at.cell >> 8) & 255) >= z0 && ((p.at.cell >> 8) & 255) <= z1);
     const things = (list: typeof mine): typeof mine => list.filter((p) => p.type !== 'garden-fence');
     const strip = inBox(10, 11, 14, 11);
     check.equal(things(strip).length, 5, 'one thing in each yard cell of the strip');
@@ -55,7 +55,7 @@ export default scenario({
     }
     check.equal(things(inBox(19, 11, 21, 11)).length, 3, 'the fenced strip behind two houses is yards too');
     check.equal(inBox(24, 11, 25, 12).length, 0, 'a patch open to the street is not a back yard');
-    check.ok(dressing.props.some((p) => p.rule === 'U01.pocket-park' && 'cell' in p.at && (p.at.cell & 127) === 24), 'it is a pocket park instead');
+    check.ok(dressing.props.some((p) => p.rule === 'U01.pocket-park' && 'cell' in p.at && (p.at.cell & 255) === 24), 'it is a pocket park instead');
     check.equal(inBox(10, 17, 14, 18).length, 0, 'ten cells are too many');
   },
 });

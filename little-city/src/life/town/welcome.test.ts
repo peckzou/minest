@@ -15,8 +15,8 @@ const decks = town.dressing.sockets.filter((s) => s.type === 'way-out' && town.n
 /** Out to sea: from the middle of the pier ends away through the first. */
 const OUT = (() => {
   const e = decks[0]!;
-  const mx = decks.reduce((n, s) => n + (s.cell & 127), 0) / decks.length, mz = decks.reduce((n, s) => n + ((s.cell >> 7) & 127), 0) / decks.length;
-  const dx = (e.cell & 127) - mx, dz = ((e.cell >> 7) & 127) - mz, d = Math.hypot(dx, dz) || 1;
+  const mx = decks.reduce((n, s) => n + (s.cell & 255), 0) / decks.length, mz = decks.reduce((n, s) => n + ((s.cell >> 8) & 255), 0) / decks.length;
+  const dx = (e.cell & 255) - mx, dz = ((e.cell >> 8) & 255) - mz, d = Math.hypot(dx, dz) || 1;
   return { x: d > 0.5 ? dx / d : 1, z: d > 0.5 ? dz / d : 0 };
 })();
 
@@ -29,7 +29,7 @@ function run(path: (t: number) => { x: number; z: number; speed: number }) {
   const w = watch(t.crowd, { maxStuck: 12 });
   // Aim the ship at the first pier end the chain knows.
   const end = town.dressing.sockets.find((s) => s.type === 'way-out' && town.nav.nodes[town.nav.nodeAt.get(s.cell) ?? -1]?.surface === 'deck')!;
-  const ex = (end.cell & 127) + 0.5, ez = ((end.cell >> 7) & 127) + 0.5;
+  const ex = (end.cell & 255) + 0.5, ez = ((end.cell >> 8) & 255) + 0.5;
   let most = 0, waves = 0;
   const wavers = new Set<unknown>();
   for (let i = 0; i < 160 * 30; i++) {

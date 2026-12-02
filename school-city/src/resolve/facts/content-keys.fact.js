@@ -98,8 +98,8 @@ function buildContentKeys(f) {
         around (cells, reach, out, edges) {
             let x0 = 99, z0 = 99, x1 = -1, z1 = -1;
             for (const c of cells){
-                const x = c & 127;
-                const z = c >> 7 & 127;
+                const x = c & 255;
+                const z = c >> 8 & 255;
                 if (x < x0) x0 = x;
                 if (x > x1) x1 = x;
                 if (z < z0) z0 = z;
@@ -107,8 +107,8 @@ function buildContentKeys(f) {
             }
             if (edges) {
                 for (const e of edges){
-                    const x = e >> 1 & 127;
-                    const z = e >> 8 & 127;
+                    const x = e >> 1 & 255;
+                    const z = e >> 8 & 255;
                     if (x < x0) x0 = x;
                     if (z < z0) z0 = z;
                     if (x + (e & 1 ? 0 : 1) > x1) x1 = x + (e & 1 ? 0 : 1);

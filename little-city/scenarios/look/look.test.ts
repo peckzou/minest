@@ -129,10 +129,10 @@ describe('look fixtures', () => {
       const t = new TerrainBuilder(LOOK_SEED + 16 + n);
       sketchIsland(t, LOOK_SEED + 16 + n);
       const terrain = t.build();
-      const h = (x: number, z: number): number => (x < 0 || z < 0 || x > 83 || z > 83 ? 0 : terrain.height[x + z * 84]!);
+      const h = (x: number, z: number): number => (x < 0 || z < 0 || x > 149 || z > 149 ? 0 : terrain.height[x + z * 150]!);
       let top = 0, cliff = false, beach = 0, cove = false;
-      for (let z = 0; z < 84; z++) {
-        for (let x = 0; x < 84; x++) {
+      for (let z = 0; z < 150; z++) {
+        for (let x = 0; x < 150; x++) {
           const here = h(x, z);
           top = Math.max(top, here);
           const around = [h(x + 1, z), h(x - 1, z), h(x, z + 1), h(x, z - 1)];

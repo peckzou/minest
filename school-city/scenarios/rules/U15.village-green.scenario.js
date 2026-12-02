@@ -112,8 +112,8 @@ export default scenario({
     expect (_plan, dressing, check) {
         const rule = 'U15.village-green';
         const xz = (p)=>'cell' in p.at ? [
-                p.at.cell & 127,
-                p.at.cell >> 7 & 127
+                p.at.cell & 255,
+                p.at.cell >> 8 & 255
             ] : [
                 -1,
                 -1

@@ -70,14 +70,14 @@ try {
       for (let i = 0, tries = 0; out.length < 8 && tries < 200; tries++, i++) {
         const blocks = [...lc.world().blocks.keys()];
         const c = blocks[(i * 7919) % blocks.length];
-        const x = c & 127, z = (c >> 7) & 127;
+        const x = c & 255, z = (c >> 8) & 255;
         let y = 0;
-        while (lc.world().blocks.has(x | (z << 7) | (y << 14)) || y < lc.terrain().height[x + z * 84]) y++;
+        while (lc.world().blocks.has(x | (z << 8) | (y << 16)) || y < lc.terrain().height[x + z * 150]) y++;
         if (y > 30) continue;
-        const below = y > 0 && lc.world().blocks.has(x | (z << 7) | ((y - 1) << 14)) ? x | (z << 7) | ((y - 1) << 14) : null;
+        const below = y > 0 && lc.world().blocks.has(x | (z << 8) | ((y - 1) << 16)) ? x | (z << 8) | ((y - 1) << 16) : null;
         await frame();
         const t0 = performance.now();
-        if (!lc.edit({ type: 'placeBlock', cell: x | (z << 7) | (y << 14), kind: 'auto', color: 'auto', from: below })) continue;
+        if (!lc.edit({ type: 'placeBlock', cell: x | (z << 8) | (y << 16), kind: 'auto', color: 'auto', from: below })) continue;
         const editMs = performance.now() - t0;
         let worst = 0, last = performance.now();
         for (let k = 0; k < 8; k++) {

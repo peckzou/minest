@@ -25,6 +25,13 @@ export const LOOK = defineStyle(
     inkCrease: 0.8,
     /** Seams and creases fade to this share of their strength at the far overview. */
     inkDetailFar: 0.6,
+    /**
+     * minest: the share of line width and of line strength kept at the far overview (1 = as upstream; it
+     * fades back to 1 coming in, with the same closeness as the widths above). The School City sets it lower
+     * in src/app/main.ts so a whole island is not a mesh of black edges.
+     */
+    inkOverview: 1,
+    inkOverviewStrength: 1,
     /** Depth jump (world units, after removing the surface's own slope) that counts as an edge. */
     inkDepth: 0.07,
     /** Static pen wobble: line position, weight variation and ink density variation. */
@@ -58,6 +65,8 @@ export const LOOK = defineStyle(
     inkCrease: [0, 1, 0.05],
     inkDetailFar: [0, 1, 0.05],
     inkDepth: [0.01, 0.3, 0.01],
+    inkOverview: [0.2, 1, 0.05],
+    inkOverviewStrength: [0.2, 1, 0.05],
     wobble: [0, 2, 0.05],
     boil: [0, 1, 1],
     hatch: [0, 1, 0.05],

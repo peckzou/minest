@@ -29,7 +29,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const rule = 'U17.drying-green';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 255, (p.at.cell >> 8) & 255] : [-1, -1]);
     const lines = check.hasProp({ rule, type: 'drying-line' }, 4).filter((p) => p.variant !== 'posts');
     check.ok(lines.length >= 2, 'two lines of washing or more, each with its posts');
     check.ok(lines.every((p) => xz(p)[0] >= 9 && xz(p)[0] <= 14), 'on the first green only');

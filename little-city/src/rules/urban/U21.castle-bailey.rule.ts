@@ -46,7 +46,7 @@ export default defineRule<{ items: Placed[]; cells: readonly CellKey[] }>({
       const look = (k: string, c: CellKey): number => hash(seed, RULE, k, c) % 1000;
       for (const c of bailey.cells) {
         let mask = 0;
-        for (const d of DIRS) if (plot.beyond(c, d) === 'in' && set.has(c + [-128, 1, 128, -1][d]!)) mask |= 1 << d;
+        for (const d of DIRS) if (plot.beyond(c, d) === 'in' && set.has(c + [-256, 1, 256, -1][d]!)) mask |= 1 << d;
         p.put({ type: 'paving', variant: 'earth', cell: c, pos: 'nw', face: 2, claim: false, params: { mask } });
       }
       // The well, nearest the middle.

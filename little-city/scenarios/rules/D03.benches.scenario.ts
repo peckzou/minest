@@ -41,7 +41,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const benches = dressing.props.filter((p) => p.rule === 'D03.benches');
-    const at = (p: (typeof benches)[number]): [number, number, string, number | undefined] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127, p.at.pos, p.at.face] : [-1, -1, '', undefined]);
+    const at = (p: (typeof benches)[number]): [number, number, string, number | undefined] => ('cell' in p.at ? [p.at.cell & 255, (p.at.cell >> 8) & 255, p.at.pos, p.at.face] : [-1, -1, '', undefined]);
     const square = benches.filter((p) => at(p)[0] >= 9 && at(p)[0] <= 14 && at(p)[1] >= 11 && at(p)[1] <= 15);
     check.ok(square.length >= 3 && square.length <= 6, `benches round the square (${square.length} for 18 edge cells)`);
     for (const p of square) {

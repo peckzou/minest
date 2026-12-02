@@ -111,7 +111,7 @@ export default scenario({
                 18
             ]
         })[0];
-        check.ok((cross[0].cell & 16383) === (door.cell & 16383) && cross[0].dir === door.dir, 'the cross gable stands over the main door');
+        check.ok((cross[0].cell & 65535) === (door.cell & 65535) && cross[0].dir === door.dir, 'the cross gable stands over the main door');
         check.role(8, 1, 17, 'manor');
         const manor = check.hasFeature({
             type: 'dormer',

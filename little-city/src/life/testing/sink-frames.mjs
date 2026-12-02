@@ -29,7 +29,7 @@ const rows = [];
 
 /** The yaw (degrees) that puts the camera out beyond the map edge nearest (x, z), looking in. */
 const outward = (x, z) => {
-  const d = [[x, -90], [84 - x, 90], [z, 180], [84 - z, 0]].sort((a, b) => a[0] - b[0]);
+  const d = [[x, -90], [150 - x, 90], [z, 180], [150 - z, 0]].sort((a, b) => a[0] - b[0]);
   return d[0][1];
 };
 
@@ -86,7 +86,7 @@ try {
       const r = window.__lc.raids.current;
       if (!r?.ship) return null;
       const s = r.ship;
-      const edge = Math.min(s.x, s.z, 84 - s.x, 84 - s.z);
+      const edge = Math.min(s.x, s.z, 150 - s.x, 150 - s.z);
       if (w === 'edge') return r.shipState === 'arrive' && !s.edgeCut && edge > 3 ? [s.x, s.z] : null;
       return r.shipState === 'spin' ? [s.x, s.z] : null;
     }, where);
@@ -108,7 +108,7 @@ try {
       const r = window.__lc.raids.current;
       const b = r?.boats[0];
       if (!b) return null;
-      const edge = Math.min(b.x, b.z, 84 - b.x, 84 - b.z);
+      const edge = Math.min(b.x, b.z, 150 - b.x, 150 - b.z);
       if (w === 'edge') return r.boatState[0] === 'row-in' && !b.edgeCut && edge > 2.5 ? [b.x, b.z] : null;
       const l = r.site.landings[0];
       return r.boatState[0] === 'row-in' && Math.hypot(b.x - l.x, b.z - l.z) < 6 ? [b.x, b.z] : null;
@@ -128,7 +128,7 @@ try {
     const at = await waitFor(page, (w) => {
       const h = window.__lcHarbour;
       const s = h?.ships.find((q) => {
-        const edge = Math.min(q.pose.x, q.pose.z, 84 - q.pose.x, 84 - q.pose.z);
+        const edge = Math.min(q.pose.x, q.pose.z, 150 - q.pose.x, 150 - q.pose.z);
         return w === 'edge' ? (q.phase === 'arriving' || q.phase === 'leaving') && edge > 3 && edge < 7 : q.phase === 'moored';
       });
       if (!s) return null;

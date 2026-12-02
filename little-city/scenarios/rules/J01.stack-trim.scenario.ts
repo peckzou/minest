@@ -33,7 +33,7 @@ export default scenario({
     check.equal(check.features({ type: 'roof', on: [21, 1, 9] }).length, 3, 'roofs of the stepped pile');
     // A roof region is exactly the cells with nothing of the structure above them.
     for (const r of roofRegions(plan.facts).byStructure.get(pile.id)!) {
-      for (const c of r.cells) check.ok(!pile.cells.includes(c + (1 << 14)), 'a roofed cell has no cell of its own structure above');
+      for (const c of r.cells) check.ok(!pile.cells.includes(c + (1 << 16)), 'a roofed cell has no cell of its own structure above');
     }
     check.kind(26, 1, 10, 'marble');
     check.kind(26, 2, 10, 'house');

@@ -1,12 +1,12 @@
-export const SIZE_X = 84;
-export const SIZE_Z = 84;
+export const SIZE_X = 150;
+export const SIZE_Z = 150;
 export const SIZE_Y = 64;
 export const CELL_H = 0.8;
 export const SEA_Y = 0.5 * CELL_H;
 export const CHUNK = 16;
-export const KEY_AXIS_BITS = 7;
-export const KEY_AXIS_MASK = 127;
-export const KEY_LEVEL_SHIFT = 14;
+export const KEY_AXIS_BITS = 8;
+export const KEY_AXIS_MASK = 255;
+export const KEY_LEVEL_SHIFT = 16;
 export const KEY_LEVEL = 1 << KEY_LEVEL_SHIFT;
 export const KEY_COLUMN_MASK = KEY_LEVEL - 1;
 export const NO_CELL = -1;

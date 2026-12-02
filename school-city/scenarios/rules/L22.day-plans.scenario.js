@@ -108,7 +108,7 @@ export default scenario({
         }).length, 3, 'three houses to call at');
         check.ok(check.sockets({
             type: 'haunt-viewpoint'
-        }).every((s)=>s.cell >> 14 === 4), 'viewpoints are on the hill top');
+        }).every((s)=>s.cell >> 16 === 4), 'viewpoints are on the hill top');
         check.ok(plan.world.floors.size > 30, 'the town was built');
     }
 });

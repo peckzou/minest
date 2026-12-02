@@ -98,7 +98,7 @@ describe('brush', () => {
 
 describe('limits', () => {
   test('the outer five columns stay sea', () => {
-    for (const [x, z] of [[4, 20], [43, 20], [20, 0], [20, 83]] as const) {
+    for (const [x, z] of [[4, 20], [43, 20], [20, 0], [20, 149]] as const) {
       expect(canApply(w0, flat, up(c(x, z)))).toEqual({ ok: false, reason: 'the outer five columns of the map stay sea' });
     }
     expect(canApply(w0, flat, up(c(5, 5))).ok).toBe(true);
@@ -197,12 +197,12 @@ describe('the island a world stands on', () => {
   test('unedited ground keeps the generator materials exactly', () => {
     const t = generateTerrain(11, 2);
     let col = -1;
-    for (let i = 0; i < t.height.length && col < 0; i++) if (t.height[i] === 1 && i % 84 > 15 && i % 84 < 30) col = i;
+    for (let i = 0; i < t.height.length && col < 0; i++) if (t.height[i] === 1 && i % 150 > 15 && i % 150 < 30) col = i;
     const w = applyEdit(emptyWorld(11, 2), t, up(col));
     const e = islandOf(w, t);
-    const x0 = col % 84, z0 = (col / 84) | 0;
+    const x0 = col % 150, z0 = (col / 150) | 0;
     for (let i = 0; i < t.height.length; i++) {
-      const x = i % 84, z = (i / 84) | 0;
+      const x = i % 150, z = (i / 150) | 0;
       if (Math.max(Math.abs(x - x0), Math.abs(z - z0)) > 2) expect(e.material[i]).toBe(t.material[i]);
     }
   });

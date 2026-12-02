@@ -115,9 +115,9 @@ describe('share codec', () => {
   test('decode rejects garbage without throwing (Review Focus 2)', () => {
     const good = encodeTown(sampleTown());
     const bad = [
-      '', '   ', 'not a town', '%%%', 'e30', 'TEM', 'TEMC', good.slice(0, 20), good.slice(0, -3), good + 'AAAA',
-      good.slice(0, 12) + 'x' + good.slice(13), 'TEMJ' + good.slice(4), // version 9, nobody's
-      toBase64Url(Uint8Array.from([0x4c, 0x43, 1, 0, 0, 0, 0, 3, 0])),
+      '', '   ', 'not a town', '%%%', 'e30', 'UzM', 'UzMC', good.slice(0, 20), good.slice(0, -3), good + 'AAAA',
+      good.slice(0, 12) + 'x' + good.slice(13), 'UzMJ' + good.slice(4), // version 9, nobody's
+      toBase64Url(Uint8Array.from([0x53, 0x33, 1, 0, 0, 0, 0, 3, 0])),
       undefined as unknown as string, 42 as unknown as string,
     ];
     for (const code of bad) {
@@ -125,13 +125,27 @@ describe('share codec', () => {
       expect(r.ok, String(code)).toBe(false);
       expect(!r.ok && r.reason).toMatch(/\.$/);
     }
-    expect(decodeTown('TEMJ' + good.slice(4))).toEqual({ ok: false, reason: 'This town was made by a different version of Little City.' });
+    expect(decodeTown('UzMJ' + good.slice(4))).toEqual({ ok: false, reason: 'This town was made by a different version of Little City.' });
     // Every truncation and every single-character corruption is refused or decodes to a valid town.
     for (let n = 0; n < good.length; n++) expect(decodeTown(good.slice(0, n)).ok).toBe(false);
     for (let i = 0; i < good.length; i += 3) {
       const c = good[i] === 'A' ? 'B' : 'A';
       expect(() => decodeTown(good.slice(0, i) + c + good.slice(i + 1))).not.toThrow();
     }
+  });
+
+  test('codes begin "S3"; codes of the 48 map ("LC") and of the 84 map ("SC") are refused by name', () => {
+    const good = encodeTown(sampleTown());
+    expect(good.startsWith('UzM')).toBe(true);
+    const swap = (a: number, b: number): string => {
+      const bytes = fromBase64Url(good)!.slice();
+      bytes[0] = a;
+      bytes[1] = b;
+      return toBase64Url(bytes);
+    };
+    expect(decodeTown(swap(0x53, 0x43))).toEqual({ ok: false, reason: 'This town was built on the smaller 84 × 84 map and cannot be opened on the larger one.' });
+    expect(decodeTown(swap(0x4c, 0x43))).toEqual({ ok: false, reason: 'This town was built on the smaller 48 × 48 map and cannot be opened on the larger one.' });
+    expect(loadTown({ getItem: () => swap(0x53, 0x43), setItem: () => {} })).toBeNull();
   });
 
   test('a link, a fragment or a bare code all read', () => {

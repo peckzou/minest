@@ -34,7 +34,7 @@ export default scenario({
     { name: 'dusk', yaw: 30, pitch: 30, zoom: 7, target: [31.5, 1.1, 20], time: 'dusk' },
   ],
   expect(_plan, dressing, check) {
-    const at = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
+    const at = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 255, (p.at.cell >> 8) & 255] : [-1, -1]);
     // U06: the east end frays.
     const trails = dressing.props.filter((p) => p.type === 'dirt-trail');
     const trail = trails.filter((p) => at(p)[1] === 20);

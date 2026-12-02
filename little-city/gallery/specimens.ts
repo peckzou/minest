@@ -210,7 +210,7 @@ function specimenRule(category: 'feature' | 'prop' | 'actor', type: string): Rul
       find: ({ facts }) =>
         HOUSES.map(([x, z], i) => ({ anchor: key(x, 1, z), structure: facts.structureAt.get(key(x, 1, z)), key: i })).filter((c) => c.structure !== undefined),
       apply(c, out) {
-        const top: CellKey = c.anchor + (1 << 12);
+        const top: CellKey = c.anchor + (1 << 16);
         const structure = c.structure!;
         const feature = type as FeatureType;
         // On a wall of the ground floor, on a wall upstairs, and on the roof cell with no side.

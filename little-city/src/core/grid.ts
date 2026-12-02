@@ -4,9 +4,10 @@
 //   [x, x + 1] × [y * CELL_H, (y + 1) * CELL_H] × [z, z + 1].
 // A terrain column of height h fills cells y < h, so its top is at h * CELL_H.
 
-// The map grew from 48 × 48 to 84 × 84 columns (about three times the area) for the School City.
-export const SIZE_X = 84;
-export const SIZE_Z = 84;
+// The map grew from 48 × 48 to 84 × 84, and then to 150 × 150 columns (22500 columns, over three times the
+// area of 84 × 84) for the School City, so the town has room.
+export const SIZE_X = 150;
+export const SIZE_Z = 150;
 export const SIZE_Y = 64;
 /** World height of one cell (one storey). */
 export const CELL_H = 0.8;
@@ -22,15 +23,15 @@ export interface Cell {
 }
 
 /**
- * x | z << 7 | y << 14 (7 bits an axis, so a column index up to 127). Sorting keys ascending
- * sorts by y, then z, then x. The same shifts and masks are written out as 7, 14, 127 and 16383
- * in the rest of the source (for a level, `1 << 14`); change them all together.
+ * x | z << 8 | y << 16 (8 bits an axis, so a column index up to 255). Sorting keys ascending
+ * sorts by y, then z, then x. The same shifts and masks are written out as 8, 16, 255 and 65535
+ * in the rest of the source (for a level, `1 << 16`); change them all together.
  */
 export type CellKey = number;
 /** Bits of one axis in a cell key, the mask of an axis, and the shift of a level (y). */
-export const KEY_AXIS_BITS = 7;
-export const KEY_AXIS_MASK = 127;
-export const KEY_LEVEL_SHIFT = 14;
+export const KEY_AXIS_BITS = 8;
+export const KEY_AXIS_MASK = 255;
+export const KEY_LEVEL_SHIFT = 16;
 /** The cell key step of one level up, and the mask of a key's column part. */
 export const KEY_LEVEL = 1 << KEY_LEVEL_SHIFT;
 export const KEY_COLUMN_MASK = KEY_LEVEL - 1;

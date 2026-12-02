@@ -18,7 +18,7 @@ describe('odd worlds resolve', () => {
       [key(10, 0, 10), b('house', 1)], // inside the terrain
       [key(10, 5, 10), b('auto', 2)], // floating
       [key(0, SIZE_Y - 1, 0), b('auto', 3)], // top corner of the map
-      [key(83, 0, 83), b('arch', 4)],
+      [key(149, 0, 149), b('arch', 4)],
       [key(20, 1, 20), b('stairs', 5, 1)],
       [key(20, 2, 20), b('stairs', 6, 1)],
       [key(21, 3, 20), b('tree', 7)],

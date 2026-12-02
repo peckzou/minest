@@ -12,6 +12,7 @@
 // path, plaza, garden, fence, wall). Read the rule file before writing it:
 // the code is the truth, the catalogue is the plan.
 
+import { columnIndex } from '@/core/grid';
 import type { Kind } from '@/core/kinds';
 import type { ActorType, PropType, Role } from '@/core/vocab';
 import { scenario, type Scenario, type TerrainBuilder, type TownBuilder } from '@/scenario';
@@ -889,7 +890,7 @@ const LISTED: readonly GuideEntry[] = [
     build(b) {
       // A channel three wide from the sea at z = 21 up to z = 9, dug by hand.
       const cols: number[] = [];
-      for (let z = 9; z <= 20; z++) for (const x of [20, 21, 22]) cols.push(x + z * 48);
+      for (let z = 9; z <= 20; z++) for (const x of [20, 21, 22]) cols.push(columnIndex(x, z));
       b.edit({ type: 'land', up: [], down: cols }, 'dig');
       b.block('dock', 20, 0, 10).block('dock', 20, 0, 11);
       b.house(17, 10, { color: 3 });

@@ -1284,5 +1284,5 @@ export function beachChain() {
     return chain;
 }
 export const BEACH_LAYOUT = AT;
-export const floorOf = (cell)=>(cell >> 14) * CELL_H;
+export const floorOf = (cell)=>(cell >> 16) * CELL_H;
 void DIR_HEADING;

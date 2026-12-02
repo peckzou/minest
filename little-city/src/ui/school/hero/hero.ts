@@ -20,8 +20,9 @@ import type { TownView } from '@/render/api';
 import type { NavGraph, ShapePlan, DressingPlan } from '@/resolve/plan';
 import { createRouter, type Router } from '@/life/people/route';
 import { AVENUE_X, MAIN_STREET_Z, centerOf, slotOf } from '@/school/school-town';
+import { PLACE_XP, discover, type Place } from '@/school/places';
 import type { School } from '@/school/schools';
-import { RARITY_INFO, STAT_NAMES, type Gear, type Learner, type Slot } from '@/school/gear';
+import { RARITY_INFO, STAT_NAMES, levelOf, type Gear, type Learner, type Slot } from '@/school/gear';
 import {
   JUMP_SECONDS, RUN_FROM, RUN_SPEED, WALK_SPEED, clamp, easeOut, effectBudget, followStep, glideFactor, jumpAt, makePath, nearestNode,
   pickNode, pop, readHero, sampleAt, settle, timelineOf, turnBetween, walkSpeed, widthFor, writeHero,
@@ -110,6 +111,10 @@ export interface Hero {
   /** Walks to a school and studies there. False if it has no building in this town. */
   goToSchool(s: School): boolean;
   follow: boolean;
+  /** The height of the nearest walkable spot of the map point, in levels (for the camera). 0 before the town is known. */
+  groundAt(x: number, z: number): number;
+  /** Called with the Places the learner has just found (once each); the sheet and the level badge refresh. */
+  onDiscover: ((found: readonly Place[]) => void) | null;
   /** Tapping the ground walks the learner (the tray's hands are put down). */
   walkMode: boolean;
   /** The figure was tapped. */
@@ -129,6 +134,8 @@ export interface HeroDeps {
   /** The learner as the progress record says now. */
   learner: () => Learner;
   reducedMotion: () => boolean;
+  /** The ids of the Places found (shared with whoever works out the level); this adds to it. */
+  found: Set<string>;
 }
 
 const WALKABLE_FLOOR = new Set(['path', 'plaza', 'garden', 'trail']);
@@ -214,8 +221,10 @@ export function createHero(deps: HeroDeps): Hero {
   let dustClock = 0;
 
   // ---- sequences ----
+  /** A learned skill's outcome; a Place find that raises the level has no gear and nothing fresh. */
+  type SeqOutcome = Omit<LearnOutcome, 'gear'> & { gear: Gear | null };
   interface Seq {
-    outcome: LearnOutcome; from: { x: number; y: number } | null; onEnd: () => void;
+    outcome: SeqOutcome; from: { x: number; y: number } | null; onEnd: () => void;
     t: number; tl: Timeline; budget: Budget; fired: number; levelUp: boolean; setDone: boolean;
   }
   const queue: Seq[] = [];
@@ -224,6 +233,8 @@ export function createHero(deps: HeroDeps): Hero {
   let onStateCb: (() => void) | null = null;
 
   let tagClock = 0;
+  let placeClock = 0;
+  let onDiscoverCb: ((found: readonly Place[]) => void) | null = null;
   let levelNow = 1;
   const budget = (): Budget => effectBudget(deps.reducedMotion(), lifeLow(), phoneSized());
 
@@ -769,7 +780,7 @@ export function createHero(deps: HeroDeps): Hero {
       followHold = 2.5;
     }
     ensureBits();
-    if (s.outcome.fresh) fx.flyCard(s.outcome.gear, s.from, screenPoint(), s.tl.fly * 1000, s.budget.motion);
+    if (s.outcome.fresh && s.outcome.gear) fx.flyCard(s.outcome.gear, s.from, screenPoint(), s.tl.fly * 1000, s.budget.motion);
   }
 
   function runSequence(dt: number): void {
@@ -778,12 +789,12 @@ export function createHero(deps: HeroDeps): Hero {
     s.t += dt;
     const tl = s.tl;
     const g = s.outcome.gear;
-    const rar = RARITY_INFO[g.rarity];
+    const rar = g ? RARITY_INFO[g.rarity] : null;
     if (s.outcome.fresh && !(s.fired & 1) && s.t >= tl.jump) {
       s.fired |= 1;
       startJump(0.9);
     }
-    if (s.outcome.fresh && !(s.fired & 2) && s.t >= tl.flash) {
+    if (g && rar && s.outcome.fresh && !(s.fired & 2) && s.t >= tl.flash) {
       s.fired |= 2;
       // The gear appears on the figure, in a flash and a splash of ink.
       const learner = deps.learner();
@@ -857,6 +868,32 @@ export function createHero(deps: HeroDeps): Hero {
     }
   }
 
+  // ---- Places (src/school/places.ts): found by standing within a few columns, each pays XP once ----
+  function findPlaces(): void {
+    if (mode === 'warp') return;
+    const fresh = discover(deps.found, deps.storage, px, pz);
+    if (!fresh.length) return;
+    const b = budget();
+    burst(P_STAR_GOLD, 10, px, py + FIGURE_H * 0.5, pz, 2.6, 2, 0.16, 1);
+    fresh.forEach((p, i) => {
+      fx.say(`${word('found')}: ${say({ zh: p.zh, en: p.en })}`, '#3b78c4', screenPoint(), 300 * i, 0, true);
+      fx.say(`+${PLACE_XP} ${word('xp')}`, '#d98f1c', screenPoint(), 300 * i + 150, 1);
+    });
+    if (b.motion && jumpT < 0) startJump(0.4);
+    // The XP of the finds may carry the learner over a level: the same sequence as a learned skill's, without the gear.
+    const now = deps.learner().level;
+    levelNow = now.level; // the tag over the figure follows at once
+    const was = levelOf(now.xp - fresh.length * PLACE_XP);
+    if (placed && now.level > was.level) {
+      queue.push({
+        outcome: { gear: null, before: was, after: now, newSets: [], fresh: false }, from: null, onEnd: () => undefined,
+        t: 0, tl: timelineOf(true, false, b.pace), budget: b, fired: 0, levelUp: true, setDone: false,
+      });
+      if (!seq) nextSequence();
+    }
+    onDiscoverCb?.(fresh);
+  }
+
   // ---- the first placement ----
   function firstPlace(): void {
     const save = readHero(deps.storage);
@@ -908,6 +945,11 @@ export function createHero(deps: HeroDeps): Hero {
       runSequence(d);
       updateBits(d);
       updateCamera(d);
+      placeClock -= d;
+      if (placeClock <= 0) {
+        placeClock = 0.2;
+        findPlaces();
+      }
       tagClock -= d;
       if (tagClock <= 0) {
         tagClock = 0.05;
@@ -942,6 +984,16 @@ export function createHero(deps: HeroDeps): Hero {
     },
     goTo,
     goToSchool,
+    groundAt(x, z) {
+      const i = nearestNode(x, z, nx, nz, nodes, (k) => walk[k] > 0);
+      return i < 0 ? 0 : ny[i]! / CELL_H;
+    },
+    get onDiscover() {
+      return onDiscoverCb;
+    },
+    set onDiscover(fn: ((found: readonly Place[]) => void) | null) {
+      onDiscoverCb = fn;
+    },
     get follow() {
       return following;
     },

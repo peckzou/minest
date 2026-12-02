@@ -152,8 +152,8 @@ export class TownBuilder {
         const points = args;
         const done = new Set();
         const lay = (x, z)=>{
-            if (done.has(x + z * 128)) return;
-            done.add(x + z * 128);
+            if (done.has(x + z * 256)) return;
+            done.add(x + z * 256);
             this.floor('path', x, z);
         };
         for(let i = 0; i < points.length; i++){

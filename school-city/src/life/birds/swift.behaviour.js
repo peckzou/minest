@@ -72,7 +72,7 @@ const clearTops = new WeakMap();
 function clearTop(shape, around, x, z) {
     let byRoost = clearTops.get(shape);
     if (!byRoost) clearTops.set(shape, byRoost = new Map());
-    const k = around * 16384 + Math.floor(x) * 128 + Math.floor(z);
+    const k = around * 65536 + Math.floor(x) * 256 + Math.floor(z);
     let top = byRoost.get(k);
     if (top === undefined) {
         const reach = BIRDS.swiftLoop * 1.15 * (1 + LOBE) + BIRDS.swiftLoopWide * 1.2 + 1;

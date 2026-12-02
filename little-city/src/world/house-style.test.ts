@@ -154,7 +154,7 @@ describe('house style in the share codec', () => {
     w = applyEdit(w, terrain, place(32, 1, 30, 3, 7));
     expect(deflatedVersion(w)).toBe(2);
     // Either format may be written (the shorter); both must hold the town.
-    expect(encodeDeflated(w).startsWith('TEMC')).toBe(true);
+    expect(encodeDeflated(w).startsWith('UzMC')).toBe(true);
     expect(decodeTown(encodeDeflated(w))).toEqual(decodeTown(encodeTown(w)));
     expect(decodeTown(encodeRanged(w))).toEqual(decodeTown(encodeDeflated(w)));
     const code = encodeTown(w);

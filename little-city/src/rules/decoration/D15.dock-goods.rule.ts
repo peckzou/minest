@@ -46,7 +46,7 @@ export default defineRule<{ thing: Thing; pos: CellPos }>({
         if ((f.type === 'pier-head' || f.type === 'ramp' || f.type === 'dock-goods' || f.type === 'dock-crane') && f.cell !== undefined) skip.add(f.cell);
       }
       // The deck: the cell above each dock block that has nothing on it.
-      const deck = s.cells.filter((c) => !skip.has(c) && !facts.kinds.has(c + (1 << 14)) && keyY(c) < 30).map((c) => c + (1 << 14));
+      const deck = s.cells.filter((c) => !skip.has(c) && !facts.kinds.has(c + (1 << 16)) && keyY(c) < 30).map((c) => c + (1 << 16));
       const pick = (cell: CellKey, from: readonly CellPos[], salt: string): CellPos | undefined => {
         const start = hash(seed, RULE, salt, cell) % from.length;
         for (let i = 0; i < from.length; i++) {

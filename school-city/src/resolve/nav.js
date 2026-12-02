@@ -170,7 +170,7 @@ export function buildNav(shape, draft) {
             default:
         }
     }
-    const heightAt = (c)=>terrain.height[columnIndex(c & 127, c >> 7 & 127)];
+    const heightAt = (c)=>terrain.height[columnIndex(c & 255, c >> 8 & 255)];
     const walkableTop = (c)=>{
         if (c === NO_CELL) return false;
         const h = heightAt(c);
@@ -186,7 +186,7 @@ export function buildNav(shape, draft) {
         if (trails.has(c)) return 'trail';
         const under = below(c);
         if (under !== NO_CELL && keyY(under) < heightAt(under)) {
-            return terrain.material[columnIndex(c & 127, c >> 7 & 127)] === MAT.sand ? 'sand' : 'grass';
+            return terrain.material[columnIndex(c & 255, c >> 8 & 255)] === MAT.sand ? 'sand' : 'grass';
         }
         return under !== NO_CELL && kinds.get(under) === 'house' ? 'roof' : 'deck';
     };

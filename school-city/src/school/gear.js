@@ -245,13 +245,13 @@ export function statTotals(owned, bonuses = []) {
     for (const b of bonuses)out[b.stat] += b.amount;
     return out;
 }
-export function learnerOf(progress, skills = ALL_SKILLS) {
+export function learnerOf(progress, skills = ALL_SKILLS, bonusXp = 0) {
     const owned = ownedGear(progress, skills);
     const bonuses = setBonuses(progress);
     return {
         owned,
         equipped: equipped(owned),
-        level: levelOf(totalXp(owned)),
+        level: levelOf(totalXp(owned) + Math.max(0, bonusXp)),
         stats: statTotals(owned, bonuses),
         bonuses,
         mastery: allMastery(progress)

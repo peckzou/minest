@@ -23,7 +23,7 @@ const FIRST_UNIVERSITIES: readonly SchoolBase[] = [
     id: "harvard", name: "哈佛大学", short: "哈佛", en: "Harvard University", icon: "📕", uni: true,
     motto: "Veritas · 真理", color: "#a51c30",
     kind: "university",
-    build: "搭一栋至少 9 格（如 3×3）、3 层以上的房子，它会长成大学楼，屋脊上有小钟亭。把四栋这样的楼围着一块空地摆开，空地就是哈佛园。",
+    build: "搭一栋至少 9 格（如 3×3）、3 层以上的房子，它会长成大学楼，屋脊上有小钟亭。把楼围成一圈四翼，中间留一块空地，空地就是哈佛园。",
   },
   {
     id: "oxford", name: "牛津大学", short: "牛津", en: "University of Oxford", icon: "🏛️", uni: true,

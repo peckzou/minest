@@ -23,7 +23,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const swings = check.props({ type: 'swing', variant: 'rope', rule: 'D38.rope-swing' });
-    const z = (p: (typeof swings)[number]): number => ('cell' in p.at ? (p.at.cell >> 7) & 127 : -1);
+    const z = (p: (typeof swings)[number]): number => ('cell' in p.at ? (p.at.cell >> 8) & 255 : -1);
     check.ok(swings.length >= 3 && swings.length <= 12, `some river willows have a swing (${swings.length})`);
     check.ok(swings.every((p) => z(p) === 17 || z(p) === 20), 'only on the river');
     for (const s of swings) check.ok(dressing.sockets.some((k) => k.owner === s.id && k.type === 'seat'), 'a seat to swing on');

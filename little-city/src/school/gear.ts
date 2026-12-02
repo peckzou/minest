@@ -232,13 +232,14 @@ export interface Learner {
 }
 
 /** Everything the hero panel and the learner character need, from the progress alone. */
-export function learnerOf(progress: ProgressLike, skills: readonly Skill[] = ALL_SKILLS): Learner {
+/** `bonusXp` is XP from outside the gear (the Places found, ./places.ts). */
+export function learnerOf(progress: ProgressLike, skills: readonly Skill[] = ALL_SKILLS, bonusXp = 0): Learner {
   const owned = ownedGear(progress, skills);
   const bonuses = setBonuses(progress);
   return {
     owned,
     equipped: equipped(owned),
-    level: levelOf(totalXp(owned)),
+    level: levelOf(totalXp(owned) + Math.max(0, bonusXp)),
     stats: statTotals(owned, bonuses),
     bonuses,
     mastery: allMastery(progress),

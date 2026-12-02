@@ -35,7 +35,7 @@ export function codecFacts(): CodecFacts {
   const empty = emptyWorld(1);
   const version = fromBase64Url(encodeRanged(empty).slice(0, 4))![2]!;
   // A code of a version no decoder knows: the reason it gets is the "different version" line.
-  const future = decodeTown(toBase64Url(new Uint8Array([0x53, 0x43, 0xff, 0, 0, 0, 0, 0, 0, 0, 0])));
+  const future = decodeTown(toBase64Url(new Uint8Array([0x53, 0x33, 0xff, 0, 0, 0, 0, 0, 0, 0, 0])));
   const otherVersion = future.ok ? '' : future.reason;
   let sections = 0;
   for (let bit = 0; bit < PROBED_BITS; bit++) {

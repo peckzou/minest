@@ -1,6 +1,6 @@
 // Reading the island before planning (design section 15a): where the water
 // is and how far, the hill and its top, flat ground, the coast, coves and
-// points. Pure arithmetic over the 84 × 84 height map.
+// points. Pure arithmetic over the 150 × 150 height map.
 
 import { columnIndex, inColumnBounds, SIZE_X, SIZE_Z } from '@/core/grid';
 import { MAT, type Terrain } from '@/core/world';

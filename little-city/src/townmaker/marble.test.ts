@@ -66,7 +66,7 @@ describe('a marble city on nearly every island', () => {
     if (back.ok) {
       expect([...(back.world.terrainEdits ?? new Map())]).toEqual([...w.terrainEdits!]);
       const a = islandOf(w, base), b = islandOf(back.world, base);
-      for (let i = 0; i < 84 * 84; i++) expect(b.height[i]).toBe(a.height[i]);
+      for (let i = 0; i < 150 * 150; i++) expect(b.height[i]).toBe(a.height[i]);
     }
     // One undo: the island as it was.
     h = undo(h);

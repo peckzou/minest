@@ -50,7 +50,7 @@ function dockPosts(f: Facts): [CellKey, CellPos][] {
       if (keyY(c) !== 0) continue;
       const x = keyX(c), z = keyZ(c);
       for (const [vx, vz] of [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]] as const) {
-        const k = vx + vz * 128;
+        const k = vx + vz * 256;
         if (seen.has(k)) continue;
         seen.add(k);
         // The four columns round the vertex: NW, NE, SW, SE.

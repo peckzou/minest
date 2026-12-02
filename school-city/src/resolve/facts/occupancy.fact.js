@@ -12,7 +12,7 @@ export const FLOOR_CODES = [
 export const SOLID = 1;
 export const TERRAIN = 2;
 export const BULKY = 4;
-const SIZE = SIZE_Y << 14;
+const SIZE = SIZE_Y << 16;
 export const occupancy = defineFact('occupancy', (f)=>{
     const kind = new Uint8Array(SIZE);
     const flags = new Uint8Array(SIZE);

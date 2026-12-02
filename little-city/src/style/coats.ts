@@ -68,6 +68,13 @@ export const COATS: readonly Coat[] = [
 const first: Record<string, number> = { ...(LOOK as unknown as Record<string, number>) };
 let now: Coat = COATS[0]!;
 
+/** minest: a base look value that every coat keeps unless the coat sets that key itself (a coat's own value wins).
+    setCoat rebuilds LOOK from `first`, so a value written to LOOK alone (setStyle) is lost at the next setCoat. */
+export function setBaseLook(key: string, value: number): void {
+  first[key] = value;
+  (LOOK as unknown as Record<string, number>)[key] = value;
+}
+
 /** The coat on the picture. */
 export const coat = (): Coat => now;
 

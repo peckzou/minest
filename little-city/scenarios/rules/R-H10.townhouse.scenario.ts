@@ -31,7 +31,7 @@ export default scenario({
     check.equal(check.applied('R-H10.townhouse'), 6, 'townhouses');
     // Balconies: each upper storey on the door side has one with p = 0.5, so six houses have a few.
     const balconies = check.hasFeature({ type: 'balcony' }, 2);
-    for (const f of balconies) check.ok((f.cell! >> 14) >= 2, 'balconies are on upper storeys');
+    for (const f of balconies) check.ok((f.cell! >> 16) >= 2, 'balconies are on upper storeys');
     check.noFeature({ type: 'balcony', on: [23, 1, 11] });
     check.hasSocket({ type: 'perch' }, balconies.length);
   },

@@ -85,11 +85,11 @@ const C = {
     tallEdges: take(UINT_CONTEXTS)
 };
 const CONTEXTS = size;
-const moveKey = (dx, dy, dz)=>dx + 64 << 14 | dy + 64 << 7 | dz + 64;
+const moveKey = (dx, dy, dz)=>dx + 256 << 18 | dy + 256 << 9 | dz + 256;
 const unMove = (m)=>[
-        (m >> 14) - 64,
-        (m >> 7 & 127) - 64,
-        (m & 127) - 64
+        (m >> 18) - 256,
+        (m >> 9 & 511) - 256,
+        (m & 511) - 256
     ];
 function walk(c, src, moreFlags = 0) {
     const enc = src !== null;
@@ -386,7 +386,7 @@ function walk(c, src, moreFlags = 0) {
             if (more.length === 0) damaged();
             floorList.push(...more);
         }
-        codeEdges(allEdges.filter((e)=>!edgeLow(e)), C.tallEdges, (LOW << 13) - 1, LOW, SIZE_Y);
+        codeEdges(allEdges.filter((e)=>!edgeLow(e)), C.tallEdges, (LOW << KEY_LEVEL_SHIFT + 1) - 1, LOW, SIZE_Y);
         if (!enc && order.length === first && floorList.every(([cell])=>keyY(cell) < LOW) && [
             ...edges.keys()
         ].every(edgeLow)) damaged();

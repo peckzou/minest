@@ -48,7 +48,7 @@ export default scenario({
             rule: 'U22.ford'
         });
         check.equal(stones.length, 2, 'stones across both water cells');
-        check.ok(stones.every((p)=>'cell' in p.at && (p.at.cell & 127) === 12), 'only at the ford');
+        check.ok(stones.every((p)=>'cell' in p.at && (p.at.cell & 255) === 12), 'only at the ford');
         check.equal(dressing.sockets.filter((s)=>s.type === 'activity' && (s.name === 'ford' || s.name === 'ford-far')).length, 2, 'a socket at each end');
     }
 });

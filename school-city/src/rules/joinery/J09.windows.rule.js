@@ -70,14 +70,14 @@ export default defineRule({
             if (f.type === 'balcony') balconies.add(f.cell * 4 + f.dir);
         }
         const alleySides = new Set();
-        for (const f of all.byStructure.get(s.id) ?? [])if (f.alley) alleySides.add((f.cell & 16383) * 4 + f.dir);
+        for (const f of all.byStructure.get(s.id) ?? [])if (f.alley) alleySides.add((f.cell & 65535) * 4 + f.dir);
         for (const f of all.byStructure.get(s.id) ?? []){
             if (doors.has(f.cell * 4 + f.dir) || taken.has(f.cell * 4 + f.dir)) continue;
             if (f.touching || f.faces === 'structure' && f.dist === 1) continue;
             const what = hf.outside(f.cell, f.dir);
             if (what === 'bridge') continue;
             if (what === 'roof' && !isTerraceTop(ctx, below(neighbor(f.cell, f.dir)))) continue;
-            const alley = f.alley || alleySides.has((f.cell & 16383) * 4 + f.dir);
+            const alley = f.alley || alleySides.has((f.cell & 65535) * 4 + f.dir);
             if (alley && ctx.rand('alley', f.cell, f.dir) >= 0.5) continue;
             if (role === 'barn' && ctx.rand('barn', f.cell, f.dir) >= 0.34) continue;
             let variant = persona.family;

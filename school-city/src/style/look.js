@@ -9,6 +9,8 @@ export const LOOK = defineStyle('look', {
     inkSeam: 0.95,
     inkCrease: 0.8,
     inkDetailFar: 0.6,
+    inkOverview: 1,
+    inkOverviewStrength: 1,
     inkDepth: 0.07,
     wobble: 1,
     boil: 0,
@@ -61,6 +63,16 @@ export const LOOK = defineStyle('look', {
         0.01,
         0.3,
         0.01
+    ],
+    inkOverview: [
+        0.2,
+        1,
+        0.05
+    ],
+    inkOverviewStrength: [
+        0.2,
+        1,
+        0.05
     ],
     wobble: [
         0,

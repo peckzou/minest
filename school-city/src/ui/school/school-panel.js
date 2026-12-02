@@ -470,7 +470,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
                         save();
                     },
                     onDone: ()=>{
-                        const outcome = learnOutcome(answers, k);
+                        const outcome = learnOutcome(answers, k, hooks?.bonusXp?.() ?? 0);
                         markDone(answers, k);
                         save();
                         card.setAttribute('data-learned', '1');

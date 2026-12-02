@@ -89,6 +89,6 @@ export default scenario({
         check.ok(banners.length >= 4, `banners on the curtain wall and the keep (${banners.length})`);
         check.equal(mine.filter((p)=>p.type === 'torch').length, 4, 'two torches each way through the gate');
         check.ok(mine.filter((p)=>p.type === 'cannon').length <= 1, 'at most one cannon on a quay');
-        check.ok(!dressing.sockets.some((s)=>s.rule === 'D21.castle-dressing' && (s.cell & 127) >= 34 && (s.cell & 127) <= 38 && (s.cell >> 7 & 127) === 18), 'a low wall gets nothing');
+        check.ok(!dressing.sockets.some((s)=>s.rule === 'D21.castle-dressing' && (s.cell & 255) >= 34 && (s.cell & 255) <= 38 && (s.cell >> 8 & 255) === 18), 'a low wall gets nothing');
     }
 });

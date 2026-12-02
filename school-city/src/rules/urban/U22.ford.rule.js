@@ -13,7 +13,7 @@ export default defineRule({
                 anchor: f.from,
                 data: f
             })),
-    claims: (c)=>c.data.water.map(([x, z])=>slot.floor(x | z << 7, 'c')),
+    claims: (c)=>c.data.water.map(([x, z])=>slot.floor(x | z << 8, 'c')),
     apply (c, out, ctx) {
         const face = c.data.dir === 1 ? 2 : 3;
         let first = '';
@@ -21,7 +21,7 @@ export default defineRule({
             const id = out.prop({
                 type: 'stepping-stones',
                 at: {
-                    cell: x | z << 7,
+                    cell: x | z << 8,
                     pos: 'c',
                     face
                 },

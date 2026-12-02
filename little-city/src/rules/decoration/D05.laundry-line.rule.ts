@@ -47,7 +47,7 @@ interface Line {
 export const airSlot = (from: CellKey, dir: Dir4): string => slot.custom('air', from, dir);
 
 const RULE = 'D05.laundry-line';
-const LEVEL = 1 << 14;
+const LEVEL = 1 << 16;
 
 export default defineRule<Line>({
   id: RULE,

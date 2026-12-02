@@ -150,7 +150,7 @@ export function planeAt(p, x, z) {
 }
 export function profileOf(s, plan) {
     const columns = new Map();
-    const colKey = (x, z)=>x | z << 7;
+    const colKey = (x, z)=>x | z << 8;
     const stone = STONE_KINDS.has(s.kind);
     for (const c of s.cells){
         const x = keyX(c);

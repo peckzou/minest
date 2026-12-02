@@ -60,8 +60,13 @@ export function totalProgress(progress) {
         total
     };
 }
-export function learnerOfProgress(progress) {
-    return learnerOf(progress);
+let bonusSource = ()=>0;
+export function setBonusXpSource(source) {
+    bonusSource = source;
+}
+const bonusXpNow = ()=>bonusSource();
+export function learnerOfProgress(progress, bonusXp = bonusXpNow()) {
+    return learnerOf(progress, undefined, bonusXp);
 }
 export function gearForSkill(skill) {
     return deriveGear(skill);
@@ -69,9 +74,9 @@ export function gearForSkill(skill) {
 export function strandMastery(progress, strand) {
     return masteryOf(strand, progress);
 }
-export function learnOutcome(progress, skill) {
+export function learnOutcome(progress, skill, bonusXp = bonusXpNow()) {
     const was = progress[skill.id]?.done === true;
-    const before = learnerOf(progress);
+    const before = learnerOf(progress, undefined, bonusXp);
     const setsBefore = new Set(before.bonuses.map((b)=>b.strand));
     const trial = {
         ...progress,
@@ -80,7 +85,7 @@ export function learnOutcome(progress, skill) {
             tries: progress[skill.id]?.tries ?? 0
         }
     };
-    const after = learnerOf(trial);
+    const after = learnerOf(trial, undefined, bonusXp);
     return {
         gear: deriveGear(skill),
         before: before.level,

@@ -27,17 +27,17 @@ export default defineRule({
         const church = new Set();
         for (const [id, { role }] of plan.roles){
             if (role !== 'chapel' && role !== 'steeple') continue;
-            for (const c of facts.structures.get(id)?.cells ?? [])church.add(keyX(c) + keyZ(c) * 128);
+            for (const c of facts.structures.get(id)?.cells ?? [])church.add(keyX(c) + keyZ(c) * 256);
         }
         const plazaCols = new Set();
-        for (const p of plazas(facts).list)for (const c of p.cells)plazaCols.add(keyX(c) + keyZ(c) * 128);
+        for (const p of plazas(facts).list)for (const c of p.cells)plazaCols.add(keyX(c) + keyZ(c) * 256);
         const nearPlaza = (c)=>[
                 [
                     0,
                     0
                 ],
                 ...DIR4
-            ].some(([dx, dz])=>plazaCols.has(keyX(c) + dx + (keyZ(c) + dz) * 128));
+            ].some(([dx, dz])=>plazaCols.has(keyX(c) + dx + (keyZ(c) + dz) * 256));
         const lucky1 = [];
         for (const street of streets(facts).list){
             for (const j of street.junctions){
@@ -80,7 +80,7 @@ export default defineRule({
             const x0 = keyX(from), z0 = keyZ(from), y0 = keyY(from);
             for(let k = 1; k <= LOOK; k++){
                 const x = x0 + dx * k, z = z0 + dz * k;
-                if (church.has(x + z * 128)) return 2;
+                if (church.has(x + z * 256)) return 2;
                 if (openWater(facts, x, z)) return 1;
                 if (heightAt(facts, x, z) >= y0 + 2) return 3;
             }

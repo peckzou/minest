@@ -1,4 +1,4 @@
-import { columnIndex, keyX, keyY, keyZ, SIZE_X, SIZE_Z } from '../../src/core/grid.js';
+import { columnIndex, KEY_LEVEL, keyX, keyY, keyZ, SIZE_X, SIZE_Z } from '../../src/core/grid.js';
 import { scenario } from '../../src/scenario/index.js';
 import { generateTerrain } from '../../src/terrain/terrain.js';
 import { generateIsland2 } from '../../src/terrain/terrain2.js';
@@ -7,7 +7,7 @@ import { planTown } from '../../src/townmaker/index.js';
 import { decodeTown } from '../../src/world/save.js';
 import { LEGACY_TOWNS } from './grown-town-legacy.js';
 export function editsOf(w, t) {
-    const ground = (c)=>c >> 14 === t.height[(c & 127) + (c >> 7 & 127) * SIZE_X];
+    const ground = (c)=>c >> 16 === t.height[(c & 255) + (c >> 8 & 255) * SIZE_X];
     const out = [];
     for (const [cell, floor] of w.floors)if (ground(cell)) out.push({
         type: 'placeFloor',
@@ -18,14 +18,14 @@ export function editsOf(w, t) {
         ...w.blocks
     ].sort((a, b)=>a[1].seq - b[1].seq);
     for (const [cell, b] of blocks){
-        const under = cell - 4096;
+        const under = cell - KEY_LEVEL;
         out.push({
             type: 'placeBlock',
             cell,
             kind: b.kind,
             color: b.color,
             rot: b.rot,
-            from: cell >= 4096 && w.blocks.has(under) ? under : null
+            from: cell >= KEY_LEVEL && w.blocks.has(under) ? under : null
         });
     }
     for (const [cell, floor] of w.floors)if (!ground(cell)) out.push({

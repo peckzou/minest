@@ -240,7 +240,7 @@ function stiltsOf(s: Structure, plan: ShapePlan, cells: Map<CellKey, DockCell>):
   const seen = new Set<number>();
   for (const c of cells.values()) {
     for (const [vx, vz] of [[c.x, c.z], [c.x + 1, c.z], [c.x, c.z + 1], [c.x + 1, c.z + 1]] as const) {
-      const k = vx + vz * 64;
+      const k = vx + vz * 256;
       if (seen.has(k)) continue;
       seen.add(k);
       // The four cells round the vertex: NW, NE, SW, SE.
@@ -379,12 +379,12 @@ export function drawDock(b: MeshBuilder, s: Structure, plan: ShapePlan): void {
         tube(b, [[from.x, yHigh, from.z], [from.x + (dx / dist) * run, yLow, from.z + (dz / dist) * run]], DOCK.brace, { seg: 4 });
       };
       for (const [k, st] of stilts) {
-        const vx = k % 64, vz = (k / 64) | 0;
+        const vx = k % 256, vz = (k / 256) | 0;
         for (const alongX of [true, false]) {
           const side = openEdge(cells, vx, vz, alongX);
           if (side === null) continue;
           for (let step = 1; step <= 2; step++) {
-            const far = stilts.get(alongX ? k + step : k + step * 64);
+            const far = stilts.get(alongX ? k + step : k + step * 256);
             if (far) {
               strut(st, far);
               strut(far, st);

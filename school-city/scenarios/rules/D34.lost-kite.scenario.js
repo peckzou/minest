@@ -59,6 +59,6 @@ export default scenario({
         const kites = dressing.props.filter((p)=>p.type === 'kite');
         check.equal(kites.length, 1, 'one kite');
         const at = kites[0]?.at;
-        check.ok(!!at && 'cell' in at && (at.cell & 127) === 22 && (at.cell >> 7 & 127) === 12, 'in the tree on the hill');
+        check.ok(!!at && 'cell' in at && (at.cell & 255) === 22 && (at.cell >> 8 & 255) === 12, 'in the tree on the hill');
     }
 });

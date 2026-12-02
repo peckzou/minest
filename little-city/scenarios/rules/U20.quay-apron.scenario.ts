@@ -25,7 +25,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const rule = 'U20.quay-apron';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 255, (p.at.cell >> 8) & 255] : [-1, -1]);
     const paving = check.props({ rule, type: 'paving' });
     for (let x = 9; x <= 17; x++) for (const z of [21, 22, 23]) check.ok(paving.some((p) => xz(p)[0] === x && xz(p)[1] === z), `cobbled at ${x},${z}`);
     check.ok(paving.every((p) => xz(p)[0] >= 6 && xz(p)[0] <= 20), 'only by the quay');

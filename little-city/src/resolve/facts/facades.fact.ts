@@ -80,20 +80,20 @@ const ROOF = 6;
  * levels down to it go in `drop`.
  */
 function surfaceUnder(occ: Look, cell: CellKey, out: { drop: number }): number {
-  const y = cell >> 14;
-  for (let c = cell; ; c -= 1 << 14) {
+  const y = cell >> 16;
+  for (let c = cell; ; c -= 1 << 16) {
     const fl = occ.floor(c);
     if (fl) {
-      out.drop = y - (c >> 14);
+      out.drop = y - (c >> 16);
       return fl;
     }
-    if (c >> 14 === 0) {
+    if (c >> 16 === 0) {
       out.drop = y;
       return 4; // at sea level and not in the ground: the sea
     }
-    const below = occ.flags(c - (1 << 14));
+    const below = occ.flags(c - (1 << 16));
     if (below & SOLID) {
-      out.drop = y - (c >> 14);
+      out.drop = y - (c >> 16);
       return below & TERRAIN ? 5 : ROOF;
     }
   }
@@ -225,7 +225,7 @@ function lookOf(f: Facts): Look {
         const info = KINDS[k];
         return (info.solid ? SOLID : 0) | (info.solid || info.building ? BULKY : 0);
       }
-      return c >> 14 < f.terrain.height[columnIndex(c & 127, (c >> 7) & 127)]! ? SOLID | TERRAIN : 0;
+      return c >> 16 < f.terrain.height[columnIndex(c & 255, (c >> 8) & 255)]! ? SOLID | TERRAIN : 0;
     },
     kind: (c) => f.kinds.get(c),
     floor(c) {
@@ -242,11 +242,11 @@ function lookOf(f: Facts): Look {
  */
 function inAlley(look: Look, c: CellKey, box: { x0: number; z0: number; x1: number; z1: number }): boolean {
   const wall = (n: CellKey): boolean => n !== NO_CELL && look.kind(n) !== undefined && (look.flags(n) & BULKY) !== 0;
-  const standable = (n: CellKey): boolean => n !== NO_CELL && !(look.flags(n) & SOLID) && n >> 14 > 0 && (look.flags(n - (1 << 14)) & SOLID) !== 0;
+  const standable = (n: CellKey): boolean => n !== NO_CELL && !(look.flags(n) & SOLID) && n >> 16 > 0 && (look.flags(n - (1 << 16)) & SOLID) !== 0;
   const along = (n: CellKey, axis: 'x' | 'z'): boolean => {
     if (n !== NO_CELL) {
       // Everything along() reads lies in this column and the four beside it.
-      const x = n & 127, z = (n >> 7) & 127;
+      const x = n & 255, z = (n >> 8) & 255;
       if (x - 1 < box.x0) box.x0 = x - 1;
       if (x + 1 > box.x1) box.x1 = x + 1;
       if (z - 1 < box.z0) box.z0 = z - 1;

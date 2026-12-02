@@ -31,7 +31,7 @@ type Data =
 /** The cell stands on a house roof: a house block under it and no block in it. */
 function onHouseRoof(t: Town, c: CellKey): boolean {
   if (c === NO_CELL || t.kinds.has(c) || keyY(c) === 0) return false;
-  return t.kinds.get(c - (1 << 14)) === 'house';
+  return t.kinds.get(c - (1 << 16)) === 'house';
 }
 
 /** A path lies beside `cell` on side `d`: at its level, or one level up or down (a path up a terrace). */
@@ -40,7 +40,7 @@ function pathBeside(t: Town, cell: CellKey, d: Dir4): boolean {
   if (n === NO_CELL) return false;
   if (t.world.floors.get(n) === 'path') return true;
   const y = keyY(n);
-  return (y < SIZE_Y - 1 && t.world.floors.get(n + (1 << 14)) === 'path') || (y > 0 && t.world.floors.get(n - (1 << 14)) === 'path');
+  return (y < SIZE_Y - 1 && t.world.floors.get(n + (1 << 16)) === 'path') || (y > 0 && t.world.floors.get(n - (1 << 16)) === 'path');
 }
 
 /** The way through a cell piece standing on a path (0 = north–south, 1 = east–west), or null if it is no gate. */

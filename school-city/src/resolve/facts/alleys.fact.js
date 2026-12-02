@@ -7,7 +7,7 @@ export const alleys = defineFact('alleys', (f)=>{
     const wallAt = (_f, c)=>c !== NO_CELL && occ.kind[c] && occ.flags[c] & BULKY ? occ.structure[c] : undefined;
     const standable = (c)=>{
         if (c === NO_CELL || occ.flags[c] & SOLID) return false;
-        return c >> 14 > 0 && (occ.flags[c - (1 << 14)] & SOLID) !== 0;
+        return c >> 16 > 0 && (occ.flags[c - (1 << 16)] & SOLID) !== 0;
     };
     const list = [];
     const byCell = new Map();

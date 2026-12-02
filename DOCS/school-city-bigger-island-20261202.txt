@@ -1,0 +1,257 @@
+2026-12-02 - 学校之城: a bigger island and a town with room
+
+Complaint: the island is too small and the buildings are too crowded; make it at least 3 times bigger.
+
+GRID
+  84 x 84 -> 150 x 150 columns = 22500 columns, 3.19 times the 84 x 84 area (7056). 150 is the smallest size whose
+  area is over 3 times the old one that still fits 8 bits an axis (max 255). Cell key: x | z << 8 | y << 16
+  (little-city/src/core/grid.ts, KEY_* constants). The island of seed 100 is one island, land x 5-144, z 23-133,
+  9827 columns; generating it takes 0.3 s (0.06 s at 84).
+
+SAVES
+  Share codes and autosaves begin "S3" now. Codes of the 84 map ("SC") and of the 48 map ("LC") are refused with a
+  message that says the town was made on a smaller map and cannot be opened; an old autosave is ignored and the
+  preset School City opens. Progress, learner and hero keys (lc:school:v2, lc:school:hero, ...) are untouched.
+
+THE TOWN (little-city/src/school/school-town.ts, scenarios/school-city/school-city.scenario.ts)
+  Before (84 x 84): block x 14-70, z 8-70 = 57 x 63 = 3591 columns for 73 schools = 49 a school; 1 column between
+  universities, 2 to 3 between schools.
+  After (150 x 150): block TOWN_AREA x 14-142, z 36-124 = 129 x 89 = 11481 columns = 157 a school (3.2 times);
+  6 columns between neighbouring buildings inside a campus or along a street; 4 columns across the 4-wide school malls, where a high school or primary school faces one on the other side (the tests require at least 4 everywhere).
+  From north to south (avenue at x 76, main street z 57):
+    north street z 42 with homes and trees, gate arch on the avenue, chapel (music school) west of it,
+    kindergarten in a small park east of it; plaza with fountain z 47-56; main street z 57;
+    4 campuses of 10 universities (two rows of five 3 x 3 buildings round a green quad with garden floors, trees,
+    a walk and cross walks): north-west, north-east (rows z 61 and 70), south-west, south-east (rows z 79 and 88),
+    a campus street between the bands (z 75) that runs on to the lighthouse on the east shore (x 139) and one south
+    of them (z 93);
+    two school malls (z 99 and 114: a walk each side, lawn and trees between) with the 15 high schools (3 x 2)
+    and the 15 primary schools (2 x 2), fenced yards, 4 half rows west and east of the avenue.
+  The n-th school of a kind still takes the n-th slot (universities now campus by campus). Exported names unchanged;
+  new: TOWN_AREA, MIN_GAP, OLD_COLUMNS_PER_SCHOOL, UNI_CAMPUS_X, UNI_STREETS, PLAZA_Z0.
+  The scenario levels the island's hills in the block and raises the sea to shore level only inside the lots and
+  streets, so the island grows a little to the south and west where the town needs it.
+  Cameras: 'town' shows the whole island (zoom 0.9), 'campus', 'schools', 'plaza' are close-ups.
+  Hero starts at (AVENUE_X + 0.5, MAIN_STREET_Z + 0.5), on the avenue's path. The camera and the panel take their
+  limits from SIZE_X / SIZE_Z, with no 84 literals.
+
+TESTS
+  tests/school-city/rules.test.cjs: every school has a slot of its kind on land; slots do not overlap; least gap
+  between any two buildings (the chapel tower too) is at least 4; slots lie inside TOWN_AREA; columns a school are
+  at least 3 times the old 49.
+
+REBUILD
+  node tools/little-city/build-static.mjs        (esbuild on PATH, in little-city/node_modules, or ESBUILD=path)
+  node --test tests/school-city/*.cjs
+
+
+2026-12-02 (later) - varied buildings, bending streets, hills
+
+Complaint: every school was the same 3x3 block of 3-4 storeys on a flat plain with straight streets on a grid. Wanted:
+different building styles, no rigid grid, curved streets, mountains and hills with ups and downs.
+
+BUILDINGS (little-city/src/school/school-shapes.ts; pure data: rectangles [dx, dz, w, d, floors], floors 0 cuts a hole)
+  A shape is one structure (one colour, columns touch), turned 4 ways (as drawn, mirrored east-west, mirrored
+  north-south, quarter turn). 14 university shapes, 6 high school, 7 primary school, plus kindergarten, chapel,
+  lighthouse. Each shape has 2-3 wall colours.
+  University (9+ columns, a 3+ storey part, R-S01): ring (Harvard: four wings round a 3x3 yard, 4-storey corner
+  houses), gothic-L (tower in the corner), court-U (court open to the south, a tower at each end), long-hall
+  (taller middle block and a 6-storey spire), terraces (2-3-4 storeys), corner-tower (3x3 and a 6-storey tower),
+  twin-towers (two 5-storey towers and a lower hall), wide-hall (8 wide, 5-storey pavilion), cross (raised crossing),
+  tee, dome-clock (4x4 hall, a 2x2 drum of 5 storeys and a 5-storey clock tower), s-step (two blocks, 3 and 4
+  storeys), arcade-tower (3x3 block, a one-storey arcade wing, a 7-storey tower), hall-chapel (hall and a tall
+  gabled chapel).
+  High school (R-S02, 2-3 storeys, 4-16 columns): bar, L, T, end-wing, two-level (1 and 2 storeys), court-U.
+  A high school with a 3-storey part has at most 8 columns: from 9 columns up R-S01 would take it for a university.
+  Primary school (R-S03, one storey, 3-9 columns): bar, long-bar, L, T, square, notch (a courtyard cut into a 3x2),
+  zigzag. Every shape stays one structure (the zigzag has to touch edge to edge, not corner to corner).
+  Signature schools: MIT dome-clock, Harvard ring, Oxford twin-towers, Cambridge hall-chapel with a river beside it,
+  Stanford arcade-tower with a plaza in front, Tsinghua long-hall with a gate (arch) on the road to it, PKU
+  corner-tower (the Boya Tower) with a lake beside it, Princeton court-U, Yale gothic-L, Duke cross, Tokyo wide-hall.
+  Lake and river are ponds in the 6-column gap east of the building (terrain dug to water level).
+  Colour: each shape picks from its palette by campus and position; no two neighbouring universities share shape
+  and colour (test).
+
+LAYOUT (little-city/src/school/school-town.ts)
+  Block now x 14-142, z 36-140 (129 x 105 = 186 columns a school). The n-th school of a kind still takes the n-th slot.
+  Slot has shape, variant, cells (floors per column of the bounding box), door; x, z, w, d is the bounding box.
+  Universities: a campus is two rows of five along a wavy line (sine wave plus jitter), each row laid left to right
+  with 6 columns between buildings, rows pushed down so that no building is nearer than 6 columns to one above it.
+  The widths differ (2x8 to 7x5), so the pitch is no longer 9. Campuses: NW, NE, SW, SE as before.
+  Schools: a north mall (one row of 10 schools south of a bending walk, z about 50) and a south mall (10 bays of two
+  schools facing each other 4 columns apart, z about 127). A bay is a pair, neighbouring bays are 6 columns apart,
+  some bays stand one column back (both together, so the gap is 6). The mall's walks bend from bay to bay.
+  Gaps: every pair of buildings at least 6 apart, except two high or primary schools facing each other across a mall
+  (exactly 4); the old test in rules.test.cjs holds unchanged.
+  Streets are curves through waypoints (Catmull-Rom, school-roads.ts): the avenue (S curve, two columns wide, x 74-80),
+  the main street (z 61-70, two rows wide, to the lighthouse on the north-east shore at x 139, z 60), the north street
+  (straight only where the kindergarten stands), the mall walks, a street between the two bands of campuses, a walk
+  through each campus' quad. Every university has a walk from its door to the quad (shortest route round the buildings).
+  The plaza is a disc (radius 5.6) round the fountain. Lawns follow the campus walks (a diamond of radius 3-4 round
+  them), gardens and trees fill the malls. The hero still starts at (AVENUE_X, MAIN_STREET_Z) = (76, 66), on a street.
+
+RELIEF (little-city/src/school/school-relief.ts)
+  Before: the scenario levelled every hill in the block to level 1 (island levels 0-2, 10 columns above 1).
+  Now: a height field (waves plus a mountain in the north-west of 7.5 over a radius of 20, hills in the north-east,
+  between the campus bands and on the two south headlands, a valley along the avenue), kept low next to the sea
+  (a column beside open water is at most 2 high), every lot (a building with its fence, a bay of a mall, the chapel, the
+  kindergarten, the lighthouse, the homes) levelled to one height (the field's mean over it), the rest eased so
+  that two neighbouring land columns differ by at most one level. So every street climbs by single steps and J17
+  carves the stairs; no street meets a cliff. Result in the block: levels 1-7, a few thousand columns each of 2 to 4,
+  760 at 5, 430 at 6, 70 at 7. Raised to the field by repeated land edits (one level a pass).
+  Water inside the zone (lots and streets with a margin of 3) is raised to land first; ponds and the lighthouse's cove stay water.
+
+TESTS (tests/school-city/variety.test.cjs, 10 tests; school-city suite 102 pass, city-mode 16 pass)
+  shapes keep their role in every turning; >= 8 / 4 / 4 shapes used; neighbours differ in shape or colour; signature
+  schools; rows wave and pitches differ; every street bends; no street through a building and every lot on one
+  level; >= 5 levels, a summit of 6, no neighbouring land columns more than one apart; every school has a street
+  within 2 columns that is connected to the hero start by streets climbing one level at a time; resolve time.
+
+NUMBERS  resolve of the preset town 1.05 s before, about 1.7 s now; build-static 3.3 s (Bun.build stand-in for esbuild, so the
+  chunk file names under school-city/assets differ from a real esbuild build); school-city tests about 80 s.
+
+NOT VERIFIED  No screenshot: headless Chrome crashes in this sandbox, and the browser tool cannot reach a local server. The
+  shapes, the relief and the streets were checked as maps (ASCII height map, slot tables) and by the tests above.
+  tsc, eslint and vitest do not run here.
+
+CALMER OVERVIEW (school-city-beautiful FEAT-001, 2026-12-05)
+  Problem: the renderer draws an ink outline at every depth jump and every fence, so the default view was dark with black
+  lines, and every school stood in a fenced yard.
+  Changes:
+  - school-relief.ts: a broad plain at level 3 (wave 0.2), hills of 0.7 to 1.0 level, valleys of 0.4, the mountain 5.6
+    (summit 6 to 7). Same guarantees as before (one level per lot, one step between neighbours); when the easing does not
+    converge in 300 passes it now throws instead of stopping silently.
+  - school-city.scenario.ts: a yard is open lawn; one low fence runs along the street face only (before: four sides).
+  - U13.country-lanes (upstream rule): hedgerow on every third stretch of six cells of a country lane.
+  - tests/school-city/variety.test.cjs: the "real stretch of ground" check covers levels 2 to 4 (level 5 is now a hilltop).
+  Measured in the resolved town (town block, node script on school-city/):
+                          before (cbdd7925)   after
+    fence edges                 690             182
+    height jumps (column pairs) 2936           1402   (-52 percent)
+    retaining walls             250              85
+    hedges                      709             422
+    levels in the block      1 to 7          1 to 7 (9040 columns at 3, 2063 at 4, 1249 at 2)
+  The 73 schools keep their slots and roles. Tests: school-city 102 pass, city-mode 16 pass.
+
+DISTRICTS AND FACILITIES (school-city-beautiful FEAT-002, 2026-12-05)
+  Why: the overview was a field of buildings on plain grass. Now the free ground between the campuses holds named
+  districts, each built so that a real Little City rule fires (little-city/src/school/school-districts.ts, pure data,
+  every position worked out from the avenue's gate, the plaza's centre, the main street's row and the town block).
+  Districts (English / what fires):
+    Lakeside            north of the gate, one level lot at level 1 (sea inside it raised, then the lake, a cove and a lagoon dug):
+                        pier (R-D02), boardwalk (R-D03), stone bridge (R-A01) on the promenade, flower beds
+    Observatory Hill    tower of 5 on the one highest column of the mountain (R-T04); the relief gives a one column "top" lot the highest level
+    Market Square       clock tower (R-T03) one column off the plaza, memorial obelisk (R-M10) on the plaza (its column leaves the paving)
+    Central Park        lawn (park lawn) with a bandstand on four pillars (R-M11), east of the avenue
+    Rose Garden         six beds of eight cells (flower gardens) round a cross of walks
+    Botanical Garden   lawn with three glasshouses (R-H13)
+    Sports Fields       football pitch and basketball court (floor kind 'field', R-G03), lawn, trees
+    Orchards            lattices of 2 (U18) by the sports fields and by the windmill meadow
+    Windmill Meadow     windmill (R-W01) over a wheat field (R-G01), flower beds, an orchard
+    Library Garden, Harbour Terrace   a marble terrace each, two storeys up, bare (U23 belvedere: citrus pots, pergola, benches) in a level lot, plus a lawn
+    Pocket Parks        two lawns in the north-west and south-west corners
+  Streets: every district's walks are joined to the nearest street that is not a district walk (school-plan.ts); the
+  gate arch on the avenue is now two arches wide (centred on the 2-wide avenue).
+  Trees: the scatter (north-first, cap 220) is a quota of 16 per region of a 6 x 4 grid of the block, clear of the districts.
+  Camera: the first camera (the app opens on it) is 'centre', zoom 1.7 on the middle of the town; 'town' (whole island) is second;
+  new cameras 'lakeside', 'observatory', 'gardens'.
+  Relief: the lakeside lot spans x 50-88 only: a lot touching a hill lot with one free column between cannot ease (found as 10 cliffs).
+  Resolved plan, by role (before -> after): park-lawn 61 -> 68, flower-garden 8 -> 21, reed-bed 2 -> 3, greenhouse 0 -> 3,
+  pier 0 -> 1, boardwalk 0 -> 1, stone-bridge 0 -> 1, bandstand 0 -> 1, obelisk 0 -> 1, clock-tower 0 -> 1, observatory 0 -> 1,
+  windmill 0 -> 1, wheat-field 0 -> 1, terrace 0 -> 2 (two belvederes), football-pitch 0 -> 1, basketball-court 0 -> 1.
+  Floors: plaza 105 -> ~109, path 1614 -> ~1920, garden 1234 -> ~1680, field 0 -> 47.
+  Resolve time: 2.74 s before, about 3.0 to 3.3 s now (same machine, same run; the FEAT-001 figure of 1.7 s was on a quieter run).
+  Tests: tests/school-city/districts.test.cjs (5 tests: every facility role counted, belvederes, orchard, district names and no
+  overlap with a school, facilities on one level of land, decks over water, lakeside one level, summit highest, trees >= 40 in each
+  quarter and in 20 of 24 regions, opening camera). school-city 107 pass, city-mode 16 pass.
+  Not done: homes, kindergarten, chapel and lighthouse are still at typed positions (not derived from waypoints); the walkability
+  test still uses the 4-neighbour "one level a step" walk over planned streets, not hero-logic's graph. No theatre (R-M09), stoa or
+  loggia. No reuse of Magical Backpack models or My World buildings (see NOTICE.md). Not seen in a browser.
+
+FEAT-003 and FEAT-004: Places to discover, performance, notes (2026-12-05)
+  Places (little-city/src/school/places.ts): 25 named spots, 20 shown with a hint before they are found and 5 hidden nooks (no hint).
+  A learner finds one by walking within 3 columns (DISCOVER_RADIUS, horizontal); hero.ts checks every 0.2 s while the figure is placed.
+  A find is saved as a list of ids under lc:school:places, shows "Found: name" and "+8 XP" over the figure, a star burst and a small hop,
+  and refreshes the level badge. XP: the learner's XP was derived from gear only, so learnerOf / learnerOfProgress / learnOutcome take an
+  optional bonusXp (8 a Place, paid once because the id is saved); the level and the level-up sequence count it.
+  The hero sheet has a Discoveries section: n / N, a hint for each unfound place (??? for the name), the name and note once found, and a
+  Show on map button (camera glide, same as the schools' button). Words are zh/en pairs in places.ts and hero/labels.ts.
+  Positions (map columns x, z; derived from the districts and slots) and how a visitor finds each:
+    pier           (62, 34)  Lakeside Pier  - West along the lakeside walk at the north end of the avenue
+    cove           (73, 32)  Cove Boardwalk  - On the lakeside walk, east of the pier
+    bridge         (83, 35)  Stone Bridge  - At the east end of the lakeside walk
+    shore-garden   (52, 32)  Shore Flower Beds  - The flower beds beside the lakeside walk
+    observatory    (35, 44)  Observatory  - Climb to the summit from the north street
+    fountain       (76, 53)  Plaza Fountain  - The middle of the plaza on the avenue
+    clock          (81, 54)  Clock Tower  - The east side of the plaza
+    obelisk        (79, 57)  Memorial Obelisk  - The south-east corner of the plaza
+    bandstand      (89, 64)  Park Bandstand  - Central Park, south of the plaza
+    rose           (65, 60)  Rose Garden  - The walks south-west of the plaza
+    glasshouse     (66, 70)  Botanical Glasshouses  - The botanical garden south of the main street
+    sports         (88, 114)  Sports Fields  - The sports fields south on the avenue
+    orchard        (43, 118)  Orchard  - The rows of fruit trees in the south
+    windmill       (118, 75)  Windmill Meadow  - The meadow south of the east end of the main street
+    library        (78, 88)  Library Garden Terrace  - The library garden south of the main street
+    harbour        (60, 116)  Harbour Terrace  - The terrace by the sea in the south
+    pocket-west    (24, 73)  West Pocket Park  - The path at the far west of town
+    pocket-south   (41, 116)  South Pocket Park  - The south-west corner of town
+    lighthouse     (139, 62)  Lighthouse  - The far east end of the main street
+    chapel         (57, 41)  Hillside Chapel  - The west end of the north street
+    mountain-view  (41, 44)  Mountain Lookout [hidden nook]
+    secret-garden  (56, 62)  Secret Garden [hidden nook]
+    cove-lights    (136, 62)  Lighthouse Cove [hidden nook]
+    shrine         (50, 41)  Wayside Shrine [hidden nook]
+    rope-swing     (37, 118)  Rope Swing [hidden nook]
+
+  Not done: discovery by flying the camera over a place (not cheap: the fly camera has no ground position in the hero code).
+  The saved hero position and click-to-walk are unchanged: tests/school-city/places.test.cjs asks the router for a route from the
+  avenue to every Place (all reachable) and checks the avenue start is on the graph.
+  Tests: tests/school-city/places.test.cjs (3 tests). school-city 110 pass, city-mode 16 pass.
+  Performance (headless, node 22, same machine, resolveScenario('school-city') 3 times in one process, then a gc):
+    before (cbdd7925, school-city/ of that commit):  resolve 2.76 / 2.12 / 2.31 s, heap used 47 MB, rss 254 MB
+    after  (this branch):                             resolve 3.40 / 2.62 / 2.65 s, heap used 49 MB, rss 245 MB
+  The first run includes module loading; later runs are about 0.3 s slower (districts, 500 more trees). The earlier note of 1.7 s and
+  340 MB came from a different method (the browser build); the numbers here are comparable with each other only.
+
+== Finishing round (review of the beautification round) ==
+- U13 country lanes: the one-in-three hedge thinning now applies only to a town with 20 or more university buildings
+  (the School City); every other town and City mode keep upstream's hedgerows. NOTICE.md updated.
+- Level-up on a Place find: hero.ts findPlaces compares the level before and after the finds' XP and queues the same
+  level-up sequence a skill plays (no gear card). The sequence outcome has gear: null.
+- bonusXp: progress.ts has setBonusXpSource(); learnerOfProgress and learnOutcome use it when no bonusXp is passed.
+  main.ts registers placesXp(placesFound), so no caller can compute a lower level.
+- Facilities: the scenario now always console.error()s a facility that fails to build; districts.test.cjs asserts that
+  every DISTRICT_THINGS entry has a block in the built world.
+- Locate height: Place locate passes hero.groundAt(...) = ny / CELL_H (levels); the school panel passes
+  centerOf(slot).y = 1 + floors / 2 (levels). Same unit (levels, the unit glideTo takes). No change.
+- Orchard note no longer mentions beehives (zh and English).
+- Ink: LOOK.inkOverview (width) and LOOK.inkOverviewStrength (edge strength) are new, default 1 (= upstream).
+  At the far overview the outline width and the silhouette/seam/crease strengths are scaled by them, fading back to
+  1 at playing zoom (same closeness as the widths). main.ts sets 0.55 and 0.7 for the School City only (its scenario,
+  the saved town, or the first visit); other scenarios and random islands keep 1. Hedges are thinned by U13 above;
+  the dark tree dots are tree outlines and get thinner with the rest. Not seen in a browser.
+- Decision, hard-coded homes, kindergarten, chapel, lighthouse and the walkability test proxy: left as they are. They are
+  fixed slots the skills panel also reads (school-town.ts), so deriving them from anchors would move the school
+  buildings the panel's "where" rows point at; the test proxy (nodes of the plan's paths) matches how the plan lays
+  streets. Revisit if the town layout becomes generated.
+
+Finish pass 2 (2026-12-07)
+- Level tag: findPlaces (src/ui/school/hero/hero.ts) sets levelNow from the learner's new level, so the tag over the figure reads the new level at once.
+- Rough-quality ink: src/render/index.ts multiplies the overview edge strength by (1 - farShare * (1 - pixelRatio)) when the look sets inkOverview*, so levels 4-5 (pixelRatio 0.75 / 0.5) read like level 0. Other scenarios unchanged.
+- Observatory hill: the shore limit in school-relief.ts is now one level per two columns of distance from water (wide terraces, no one-column ribbons); the summit gets a cone of two-column terraces down to the field; lone columns above or below all four neighbours are levelled. Summit lot has a grass square round the tower (school-districts.ts), the walk down keeps its column.
+- Lakeside: the plateau north of the pier was natural level-2 land. New `lows` input of designRelief and DISTRICT_LOWS (the strip north of the lake) level it to 1 without raising any sea.
+- Rose garden: the two cross walks and the left stub ended in the grass; now one walk through the beds to the east street.
+- Checks: tests/school-city 111 pass, tests/city-mode 16 pass. Heights were read back from the build (terraces 2 wide, summit 6 over 5).
+
+FEAT-003 (finish pass 2)
+- Rough-quality ink: the pixelRatio reduction (roughShare) now weighs by 1 - closeness^2 (every zoom short of playing zoom) and not by farShare, and the outline width also shrinks by up to half of it. Only when a look sets inkOverview* (the School City); other scenarios are unchanged.
+- Observatory lawn: its 7 x 7 square touched the sea on the west, so R-G01 made it a reed bed (reeds, lily pads, puddles). The lawn is now 5 x 7 (x +-2), a park lawn.
+- Rose garden and botanical garden: the walks' west ends stopped in wild grass and frayed into dirt trails (U06). A three-cell lawn now lies past each end, so no trail forms.
+- Rough-level ink (FEAT-004): at rough quality levels (pixelRatio 0.75 / 0.5) the overview showed near-black specks. Cause: the silhouette (depth-jump) ink term; depthEdgeAt clamps its sample offset to at least 1 depth texel, so a thinner line width cannot thin it. Fix: in little-city/src/render/index.ts the silhouette weight alone is multiplied by roughSil (about x0.3 at the far end, back to 1 at playing zoom), only when a look sets inkOverview* (School City). Seams and creases are unchanged. Rough levels are only used on software-rendered or very slow devices (src/render/quality.ts deviceLevel / GOVERNOR.roughAt).
+
+Correction (school-city-finish, FEAT-005)
+The earlier ink rounds had no effect. setCoat rebuilt LOOK from a copy taken when the module loaded, so the School City values
+(inkOverview 0.55, inkOverviewStrength 0.7) were reset to 1 right after main.ts set them, and again at every coat change from the
+console. This round adds setBaseLook (style/coats.ts): a base value every coat keeps unless it sets that key itself. The constants
+are unchanged; they still need tuning by eye now that they take effect.
+- Rough-level ink, tuned (FEAT-006): the roughSil factor from FEAT-004 is removed. The earlier rounds looked unchanged because setCoat reset LOOK (fixed in FEAT-005); once inkOverview and inkOverviewStrength took effect, roughSil stacked a second reduction on the strength term and L5 read washed out (silhouette weight 0.105). The rough-level reduction is now carried by strength alone, through (1 - roughW); width cannot thin a silhouette below 1 depth texel (clamp in depthEdgeAt). Measured runtime silhouette weights at the default camera: about 0.35 at L5, 0.525 at L4 and 0.7 at L0.

@@ -4,7 +4,8 @@ import { buildPerson, DESIGN_HEIGHT, PIECES, rigOf } from '../../../parts/people
 import { poseOf, rigMatrices } from '../../../parts/people/pose.js';
 import { createRouter } from '../../../life/people/route.js';
 import { AVENUE_X, MAIN_STREET_Z, centerOf, slotOf } from '../../../school/school-town.js';
-import { RARITY_INFO, STAT_NAMES } from '../../../school/gear.js';
+import { PLACE_XP, discover } from '../../../school/places.js';
+import { RARITY_INFO, STAT_NAMES, levelOf } from '../../../school/gear.js';
 import { JUMP_SECONDS, RUN_FROM, RUN_SPEED, WALK_SPEED, clamp, easeOut, effectBudget, followStep, glideFactor, jumpAt, makePath, nearestNode, pickNode, pop, readHero, sampleAt, settle, timelineOf, turnBetween, walkSpeed, widthFor, writeHero } from '../../../school/hero-logic.js';
 import { sharedAudioContext } from '../activities/kinds/piano-rhythm.js';
 import { auraMesh, bitMesh, bookMesh, BIT_COLORS, companionMesh, wornArt } from './gear-art.js';
@@ -225,6 +226,8 @@ export function createHero(deps) {
     let tapHandler = null;
     let onStateCb = null;
     let tagClock = 0;
+    let placeClock = 0;
+    let onDiscoverCb = null;
     let levelNow = 1;
     const budget = ()=>effectBudget(deps.reducedMotion(), lifeLow(), phoneSized());
     function spawnFigure() {
@@ -847,7 +850,7 @@ export function createHero(deps) {
             followHold = 2.5;
         }
         ensureBits();
-        if (s.outcome.fresh) fx.flyCard(s.outcome.gear, s.from, screenPoint(), s.tl.fly * 1000, s.budget.motion);
+        if (s.outcome.fresh && s.outcome.gear) fx.flyCard(s.outcome.gear, s.from, screenPoint(), s.tl.fly * 1000, s.budget.motion);
     }
     function runSequence(dt) {
         const s = seq;
@@ -855,12 +858,12 @@ export function createHero(deps) {
         s.t += dt;
         const tl = s.tl;
         const g = s.outcome.gear;
-        const rar = RARITY_INFO[g.rarity];
+        const rar = g ? RARITY_INFO[g.rarity] : null;
         if (s.outcome.fresh && !(s.fired & 1) && s.t >= tl.jump) {
             s.fired |= 1;
             startJump(0.9);
         }
-        if (s.outcome.fresh && !(s.fired & 2) && s.t >= tl.flash) {
+        if (g && rar && s.outcome.fresh && !(s.fired & 2) && s.t >= tl.flash) {
             s.fired |= 2;
             const learner = deps.learner();
             const equippedNow = learner.equipped[g.slot]?.skillId === g.skillId;
@@ -943,6 +946,45 @@ export function createHero(deps) {
             });
         } catch  {}
     }
+    function findPlaces() {
+        if (mode === 'warp') return;
+        const fresh = discover(deps.found, deps.storage, px, pz);
+        if (!fresh.length) return;
+        const b = budget();
+        burst(P_STAR_GOLD, 10, px, py + FIGURE_H * 0.5, pz, 2.6, 2, 0.16, 1);
+        fresh.forEach((p, i)=>{
+            fx.say(`${word('found')}: ${say({
+                zh: p.zh,
+                en: p.en
+            })}`, '#3b78c4', screenPoint(), 300 * i, 0, true);
+            fx.say(`+${PLACE_XP} ${word('xp')}`, '#d98f1c', screenPoint(), 300 * i + 150, 1);
+        });
+        if (b.motion && jumpT < 0) startJump(0.4);
+        const now = deps.learner().level;
+        levelNow = now.level;
+        const was = levelOf(now.xp - fresh.length * PLACE_XP);
+        if (placed && now.level > was.level) {
+            queue.push({
+                outcome: {
+                    gear: null,
+                    before: was,
+                    after: now,
+                    newSets: [],
+                    fresh: false
+                },
+                from: null,
+                onEnd: ()=>undefined,
+                t: 0,
+                tl: timelineOf(true, false, b.pace),
+                budget: b,
+                fired: 0,
+                levelUp: true,
+                setDone: false
+            });
+            if (!seq) nextSequence();
+        }
+        onDiscoverCb?.(fresh);
+    }
     function firstPlace() {
         const save = readHero(deps.storage);
         let x = AVENUE_X + 0.5, z = MAIN_STREET_Z + 0.5;
@@ -990,6 +1032,11 @@ export function createHero(deps) {
             runSequence(d);
             updateBits(d);
             updateCamera(d);
+            placeClock -= d;
+            if (placeClock <= 0) {
+                placeClock = 0.2;
+                findPlaces();
+            }
             tagClock -= d;
             if (tagClock <= 0) {
                 tagClock = 0.05;
@@ -1037,6 +1084,16 @@ export function createHero(deps) {
         },
         goTo,
         goToSchool,
+        groundAt (x, z) {
+            const i = nearestNode(x, z, nx, nz, nodes, (k)=>walk[k] > 0);
+            return i < 0 ? 0 : ny[i] / CELL_H;
+        },
+        get onDiscover () {
+            return onDiscoverCb;
+        },
+        set onDiscover (fn){
+            onDiscoverCb = fn;
+        },
         get follow () {
             return following;
         },

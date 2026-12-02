@@ -40,7 +40,7 @@ export default defineRule({
                 for (const dy of [
                     1,
                     2
-                ])if (keyY(c) - dy >= 1) maybe.add(c - dy * (1 << 14));
+                ])if (keyY(c) - dy >= 1) maybe.add(c - dy * (1 << 16));
             }
         }
         const base = hash(seed, RULE, 'pattern');

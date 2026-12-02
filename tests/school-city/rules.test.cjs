@@ -74,6 +74,10 @@ test('every school has its own building: slots are on the island, apart, and mat
   const { resolveScenario } = await built('src/scenario/scenario.js');
   const r = resolveScenario(findScenario('school-city'));
   const seen = new Set();
+  // the island with the town's own land edits (the water in the town's footprint rises to shore level)
+  const { islandOf } = await built('src/terrain/land.js');
+  const ground = islandOf(r.world, r.terrain);
+  const { SIZE_X } = await built('src/core/grid.js');
   for (const s of SCHOOLS) {
     const slot = town.slotOf(s);
     assert.ok(slot, s.id + ' has a slot');
@@ -82,7 +86,7 @@ test('every school has its own building: slots are on the island, apart, and mat
     seen.add(k);
     // the ground under the building is land
     for (let dx = 0; dx < slot.w; dx++) for (let dz = 0; dz < slot.d; dz++) {
-      assert.strictEqual(r.terrain.height[slot.x + dx + (slot.z + dz) * 84] >= 1, true, s.id + ' stands on land');
+      assert.strictEqual(ground.height[slot.x + dx + (slot.z + dz) * SIZE_X] >= 1, true, s.id + ' stands on land');
     }
   }
   assert.strictEqual(seen.size, 73);
@@ -100,6 +104,35 @@ test('every school has its own building: slots are on the island, apart, and mat
     if (hit) matched++;
   }
   assert.strictEqual(matched, 73, 'every school slot holds a building with that school kind role');
+});
+
+test('the town has room: 6-column gaps, 4 across the malls (at least 4), slots inside the block and the island, 3 times the room a school had', async () => {
+  const { SCHOOLS } = await built('src/school/schools.js');
+  const town = await built('src/school/school-town.js');
+  const slots = SCHOOLS.map((s) => ({ s, slot: town.slotOf(s) }));
+  const gap = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.z - (a.z + a.d), a.z - (b.z + b.d));
+  const k12 = (s) => ['high-school', 'primary-school'].includes(s.kind);
+  let least = Infinity;
+  for (let i = 0; i < slots.length; i++) {
+    const a = slots[i].slot;
+    const A = town.TOWN_AREA;
+    assert.ok(a.x >= A.x0 && a.x + a.w - 1 <= A.x1 && a.z >= A.z0 && a.z + a.d - 1 <= A.z1, slots[i].s.id + ' is inside the town block');
+    for (let j = i + 1; j < slots.length; j++) {
+      const g = gap(a, slots[j].slot);
+      least = Math.min(least, g);
+      // 6 columns is the promise; only a high school or primary school facing another across a mall has 4
+      if (g < 6) assert.ok(k12(slots[i].s) && k12(slots[j].s) && g === 4, `${slots[i].s.id} and ${slots[j].s.id} are ${g} apart`);
+    }
+  }
+  assert.ok(least >= town.MIN_GAP, `the least gap between two buildings is ${least}`);
+  // the chapel's tower is part of the chapel's building: it keeps the gap to every other school too
+  const t = { x: town.CHAPEL_TOWER.x, z: town.CHAPEL_TOWER.z, w: 1, d: 1 };
+  for (const { s, slot } of slots) if (s.kind !== 'chapel') assert.ok(gap(t, slot) >= town.MIN_GAP, s.id + ' is clear of the tower');
+  const A = town.TOWN_AREA;
+  const perSchool = ((A.x1 - A.x0 + 1) * (A.z1 - A.z0 + 1)) / 73;
+  assert.ok(perSchool >= 3 * town.OLD_COLUMNS_PER_SCHOOL, `columns of town block per school: ${perSchool}`);
+  // the avenue and the main street lie in the block, where the hero starts
+  assert.ok(A.x0 < town.AVENUE_X && town.AVENUE_X < A.x1 && A.z0 < town.MAIN_STREET_Z && town.MAIN_STREET_Z < A.z1);
 });
 
 test('progress: tries are counted, solved skills are kept and scored', async () => {

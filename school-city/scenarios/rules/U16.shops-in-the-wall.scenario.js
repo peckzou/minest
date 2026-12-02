@@ -105,8 +105,8 @@ export default scenario({
     expect (plan, dressing, check) {
         const rule = 'U16.shops-in-the-wall';
         const xz = (p)=>'cell' in p.at ? [
-                p.at.cell & 127,
-                p.at.cell >> 7 & 127
+                p.at.cell & 255,
+                p.at.cell >> 8 & 255
             ] : [
                 -1,
                 -1
@@ -131,6 +131,6 @@ export default scenario({
         check.ok(street.filter((p)=>p.type === 'wall-booth' || p.type === 'wall-fountain').length === 4, 'booths along the street wall');
         check.equal(street.filter((p)=>p.type === 'paving').length, 8, 'the grass strip before the street wall is paved');
         check.ok(!mine.some((p)=>xz(p)[0] >= 20), 'the keep and the low block stay as they are');
-        check.ok(plan.roles.get(plan.structureAt.get(22 << 0 | 16 << 7 | 1 << 14))?.role === 'keep', 'the castle block is a keep');
+        check.ok(plan.roles.get(plan.structureAt.get(22 << 0 | 16 << 8 | 1 << 16))?.role === 'keep', 'the castle block is a keep');
     }
 });

@@ -1,6 +1,7 @@
 import { STRANDS, domainInfo, strandInfo } from '../../../school/framework.js';
 import { RARITY_INFO, SLOTS, SLOT_INFO, STAT_NAMES, earnableStats } from '../../../school/gear.js';
 import { radarAxis, radarPoints } from '../../../school/hero-logic.js';
+import { PLACES } from '../../../school/places.js';
 import { el } from '../../dom.js';
 import { accentOf, tierOf } from './gear-art.js';
 import { say, word } from './labels.js';
@@ -15,7 +16,7 @@ const DOMAIN_COLOR = {
     life: '#88c26b'
 };
 const SVG = 'http://www.w3.org/2000/svg';
-export function mountHeroPanel(pill, host, hero, learner) {
+export function mountHeroPanel(pill, host, hero, learner, found = new Set(), locateOn) {
     const lvBadge = el('span', {
         class: 'lc-hero-lv',
         text: '1'
@@ -202,6 +203,68 @@ export function mountHeroPanel(pill, host, hero, learner) {
         });
         return svg;
     }
+    function discoveries() {
+        const items = PLACES.map((p)=>{
+            const has = found.has(p.id);
+            const hint = has ? say({
+                zh: p.zhNote,
+                en: p.enNote
+            }) : p.hidden ? word('hiddenNook') : say({
+                zh: p.zhHint,
+                en: p.enHint
+            });
+            const row = [
+                el('span', {
+                    class: 'lc-hero-place-name',
+                    text: has ? say({
+                        zh: p.zh,
+                        en: p.en
+                    }) : '???'
+                }),
+                el('span', {
+                    class: 'lc-hero-sub',
+                    text: hint
+                })
+            ];
+            if (has && locateOn) {
+                row.push(el('button', {
+                    class: 'lc-btn lc-school-locate',
+                    text: word('locate'),
+                    attrs: {
+                        type: 'button',
+                        'data-hero': 'place-locate'
+                    },
+                    on: {
+                        click: ()=>(api.close(), locateOn(p.x + 0.5, hero.groundAt(p.x, p.z), p.z + 0.5))
+                    }
+                }));
+            }
+            return el('div', {
+                class: 'lc-hero-place',
+                attrs: {
+                    'data-place': p.id,
+                    'data-found': has ? '1' : '0'
+                }
+            }, row);
+        });
+        return el('div', {
+            attrs: {
+                'data-ui': 'hero-places'
+            }
+        }, [
+            el('h3', {
+                class: 'lc-hero-h',
+                text: `${word('places')} ${found.size} / ${PLACES.length}`
+            }),
+            el('p', {
+                class: 'lc-hero-sub',
+                text: word('placesHint')
+            }),
+            el('div', {
+                class: 'lc-hero-places'
+            }, items)
+        ]);
+    }
     function render() {
         const l = learner();
         const lv = l.level;
@@ -339,7 +402,7 @@ export function mountHeroPanel(pill, host, hero, learner) {
                     })
                 ] : []
             ])
-        ]));
+        ]), discoveries());
         startPortrait(l);
     }
     function startPortrait(l) {

@@ -23,7 +23,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const rule = 'U18.orchard';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 255, (p.at.cell >> 8) & 255] : [-1, -1]);
     const mine = check.props({ rule });
     check.ok(mine.every((p) => xz(p)[0] >= 9 && xz(p)[0] <= 17 && xz(p)[1] >= 9 && xz(p)[1] <= 15), 'only in and round the grid');
     check.ok(check.props({ rule, type: 'sward' }).length >= 15, 'the grass between the rows is mown');

@@ -22,7 +22,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const braziers = dressing.props.filter((p) => p.type === 'brazier');
-    const at = (p: (typeof braziers)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
+    const at = (p: (typeof braziers)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 255, (p.at.cell >> 8) & 255] : [-1, -1]);
     check.equal(braziers.filter((p) => at(p)[0] === 13).length, 2, 'two at the east end of the long temple');
     check.equal(braziers.filter((p) => at(p)[1] === 13 && at(p)[0] >= 18 && at(p)[0] <= 19).length, 2, 'two at the south end of the small one');
     check.equal(braziers.filter((p) => at(p)[0] >= 25).length, 0, 'none for three pillars');
