@@ -3,44 +3,44 @@
     "bytesGrowth": 0.05,
     "pages": {
       "iPhoneDuo.html": {
-        "bytes": 21680300,
-        "docObservers": 59,
+        "bytes": 21753224,
+        "docObservers": 60,
         "fastTimers": 76,
         "blockingHead": 0
       },
       "index.html": {
-        "bytes": 22564695,
+        "bytes": 15916905,
         "docObservers": 65,
-        "fastTimers": 82,
+        "fastTimers": 71,
         "blockingHead": 0
       },
       "ipad.html": {
-        "bytes": 22405220,
+        "bytes": 15705470,
         "docObservers": 64,
-        "fastTimers": 81,
+        "fastTimers": 70,
         "blockingHead": 0
       },
       "iphone.html": {
-        "bytes": 22460541,
+        "bytes": 15786077,
         "docObservers": 65,
-        "fastTimers": 82,
+        "fastTimers": 71,
         "blockingHead": 0
       },
       "ios/Minest/Minest/ipad.html": {
-        "bytes": 22405220,
-        "docObservers": 64,
+        "bytes": 22544116,
+        "docObservers": 65,
         "fastTimers": 81,
         "blockingHead": 0
       },
       "ios/Minest/Minest/iphone.html": {
-        "bytes": 22460221,
-        "docObservers": 65,
+        "bytes": 22623990,
+        "docObservers": 66,
         "fastTimers": 82,
         "blockingHead": 0
       },
       "ios/Minest/Minest/iphone18.0.html": {
-        "bytes": 22460221,
-        "docObservers": 65,
+        "bytes": 22623990,
+        "docObservers": 66,
         "fastTimers": 82,
         "blockingHead": 0
       }

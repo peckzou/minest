@@ -152,10 +152,7 @@ test('in My World the town hides its own tray and pill: those rules stand at the
   assert.strictEqual([...css].reduce((d, ch) => d + (ch === '{') - (ch === '}'), 0), 0, 'braces balance');
 });
 
-test('Spatial Home portal lists the school city', () => {
-  const entry = fs.readFileSync(path.join(repo, 'my-world-interiors/entry.js'), 'utf8');
-  assert.match(entry, /'school-city':\{[^}]*school-city\/index\.html/);
-});
+// (the School City is now My World's default island, not a portal entry: tests/school-city/portal.test.cjs)
 
 test('exactly 5 real Chinese schools remain and the replaced ones are gone', async () => {
   const { SCHOOLS } = await built('src/school/schools.js');
