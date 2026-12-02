@@ -167,3 +167,48 @@ DISTRICTS AND FACILITIES (school-city-beautiful FEAT-002, 2026-12-05)
   Not done: homes, kindergarten, chapel and lighthouse are still at typed positions (not derived from waypoints); the walkability
   test still uses the 4-neighbour "one level a step" walk over planned streets, not hero-logic's graph. No theatre (R-M09), stoa or
   loggia. No reuse of Magical Backpack models or My World buildings (see NOTICE.md). Not seen in a browser.
+
+FEAT-003 and FEAT-004: Places to discover, performance, notes (2026-12-05)
+  Places (little-city/src/school/places.ts): 25 named spots, 20 shown with a hint before they are found and 5 hidden nooks (no hint).
+  A learner finds one by walking within 3 columns (DISCOVER_RADIUS, horizontal); hero.ts checks every 0.2 s while the figure is placed.
+  A find is saved as a list of ids under lc:school:places, shows "Found: name" and "+8 XP" over the figure, a star burst and a small hop,
+  and refreshes the level badge. XP: the learner's XP was derived from gear only, so learnerOf / learnerOfProgress / learnOutcome take an
+  optional bonusXp (8 a Place, paid once because the id is saved); the level and the level-up sequence count it.
+  The hero sheet has a Discoveries section: n / N, a hint for each unfound place (??? for the name), the name and note once found, and a
+  Show on map button (camera glide, same as the schools' button). Words are zh/en pairs in places.ts and hero/labels.ts.
+  Positions (map columns x, z; derived from the districts and slots) and how a visitor finds each:
+    pier           (62, 34)  Lakeside Pier  - West along the lakeside walk at the north end of the avenue
+    cove           (73, 32)  Cove Boardwalk  - On the lakeside walk, east of the pier
+    bridge         (83, 35)  Stone Bridge  - At the east end of the lakeside walk
+    shore-garden   (52, 32)  Shore Flower Beds  - The flower beds beside the lakeside walk
+    observatory    (35, 44)  Observatory  - Climb to the summit from the north street
+    fountain       (76, 53)  Plaza Fountain  - The middle of the plaza on the avenue
+    clock          (81, 54)  Clock Tower  - The east side of the plaza
+    obelisk        (79, 57)  Memorial Obelisk  - The south-east corner of the plaza
+    bandstand      (89, 64)  Park Bandstand  - Central Park, south of the plaza
+    rose           (65, 60)  Rose Garden  - The walks south-west of the plaza
+    glasshouse     (66, 70)  Botanical Glasshouses  - The botanical garden south of the main street
+    sports         (88, 114)  Sports Fields  - The sports fields south on the avenue
+    orchard        (43, 118)  Orchard  - The rows of fruit trees in the south
+    windmill       (118, 75)  Windmill Meadow  - The meadow south of the east end of the main street
+    library        (78, 88)  Library Garden Terrace  - The library garden south of the main street
+    harbour        (60, 116)  Harbour Terrace  - The terrace by the sea in the south
+    pocket-west    (24, 73)  West Pocket Park  - The path at the far west of town
+    pocket-south   (41, 116)  South Pocket Park  - The south-west corner of town
+    lighthouse     (139, 62)  Lighthouse  - The far east end of the main street
+    chapel         (57, 41)  Hillside Chapel  - The west end of the north street
+    mountain-view  (41, 44)  Mountain Lookout [hidden nook]
+    secret-garden  (56, 62)  Secret Garden [hidden nook]
+    cove-lights    (136, 62)  Lighthouse Cove [hidden nook]
+    shrine         (50, 41)  Wayside Shrine [hidden nook]
+    rope-swing     (37, 118)  Rope Swing [hidden nook]
+
+  Not done: discovery by flying the camera over a place (not cheap: the fly camera has no ground position in the hero code).
+  The saved hero position and click-to-walk are unchanged: tests/school-city/places.test.cjs asks the router for a route from the
+  avenue to every Place (all reachable) and checks the avenue start is on the graph.
+  Tests: tests/school-city/places.test.cjs (3 tests). school-city 110 pass, city-mode 16 pass.
+  Performance (headless, node 22, same machine, resolveScenario('school-city') 3 times in one process, then a gc):
+    before (cbdd7925, school-city/ of that commit):  resolve 2.76 / 2.12 / 2.31 s, heap used 47 MB, rss 254 MB
+    after  (this branch):                             resolve 3.40 / 2.62 / 2.65 s, heap used 49 MB, rss 245 MB
+  The first run includes module loading; later runs are about 0.3 s slower (districts, 500 more trees). The earlier note of 1.7 s and
+  340 MB came from a different method (the browser build); the numbers here are comparable with each other only.

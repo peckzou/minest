@@ -4,6 +4,7 @@ import { buildPerson, DESIGN_HEIGHT, PIECES, rigOf } from '../../../parts/people
 import { poseOf, rigMatrices } from '../../../parts/people/pose.js';
 import { createRouter } from '../../../life/people/route.js';
 import { AVENUE_X, MAIN_STREET_Z, centerOf, slotOf } from '../../../school/school-town.js';
+import { PLACE_XP, discover } from '../../../school/places.js';
 import { RARITY_INFO, STAT_NAMES } from '../../../school/gear.js';
 import { JUMP_SECONDS, RUN_FROM, RUN_SPEED, WALK_SPEED, clamp, easeOut, effectBudget, followStep, glideFactor, jumpAt, makePath, nearestNode, pickNode, pop, readHero, sampleAt, settle, timelineOf, turnBetween, walkSpeed, widthFor, writeHero } from '../../../school/hero-logic.js';
 import { sharedAudioContext } from '../activities/kinds/piano-rhythm.js';
@@ -225,6 +226,8 @@ export function createHero(deps) {
     let tapHandler = null;
     let onStateCb = null;
     let tagClock = 0;
+    let placeClock = 0;
+    let onDiscoverCb = null;
     let levelNow = 1;
     const budget = ()=>effectBudget(deps.reducedMotion(), lifeLow(), phoneSized());
     function spawnFigure() {
@@ -943,6 +946,22 @@ export function createHero(deps) {
             });
         } catch  {}
     }
+    function findPlaces() {
+        if (mode === 'warp') return;
+        const fresh = discover(deps.found, deps.storage, px, pz);
+        if (!fresh.length) return;
+        const b = budget();
+        burst(P_STAR_GOLD, 10, px, py + FIGURE_H * 0.5, pz, 2.6, 2, 0.16, 1);
+        fresh.forEach((p, i)=>{
+            fx.say(`${word('found')}: ${say({
+                zh: p.zh,
+                en: p.en
+            })}`, '#3b78c4', screenPoint(), 300 * i, 0, true);
+            fx.say(`+${PLACE_XP} ${word('xp')}`, '#d98f1c', screenPoint(), 300 * i + 150, 1);
+        });
+        if (b.motion && jumpT < 0) startJump(0.4);
+        onDiscoverCb?.(fresh);
+    }
     function firstPlace() {
         const save = readHero(deps.storage);
         let x = AVENUE_X + 0.5, z = MAIN_STREET_Z + 0.5;
@@ -990,6 +1009,11 @@ export function createHero(deps) {
             runSequence(d);
             updateBits(d);
             updateCamera(d);
+            placeClock -= d;
+            if (placeClock <= 0) {
+                placeClock = 0.2;
+                findPlaces();
+            }
             tagClock -= d;
             if (tagClock <= 0) {
                 tagClock = 0.05;
@@ -1037,6 +1061,16 @@ export function createHero(deps) {
         },
         goTo,
         goToSchool,
+        groundAt (x, z) {
+            const i = nearestNode(x, z, nx, nz, nodes, (k)=>walk[k] > 0);
+            return i < 0 ? 0 : ny[i] / CELL_H;
+        },
+        get onDiscover () {
+            return onDiscoverCb;
+        },
+        set onDiscover (fn){
+            onDiscoverCb = fn;
+        },
         get follow () {
             return following;
         },

@@ -21,6 +21,7 @@ import { mountSchoolPanel } from '../ui/school/school-panel.js';
 import { createHero } from '../ui/school/hero/hero.js';
 import { mountHeroPanel } from '../ui/school/hero/hero-panel.js';
 import { learnerOfProgress, readProgress } from '../ui/school/progress.js';
+import { placesXp, readPlaces } from '../school/places.js';
 import { decodeTown, encodeTown, isTall, loadTown } from '../world/save.js';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics.js';
 import { setLifeLow } from '../life/quality.js';
@@ -516,12 +517,14 @@ ui = createInterface({
     }
 });
 let schoolPanel = null;
-const schoolLearner = ()=>learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()));
+const placesFound = readPlaces(storage());
+const schoolLearner = ()=>learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()), placesXp(placesFound));
 const hero = createHero({
     view,
     ui,
     storage: storage(),
     learner: schoolLearner,
+    found: placesFound,
     reducedMotion: ()=>typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 });
 schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answers ?? null) : undefined, (x, y, z)=>ui.glideTo([
@@ -536,10 +539,16 @@ schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answer
             heroPanel.refresh(true);
         });
     },
-    goToSchool: (s)=>hero.goToSchool(s)
+    goToSchool: (s)=>hero.goToSchool(s),
+    bonusXp: ()=>placesXp(placesFound)
 }, chooseLanguage);
-const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner);
+const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z)=>ui.glideTo([
+        x,
+        y,
+        z
+    ], 5));
 hero.onTap = ()=>heroPanel.open();
+hero.onDiscover = ()=>heroPanel.refresh(true);
 const schools = schoolPanel;
 if (consoleMode) {
     decorNow = connectConsole({
