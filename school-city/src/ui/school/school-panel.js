@@ -84,6 +84,14 @@ const LABELS = {
     gOther: {
         zh: '其他',
         en: 'Others'
+    },
+    basedOn: {
+        zh: '改编自 Little City（Derek Yao 与贡献者），非官方版',
+        en: 'Adapted from Little City by Derek Yao and contributors; not an official version'
+    },
+    licence: {
+        zh: 'MIT 许可声明',
+        en: 'MIT licence'
     }
 };
 const panelLang = ()=>currentLang() === 'zh' ? 'zh' : 'en';
@@ -114,7 +122,7 @@ function storage() {
         return null;
     }
 }
-export function mountSchoolPanel(parent, store = storage(), locateOn, hooks) {
+export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, chooseLanguage) {
     const answers = readProgress(store);
     const active = new Set();
     const stopAll = ()=>{
@@ -223,7 +231,27 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks) {
                     class: 'lc-school-grid'
                 }, list.map(schoolCard))
             ];
-        }));
+        }), el('p', {
+            class: 'lc-school-licence'
+        }, [
+            el('a', {
+                text: label('basedOn'),
+                attrs: {
+                    href: 'https://littlecity.io',
+                    target: '_blank',
+                    rel: 'noopener'
+                }
+            }),
+            ' · ',
+            el('a', {
+                text: label('licence'),
+                attrs: {
+                    href: './LICENSE.txt',
+                    target: '_blank',
+                    rel: 'license noopener'
+                }
+            })
+        ]));
     }
     function schoolCard(s) {
         const p = schoolProgress(answers, s);
@@ -486,13 +514,29 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks) {
             text: label('open')
         })
     ]);
+    const zh = panelLang() === 'zh';
+    const langBtn = chooseLanguage ? el('button', {
+        class: 'lc-btn lc-school-btn lc-school-lang',
+        title: zh ? 'Switch to English' : '切换到中文',
+        text: zh ? 'EN' : '中文',
+        attrs: {
+            type: 'button',
+            'aria-label': zh ? 'Switch to English' : '切换到中文',
+            lang: zh ? 'en' : 'zh-Hans',
+            'data-ui': 'school-lang'
+        },
+        on: {
+            click: ()=>chooseLanguage(zh ? 'en' : 'zh')
+        }
+    }) : null;
     const pill = el('div', {
         class: 'lc-card lc-school-pill',
         attrs: {
             'data-ui': 'school-card'
         }
     }, [
-        button
+        button,
+        langBtn
     ]);
     closeBtn.textContent = label('close');
     upBtn.textContent = label('back');

@@ -1,3 +1,5 @@
+import { decorRefuses, occupied } from '../minest/decor.js';
+import { phrase } from '../core/phrase.js';
 import { createStagedResolver } from '../resolve/staged.js';
 import { canRedo, canUndo, createHistory, pushHistory, redo, replacePresent, undo } from '../world/history.js';
 import { islandOf } from '../terrain/land.js';
@@ -16,6 +18,14 @@ export function createGame(start, events) {
         else events.show(shape, landed);
         events.changed?.();
     };
+    const may = (e)=>{
+        const verdict = canApply(world, terrain, e);
+        return verdict.ok && decorRefuses(e) ? {
+            ok: false,
+            reason: phrase('something from the backpack stands there', {})
+        } : verdict;
+    };
+    const occupiedHere = ()=>occupied.size > 0;
     const closeBatch = ()=>{
         if (batch === null) return;
         batch = null;
@@ -43,9 +53,9 @@ export function createGame(start, events) {
         get shape () {
             return shape;
         },
-        can: (e)=>canApply(world, terrain, e),
+        can: (e)=>may(e),
         edit (e) {
-            const verdict = canApply(world, terrain, e);
+            const verdict = may(e);
             if (!verdict.ok) return verdict;
             const next = applyEdit(world, terrain, e);
             if (batch === null) history = pushHistory(history, next);
@@ -53,7 +63,7 @@ export function createGame(start, events) {
             return verdict;
         },
         editAll (edits) {
-            const { world: next, applied: n } = applyEdits(world, terrain, edits);
+            const { world: next, applied: n } = applyEdits(world, terrain, occupiedHere() ? edits.filter((e)=>!decorRefuses(e)) : edits);
             if (n === 0) return 0;
             if (batch === null) history = pushHistory(history, next);
             show(next, null);
@@ -63,7 +73,7 @@ export function createGame(start, events) {
             let next = world;
             const done = [];
             for (const e of edits){
-                if (!canApply(next, terrain, e).ok) continue;
+                if (!canApply(next, terrain, e).ok || decorRefuses(e)) continue;
                 next = applyEdit(next, terrain, e);
                 done.push(e);
             }

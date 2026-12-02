@@ -61,6 +61,10 @@ import { createMusic } from './music';
 import { browserLibrary } from './library';
 import { createKeeper, ID_KEY } from './towns';
 import { dismissLoader } from './loader';
+import { setCoat } from '@/style/coats'; // minest
+import type { Decor } from '@/minest/decor'; // minest
+import { consoleAnswers, consoleHello, consoleLang, consoleMode, rest, sendConsole } from './console'; // minest: My World's console
+import { connectConsole } from '@/ui/console-keys'; // minest
 import { currentLang, LANG_KEY, loadLanguage, pickLang, t, type Lang } from '@/i18n';
 import { festivalStyleFor, setFestivalStyle } from '@/style/festival-style';
 
@@ -83,8 +87,9 @@ const townOf = (world: World): GameStart => ({ world, terrain: terrainOf(world) 
 const newSeed = (): number => hash(Date.now() | 0, 'island', Math.floor(Math.random() * 0x7fffffff)) | 0;
 
 // ── which language (src/i18n) ────────────────────────────────────────────
-// Before anything says a word: ?lang= (a preview), the player's choice in the menu, the browser's languages.
-await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: navigator.languages ?? [navigator.language], path: location.pathname }));
+// Before anything says a word: ?lang= (a preview), then the player's choice, else English.
+// minest: the browser's languages are not asked; the 中文 / EN button on the page switches.
+await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY) }));
 // The festival the winter brings follows the language: the Spring Festival for Chinese speakers.
 setFestivalStyle(festivalStyleFor(currentLang()));
 // The tab's name in the player's language (a link shared in another opens with that language's title).
@@ -105,15 +110,18 @@ if (scenarioName && !scn) console.warn(`no scenario named '${scenarioName}'`);
 let gameNow: { readonly world: World; readonly terrain: Terrain } | null = null;
 /** Something of the player's is on the island: more than its starting trees, or reshaped land. */
 const isTown = (w: World): boolean => (w.terrainEdits?.size ?? 0) > 0 || !onlyStartingTrees(w, gameNow?.world === w ? gameNow.terrain : terrainOf(w));
+// minest: in My World's console the town belongs to the island, and this browser's own towns are left alone.
+const asked = await consoleHello();
 const keeper = createKeeper({
-  storage: storage(),
+  storage: consoleMode ? null : storage(),
   library: browserLibrary(storage()).then((r) => r.library),
   worth: isTown,
   onTrouble: () => ui?.feedback.toast(t('My towns could not be written just now. The town you are on is still saved.')),
 });
 
-const saved = scn || seedParam !== null ? null : loadTown(storage());
-const shared = townFromHash(location.hash);
+const given = asked?.town ? decodeTown(asked.town) : null;
+const saved = consoleMode ? (given?.ok ? given.world : null) : scn || seedParam !== null ? null : loadTown(storage());
+const shared = consoleMode ? null : townFromHash(location.hash);
 /** A shared town opened by someone who has a town of their own: shown, but not saved over theirs until they say so. */
 let visiting = false;
 let start: GameStart;
@@ -129,10 +137,13 @@ if (shared?.ok) {
 } else if (saved) {
   start = townOf(saved);
   keeper.current = keeper.savedId;
+} else if (consoleMode && asked?.start === 'island') {
+  start = freshIsland(newSeed());
 } else if (seedParam === null && params.get('gen') === null) {
   // minest: a first visit opens the School City (scenarios/school-city), as a town of the player's own
   // (saved and editable, unlike ?scenario=). ?seed= still makes a random island, and so does New island.
-  const built = buildScenario((await import('@/scenario/discover')).findScenario('school-city')!);
+  // This scenario alone, not '@/scenario/discover': that one loads every scenario (see above).
+  const built = buildScenario((await import('../../scenarios/school-city/school-city.scenario')).default);
   start = townOf(built.world);
   scenarioCamera = built.cameras[0];
 } else {
@@ -141,10 +152,14 @@ if (shared?.ok) {
 
 // ── device settings ──────────────────────────────────────────────────────
 const inkParam = params.get('ink');
+setCoat(params.get('original') === '1' ? null : params.get('coat')); // minest: ?coat=pocket …
 const densityParam = Number(params.get('density'));
 const density = densityParam === 1 || densityParam === 2 || densityParam === 3 ? densityParam : undefined;
 /** The town with the decoration density (rule tiers) asked for in the URL, if any. */
 const tiered = (s: GameStart): GameStart => (density === undefined ? s : { ...s, resolve: { ...s.resolve, maxTier: density } });
+
+/** minest: what is set out from the backpack. */
+let decorNow: Decor | null = null;
 
 // ── the parts ────────────────────────────────────────────────────────────
 const canvas = document.getElementById('town') as HTMLCanvasElement;
@@ -168,10 +183,19 @@ let statsOn = (storage()?.getItem(STATS_KEY) ?? (isPhone() ? 'off' : 'on')) === 
 const autosave = createAutosave({
   storage: storage(),
   world: () => game.world,
-  write: (w) => keeper.save(w),
+  write: (w) => {
+    if (!consoleMode) return keeper.save(w);
+    if (!asked) return false;
+    sendConsole('save', { town: encodeTown(w) });
+    return true;
+  },
   onFail: () => ui?.feedback.toast(t('This browser will not let the town be saved, so it lasts only until you close the page.')),
 });
 autosave.enabled = !scn && !visiting;
+if (given && !given.ok) {
+  autosave.enabled = false;
+  sendConsole('trouble', { what: 'unreadable' });
+}
 
 /**
  * Frames still to come whose length says nothing of how fast the page is drawn: the town was just
@@ -277,6 +301,7 @@ function snap(): void {
 function leaving(): void {
   if (!autosave.enabled) return;
   autosave.flush();
+  if (consoleMode) return;
   snap();
 }
 /** The world when the last growth finished: growing again over it is another try, not a new town. */
@@ -288,7 +313,7 @@ function leaveSpecialTown(): void {
   scn = undefined;
   visiting = false;
   autosave.enabled = true;
-  if (location.search || location.hash) history.replaceState(null, '', location.pathname);
+  if (!consoleMode && (location.search || location.hash)) history.replaceState(null, '', location.pathname);
 }
 
 // ── Global Village: visiting a post's town, and making it the player's (src/ui/forum-button.ts) ──
@@ -406,29 +431,29 @@ function render(): void {
   view.render(signals);
 }
 
+// The town is saved, the choice remembered, and the page opened again in the new language (the
+// interface is built once, in one language). A ?lang= in the address would win, so it goes.
+function chooseLanguage(lang: Lang): void {
+  try {
+    storage()?.setItem(LANG_KEY, lang);
+  } catch {
+    // not remembered: this page still changes
+  }
+  autosave.flush();
+  consoleLang(lang);
+  const url = new URL(location.href);
+  url.searchParams.set('lang', lang);
+  if (!consoleMode && storage()?.getItem(LANG_KEY) === lang) url.searchParams.delete('lang');
+  // The same address with a #town in it would only move to the anchor: reload it.
+  if (url.toString() === location.href) location.reload();
+  else location.replace(url.toString());
+}
+
 ui = createInterface({
   view,
   game,
   visiting: () => visiting,
-  language: {
-    current: currentLang,
-    // The town is saved, the choice remembered, and the page opened again in the new language (the
-    // interface is built once, in one language). A ?lang= in the address would win, so it goes.
-    choose(lang: Lang) {
-      try {
-        storage()?.setItem(LANG_KEY, lang);
-      } catch {
-        // not remembered: this page still changes
-      }
-      autosave.flush();
-      const url = new URL(location.href);
-      url.searchParams.set('lang', lang);
-      if (storage()?.getItem(LANG_KEY) === lang) url.searchParams.delete('lang');
-      // The same address with a #town in it would only move to the anchor: reload it.
-      if (url.toString() === location.href) location.reload();
-      else location.replace(url.toString());
-    },
-  },
+  language: { current: currentLang, choose: chooseLanguage },
   stats: {
     get on() {
       return statsOn;
@@ -492,13 +517,18 @@ ui = createInterface({
     visit: visitPost,
   },
   newIsland(seed) {
+    if (consoleMode) sendConsole('replace', { town: encodeTown(game.world) });
+    decorNow?.clear();
     leaving();
     keeper.detach();
     leaveSpecialTown();
     // A seed found for a kind of island (src/terrain/kinds.ts) was found on the newest generator.
     open(seed === undefined ? freshIsland(newSeed()) : freshIsland(seed, NEW_ISLAND_GEN));
+    if (consoleMode) autosave.schedule();
   },
   openTown(world) {
+    if (consoleMode) sendConsole('replace', { town: encodeTown(game.world) });
+    decorNow?.clear();
     leaving();
     keeper.detach();
     leaveSpecialTown();
@@ -517,7 +547,7 @@ ui = createInterface({
   grown() {
     grownWorld = game.world;
   },
-  towns: {
+  ...(consoleMode ? {} : { towns: {
     async list() {
       leaving();
       const towns = await keeper.list();
@@ -539,7 +569,7 @@ ui = createInterface({
         if (town) download(new Blob([town.code], { type: 'text/plain' }), fileName(town.name));
       });
     },
-  },
+  } }),
 });
 // minest: the School City's learner (a figure in the town that wears what is learned) and its sheet.
 let schoolPanel: SchoolPanel | null = null;
@@ -551,7 +581,7 @@ const hero = createHero({
   learner: schoolLearner,
   reducedMotion: () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
-schoolPanel = mountSchoolPanel(ui.el, undefined, (x, y, z) => ui.glideTo([x, y, z], 5), {
+schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answers ?? null) : undefined, (x, y, z) => ui.glideTo([x, y, z], 5), {
   learned(outcome, from, onEnd) {
     heroPanel.refresh();
     hero.learned(outcome, from, () => {
@@ -560,9 +590,23 @@ schoolPanel = mountSchoolPanel(ui.el, undefined, (x, y, z) => ui.glideTo([x, y, 
     });
   },
   goToSchool: (s) => hero.goToSchool(s),
-});
+}, chooseLanguage); // minest: the 中文 / EN key, and in My World the answers are Minest's
 const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner);
 hero.onTap = () => heroPanel.open();
+const schools = schoolPanel;
+if (consoleMode) {
+  decorNow = connectConsole({ ui, game, view, schools, flush: () => autosave.flush(), chooseLanguage, look: asked?.look ?? {}, decor: asked?.decor, air: { wind: (x, z) => signals.wind(x, z), night: () => signals.time.isNight }, sky: {
+    state: () => ({ time: signals.holding, season: signals.seasonHolding, weather: signals.weatherHolding }),
+    hold(what, value) {
+      if (what === 'time') signals.hold(value as never);
+      else if (what === 'season') signals.holdSeason(value as never);
+      else signals.holdWeather(value as never);
+      ui?.sync();
+    },
+  } }).decor;
+  // A new town is the island's from the start, not only once something is built on it.
+  if (!saved) autosave.schedule();
+}
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 
 // ── analytics (src/app/analytics.ts) ─────────────────────────────────────
@@ -653,6 +697,11 @@ let lastPose = '';
 // ── the frame loop ───────────────────────────────────────────────────────
 let last = performance.now();
 function frame(now: number): void {
+  if (rest.on) {
+    last = now; // minest
+    requestAnimationFrame(frame);
+    return;
+  }
   const real = Math.min(0.1, Math.max(0, (now - last) / 1000));
   frameDrawn(now - last, governor?.level ?? 0);
   if (governor) {
@@ -725,6 +774,7 @@ function frame(now: number): void {
     dismissLoader();
   }
   ui?.frame();
+  decorNow?.frame(now); // minest
   // L57, L63: a note when a wedding, a beach day or another scene is on (one at a time, now and then).
   if (ui) (note ??= sceneNote(ui)).update(view.stage);
   // The strip at the top right: how many live here.
@@ -752,6 +802,8 @@ window.__lc = {
   terrain: (): Terrain => game.terrain,
   shape: (): ShapePlan => game.shape,
   game,
+  /** What is set out from the backpack (src/minest/decor.ts), with Minest's console. */
+  decor: () => decorNow,
   ui,
   hero,
   autosave,

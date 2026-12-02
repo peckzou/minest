@@ -3,6 +3,8 @@ import beachScn from '../../scenarios/life/L63.beach.scenario.js';
 import supperScn from '../../scenarios/life/L65.supper.scenario.js';
 import carolScn from '../../scenarios/life/L67.carols.scenario.js';
 import harvestScn from '../../scenarios/life/L59.harvest.scenario.js';
+import { MINEST_ENTRIES } from '../minest/buildings.js';
+import { original } from '../minest/original.js';
 import tradeScn from '../../scenarios/life/L58.trade.scenario.js';
 import portScn from '../../scenarios/port/R-D00.port.scenario.js';
 import fishScn from '../../scenarios/life/L53.fish.scenario.js';
@@ -39,6 +41,14 @@ export const GROUPS = [
     {
         id: 'auto',
         title: 'The Auto block'
+    },
+    {
+        id: 'my-world',
+        title: 'My World'
+    },
+    {
+        id: 'schools',
+        title: 'Schools'
     },
     {
         id: 'houses',
@@ -3178,7 +3188,80 @@ const LISTED = [
         ]
     }
 ];
-export const ENTRIES = GROUPS.flatMap((g)=>LISTED.filter((e)=>e.group === g.id));
+const SCHOOL_ENTRIES = [
+    {
+        id: 'university',
+        group: 'schools',
+        name: 'University',
+        how: 'Build a house of three or more storeys covering nine or more squares.',
+        proof: {
+            role: 'university'
+        },
+        seed: 9201,
+        build: (b)=>void b.house(18, 18, {
+                w: 3,
+                d: 3,
+                floors: 3,
+                color: 6
+            }),
+        view: FRONT
+    },
+    {
+        id: 'high-school',
+        group: 'schools',
+        name: 'High school',
+        how: 'Build a house of two or three storeys covering four to sixteen squares on a path, with six or more squares of grass fenced in beside it.',
+        proof: {
+            role: 'high-school'
+        },
+        seed: 9202,
+        build: (b)=>void b.path(16, 21, 26, 21).house(17, 19, {
+                w: 3,
+                d: 2,
+                floors: 2,
+                color: 4
+            }).fenceAround(20, 18, 23, 20),
+        view: FRONT
+    },
+    {
+        id: 'primary-school',
+        group: 'schools',
+        name: 'Primary school',
+        how: 'Build a one-storey house covering three to nine squares on a path, with four or more squares of grass fenced in beside it.',
+        proof: {
+            role: 'primary-school'
+        },
+        seed: 9203,
+        build: (b)=>void b.path(16, 21, 26, 21).house(17, 19, {
+                w: 3,
+                d: 2,
+                color: 2
+            }).fenceAround(20, 18, 22, 20),
+        view: FRONT
+    },
+    {
+        id: 'kindergarten',
+        group: 'schools',
+        name: 'Kindergarten',
+        how: 'Build a one-storey house of one or two squares on a path, with four or more squares of grass fenced in beside it and two or more trees near.',
+        proof: {
+            role: 'kindergarten'
+        },
+        seed: 9204,
+        build: (b)=>void b.path(16, 21, 26, 21).house(18, 20, {
+                w: 2,
+                color: 5
+            }).fenceAround(20, 18, 22, 20).put('tree', 18, 18).put('tree', 17, 22),
+        view: FRONT
+    }
+];
+export const ENTRIES = GROUPS.flatMap((g)=>[
+        ...original ? [] : [
+            ...MINEST_ENTRIES,
+            ...SCHOOL_ENTRIES
+        ],
+        ...LISTED
+    ].filter((e)=>e.group === g.id));
 export const NOT_SPECIAL = {
     'cottage': 'the default house: what any house is when nothing special applies',
     'watchtower': 'the default tower',

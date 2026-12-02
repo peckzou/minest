@@ -150,3 +150,16 @@ TOWN ON THE 84 x 84 ISLAND (every school has its own building)
   Checked: node tests (16 pass); browser (Playwright, no CJK fonts, so Chinese shows as boxes): town renders, panel groups
   Universities 40 / High schools 15 / Primary schools 15 / Others 3, 73 cards, MIT page shows (17, 28), the button moves the camera.
   Note: a town saved in the browser (autosave) keeps the old layout; a new island or cleared storage shows the new town.
+
+2026-12-01: LICENCE FILE, BUNDLE, LANGUAGES
+  - school-city/LICENSE.txt (Little City's MIT licence unchanged, and three.js's) is written by the build; the skills panel links to it.
+  - The build is bundled with esbuild into school-city/assets/ (it was over 1200 separate modules). --modules --out <dir> gives the
+    unbundled modules, which the tests run in Node without esbuild. build-stamp.json: a hash of the modules, checked by the tests.
+  - A first visit imports the school-city scenario alone (it loaded every scenario).
+  - English unless the player chose or ?lang= says otherwise; the browser's languages are not asked. The 中文 / EN button beside the
+    schools button switches. src/school/schools.en.ts has the schools, lessons and questions in English.
+  Upstream files edited more: src/app/main.ts (language, scenario import), index.html (the loading line's language).
+2026-12-01 (merge with main's 84 x 84 town, skills and learner): src/school/schools.en.ts is gone, main's i18n-en.ts gives the
+  English words. The panel keeps the licence notice and the 中文 / EN key (fifth argument of mountSchoolPanel, chooseLanguage);
+  in City mode its store is Minest's (consoleAnswers). school-city/ has the bundle (assets/) and the modules (src/, scenarios/,
+  vendor/) beside it: the page loads the bundle, the tests import the modules.

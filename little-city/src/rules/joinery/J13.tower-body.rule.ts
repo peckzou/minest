@@ -25,6 +25,7 @@ const BY_ROLE: Partial<Record<Role, { body: Tag; cap: FeatureVariant<'cap'> }>> 
   watchtower: { body: 'body:round', cap: 'cone' },
   // R-H19: a smithy's broad chimney, flat-topped, smoking (a chimney-top socket on its cap).
   'forge-chimney': { body: 'body:square', cap: 'flat' },
+  pagoda: { body: 'body:square', cap: 'pyramid' }, // minest
 };
 
 export default defineRule({

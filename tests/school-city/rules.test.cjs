@@ -126,9 +126,30 @@ test('progress: tries are counted, solved skills are kept and scored', async () 
 
 test('the panel and the default town are wired into the built page', () => {
   const main = fs.readFileSync(path.join(repo, 'school-city/src/app/main.js'), 'utf8');
-  assert.match(main, /mountSchoolPanel\(ui\.el, undefined/);
-  assert.match(main, /findScenario\('school-city'\)/);
+  assert.match(main, /mountSchoolPanel\(ui\.el, consoleMode \?/);   // in My World (City mode) the answers are Minest's
+  assert.match(main, /school-city\.scenario/);
   assert.ok(fs.existsSync(path.join(repo, 'school-city/src/ui/school/school-panel.css')));
+});
+
+test('English unless the player chose: the browser languages are not asked', () => {
+  const main = fs.readFileSync(path.join(repo, 'little-city/src/app/main.ts'), 'utf8');
+  assert.ok(!/navigator\.languages?/.test(main));
+  assert.ok(!/navigator\.languages?/.test(fs.readFileSync(path.join(repo, 'little-city/index.html'), 'utf8')));
+});
+
+test('the licence notice and the 中文 / EN key are in the skills panel', () => {
+  const panel = fs.readFileSync(path.join(repo, 'school-city/src/ui/school/school-panel.js'), 'utf8');
+  assert.match(panel, /LICENSE\.txt/);
+  assert.match(panel, /school-lang/);
+  assert.ok(fs.existsSync(path.join(repo, 'school-city/LICENSE.txt')));
+});
+
+test('in My World the town hides its own tray and pill: those rules stand at the top level of the stylesheet', () => {
+  const css = fs.readFileSync(path.join(repo, 'little-city/src/ui/school/school-panel.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const at = css.indexOf('.lc-console .lc-tray'); assert.ok(at > 0);
+  let depth = 0; for (const ch of css.slice(0, at)) depth += ch === '{' ? 1 : ch === '}' ? -1 : 0;
+  assert.strictEqual(depth, 0, 'inside a block (an @media?)');
+  assert.strictEqual([...css].reduce((d, ch) => d + (ch === '{') - (ch === '}'), 0), 0, 'braces balance');
 });
 
 test('Spatial Home portal lists the school city', () => {

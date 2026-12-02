@@ -23,7 +23,7 @@ function walk(dir) {
 }
 
 test('the builder runs', () => {
-  const res = spawnSync(process.execPath, ['--no-warnings', path.join(repo, 'tools/little-city/build-static.mjs'), '--out', out], { encoding: 'utf8' });
+  const res = spawnSync(process.execPath, ['--no-warnings', path.join(repo, 'tools/little-city/build-static.mjs'), '--modules', '--out', out], { encoding: 'utf8' });
   assert.strictEqual(res.status, 0, res.stderr);
   // ES modules in the temp folder (the real folder is served, never run by Node)
   fs.writeFileSync(path.join(out, 'package.json'), '{"type":"module"}\n');
@@ -34,7 +34,19 @@ test('index.html has an import map and no absolute /src/ paths', () => {
   assert.match(html, /<script type="importmap">/);
   assert.ok(!/(?:src|href)="\/src\//.test(html), 'absolute /src/ path');
   assert.match(html, /src="\.\/src\/app\/main\.js"/);
+  const site = fs.readFileSync(path.join(repo, 'school-city/index.html'), 'utf8');
+  for (const m of site.matchAll(/(?:src|href)="\.\/(assets\/[^"?]+)/g)) assert.ok(fs.existsSync(path.join(repo, 'school-city', m[1])), m[1]);
+  assert.match(site, /src="\.\/assets\/main\.js\?v=[0-9a-f]{10}"/);
+  assert.ok(!/importmap|\/src\//.test(site), 'the site serves the bundle');
   assert.match(html, /littlecity\.io/, 'link back to Little City');
+});
+
+test('LICENSE.txt ships with the copy: Little City and three.js, notice and permission text', () => {
+  const t = fs.readFileSync(path.join(out, 'LICENSE.txt'), 'utf8');
+  assert.ok(t.includes(fs.readFileSync(path.join(repo, 'little-city/LICENSE'), 'utf8').trim()), 'Little City licence, unchanged');
+  assert.ok(t.includes(fs.readFileSync(path.join(repo, 'voxel-factory/vendor/three.LICENSE.txt'), 'utf8').trim()), 'three.js licence');
+  assert.ok(fs.readFileSync(path.join(repo, 'school-city/LICENSE.txt'), 'utf8') === t, 'school-city/LICENSE.txt is stale');
+  assert.match(fs.readFileSync(path.join(out, 'src/ui/school/school-panel.js'), 'utf8'), /\.\/LICENSE\.txt/, 'the panel links to it');
 });
 
 test('no output module keeps TypeScript-only or Vite-only forms', () => {
@@ -82,13 +94,24 @@ test('every *.rule.ts is wired into the built discover module', () => {
   assert.ok(fs.existsSync(path.join(out, 'src/rules/roles/pavilion.rule.js')) || wired > 0);
 });
 
-test('the committed school-city/ is up to date with the builder', () => {
-  const committed = path.join(repo, 'school-city');
-  assert.ok(fs.existsSync(committed), 'run: node tools/little-city/build-static.mjs');
-  const a = walk(out).map((f) => path.relative(out, f)).filter((f) => f !== 'package.json');
-  const b = walk(committed).map((f) => path.relative(committed, f));
-  assert.deepStrictEqual(b, a);
-  for (const f of ['index.html', 'src/app/main.js', 'src/resolve/engine/discover.js']) {
-    assert.ok(fs.readFileSync(path.join(committed, f)).equals(fs.readFileSync(path.join(out, f))), `${f} is stale`);
+test('the committed school-city/ is the bundle of these sources', () => {
+  const site = path.join(repo, 'school-city');
+  const stamp = (d) => JSON.parse(fs.readFileSync(path.join(d, 'build-stamp.json'), 'utf8')).modules;
+  assert.strictEqual(stamp(site), stamp(out), 'stale, run: node tools/little-city/build-static.mjs');
+  // assets/ is what the page loads; src/, scenarios/ and vendor/ beside it are the modules the tests import
+  const js = walk(path.join(site, 'assets')).filter((f) => f.endsWith('.js'));
+  assert.ok(js.length < 40, `${js.length} scripts: not bundled?`);
+  for (const f of js) {
+    const code = fs.readFileSync(f, 'utf8');
+    assert.ok(!/from"three"|import\.meta\.(?:glob|env)/.test(code), `${f}: unbundled import`);
+    for (const m of code.matchAll(/(?:from|import\()"(\.\/[^"]+)"/g)) {
+      assert.ok(fs.existsSync(path.join(path.dirname(f), m[1])), `${path.basename(f)}: ${m[1]}`);
+      assert.notStrictEqual(m[1], './main.js', 'a chunk importing main.js would run the game twice');
+    }
   }
+});
+
+test('a first visit loads the school scenario alone, not every scenario', () => {
+  const main = fs.readFileSync(path.join(repo, 'little-city/src/app/main.ts'), 'utf8');
+  assert.match(main, /import\('\.\.\/\.\.\/scenarios\/school-city\/school-city\.scenario'\)/);
 });

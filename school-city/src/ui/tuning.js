@@ -2,34 +2,35 @@ import * as __glob0 from "../style/animation.js";
 import * as __glob1 from "../style/auto.js";
 import * as __glob2 from "../style/birds.js";
 import * as __glob3 from "../style/boats.js";
-import * as __glob4 from "../style/damage.js";
-import * as __glob5 from "../style/depth.js";
-import * as __glob6 from "../style/dock.js";
-import * as __glob7 from "../style/dressing.js";
-import * as __glob8 from "../style/edges.js";
-import * as __glob9 from "../style/facts.js";
-import * as __glob10 from "../style/festival-style.js";
-import * as __glob11 from "../style/field.js";
-import * as __glob12 from "../style/ground.js";
-import * as __glob13 from "../style/houses.js";
-import * as __glob14 from "../style/input.js";
-import * as __glob15 from "../style/island.js";
-import * as __glob16 from "../style/island2.js";
-import * as __glob17 from "../style/look.js";
-import * as __glob18 from "../style/monuments.js";
-import * as __glob19 from "../style/palette.js";
-import * as __glob20 from "../style/people.js";
-import * as __glob21 from "../style/port.js";
-import * as __glob22 from "../style/props.js";
-import * as __glob23 from "../style/raid.js";
-import * as __glob24 from "../style/scenes.js";
-import * as __glob25 from "../style/season.js";
-import * as __glob26 from "../style/ships.js";
-import * as __glob27 from "../style/shipyard.js";
-import * as __glob28 from "../style/terrain.js";
-import * as __glob29 from "../style/time.js";
-import * as __glob30 from "../style/town-life.js";
-import * as __glob31 from "../style/wind.js";
+import * as __glob4 from "../style/coats.js";
+import * as __glob5 from "../style/damage.js";
+import * as __glob6 from "../style/depth.js";
+import * as __glob7 from "../style/dock.js";
+import * as __glob8 from "../style/dressing.js";
+import * as __glob9 from "../style/edges.js";
+import * as __glob10 from "../style/facts.js";
+import * as __glob11 from "../style/festival-style.js";
+import * as __glob12 from "../style/field.js";
+import * as __glob13 from "../style/ground.js";
+import * as __glob14 from "../style/houses.js";
+import * as __glob15 from "../style/input.js";
+import * as __glob16 from "../style/island.js";
+import * as __glob17 from "../style/island2.js";
+import * as __glob18 from "../style/look.js";
+import * as __glob19 from "../style/monuments.js";
+import * as __glob20 from "../style/palette.js";
+import * as __glob21 from "../style/people.js";
+import * as __glob22 from "../style/port.js";
+import * as __glob23 from "../style/props.js";
+import * as __glob24 from "../style/raid.js";
+import * as __glob25 from "../style/scenes.js";
+import * as __glob26 from "../style/season.js";
+import * as __glob27 from "../style/ships.js";
+import * as __glob28 from "../style/shipyard.js";
+import * as __glob29 from "../style/terrain.js";
+import * as __glob30 from "../style/time.js";
+import * as __glob31 from "../style/town-life.js";
+import * as __glob32 from "../style/wind.js";
 import { allStyles, resetStyles, setStyle } from '../core/style.js';
 import { el } from './dom.js';
 ({
@@ -37,34 +38,35 @@ import { el } from './dom.js';
   "/src/style/auto.ts": __glob1,
   "/src/style/birds.ts": __glob2,
   "/src/style/boats.ts": __glob3,
-  "/src/style/damage.ts": __glob4,
-  "/src/style/depth.ts": __glob5,
-  "/src/style/dock.ts": __glob6,
-  "/src/style/dressing.ts": __glob7,
-  "/src/style/edges.ts": __glob8,
-  "/src/style/facts.ts": __glob9,
-  "/src/style/festival-style.ts": __glob10,
-  "/src/style/field.ts": __glob11,
-  "/src/style/ground.ts": __glob12,
-  "/src/style/houses.ts": __glob13,
-  "/src/style/input.ts": __glob14,
-  "/src/style/island.ts": __glob15,
-  "/src/style/island2.ts": __glob16,
-  "/src/style/look.ts": __glob17,
-  "/src/style/monuments.ts": __glob18,
-  "/src/style/palette.ts": __glob19,
-  "/src/style/people.ts": __glob20,
-  "/src/style/port.ts": __glob21,
-  "/src/style/props.ts": __glob22,
-  "/src/style/raid.ts": __glob23,
-  "/src/style/scenes.ts": __glob24,
-  "/src/style/season.ts": __glob25,
-  "/src/style/ships.ts": __glob26,
-  "/src/style/shipyard.ts": __glob27,
-  "/src/style/terrain.ts": __glob28,
-  "/src/style/time.ts": __glob29,
-  "/src/style/town-life.ts": __glob30,
-  "/src/style/wind.ts": __glob31
+  "/src/style/coats.ts": __glob4,
+  "/src/style/damage.ts": __glob5,
+  "/src/style/depth.ts": __glob6,
+  "/src/style/dock.ts": __glob7,
+  "/src/style/dressing.ts": __glob8,
+  "/src/style/edges.ts": __glob9,
+  "/src/style/facts.ts": __glob10,
+  "/src/style/festival-style.ts": __glob11,
+  "/src/style/field.ts": __glob12,
+  "/src/style/ground.ts": __glob13,
+  "/src/style/houses.ts": __glob14,
+  "/src/style/input.ts": __glob15,
+  "/src/style/island.ts": __glob16,
+  "/src/style/island2.ts": __glob17,
+  "/src/style/look.ts": __glob18,
+  "/src/style/monuments.ts": __glob19,
+  "/src/style/palette.ts": __glob20,
+  "/src/style/people.ts": __glob21,
+  "/src/style/port.ts": __glob22,
+  "/src/style/props.ts": __glob23,
+  "/src/style/raid.ts": __glob24,
+  "/src/style/scenes.ts": __glob25,
+  "/src/style/season.ts": __glob26,
+  "/src/style/ships.ts": __glob27,
+  "/src/style/shipyard.ts": __glob28,
+  "/src/style/terrain.ts": __glob29,
+  "/src/style/time.ts": __glob30,
+  "/src/style/town-life.ts": __glob31,
+  "/src/style/wind.ts": __glob32
 });
 const isColor = (v)=>typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const same = (a, b)=>Array.isArray(a) && Array.isArray(b) ? a.join() === b.join() : a === b;

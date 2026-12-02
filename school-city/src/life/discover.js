@@ -14,43 +14,44 @@ import * as __glob12 from "./mechanisms/clock.behaviour.js";
 import * as __glob13 from "./mechanisms/mill-cap.behaviour.js";
 import * as __glob14 from "./mechanisms/sign.behaviour.js";
 import * as __glob15 from "./mechanisms/water-jet.behaviour.js";
-import * as __glob16 from "./sky/balloon.behaviour.js";
-import * as __glob17 from "./sky/cloud.behaviour.js";
-import * as __glob18 from "./small/cat.behaviour.js";
-import * as __glob19 from "./small/chicken.behaviour.js";
-import * as __glob20 from "./small/grazer.behaviour.js";
-import * as __glob21 from "./small/insect.behaviour.js";
-import * as __glob22 from "./small/leaf.behaviour.js";
-import * as __glob23 from "./small/sheep.behaviour.js";
-import * as __glob24 from "./structures/water-wheel.behaviour.js";
-import * as __glob25 from "./water/water-ring.behaviour.js";
-import * as __glob26 from "./wind/sails.behaviour.js";
-import * as __glob27 from "./wind/smoke.behaviour.js";
-import * as __glob28 from "./wind/weathervane.behaviour.js";
-import * as __glob29 from "./birds/scare.system.js";
-import * as __glob30 from "./dusk/lamps.system.js";
-import * as __glob31 from "./dusk/silhouette.system.js";
-import * as __glob32 from "./feedback/feedback.system.js";
-import * as __glob33 from "./fx/fx.system.js";
-import * as __glob34 from "./mischief/brigade.system.js";
-import * as __glob35 from "./mischief/lightning.system.js";
-import * as __glob36 from "./mischief/mischief.system.js";
-import * as __glob37 from "./mischief/nuke.system.js";
-import * as __glob38 from "./mischief/shipwreck.system.js";
-import * as __glob39 from "./mischief/sound.system.js";
-import * as __glob40 from "./mischief/thrown.system.js";
-import * as __glob41 from "./mischief/ufo.system.js";
-import * as __glob42 from "./people/garrison.system.js";
-import * as __glob43 from "./people/people.system.js";
-import * as __glob44 from "./port/port.system.js";
-import * as __glob45 from "./raid/raid.system.js";
-import * as __glob46 from "./raid/sound.system.js";
-import * as __glob47 from "./seasons/festival.system.js";
-import * as __glob48 from "./ships/ferry.system.js";
-import * as __glob49 from "./ships/harbour.system.js";
-import * as __glob50 from "./ships/launched-news.system.js";
-import * as __glob51 from "./sound/sound.system.js";
-import * as __glob52 from "./town/talk.system.js";
+import * as __glob16 from "./minest/movers.behaviour.js";
+import * as __glob17 from "./sky/balloon.behaviour.js";
+import * as __glob18 from "./sky/cloud.behaviour.js";
+import * as __glob19 from "./small/cat.behaviour.js";
+import * as __glob20 from "./small/chicken.behaviour.js";
+import * as __glob21 from "./small/grazer.behaviour.js";
+import * as __glob22 from "./small/insect.behaviour.js";
+import * as __glob23 from "./small/leaf.behaviour.js";
+import * as __glob24 from "./small/sheep.behaviour.js";
+import * as __glob25 from "./structures/water-wheel.behaviour.js";
+import * as __glob26 from "./water/water-ring.behaviour.js";
+import * as __glob27 from "./wind/sails.behaviour.js";
+import * as __glob28 from "./wind/smoke.behaviour.js";
+import * as __glob29 from "./wind/weathervane.behaviour.js";
+import * as __glob30 from "./birds/scare.system.js";
+import * as __glob31 from "./dusk/lamps.system.js";
+import * as __glob32 from "./dusk/silhouette.system.js";
+import * as __glob33 from "./feedback/feedback.system.js";
+import * as __glob34 from "./fx/fx.system.js";
+import * as __glob35 from "./mischief/brigade.system.js";
+import * as __glob36 from "./mischief/lightning.system.js";
+import * as __glob37 from "./mischief/mischief.system.js";
+import * as __glob38 from "./mischief/nuke.system.js";
+import * as __glob39 from "./mischief/shipwreck.system.js";
+import * as __glob40 from "./mischief/sound.system.js";
+import * as __glob41 from "./mischief/thrown.system.js";
+import * as __glob42 from "./mischief/ufo.system.js";
+import * as __glob43 from "./people/garrison.system.js";
+import * as __glob44 from "./people/people.system.js";
+import * as __glob45 from "./port/port.system.js";
+import * as __glob46 from "./raid/raid.system.js";
+import * as __glob47 from "./raid/sound.system.js";
+import * as __glob48 from "./seasons/festival.system.js";
+import * as __glob49 from "./ships/ferry.system.js";
+import * as __glob50 from "./ships/harbour.system.js";
+import * as __glob51 from "./ships/launched-news.system.js";
+import * as __glob52 from "./sound/sound.system.js";
+import * as __glob53 from "./town/talk.system.js";
 import { collectExports } from '../core/discover.js';
 import { isBehaviour, isSystem } from './api.js';
 const behaviourModules = ({
@@ -70,45 +71,46 @@ const behaviourModules = ({
   "/src/life/mechanisms/mill-cap.behaviour.ts": __glob13,
   "/src/life/mechanisms/sign.behaviour.ts": __glob14,
   "/src/life/mechanisms/water-jet.behaviour.ts": __glob15,
-  "/src/life/sky/balloon.behaviour.ts": __glob16,
-  "/src/life/sky/cloud.behaviour.ts": __glob17,
-  "/src/life/small/cat.behaviour.ts": __glob18,
-  "/src/life/small/chicken.behaviour.ts": __glob19,
-  "/src/life/small/grazer.behaviour.ts": __glob20,
-  "/src/life/small/insect.behaviour.ts": __glob21,
-  "/src/life/small/leaf.behaviour.ts": __glob22,
-  "/src/life/small/sheep.behaviour.ts": __glob23,
-  "/src/life/structures/water-wheel.behaviour.ts": __glob24,
-  "/src/life/water/water-ring.behaviour.ts": __glob25,
-  "/src/life/wind/sails.behaviour.ts": __glob26,
-  "/src/life/wind/smoke.behaviour.ts": __glob27,
-  "/src/life/wind/weathervane.behaviour.ts": __glob28
+  "/src/life/minest/movers.behaviour.ts": __glob16,
+  "/src/life/sky/balloon.behaviour.ts": __glob17,
+  "/src/life/sky/cloud.behaviour.ts": __glob18,
+  "/src/life/small/cat.behaviour.ts": __glob19,
+  "/src/life/small/chicken.behaviour.ts": __glob20,
+  "/src/life/small/grazer.behaviour.ts": __glob21,
+  "/src/life/small/insect.behaviour.ts": __glob22,
+  "/src/life/small/leaf.behaviour.ts": __glob23,
+  "/src/life/small/sheep.behaviour.ts": __glob24,
+  "/src/life/structures/water-wheel.behaviour.ts": __glob25,
+  "/src/life/water/water-ring.behaviour.ts": __glob26,
+  "/src/life/wind/sails.behaviour.ts": __glob27,
+  "/src/life/wind/smoke.behaviour.ts": __glob28,
+  "/src/life/wind/weathervane.behaviour.ts": __glob29
 });
 const systemModules = ({
-  "/src/life/birds/scare.system.ts": __glob29,
-  "/src/life/dusk/lamps.system.ts": __glob30,
-  "/src/life/dusk/silhouette.system.ts": __glob31,
-  "/src/life/feedback/feedback.system.ts": __glob32,
-  "/src/life/fx/fx.system.ts": __glob33,
-  "/src/life/mischief/brigade.system.ts": __glob34,
-  "/src/life/mischief/lightning.system.ts": __glob35,
-  "/src/life/mischief/mischief.system.ts": __glob36,
-  "/src/life/mischief/nuke.system.ts": __glob37,
-  "/src/life/mischief/shipwreck.system.ts": __glob38,
-  "/src/life/mischief/sound.system.ts": __glob39,
-  "/src/life/mischief/thrown.system.ts": __glob40,
-  "/src/life/mischief/ufo.system.ts": __glob41,
-  "/src/life/people/garrison.system.ts": __glob42,
-  "/src/life/people/people.system.ts": __glob43,
-  "/src/life/port/port.system.ts": __glob44,
-  "/src/life/raid/raid.system.ts": __glob45,
-  "/src/life/raid/sound.system.ts": __glob46,
-  "/src/life/seasons/festival.system.ts": __glob47,
-  "/src/life/ships/ferry.system.ts": __glob48,
-  "/src/life/ships/harbour.system.ts": __glob49,
-  "/src/life/ships/launched-news.system.ts": __glob50,
-  "/src/life/sound/sound.system.ts": __glob51,
-  "/src/life/town/talk.system.ts": __glob52
+  "/src/life/birds/scare.system.ts": __glob30,
+  "/src/life/dusk/lamps.system.ts": __glob31,
+  "/src/life/dusk/silhouette.system.ts": __glob32,
+  "/src/life/feedback/feedback.system.ts": __glob33,
+  "/src/life/fx/fx.system.ts": __glob34,
+  "/src/life/mischief/brigade.system.ts": __glob35,
+  "/src/life/mischief/lightning.system.ts": __glob36,
+  "/src/life/mischief/mischief.system.ts": __glob37,
+  "/src/life/mischief/nuke.system.ts": __glob38,
+  "/src/life/mischief/shipwreck.system.ts": __glob39,
+  "/src/life/mischief/sound.system.ts": __glob40,
+  "/src/life/mischief/thrown.system.ts": __glob41,
+  "/src/life/mischief/ufo.system.ts": __glob42,
+  "/src/life/people/garrison.system.ts": __glob43,
+  "/src/life/people/people.system.ts": __glob44,
+  "/src/life/port/port.system.ts": __glob45,
+  "/src/life/raid/raid.system.ts": __glob46,
+  "/src/life/raid/sound.system.ts": __glob47,
+  "/src/life/seasons/festival.system.ts": __glob48,
+  "/src/life/ships/ferry.system.ts": __glob49,
+  "/src/life/ships/harbour.system.ts": __glob50,
+  "/src/life/ships/launched-news.system.ts": __glob51,
+  "/src/life/sound/sound.system.ts": __glob52,
+  "/src/life/town/talk.system.ts": __glob53
 });
 export function collectBehaviours(modules) {
     const found = collectExports(modules, isBehaviour).map((b)=>b.item);

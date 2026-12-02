@@ -8,7 +8,7 @@
 // The skills are written in Chinese (src/school/skills); the labels here follow the player's language: Chinese,
 // or English for any other, and so do the skill names, the lessons and the activities (src/school/i18n-en.ts).
 
-import { currentLang } from '@/i18n';
+import { currentLang, type Lang } from '@/i18n';
 import { tr } from '@/school/i18n-en';
 import { centerOf, slotOf } from '@/school/school-town';
 import { SCHOOLS, type School, type Skill } from '@/school/schools';
@@ -40,6 +40,8 @@ const LABELS = {
   gHigh: { zh: '中学', en: 'High schools' },
   gPrimary: { zh: '小学', en: 'Primary schools' },
   gOther: { zh: '其他', en: 'Others' },
+  basedOn: { zh: '改编自 Little City（Derek Yao 与贡献者），非官方版', en: 'Adapted from Little City by Derek Yao and contributors; not an official version' },
+  licence: { zh: 'MIT 许可声明', en: 'MIT licence' },
 } as const;
 type Label = keyof typeof LABELS;
 const panelLang = (): 'zh' | 'en' => (currentLang() === 'zh' ? 'zh' : 'en');
@@ -83,11 +85,13 @@ function storage(): Storage | null {
 /** Makes the button and the sheet and puts both in `parent`. */
 export function mountSchoolPanel(
   parent: HTMLElement,
-  store: Storage | null = storage(),
+  store: Pick<Storage, 'getItem' | 'setItem'> | null = storage(),
   /** Moves the camera to a point of the town (map columns and level). Without it the panel shows coordinates only. */
   locateOn?: (x: number, y: number, z: number) => void,
   /** The learner character. Without it the panel only records what is learned. */
   hooks?: SchoolHooks,
+  /** minest: opens the page again in this language; without it there is no 中文 / EN button. */
+  chooseLanguage?: (lang: Lang) => void,
 ): SchoolPanel {
   const answers: Progress = readProgress(store);
   /** The activities on screen now; all are destroyed when the page or the panel is left. */
@@ -136,6 +140,12 @@ export function mountSchoolPanel(
           el('div', { class: 'lc-school-grid' }, list.map(schoolCard)),
         ];
       }),
+      // minest: Little City's MIT licence asks for its notice; school-city/LICENSE.txt is written by the build.
+      el('p', { class: 'lc-school-licence' }, [
+        el('a', { text: label('basedOn'), attrs: { href: 'https://littlecity.io', target: '_blank', rel: 'noopener' } }),
+        ' · ',
+        el('a', { text: label('licence'), attrs: { href: './LICENSE.txt', target: '_blank', rel: 'license noopener' } }),
+      ]),
     );
   }
 
@@ -302,7 +312,18 @@ export function mountSchoolPanel(
     attrs: { type: 'button', 'aria-label': label('title'), 'data-ui': 'school-open' },
     on: { click: () => api.open() },
   }, [el('span', { text: '🏫' }), el('span', { class: 'lc-school-btn-label', text: label('open') })]);
-  const pill = el('div', { class: 'lc-card lc-school-pill', attrs: { 'data-ui': 'school-card' } }, [button]);
+  // minest: named in the language it leads to, so it can be read by someone who cannot read this page.
+  const zh = panelLang() === 'zh';
+  const langBtn = chooseLanguage
+    ? el('button', {
+        class: 'lc-btn lc-school-btn lc-school-lang',
+        title: zh ? 'Switch to English' : '切换到中文',
+        text: zh ? 'EN' : '中文',
+        attrs: { type: 'button', 'aria-label': zh ? 'Switch to English' : '切换到中文', lang: zh ? 'en' : 'zh-Hans', 'data-ui': 'school-lang' },
+        on: { click: () => chooseLanguage(zh ? 'en' : 'zh') },
+      })
+    : null;
+  const pill = el('div', { class: 'lc-card lc-school-pill', attrs: { 'data-ui': 'school-card' } }, [button, langBtn]);
   closeBtn.textContent = label('close');
   upBtn.textContent = label('back');
 
