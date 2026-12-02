@@ -67,3 +67,8 @@ Movement shapes, walking mode and the study
   Houses and the board edge stop the walker.
 - Study: canvas-painted wallpaper, grained oak wainscot with raised panels, plank floor, rug, varied books with gilt
   bands, two wall sconces with lights and two framed pictures.
+- Town upgrade: half-timbered houses (jettied upper storey, braces, framed casements with sills, shutters, flower
+  boxes, doors with lamps, steps, ridge and battens, chimneys, hanging signs), cobbled streets, lamp posts with glow,
+  trees, barrels, benches, a fountain on the plaza and a clock tower whose four dials follow the clock's own time.
+- Walking buttons also answer keyboard / assistive clicks (one short step); the scene sets touch-action none so a
+  vertical swipe looks around.

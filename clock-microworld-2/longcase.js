@@ -737,34 +737,153 @@
     box(town,streetWood,0,.006,-.10,4.10,.002,1.73);
     for (const z of [.38,-.38]) box(town,cobble,0,.0075,z,4.0,.003,.20);
     box(town,cobble,0,.0075,-.02,.22,.003,1.5);
-    const townBlocks=[];
+    const cobbles=painted(256,256,c => {
+      c.fillStyle='#6a645d'; c.fillRect(0,0,256,256);
+      for (let row=0;row<16;row++) for (let col=0;col<16;col++) {
+        const tone=128+(row*37+col*61)%34;
+        c.fillStyle='rgb('+tone+','+(tone-6)+','+(tone-14)+')';
+        c.beginPath(); c.ellipse(col*16+8+(row%2)*8,row*16+8,6.6,6.2,(row+col)*.7,0,tau); c.fill();
+      }
+    },{metalness:0,roughness:.92}).map;
+    cobbles.wrapS=cobbles.wrapT=T.RepeatWrapping;
+    cobble.color.set(0xffffff);
+    cobble.map=cobbles;
+    cobbles.repeat.set(18,1.4);
+    cobbles.anisotropy=16;
+    const lampIron=material(0x23262b,.6,.55);
+    const halo=painted(64,64,c => {
+      const g=c.createRadialGradient(32,32,1,32,32,32);
+      g.addColorStop(0,'rgba(255,214,140,.9)'); g.addColorStop(.35,'rgba(255,170,80,.28)'); g.addColorStop(1,'rgba(255,150,60,0)');
+      c.fillStyle=g; c.fillRect(0,0,64,64);
+    }).map;
+    const haloMaterial=new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    const glowAt=(parent,x,y,z,size) => {
+      const sprite=new T.Sprite(haloMaterial);
+      sprite.position.set(x,y,z);
+      sprite.scale.setScalar(size);
+      parent.add(sprite);
+    };
+    const timber=material(0x2e2019,0,.8), stone=material(0x6f6a64,0,.9), sill=material(0xbfb49c,0,.8);
+    const leaf=material(0x3f6a3a,0,.9), bloom=material(0xb5392f,0,.7), shutter=material(0x2f5046,0,.8);
+    const doors=[0x5a2b1e,0x1f3a4a,0x33482c].map(c=>material(c,0,.6));
+    const part=(g,mat,x,y,z,w,h,d,turnZ=0) => { const item=box(g,mat,x,y,z,w,h,d); item.rotation.z=turnZ; return item; };
+    function casement(g,x,y,z,w,h,lit,dress) {
+      part(g,timber,x,y,z,w+.010,h+.010,.004);
+      part(g,lit ? glazing : steel,x,y,z+.0015,w,h,.004);
+      part(g,timber,x,y,z+.003,.003,h,.003);
+      part(g,timber,x,y+h*.12,z+.003,w,.003,.003);
+      part(g,sill,x,y-h/2-.006,z+.004,w+.018,.005,.012);
+      if (dress===1) for (const side of [-1,1]) part(g,shutter,x+side*(w/2+.011),y,z+.001,.014,h+.006,.004);
+      if (dress===2) {
+        part(g,timber,x,y-h/2-.014,z+.008,w+.012,.012,.014);
+        for (let k=-2;k<=2;k++) mesh(g,new T.SphereGeometry(.005,6,5),k%2 ? bloom : leaf,x+k*w*.2,y-h/2-.006,z+.010,false);
+      }
+    }
+    const townBlocks=[[0,.38,.085,.085],[0,.66,.10,.10]];
     let houses=0;
     for (const [z,face] of [[.62,-1],[.14,1],[-.14,-1],[-.62,1]]) for (let col=-6;col<6;col++) {
       const x=(col+.5)*.31+Math.sign(col+.5)*.06, i=houses++;
       if (z===-.62 && x>-1.45 && x<-.15) continue;
-      const w=.17+(i*7%4)*.012, d=.15, h=.09+(i*19%6)*.016, roofH=.05+(i%3)*.012;
+      const w=.18+(i*7%4)*.012, d=.15, storeys=1+(i*5%3>0), ground=.085, upper=storeys>1 ? .07+(i%3)*.01 : 0;
+      const h=ground+upper, roofH=.065+(i%3)*.012, f=d/2;
       const g=turn(town,'House',x,0,z);
       g.rotation.y=face>0 ? 0 : Math.PI;
-      box(g,plaster[i%4],0,h/2,0,w,h,d);
+      part(g,stone,0,.012,0,w+.008,.014,d+.008);
+      part(g,i%4===3 ? stone : plaster[i%4],0,.005+ground/2,0,w,ground,d);
+      if (upper) {
+        part(g,plaster[(i+1)%4],0,.005+ground+upper/2,.006,w+.012,upper,d+.012);
+        part(g,timber,0,.005+ground,f+.008,w+.018,.008,.012);
+        for (const side of [-1,1]) {
+          part(g,timber,side*(w/2+.002),.005+ground+upper/2,f+.013,.008,upper,.004);
+          part(g,timber,side*w*.30,.005+ground+upper*.5,f+.013,.006,upper*1.12,.003,side*.55);
+        }
+        part(g,timber,0,.005+h-.004,f+.013,w+.012,.007,.004);
+        for (const wx of [-w*.24,w*.24]) casement(g,wx,.005+ground+upper*.52,f+.013,.034,.038,(i+Math.round(wx*50))%4>0,(i+(wx>0))%3);
+      }
+      for (const side of [-1,1]) part(g,timber,side*(w/2-.003),.005+ground/2,f+.001,.008,ground,.004);
+      const front=upper ? f+.006 : f, top=.005+h;
       const gable=new T.Shape();
-      gable.moveTo(-w/2-.012,0); gable.lineTo(w/2+.012,0); gable.lineTo(0,roofH); gable.closePath();
-      mesh(g,new T.ExtrudeGeometry(gable,{depth:d+.024,bevelEnabled:false}),roofing[i%2],0,h,-d/2-.012);
-      box(g,roofing[1],w*.26,h+roofH*.75,-.02,.022,roofH,.022);
-      box(g,dark,-w*.24,.026,d/2+.002,.03,.052,.005);
-      box(g,i%5 ? glazing : steel,w*.2,.045,d/2+.002,.034,.034,.004);
-      for (const wx of [-w*.24,w*.2]) if (h>.11) box(g,(i+Math.round(wx*90))%4 ? glazing : steel,wx,h-.028,d/2+.002,.03,.034,.004);
-      for (const wx of [-w*.22,w*.22]) box(g,i%3 ? glazing : steel,wx,h*.55,-d/2-.002,.03,.034,.004);
-      townBlocks.push([x,z,w/2+.022,d/2+.022]);
+      gable.moveTo(-w/2-.022,0); gable.lineTo(w/2+.022,0); gable.lineTo(0,roofH); gable.closePath();
+      mesh(g,new T.ExtrudeGeometry(gable,{depth:d+.05,bevelEnabled:false}),roofing[i%2],0,top,-f-.02);
+      const pitch=Math.atan2(roofH,w/2+.022), slope=Math.hypot(roofH,w/2+.022);
+      for (const side of [-1,1]) {
+        for (const t of [.25,.5,.75]) part(g,timber,side*(w/2+.022)*(1-t),top+roofH*t+.003,.005,slope*.012+.004,.004,d+.052,-side*pitch);
+        part(g,timber,side*(w/4+.011),top+roofH/2,front+.022,slope,.007,.005,-side*pitch);
+      }
+      part(g,timber,0,top+roofH+.002,.005,.01,.008,d+.056);
+      part(g,plaster[i%4],0,top+roofH*.3,front+.016,w*.5,roofH*.5,.004);
+      if (roofH>.07) casement(g,0,top+roofH*.3,front+.018,.022,.024,i%2,0);
+      part(g,stone,w*.27,top+roofH*.72,-.03,.028,roofH*.9,.028);
+      part(g,timber,w*.27,top+roofH*1.18,-.03,.034,.006,.034);
+      mesh(g,new T.CylinderGeometry(.008,.010,.018,10),roofing[1],w*.27,top+roofH*1.18+.012,-.03);
+      const dx=-w*.25;
+      part(g,stone,dx,.008,f+.014,.052,.008,.026);
+      part(g,timber,dx,.005+.034,f+.002,.042,.066,.005);
+      part(g,doors[i%3],dx,.005+.031,f+.004,.032,.058,.005);
+      mesh(g,new T.SphereGeometry(.0028,8,6),bright,dx+.010,.034,f+.008,false);
+      if (i%2) {
+        part(g,lampIron,dx,.085,f+.012,.003,.003,.02);
+        mesh(g,new T.SphereGeometry(.005,8,6),lampGlow,dx,.080,f+.022,false);
+        glowAt(g,dx,.080,f+.024,.05);
+      }
+      casement(g,w*.2,.005+ground*.56,f+.002,.042,.04,i%5>0,(i+1)%3);
+      if (i%4===1) {
+        part(g,lampIron,w/2+.02,.005+ground-.006,f+.012,.04,.003,.003);
+        part(g,i%8===1 ? bright : sill,w/2+.024,.005+ground-.026,f+.012,.032,.026,.003);
+      }
+      for (const wx of [-w*.24,w*.24]) part(g,(i+(wx>0))%3 ? glazing : steel,wx,.005+h*.55,-f-.002,.03,.034,.004);
+      townBlocks.push([x,z,w/2+.026,d/2+.03]);
     }
     for (let i=-3;i<=3;i++) for (const z of [.47,-.29]) {
       const x=i*.62+.31*(z>0);
-      rod(town,forgedIron,[x,0,z],[x,.085,z],.004);
-      box(town,forgedIron,x,.087,z,.016,.004,.016);
-      mesh(town,new T.SphereGeometry(.0085,10,8),lampGlow,x,.096,z,false);
+      cylinder(town,lampIron,x,.012,z,.008,.012).rotation.x=0;
+      rod(town,lampIron,[x,.005,z],[x,.092,z],.0035);
+      rod(town,lampIron,[x-.012,.084,z],[x+.012,.084,z],.002);
+      mesh(town,new T.CylinderGeometry(.009,.006,.014,6),lampGlow,x,.099,z,false);
+      mesh(town,new T.ConeGeometry(.012,.008,6),lampIron,x,.110,z);
+      glowAt(town,x,.099,z,.11);
+      const light=new T.PointLight(0xffb060,i%2 ? 0 : .55,.05,2);
+      light.position.set(x,.09,z);
+      town.add(light);
     }
-    cylinder(town,brass,0,.012,.38,.07,.024).rotation.x=0;
-    mesh(town,new T.SphereGeometry(.018,12,8),bright,0,.05,.38);
-    rod(town,nickel,[0,.024,.38],[0,.05,.38],.006);
+    for (let i=0;i<10;i++) {
+      const x=-1.75+i*.39, z=i%2 ? .285 : -.475;
+      rod(town,timber,[x,.005,z],[x,.05,z],.006);
+      for (const [dx,dy,r] of [[0,.07,.03],[.018,.058,.022],[-.02,.06,.02]])
+        mesh(town,new T.SphereGeometry(r,10,8),leaf,x+dx,dy,z+dx*.5);
+      mesh(town,new T.CylinderGeometry(.011,.009,.022,10),timber,x+.07,.016,z).name='Barrel';
+      mesh(town,new T.TorusGeometry(.0105,.0012,4,12),lampIron,x+.07,.02,z).rotation.x=Math.PI/2;
+      if (i%3===0) { part(town,timber,x-.08,.022,z,.05,.004,.016); for (const s of [-1,1]) part(town,lampIron,x-.08+s*.02,.013,z,.004,.016,.014); }
+    }
+    const basin=turn(town,'Fountain on the plaza',0,.005,.38);
+    mesh(basin,new T.CylinderGeometry(.07,.075,.02,24),stone,0,.01,0);
+    mesh(basin,new T.CylinderGeometry(.06,.06,.004,24),material(0x5d8ea0,.2,.2),0,.019,0,false);
+    mesh(basin,new T.CylinderGeometry(.008,.012,.05,12),stone,0,.04,0);
+    mesh(basin,new T.CylinderGeometry(.028,.01,.008,16),brass,0,.066,0);
+    mesh(basin,new T.SphereGeometry(.008,10,8),bright,0,.076,0);
+    const tower=turn(town,'Town clock tower',0,.005,.66);
+    part(tower,stone,0,.02,0,.15,.04,.15);
+    part(tower,plaster[0],0,.19,0,.12,.30,.12);
+    for (const y of [.12,.24,.34]) part(tower,timber,0,y,0,.128,.008,.128);
+    part(tower,plaster[2],0,.385,0,.14,.09,.14);
+    mesh(tower,new T.ConeGeometry(.115,.13,4),roofing[0],0,.495,0).rotation.y=Math.PI/4;
+    rod(tower,bright,[0,.56,0],[0,.60,0],.003);
+    mesh(tower,new T.SphereGeometry(.007,8,6),bright,0,.60,0);
+    const townHands=[];
+    for (const turnY of [0,Math.PI/2,Math.PI,-Math.PI/2]) {
+      const dialFace=turn(tower,'Tower dial',0,.385,0);
+      dialFace.rotation.y=turnY;
+      mesh(dialFace,new T.CylinderGeometry(.05,.05,.004,28),sill,0,0,.072).rotation.x=Math.PI/2;
+      molding(dialFace,bright,0,0,.074,.05,.004);
+      const hands=[[.036,.005],[.026,.007]].map(([length,width]) => {
+        const hand=turn(dialFace,'Tower hand',0,0,.077);
+        part(hand,timber,0,length/2,0,width,length,.002);
+        return hand;
+      });
+      townHands.push(hands);
+      glowAt(dialFace,0,0,.09,.16);
+    }
+    part(tower,doors[0],0,.035,-.061,.04,.07,.004);
     const startClock=2*3600+3594;
     const strikePeriod=1.18, warningTime=.85, impact=.70;
     const hourCount = hour => hour % 12 || 12;
@@ -848,6 +967,10 @@
       center.rotation.z = -third.rotation.z * 8/64;
       great.rotation.z = -center.rotation.z * 12/96;
       const timeOfDay = startClock + clockTime;
+      for (const [minute,hour] of townHands) {
+        minute.rotation.z=-tau*timeOfDay/3600;
+        hour.rotation.z=-tau*timeOfDay/(12*3600);
+      }
       cannon.rotation.z = face.minute.rotation.z = -tau * timeOfDay/3600;
       intermediate.rotation.z = -cannon.rotation.z/3;
       sleeve.rotation.z = face.hour.rotation.z = -tau * timeOfDay/(12*3600);

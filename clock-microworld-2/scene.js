@@ -285,7 +285,13 @@
     const move=['forward','back','left','right'][i];
     button.addEventListener('pointerdown', event => { event.preventDefault(); held.add(move); });
     for (const name of ['pointerup','pointercancel','pointerleave']) button.addEventListener(name, () => held.delete(move));
+    button.addEventListener('click', event => {
+      if (event.detail) return;
+      held.add(move);
+      setTimeout(() => held.delete(move),320);
+    });
   });
+  canvas.style.touchAction='none';
   canvas.addEventListener('pointerdown', event => { if (state==='walk') gaze={id:event.pointerId,x:event.clientX,y:event.clientY}; });
   canvas.addEventListener('pointermove', event => {
     if (gaze?.id!==event.pointerId) return;

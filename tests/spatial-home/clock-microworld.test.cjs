@@ -354,3 +354,5 @@ const street=town.worldToLocal(renderedCamera.position.clone());
 assert.ok(Math.abs(street.x)<1.98 && Math.abs(street.z-.38)<1e-6,'the walker stops at the edge of the seatboard');
 controls.get('#walk').click();
 assert.equal(town.visible,false,'leaving walking mode hides the houses again');
+assert.equal(controls.get('#view').style.touchAction,'none','a swipe on the scene looks around instead of panning the page');
+assert.equal(typeof controls.get('#go-forward').click,'function','the walking buttons also answer keyboard activation');
