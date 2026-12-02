@@ -33,8 +33,9 @@
     lang = l === 'zh' ? 'zh' : 'en';
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
     paintStatic();
-    if (stack.length) stack[stack.length - 1]();
+    redraw();
   }
+  function redraw() { if (!sheet.hidden && stack.length) stack[stack.length - 1](); }
   function paintStatic() {
     document.documentElement.lang = tr('zh-Hans', 'en');
     document.title = tr('Minest · 我的物质世界博览会 2.0', 'Minest · My Material World Expo 2.0');
@@ -51,8 +52,8 @@
     questPaint();
   }
   window.addEventListener('storage', function (e) {
-    if (e.key === KEY) { load(); badge(); questPaint(); if (stack.length) stack[stack.length - 1](); }
-    if (e.key === LANG_KEY && (e.newValue === 'zh' || e.newValue === 'en') && e.newValue !== lang) { lang = e.newValue; paintStatic(); if (stack.length) stack[stack.length - 1](); }
+    if (e.key === KEY) { load(); badge(); questPaint(); redraw(); }
+    if (e.key === LANG_KEY && (e.newValue === 'zh' || e.newValue === 'en') && e.newValue !== lang) { lang = e.newValue; paintStatic(); redraw(); }
   });
   function has(id) { return save.pack.indexOf(id) >= 0; }
   function placeOf(t) { for (var i = 0; i < places.length; i++) if (places[i].things.indexOf(t) >= 0) return places[i]; return null; }
@@ -93,9 +94,9 @@
   var sheet = $('sheet'), near = null;
   function sheetOpen() { return !sheet.hidden; }
   window.addEventListener('keydown', function (e) {
-    if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') closeSheet(); return; }
+    if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') closeAll(); return; }
     var k = e.key.toLowerCase();
-    if (k === 'escape') { if (sheetOpen()) closeSheet(); else if (!$('bubbles').hidden) $('bubbles').hidden = true; else menu(); return; }
+    if (k === 'escape') { if (sheetOpen()) closeAll(); else if (!$('bubbles').hidden) $('bubbles').hidden = true; else menu(); return; }
     if (sheetOpen()) return;
     W.keys[k] = true;
     if ((k === 'e' || k === 'enter') && near) openPlace(near);
@@ -119,12 +120,13 @@
   cv.addEventListener('pointerdown', function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); $('bubbles').hidden = true; });
   cv.addEventListener('pointermove', function (e) {
     if (!drag || drag.id !== e.pointerId) return;
+    if (P.bird) return;
     P.yaw -= (e.clientX - drag.x) * 0.006; P.pitch = Math.max(-0.05, Math.min(1.35, P.pitch + (e.clientY - drag.y) * 0.004));
     drag.x = e.clientX; drag.y = e.clientY;
   });
   function dragEnd(e) { if (drag && drag.id === e.pointerId) drag = null; }
   cv.addEventListener('pointerup', dragEnd); cv.addEventListener('pointercancel', dragEnd);
-  cv.addEventListener('wheel', function (e) { e.preventDefault(); P.dist = Math.max(5, Math.min(460, P.dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); P.dist = Math.max(5, Math.min(P.bird ? 1500 : 460, P.dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
 
   /* ---------- finding the way: along the sand ring, never through a hut ---------- */
   var RING = W.RING;
@@ -146,7 +148,7 @@
     }
     (function next() { var q = pts.shift(); P.auto = { x: q[0], z: q[1], done: pts.length ? next : done }; })();
   }
-  function goPlace(p, then) { closeSheet(); $('bubbles').hidden = true; say(tr('去 ', 'To ') + pn(p)); walkTo(p.x + p.fx * 7, p.z + p.fz * 7, function () { P.face = Math.atan2(-p.fx, -p.fz); if (then) then(); else openPlace(p); }); }
+  function goPlace(p, then) { closeAll(); $('bubbles').hidden = true; say(tr('去 ', 'To ') + pn(p)); walkTo(p.x + p.fx * 7, p.z + p.fz * 7, function () { P.face = Math.atan2(-p.fx, -p.fz); if (then) then(); else openPlace(p); }); }
 
   /* ---------- sheets ---------- */
   var cardView = null;
@@ -178,8 +180,8 @@
     for (var i = 0; i < imgs.length; i++) { var n = imgs[i].getAttribute('data-m'); if (!thumbs[n] && !seen[n]) { seen[n] = 1; thumbQ.push(n); } }
     thumbNext();
   }
-  function showSheet(html, cls) { sheet.className = cls || ''; sheet.innerHTML = html; sheet.hidden = false; fillThumbs(); sheet.scrollTop = 0; W.paused = true; near = null; $('near').hidden = $('prompt').hidden = true; $('bubbles').hidden = true; }
-  function closeSheet() { sheet.hidden = true; sheet.innerHTML = ''; W.paused = false; thumbQ = []; cardView && (cardView.thing = null); }
+  function showSheet(html, cls) { sheet.className = cls || ''; sheet.innerHTML = html; sheet.hidden = false; document.body.classList.toggle('sheet', cls !== 'sea'); fillThumbs(); sheet.scrollTop = 0; W.paused = true; near = null; $('near').hidden = $('prompt').hidden = true; $('bubbles').hidden = true; }
+  function closeSheet() { document.body.classList.remove('sheet'); sheet.hidden = true; sheet.innerHTML = ''; W.paused = false; thumbQ = []; cardView && (cardView.thing = null); }
   var stack = [];
   function push(fn) { stack.push(fn); fn(); }
   function back() { stack.pop(); var f = stack[stack.length - 1]; if (f) f(); else closeSheet(); }
@@ -194,7 +196,7 @@
     else if (a === 'keep') keep(M.thing(v));
     else if (a === 'go') { var p = places.filter(function (q) { return q.id === v; })[0]; stack = []; goPlace(p); }
     else if (a === 'bird') { closeAll(); bird(); }
-    else if (a === 'beach') { closeAll(); P.auto = null; P.x = W.start.x; P.z = W.start.z; P.yaw = 0; P.pitch = 0.2; P.dist = 11; }
+    else if (a === 'beach') { closeAll(); birdOld = null; P.bird = null; P.auto = null; P.x = W.start.x; P.z = W.start.z; P.yaw = 0; P.pitch = 0.2; P.dist = 11; }
     else if (a === 'lang') setLang(lang === 'en' ? 'zh' : 'en');
     else if (a === 'stage') { searchStage = v === '' ? -1 : +v; renderSearch(); }
   });
@@ -254,7 +256,7 @@
       (list.length > 120 ? '<p class="note">' + tr('先显示 120 件，共 ' + list.length + ' 件。再多打几个字。', 'Showing 120 of ' + list.length + '. Type a little more.') + '</p>' : '');
     fillThumbs();
     var tabs = sheet.querySelectorAll('.stageTabs button');
-    for (var i = 0; i < tabs.length; i++) tabs[i].className = (+tabs[i].getAttribute('data-v') === searchStage || (searchStage < 0 && tabs[i].getAttribute('data-v') === '')) ? 'on' : '';
+    for (var i = 0; i < tabs.length; i++) tabs[i].className = (tabs[i].getAttribute('data-v') === (searchStage < 0 ? '' : String(searchStage))) ? 'on' : '';
   }
   function search() {
     stack = []; push(function () {
@@ -269,7 +271,7 @@
     stack = []; push(function () {
       showSheet('<button type="button" class="x" data-a="x" aria-label="' + tr('继续', 'Resume') + '">✕</button><div class="menu"><span class="blk">' + tr('暂停', 'Paused') + '</span>' +
         '<button type="button" class="pill" data-a="x">' + tr('继续逛', 'Keep exploring') + '</button>' +
-        '<button type="button" class="pill grey" data-a="bird">' + (P.dist > 150 ? tr('回到身边', 'Back to the child') : tr('俯瞰全岛', 'See the whole island')) + '</button>' +
+        '<button type="button" class="pill grey" data-a="bird">' + (birdOld ? tr('回到身边', 'Back to the child') : tr('俯瞰全岛', 'See the whole island')) + '</button>' +
         '<button type="button" class="pill grey" data-a="beach">' + tr('回到沙滩', 'Back to the beach') + '</button>' +
         '<button type="button" class="pill grey" data-a="lang">' + tr('Switch to English', '切换到中文') + '</button>' +
         '<a class="pill grey" href="../material-world/">' + tr('打开博览会 1.0', 'Open Expo 1.0 (Chinese)') + '</a>' +
@@ -278,7 +280,13 @@
     });
   }
   var birdOld = null;
-  function bird() { if (birdOld) { P.dist = birdOld[0]; P.pitch = birdOld[1]; birdOld = null; } else { birdOld = [P.dist, P.pitch]; P.dist = 420; P.pitch = 1.0; } }
+  function bird() {
+    if (birdOld) { P.dist = birdOld[0]; P.pitch = birdOld[1]; P.yaw = birdOld[2]; birdOld = null; P.bird = null; return; }
+    // both islands and the bridge, whatever the shape of the screen
+    birdOld = [P.dist, P.pitch, P.yaw];
+    var asp = W.canvas.clientWidth / Math.max(1, W.canvas.clientHeight);
+    P.bird = { x: W.old.x * 0.32, z: W.old.z * 0.32 }; P.yaw = 0; P.pitch = 1.05; P.dist = asp < 1 ? 620 / Math.max(0.45, asp) : (asp < 1.6 ? 600 : 540);
+  }
 
   /* the thing turning on its card */
   function view() {
@@ -327,9 +335,9 @@
     if (q) { var qp = questPlace(q); if (qp) items.push([tr('带我去找「' + nn(q.node) + '」', 'Take me to find “' + nn(q.node) + '”'), function () { goPlace(qp); }]); }
     items.push([tr('带我去一个没去过的地方', 'Take me somewhere new'), function () { var left = places.filter(function (p) { return !p.seen; }); goPlace((left.length ? left : places)[Math.floor(Math.random() * (left.length || places.length))]); }]);
     items.push([tr('按年龄逛：从出生到远行', 'Go by age: from birth to journeys'), stages]);
-    items.push([tr('带我去湖边', 'Take me to the lake'), function () { say(tr('去湖边', 'To the lake')); P.auto = { x: W.lake.x + W.lake.r * 1.25, z: W.lake.z + W.lake.r * 0.9, done: function () { P.yaw = 0.8; P.dist = 16; P.pitch = 0.2; } }; }]);
+    items.push([tr('带我去湖边', 'Take me to the lake'), function () { say(tr('去湖边', 'To the lake')); walkTo(W.lake.x + W.lake.r * 1.25, W.lake.z + W.lake.r * 0.9, function () { P.yaw = 0.8; P.dist = 16; P.pitch = 0.2; }); }]);
     items.push([isl(P.x, P.z) === OLDI ? tr('带我回主岛', 'Take me back to the main island') : tr('带我过桥去旧岛', 'Take me over the bridge to the old island'), goOld]);
-    items.push([tr('带我爬到山顶', 'Take me up the mountain'), function () { say(tr('爬上去看看', 'Up we go')); P.auto = { x: W.top.x, z: W.top.z, done: function () { P.dist = 16; P.pitch = 0.35; } }; }]);
+    items.push([tr('带我爬到山顶', 'Take me up the mountain'), function () { say(tr('爬上去看看', 'Up we go')); walkTo(W.top.x, W.top.z, function () { P.dist = 16; P.pitch = 0.35; }); }]);
     bubbles(near ? tr('你在「' + pn(near) + '」。想做什么？', 'You are at “' + pn(near) + '”. What next?') : tr('你好！想去哪儿？', 'Hi! Where to?'), items);
   }
   function goOld() {

@@ -16,7 +16,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 #pause { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); width: 46px; height: 46px; border-radius: 50%;
   background: rgba(120,150,205,.72); display: flex; align-items: center; justify-content: center; gap: 6px; z-index: 3; }
 #langBtn { position: fixed; right: calc(max(14px, env(safe-area-inset-right)) + 56px); top: max(14px, env(safe-area-inset-top)); height: 46px; min-width: 46px; padding: 0 14px; border-radius: 23px;
-  background: rgba(120,150,205,.72); color: #fff; font-weight: 800; font-size: 13.5px; z-index: 3; }
+  background: rgba(120,150,205,.72); color: #fff; font-weight: 800; font-size: 13.5px; z-index: 7; }
+body.sheet #langBtn { background: #111; right: calc(max(12px, env(safe-area-inset-right)) + 54px); top: max(12px, env(safe-area-inset-top)); height: 44px; }
 #pause i { width: 6px; height: 19px; border-radius: 2px; background: #fff; }
 
 #pad { position: fixed; left: max(34px, env(safe-area-inset-left)); bottom: max(46px, env(safe-area-inset-bottom)); width: 118px; height: 118px; border-radius: 50%;

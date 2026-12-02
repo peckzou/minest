@@ -322,6 +322,15 @@
       p.slots = [];
       for (var hi = 0; hi < 10; hi++) p.slots.push({ x: -((hi % 5) - (cols - 1) / 2) * 2.55 * HS, y: (hi < 5 ? 0.96 : 1.7) * HS, z: -3.4 + (hi < 5 ? 1.12 : 0.48) * HS });
       p.size = 1.75;
+      if (p.id === 'camp' || p.id === 'nasa') {
+        var tz = p.zf + 2.4;
+        add(G.counter, wood, 0, 0.95, tz, g); add(G.step, wood, 0, 1.55, tz - 1.1, g);
+        [[-3.3, 0.6], [3.3, 0.6], [-3.3, -0.6], [3.3, -0.6]].forEach(function (q) { add(G.leg, woodD, q[0], 0.45, tz + q[1], g); });
+        [[-3.4, -1.5], [3.4, -1.5]].forEach(function (q) { var l = add(G.leg, woodD, q[0], 0.75, tz + q[1], g); l.scale.y = 1.5; });
+        p.slots = [];
+        for (var ti = 0; ti < 10; ti++) p.slots.push({ x: -2.9 + (ti % 5) * 1.45, y: ti < 5 ? 1.03 : 1.63, z: ti < 5 ? tz : tz - 1.1 });
+        p.size = 1.3; p.zf = tz + 0.9;
+      }
     } else {
     add(G.counter, wood, 0, 0.95, 3.3, g);
     add(G.step, wood, 0, 1.55, 2.2, g);
@@ -338,7 +347,7 @@
       add(G.crate, wood, -4.9, 0.4, 2.6, g).rotation.y = 0.3; add(G.crate, woodD, 4.9, 0.4, 3.2, g).rotation.y = -0.4;
     }
     var tex = labelTexture(p.name, STAGE_COLORS[p.stage]);
-    var sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false }));
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthWrite: false }));
     sp.scale.set(1.35 * tex.userData.ratio, 1.35, 1);
     sp.position.set(p.x + p.fx * 3, p.y + (p.kind === 'brand' ? 12.5 : 5.3), p.z + p.fz * 3);
     sp.renderOrder = 5; scene.add(sp); p.label = sp; labels.push(sp);
@@ -578,7 +587,13 @@
             if (Math.abs(qx) < p.hw && qz > p.zb && qz < p.zf) { hit = true; break; }
           }
         }
-        if (!hit || P.auto) { P.x = nx; P.z = nz; }
+        if (!hit) { P.x = nx; P.z = nz; }
+        else if (P.auto) {
+          // step sideways round the footprint, on the side that brings the goal closer
+          var ox = P.x - p.x, oz = P.z - p.z, ol = Math.hypot(ox, oz) || 1, sx = -oz / ol, sz = ox / ol;
+          if (sx * (P.auto.x - P.x) + sz * (P.auto.z - P.z) < 0) { sx = -sx; sz = -sz; }
+          P.x += (sx + ox / ol * 0.35) * v * dt; P.z += (sz + oz / ol * 0.35) * v * dt;
+        }
       }
       var want = Math.atan2(dx, dz), df = Math.atan2(Math.sin(want - P.face), Math.cos(want - P.face));
       P.face += df * Math.min(1, dt * 12);
@@ -606,13 +621,13 @@
 
   var camPos = new T.Vector3(), look = new T.Vector3(), camInit = false;
   function placeCamera(dt) {
-    var cp = Math.cos(P.pitch), d = P.dist;
-    var tx = P.x + Math.sin(P.yaw) * cp * d, tz = P.z + Math.cos(P.yaw) * cp * d, ty = P.y + 1.9 + Math.sin(P.pitch) * d;
+    var cp = Math.cos(P.pitch), d = P.dist, cx = P.bird ? P.bird.x : P.x, cz = P.bird ? P.bird.z : P.z, cy = P.bird ? 0 : P.y;
+    var tx = cx + Math.sin(P.yaw) * cp * d, tz = cz + Math.cos(P.yaw) * cp * d, ty = cy + 1.9 + Math.sin(P.pitch) * d;
     var g = height(tx, tz) + 1.0;
     if (ty < g) ty = g; if (ty < 0.7) ty = 0.7;
     if (!camInit) { camPos.set(tx, ty, tz); camInit = true; } else camPos.lerp(look.set(tx, ty, tz), Math.min(1, dt * 9));
     camera.position.copy(camPos);
-    camera.lookAt(P.x, P.y + 1.9, P.z);
+    camera.lookAt(cx, cy + 1.9, cz);
   }
 
   function size() {
