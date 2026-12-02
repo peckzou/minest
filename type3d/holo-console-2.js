@@ -376,7 +376,7 @@ export function installHoloConsole(ctx) {
     gates.forEach((G, i) => drawGate(G, i, st, s, i < 3 ? vals[i] : st.fab ? pc + '%' : s.ready ? '就绪' : ''));
     const tagVals = ['投影基板', vals[0], vals[1], vals[2] || '未选', craft];
     layers.forEach((L, i) => L.tag.draw(tagVals[i], (x, W, H) => { const c = i === 4 ? '#ffac45' : '#42d7ff'; frame(x, W, H, c, 'rgba(8,30,42,.6)', 12, 3); x.textBaseline = 'middle'; x.fillStyle = c; x.font = '700 24px ' + MONO; x.fillText('L' + (i + 1) + ' ' + L.names[0], 14, H / 2 + 1); x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = '700 26px ' + SANS; let v = String(tagVals[i]); while (v.length > 1 && x.measureText(v).width > 190) v = v.slice(0, -1); x.fillText(v, W - 14, H / 2 + 1); x.textAlign = 'left'; }));
-    pct.draw([pc, st.fab, s.ready].join('|'), (x, W, H) => { x.textBaseline = 'middle'; x.fillStyle = st.fab ? '#52ff9a' : '#42d7ff'; x.font = '700 30px ' + MONO; x.fillText('PROGRESS ' + ('00' + pc).slice(-3) + '%', 4, H / 2); x.textAlign = 'right'; x.fillStyle = '#9fdcec'; x.font = '600 26px ' + SANS; x.fillText(st.fab ? '制作中' : s.ready ? '可以制作' : '第 ' + ((s.step || 0) + 1) + ' / 4 步', W - 4, H / 2); x.textAlign = 'left'; });
+    pct.draw([pc, st.fab, s.ready].join('|'), (x, W, H) => { x.textBaseline = 'middle'; x.fillStyle = st.fab ? '#52ff9a' : '#42d7ff'; x.font = '700 30px ' + MONO; x.fillText('PROGRESS ' + ('00' + pc).slice(-3) + '%', 4, H / 2); x.textAlign = 'right'; x.fillStyle = '#9fdcec'; x.font = '600 26px ' + SANS; x.fillText(pc === 100 && !st.fab && !s.ready ? '已完成' : st.fab ? '制作中' : s.ready ? '可以制作' : '第 ' + ((s.step || 0) + 1) + ' / 4 步', W - 4, H / 2); x.textAlign = 'left'; });
     const kit = KITS[st.mode] || [];
     tools.forEach((T, i) => T.m.draw([kit[i], state.tool === i].join('|'), (x, W, H) => { const on = state.tool === i, c = on ? '#ffac45' : '#42d7ff'; frame(x, W, H, c, on ? 'rgba(70,40,6,.5)' : 'rgba(8,30,42,.4)', 16, 4); x.textBaseline = 'middle'; x.fillStyle = c; x.font = '700 26px ' + MONO; x.fillText('T' + (i + 1) + (on ? ' ● ARMED' : ' ○ TOOL'), 18, 36); x.fillStyle = '#fff'; x.font = '800 40px ' + MONO; x.fillText(String(kit[i] || '—').toUpperCase(), 18, 88); }));
     procKey.draw(st.mode, (x, W, H) => { frame(x, W, H, '#42d7ff', 'rgba(8,30,42,.5)', 20, 4); x.textBaseline = 'middle'; x.fillStyle = '#42d7ff'; x.font = '700 26px ' + MONO; x.fillText('PROCESS 工艺 ▸', 22, 40); x.fillStyle = '#fff'; x.font = '800 62px ' + SANS; x.fillText(craft, 22, 112); });
@@ -398,7 +398,7 @@ export function installHoloConsole(ctx) {
     if (!state.active) return;
     const st = read(), s = st.setup || {}, step = s.ready ? 3 : s.step || 0, motion = reduce ? 0 : 1, portrait = typeof innerWidth !== 'undefined' && innerWidth < innerHeight;
     bootT += dt; doneT += dt; state.selectedCraft = st.mode || state.selectedCraft;
-    const p = clamp(st.progress || 0, 0, 1);
+    let p = clamp(st.progress || 0, 0, 1);
 
     // what changed since the last frame
     if (st.mode !== lastMode) { setOptions(decks[0], materialTiles(st.mode)); if (lastMode !== null) fire(0x9fefff); lastMode = st.mode; lastStep = step; state.tool = 0; }
@@ -407,6 +407,7 @@ export function installHoloConsole(ctx) {
       lastStep = step;
     }
     if (!!st.fab !== lastFab) { lastFab = !!st.fab; if (st.fab) { fire(GR); setExplode(0); } else { doneT = 0; fire(0xffffff); } }
+    if (!st.fab && doneT < 1.4) p = 1;                                              // hold the full meter while the Item is filed
     const openDeck = decks[Math.min(2, step)]; if (lock.parent !== openDeck.g) openDeck.g.add(lock);
     redraw(st, s, p);
 
