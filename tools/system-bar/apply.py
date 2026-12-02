@@ -15,7 +15,8 @@ ROOT = HERE.parents[1]
 PAGES = ['iphone.html', 'index.html', 'ios/Minest/Minest/iphone.html', 'ios/Minest/Minest/iphone18.0.html']
 BLOCKS = [('style', 'mn-sysbar-css', 'system-bar.css'), ('script', 'mn-sysbar-js', 'system-bar.js'),
           ('style', 'mn-duo-pages-css', 'duo-pages.css'), ('script', 'mn-duo-pages-js', 'duo-pages.js'),
-          ('script', 'mn-duo-motion-js', 'duo-motion.js')]   # the Duo's pages (2026-11-26)
+          ('script', 'mn-duo-motion-js', 'duo-motion.js'),   # the Duo's pages (2026-11-26)
+          ('style', 'mn-dock-unify-css', 'dock-unify.css'), ('script', 'mn-dock-unify-js', 'dock-unify.js')]   # every small button into the Dock (2026-12-02)
 MOTION = ('script', 'mn-motion-gesture', 'motion-gesture.js')
 UNIVERSE = '<script>\n/* Minest · My World 3.0'
 

@@ -1,0 +1,16 @@
+/* Minest · one button system (dock-unify.js): the originals give way to their Dock keys */
+html.mn-sysbar body [data-mn-docked] { display: none !important; }
+/* the philosophy overlay's own top bar goes; the frame takes the whole screen (the Dock's ✕ / ‹ close it) */
+html.mn-sysbar body .mn-phil > div:first-child:not(iframe) { display: none !important; }
+html.mn-sysbar body .mn-phil > iframe { height: 100% !important; }
+/* each key only on its own screen, and only while its original exists */
+html.mn-sysbar body .mn-bdock .mn-du-key.mn-du-none { display: none !important; }
+html.mn-sysbar:not([data-mn-ctx=board]) body .mn-bdock .mn-du-key[data-du=board] { display: none !important; }
+html.mn-sysbar:not([data-mn-ctx=world]) body .mn-bdock .mn-du-key[data-du=world] { display: none !important; }
+html.student-mode .mn-du-key { display: none !important; }
+/* while that overlay is open the Dock stays above it — it is the way out */
+html.mn-sysbar body:has(> .mn-phil) .mn-bdock.mn-bdock { z-index: 2147483647 !important; }
+/* My World: every island's ✎ (tapping the island's name still renames it; the Dock key renames the centre island) */
+html.mn-sysbar body .uv .mn-tt-rename, html.mn-sysbar body .uv .mn-bi-all-btn { display: none !important; }
+/* the iPhone frame's control strip (desktop preview): its buttons are Dock keys now */
+html.mn-sysbar body .simulator-desktop-controls { display: none !important; }
