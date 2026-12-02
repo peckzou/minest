@@ -90,14 +90,14 @@
       function L(v) { return !v ? '' : typeof v === 'string' ? v : (window.MinestI18n && MinestI18n.lang() === 'zh' ? v.zh || v.en : v.en || v.zh); }
       function concept(id) { return (TK.data.concepts || []).filter(function (c) { return c.id === id; })[0]; }
       // the concept tools: a filterable grid, and one card at a time (definition, example, the question to ask, misuse)
-      function showConcepts() {
+      function showConcepts() { dropFig();
         curC = null; side(); var all = TK.data.concepts || [], fields = ['all'].concat(all.map(function (c) { return c.field; }).filter(function (f, i, a) { return a.indexOf(f) === i; }));
         var q = TK.ks.norm(cFilter.q), list = all.filter(function (c) { return (cFilter.field === 'all' || c.field === cFilter.field) && (!q || TK.ks.norm([c.title.en, c.title.zh, c.definition.en, c.definition.zh, (c.thinker || {}).en, (c.thinker || {}).zh].join(' ')).indexOf(q) >= 0); });
         main.innerHTML = '<header class="md-hd"><h2>Concept tools</h2><p class="dim">Short, named ideas from philosophy and the social sciences — each with the question it makes you ask, and how it is misused.</p></header>' +
           '<div class="md-cbar"><input type="search" data-cq placeholder="Search concepts" value="' + esc(cFilter.q) + '"><div class="md-cf">' + fields.map(function (f) { return '<button type="button" data-cfield="' + f + '"' + (cFilter.field === f ? ' class="on"' : '') + '>' + esc(FIELD[f] || f) + '</button>'; }).join('') + '</div></div>' +
           '<div class="md-cgrid">' + list.map(function (c) { return '<button type="button" class="md-ccard" data-concept="' + c.id + '"><b data-noi18n>' + esc(L(c.title)) + '</b><small data-noi18n>' + esc(L(c.definition)) + '</small><i>' + esc(FIELD[c.field] || c.field) + '</i></button>'; }).join('') + '</div>' + (list.length ? '' : '<p class="dim">Nothing matches.</p>');
       }
-      function showConcept(c) {
+      function showConcept(c) { dropFig();
         curC = c.id; side();
         var rel = (c.related || []).map(function (id) { var x = concept(id), m = !x && model(id); return x ? '<button type="button" class="chip" data-concept="' + x.id + '" data-noi18n>' + esc(L(x.title)) + '</button>' : m ? '<button type="button" class="chip" data-model="' + m.id + '">' + esc(m.title) + '</button>' : ''; }).join('');
         main.innerHTML = '<header class="md-hd"><p class="dim"><button type="button" class="ghost small" data-concepts>← All concept tools</button> ' + esc(FIELD[c.field] || c.field) + '</p><h2 data-noi18n>' + esc(L(c.title)) + '</h2>' +
@@ -109,7 +109,23 @@
       }
       function btn(m, rec) { return '<button type="button" class="md-m' + (cur && cur.id === m.id && !runId ? ' on' : '') + '" data-model="' + m.id + '"><b>' + esc(m.title) + '</b>' + (rec ? '<small class="md-pr">' + esc(m.principle) + '</small>' : '') + '</button>'; }
 
+      /* the model's picture (model-figures.js on the live stage): one scene for the idea, a beacon per step, drawn from what
+         has been entered. Kept while the form under it is drawn again. Models without a picture show the form alone. */
+      var fig = null;
+      function dropFig() { if (fig) { try { fig.api.destroy(); } catch (e) {} fig = null; } }
+      function figure(m) {
+        var FX = window.MinestFxStage, MF = window.MinestModelFigures, slot = main.querySelector('.md-fig');
+        if (!slot || !FX || !MF || !MF.has(m.id)) { dropFig(); return; }
+        if (!fig || fig.id !== m.id) {
+          dropFig(); var host = document.createElement('div');
+          fig = { id: m.id, host: host, api: FX.mount(host, { model: 'tk:' + m.id, type: 'cycle', color: '#5e9cff', title: m.title, inputs: function () { return inp; },
+            concepts: m.steps.map(function (s, k) { return { id: s.id, name: s.title, summary: s.prompt, order: k, options: s.options }; }),
+            onSelect: function (id) { var li = id && main.querySelector('.md-step[data-step="' + id + '"]'); [].forEach.call(main.querySelectorAll('.md-step.at'), function (x) { x.classList.remove('at'); }); if (!li) return; li.classList.add('at'); li.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }) };
+        }
+        slot.appendChild(fig.host); fig.api.wake();
+      }
       function open(m, run) {
+        if (!cur || cur.id !== m.id) dropFig();
         cur = m; runId = run ? run.id : null; inp = run ? JSON.parse(JSON.stringify(run.inputs)) : seedInputs(m);
         side(); form();
       }
@@ -121,10 +137,10 @@
       }
       function form() {
         var m = cur, t = TK.rootLabel(ks.object(ko.id));
-        main.innerHTML = '<header class="md-hd"><h2>' + esc(m.title) + '</h2><p>' + esc(m.principle) + '</p><p class="dim">Fits: ' + esc(fitText(m)) + ' · <b>Limits:</b> ' + esc(m.limits) + '</p></header>' +
+        main.innerHTML = '<header class="md-hd"><h2>' + esc(m.title) + '</h2><p>' + esc(m.principle) + '</p><p class="dim">Fits: ' + esc(fitText(m)) + ' · <b>Limits:</b> ' + esc(m.limits) + '</p></header><div class="md-fig"></div>' +
           '<ol class="md-steps">' + m.steps.map(function (s, k) { return '<li class="md-step" data-step="' + s.id + '"><h4><span>' + (k + 1) + '</span>' + esc(s.title) + '</h4><p class="dim">' + esc(s.prompt.replace(/\bX\b/g, t || 'X')) + '</p><div class="md-in">' + input(s) + '</div></li>'; }).join('') + '</ol>' +
           '<section class="md-result"></section><div class="row md-save"><button type="button" class="primary" data-save>' + (runId ? 'Save changes' : 'Save analysis') + '</button>' + (runId ? '<button type="button" class="ghost" data-delrun>Delete</button><button type="button" class="ghost" data-again>Start a fresh one</button>' : '') + '<span class="msg"></span></div>';
-        result();
+        figure(m); result();
       }
       function input(s) {
         var v = inp[s.id];
@@ -162,7 +178,8 @@
           r.notes.map(function (n) { return '<p class="md-note ' + (n.tone || 'info') + '">' + esc(n.say) + '</p>'; }).join('') +
           '<dl>' + r.parts.map(function (p) { var v = p.value; return '<dt>' + esc(p.label) + '</dt><dd>' + (Array.isArray(v) ? (v.length ? '<ul>' + v.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<span class="dim">—</span>') : (v ? esc(v) : '<span class="dim">—</span>')) + '</dd>'; }).join('') + '</dl>';
       }
-      function changed(repaint) { if (repaint) { var y = window.scrollY; form(); window.scrollTo(0, y); } else result(); }
+      function changed(repaint) { if (repaint) { var y = window.scrollY; form(); window.scrollTo(0, y); } else result(); if (fig) fig.api.wake(); }
+      el.addEventListener('focusin', function (e) { var li = e.target.closest && e.target.closest('.md-step'); if (li && fig) fig.api.select(li.getAttribute('data-step')); });
 
       el.addEventListener('input', function (e) {
         var t = e.target;
@@ -219,7 +236,7 @@
         });
         runId = rec.id; side(); form(); main.querySelector('.md-save .msg').textContent = 'Saved — it now appears in the Graph.';
       }
-      function showCompare() {
+      function showCompare() { dropFig();
         var runs = compare.map(function (id) { return ks.modelRun(id); }).filter(Boolean);
         main.innerHTML = '<header class="md-hd"><h2>Compare analyses</h2><p class="dim">The same question through different models. What does each one make you notice?</p><button type="button" data-back' + (cur ? '' : ' hidden') + '>← Back</button></header><div class="md-cmp" style="--n:' + runs.length + '">' +
           runs.map(function (r) { var m = model(r.model_id), res = resultOf(m, r.inputs); return '<article><h3>' + esc(m.title) + '</h3>' + res.notes.map(function (n) { return '<p class="md-note ' + n.tone + '">' + esc(n.say) + '</p>'; }).join('') + '<dl>' + res.parts.map(function (p) { var v = p.value; return '<dt>' + esc(p.label) + '</dt><dd>' + (Array.isArray(v) ? v.map(esc).join('<br>') || '—' : esc(v || '—')) + '</dd>'; }).join('') + '</dl><p class="dim">Limits: ' + esc(m.limits) + '</p></article>'; }).join('') + '</div>';

@@ -1395,6 +1395,8 @@
     });
   });
 
+  figure.sky = sky; figure.person = person; figure.star = star; figure.gear = gear; figure.lerp = lerp;   // for the thinking models' pictures (tools/toolkit/model-figures.js)
+
   // END MODELS
   return { ids: ids, figure: figure };
 });
