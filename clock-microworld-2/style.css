@@ -19,6 +19,14 @@ header {
   background: linear-gradient(90deg, #171810da, #18191085 84%, transparent);
   text-shadow: 0 1px 12px #120f0c;
 }
+#exhibit::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 52%, #0b0806a8 100%);
+}
+header, .controls, .crank, .reserves { z-index: 1; }
 p { margin: 0; }
 #place { color: #ddb981; font-size: .88rem; letter-spacing: .12em; }
 h1 { margin: 4px 0 6px; font-size: clamp(2rem, 4vw, 3.65rem); font-weight: 500; line-height: 1.1; }

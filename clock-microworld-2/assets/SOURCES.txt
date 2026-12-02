@@ -6,9 +6,6 @@ veneer.jpg, veneer-mobile.jpg, veneer-roughness.jpg:
   Cropped and graded to approximate aged, polished mahogany. Sapele is a
   related species, not the original wood or a scan of this clock. Desktop
   diffuse is 768 × 1024, mobile diffuse and shared roughness are 384 × 512.
-metal-roughness.jpg:
-  Metal Plate 02 (https://polyhaven.com/a/metal_plate_02).
-  Downsampled roughness data; the brass, steel and bronze colors are modeled.
 studio.hdr:
   Brown Photostudio 02 (https://polyhaven.com/a/brown_photostudio_02).
   Resampled to 512 × 256 for desktop; mobile uses generated PMREM lighting.

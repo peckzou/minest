@@ -48,3 +48,12 @@ not a contact or force solver. The tiny buildings remain on the seatboard so
 they do not obscure the trains.
 
 Check: node --test tests/spatial-home/clock-microworld.test.cjs
+
+Pre-delivery polish
+- Wood: darker, redder mahogany grade with a glossier clearcoat (French-polish look); boxwood-coloured stringing.
+- Metal: brass, steel, nickel and bronze are fully metallic with a generated smear/scratch roughness map
+  (the Poly Haven plate map showed as stripes on large parts and was removed); screws and hands are blued steel.
+- Motion: the hammer rebounds off the bell, the bell shivers after each blow, the weights sway while being wound,
+  the movement overview camera drifts slowly (not with reduced motion), dust motes float in the lamplight,
+  and the strike view caption counts the blows. The bell sound gained a short hammer thud.
+- A vignette frames the picture.

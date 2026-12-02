@@ -94,7 +94,7 @@
   function createCase(parent, brass, bright, dark) {
     const group=turn(parent,'Figured mahogany longcase',0,0,0);
     const mobile=root.matchMedia?.('(max-width: 760px), (pointer: coarse)').matches;
-    const veneer=material(0x673720,0,.72,{clearcoat:.34,clearcoatRoughness:.34,envMapIntensity:.57});
+    const veneer=material(0x4a2014,0,.58,{clearcoat:.72,clearcoatRoughness:.17,envMapIntensity:.8});
     const cross=veneer.clone();
     function applyVeneer(name,map) {
       veneer[name]=map;
@@ -106,12 +106,12 @@
     }
     texture(mobile?'veneer-mobile.jpg':'veneer.jpg',true,map=>{
       applyVeneer('map',map);
-      veneer.color.setRGB(.34,.35,.36);
+      veneer.color.setRGB(.30,.215,.175);
       cross.color.copy(veneer.color);
     });
     texture('veneer-roughness.jpg',false,map=>applyVeneer('roughnessMap',map));
-    const edge=material(0x562e20,0,.56,{clearcoat:.26,clearcoatRoughness:.36});
-    const inlay=material(0x785039,.04,.53,{clearcoat:.27,clearcoatRoughness:.35});
+    const edge=material(0x35170f,0,.5,{clearcoat:.7,clearcoatRoughness:.18,envMapIntensity:.8});
+    const inlay=material(0xb28a52,.02,.5,{clearcoat:.6,clearcoatRoughness:.2});
     const cloth=material(0x24120f,0,.96);
     const glass=material(0xe7eef2,.10,.12,{
       transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide,envMapIntensity:1.4
@@ -398,18 +398,30 @@
   }
 
   function createLongcase(parent) {
-    const brass = material(0xa9854c,.83,.58,{envMapIntensity:.54});
-    const bright = material(0xc29d5b,.89,.48,{envMapIntensity:.62});
-    const steel = material(0x263445,.84,.38,{envMapIntensity:.61});
-    const nickel = material(0x9b9f9b,.86,.45,{envMapIntensity:.62});
+    const brass = material(0xb08a4a,.95,.52,{envMapIntensity:.95});
+    const bright = material(0xd0a85c,1,.40,{envMapIntensity:1.05});
+    const steel = material(0x1b2f58,.92,.36,{envMapIntensity:1});
+    const nickel = material(0xa9aba6,.95,.40,{envMapIntensity:1});
     const dark = material(0x3f2517,.78,.52);
-    const forgedIron = material(0x323842,.78,.55);
-    const castBronze = material(0x916647,.88,.63,{envMapIntensity:.53});
-    const metalRoughness=texture('metal-roughness.jpg');
-    if (metalRoughness) for (const mat of [brass,bright,steel,nickel,castBronze]) {
-      mat.roughnessMap=metalRoughness;
-      mat.roughness=Math.min(1,mat.roughness*1.38);
-    }
+    const forgedIron = material(0x2b2f36,.85,.62,{envMapIntensity:.8});
+    const castBronze = material(0x94643c,.95,.55,{envMapIntensity:.9});
+    const metalRoughness=painted(256,256,c => {
+      c.fillStyle='#c4c4c4'; c.fillRect(0,0,256,256);
+      for(let i=0;i<900;i++) {
+        const x=i*73%256, y=i*151%256, shade=i%4;
+        c.fillStyle=shade===0?'rgba(255,255,255,.045)':shade===1?'rgba(70,70,70,.045)':'rgba(150,150,150,.04)';
+        c.beginPath(); c.ellipse(x,y,3+i%17,1+i%5,i*.7,0,tau); c.fill();
+      }
+      for(let i=0;i<260;i++) {
+        const y=i*97%256;
+        c.strokeStyle=i%2?'rgba(235,235,235,.10)':'rgba(90,90,90,.10)';
+        c.lineWidth=.6;
+        c.beginPath(); c.moveTo(i*41%256,y); c.lineTo(i*41%256+30+i%60,y+(i%5)-2); c.stroke();
+      }
+    }).map;
+    metalRoughness.encoding=T.LinearEncoding;
+    metalRoughness.wrapS=metalRoughness.wrapT=T.RepeatWrapping;
+    for (const mat of [brass,bright,steel,nickel,castBronze]) mat.roughnessMap=metalRoughness;
     const fileMarks = painted(256,256,c => {
       c.fillStyle='#736d65'; c.fillRect(0,0,256,256);
       for(let i=0;i<340;i++) {
@@ -432,7 +444,7 @@
     const filed = brass.clone();
     for(const mat of [filed,forgedIron]){
       mat.bumpMap=fileMarks;
-      mat.bumpScale=.0018;
+      mat.bumpScale=.0005;
     }
     const cord = material(0xa18b65,.1,.8);
     const {group:frame,hoodDoor,trunkDoor} = createCase(parent,brass,bright,dark);
@@ -628,7 +640,7 @@
     }
     snailShape.closePath();
     const snailMetal=filed.clone();
-    snailMetal.color.copy(dark.color);
+    snailMetal.color.copy(nickel.color).multiplyScalar(.55);
     profile(snail,snailMetal,snailShape,0,0,0,.072,0);
     const rackShape=new T.Shape();
     rackShape.moveTo(0,0);
@@ -691,12 +703,14 @@
     const reserve=[8,7], winding=[0,0];
     let lastTime=0, clockTime=0, stoppedAt=0;
     let nextHour=Math.floor(startClock/3600)+1;
-    let event, queuedDemo, strikes=0, delivered=0, lockTime=0;
+    let event, queuedDemo, strikes=0, delivered=0, lockTime=0, rung=-99;
+    const sway=[0,0];
     function release(time,count,automatic=false) {
       event={last:time,age:0,count,automatic};
       delivered=0;
     }
-    function updateStrike(time, before, onBlow) {
+    function updateStrike(time, before, heard) {
+      const onBlow=(n,count)=>{ rung=time; heard?.(n,count); };
       for (;;) {
         const due=nextHour*3600-startClock-warningTime;
         if (!event && clockTime>=due) {
@@ -712,7 +726,7 @@
           event.last=time;
           break;
         }
-        for (;delivered<event.count;delivered++) onBlow?.(delivered+1,event.count);
+        for (;delivered<event.count;delivered++) onBlow(delivered+1,event.count);
         strikes+=event.count;
         lockTime=event.last+elapsed;
         event=null;
@@ -728,7 +742,7 @@
       const cycle=progress%1;
       const count=event?.count ?? 0;
       const blows=Math.min(count,Math.floor(progress+(1-impact)));
-      for (;delivered<blows;delivered++) onBlow?.(delivered+1,count);
+      for (;delivered<blows;delivered++) onBlow(delivered+1,count);
       const advance=progress + .10*warningProgress*(1-clamp(progress/.22));
       pin.rotation.z=-tau*(strikes+advance)/hammerPins;
       strikeGreat.rotation.z=-pin.rotation.z*strikePinionLeaves/strikeWheelTeeth;
@@ -737,7 +751,11 @@
       fly.rotation.z=-warning.rotation.z*36/8;
       const lifting=ease(clamp((cycle-.22)/.31));
       const falling=ease(clamp((cycle-.59)/(impact-.59)));
-      hammer.rotation.z=-.37*lifting*(1-falling);
+      const rebound=event && cycle>impact && progress<count ? Math.sin(Math.PI*clamp((cycle-impact-.015)/.13)) : 0;
+      hammer.rotation.z=-.37*lifting*(1-falling)-.055*rebound;
+      const ringing=Math.max(0,time-rung), shiver=Math.exp(-ringing*2.6)*Math.sin(ringing*61);
+      bell.rotation.z=.016*shiver;
+      bell.scale.setScalar(1+.006*shiver);
       const gathered=Math.floor(progress)+ease(clamp((cycle-.79)/.20));
       rack.rotation.z=-rackPitch*(count-gathered)*ease(clamp((warningProgress-.69)/.31));
       hook.rotation.z=event ? .21*(1-clamp((warningProgress-.84)/.16))*ease(warningProgress) : 0;
@@ -769,9 +787,12 @@
       pendulum.rotation.z = .037*swing;
       anchor.rotation.z = -.135*swing;
       const strikeState=updateStrike(time,before,onBlow);
+      const lastSway=lastTime;
       lastTime=time;
       for(const [i,{g,pulley,lines}] of weights.entries()){
         pulley.position.y=-12.56+reserve[i]*tau*cableRadius/2;
+        sway[i]*=Math.exp(-Math.max(0,time-lastSway)*.9);
+        pulley.rotation.z=.05*sway[i]*Math.sin(time*5.3+i);
         lines.forEach(line => {
           const high=g.position.y;
           line.scale.y = high-pulley.position.y;
@@ -786,6 +807,7 @@
       wind(train, radians) {
         const turns=Math.min(Math.max(0,radians)/tau,full-reserve[train]);
         reserve[train]+=turns;
+        if (turns>0) sway[train]=Math.min(1,sway[train]+turns*4);
         const previous=winding[train];
         winding[train]+=turns;
         (train ? strikeDrum : goingDrum).rotation.z = -tau*winding[train];

@@ -130,6 +130,14 @@
   dialFill.target.position.set(0,2.1,0);
   dialFill.visible=false;
   scene.add(dialFill,dialFill.target);
+  const motes=new T.BufferGeometry(), moteHome=[];
+  for(let i=0;i<150;i++) moteHome.push(Math.sin(i*12.9898)*.30,1.25+1.15*Math.sin(i*78.233)*Math.cos(i*3.1),.34+.26*Math.sin(i*39.425));
+  motes.setAttribute('position',new T.Float32BufferAttribute(moteHome.slice(),3));
+  const dust=new T.Points(motes,new T.PointsMaterial({color:0xffd9a0,size:.0028,transparent:true,opacity:.22,
+    depthWrite:false,blending:T.AdditiveBlending}));
+  dust.name='Dust motes in the lamplight';
+  dust.frustumCulled=false;
+  scene.add(dust);
   const camera = new T.PerspectiveCamera(39, 1, .01, 130);
   const target = new T.Vector3();
   const look = (x,y,z,a,b,c) => { camera.position.set(x,y,z); camera.lookAt(target.set(a,b,c)); };
@@ -165,8 +173,10 @@
       oscillator.start(start); oscillator.stop(start+decay);
     }
   }
-  function bell() {
+  function bell(n,count) {
+    if (state==='city' && movementView==='strike') caption.textContent='钟锤落下：第 '+n+' 下，共 '+count+' 下。';
     if (!audible || audio?.state !== 'running') return;
+    ring([[92,.05,.09],[2140,.012,.03]]);
     ring([[157,.035,6.2],[315,.055,5.8],[379,.034,4.3],[467,.025,3.4],[634,.022,2.8],[791,.012,1.5],[1229,.009,.61]]);
   }
   function wind(train, radians) {
@@ -307,6 +317,10 @@
     study.visible = clock.frame.visible = clock.face.dial.visible = exterior;
     if (!paused) mechanism += Math.min(dt, .15);
     clock.update(mechanism, bell);
+    const motePosition=motes.attributes.position;
+    for(let i=0;i<motePosition.count;i++) motePosition.setXYZ(i,moteHome[i*3]+.03*Math.sin(mechanism*.11+i),
+      moteHome[i*3+1]+.04*Math.sin(mechanism*.07+i*1.7),moteHome[i*3+2]+.03*Math.cos(mechanism*.09+i*2.3));
+    motePosition.needsUpdate=true;
     if (state==='wind') {
       const x=tall ? -.055 : .025;
       look(x,1.61,Math.max(2.32,.85/camera.aspect),x,1.61,.10);
@@ -341,7 +355,8 @@
     } else {
       const q = state === 'dive' ? ease((elapsed-2.32)/(4.65-2.32)) : 1;
       if (strikeView) lookMovement(.47,2.28,tall ? Math.max(1.15,.69/camera.aspect) : .85,tall ? .16 : .092,2.103,.065);
-      else lookMovement(lerp(.39,.27,q), lerp(2.28,2.22,q),
+      const drift=motion.matches || state!=='city' ? 0 : Math.sin(mechanism*.21);
+      if (!strikeView) lookMovement(lerp(.39,.27,q)+.05*drift, lerp(2.28,2.22,q)+.012*Math.sin(mechanism*.13)*Math.abs(drift),
         lerp(.63,Math.max(.86,1.22/camera.aspect),q),
         lerp(0,tall ? .016 : -.10,q),lerp(2.06,2.045,q),-.025);
       focus = camera.position.distanceTo(target);
