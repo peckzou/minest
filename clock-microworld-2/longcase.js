@@ -447,6 +447,13 @@
       mat.bumpScale=.0005;
     }
     const cord = material(0xa18b65,.1,.8);
+    const turned = points => new T.LatheGeometry(points.map(([a,b])=>new T.Vector2(a,b)),28);
+    function screw(parent,x,y,z,r,slotTurn=0) {
+      const head=mesh(parent,turned([[0,0],[r,0],[r,r*.24],[r*.82,r*.48],[r*.42,r*.62],[0,r*.66]]),steel,x,y,z);
+      head.rotation.x=Math.PI/2;
+      box(parent,dark,x,y,z+r*.60,r*1.72,r*.20,r*.20).rotation.z=slotTurn;
+      return head;
+    }
     const {group:frame,hoodDoor,trunkDoor} = createCase(parent,brass,bright,dark);
     const face = createDial(parent,brass,bright,steel);
     const m = turn(parent,'Eight-day movement',0,dialHeight,.008);
@@ -475,15 +482,17 @@
       pillar.name='Turned baluster pillar';
       pillar.rotation.x=Math.PI/2;
       for(const z of [-.77,.39]) cylinder(structures,bright,x,y,z,.124,.053);
-      cylinder(structures,steel,x,y,.48,.074,.06);
-      box(structures,dark,x,y,.512,.108,.016,.004).name='Slotted pillar screw';
+      screw(structures,x,y,.536,.082,x*2+y).name='Slotted pillar screw';
     }
     const module = .018;
     const arbors = [];
     function arbor(name,x,y) {
       const g = turn(m,name,x,y,0);
       arbors.push(g);
-      cylinder(g,nickel,0,0,-.18,.033,1.63);
+      const shaft=mesh(g,turned([[0,-.815],[.013,-.815],[.013,-.762],[.027,-.752],[.031,-.70],[.036,-.30],
+        [.040,0],[.036,.30],[.031,.70],[.027,.752],[.013,.762],[.013,.815],[0,.815]]),nickel,0,0,-.18);
+      shaft.name='Tapered arbor with turned pivots';
+      shaft.rotation.x=Math.PI/2;
       return g;
     }
     function gear(g,teeth,z,open=true,mod=module,phase=0,rake=0) {
@@ -491,7 +500,10 @@
         open ? .036 : .091,open ? mod*.15 : mod*.12);
       item.name = open ? 'Crossed wheel • '+teeth+' teeth' : 'Hardened pinion • '+teeth+' leaves';
       item.rotation.z = phase;
-      cylinder(g,brass,0,0,z+.064,teeth*mod*(open?.118:.20),.08);
+      const hub=teeth*mod*(open?.118:.20);
+      if (open) mesh(g,turned([[0,-.04],[hub,-.04],[hub,-.014],[hub*.84,-.004],[hub*.74,.026],[hub*.52,.04],[0,.04]]),
+        brass,0,0,z+.064).rotation.x=Math.PI/2;
+      else cylinder(g,brass,0,0,z+.064,hub,.08);
       return item;
     }
     function link(g,n,pin,dir,name,z,mod=module) {
@@ -509,7 +521,12 @@
       for(let i=0;i<24;i++) molding(barrel,cord,0,0,-.755+i*.014,cableRadius,.006);
       for(const z of [-.77,-.40]) cylinder(barrel,bright,0,0,z,.162,.034);
       gear(barrel,24,-.366,false,.012).name='24-tooth winding ratchet';
-      rod(g,forgedIron,[.17,.13,-.30],[.125,.041,-.30],.020);
+      rod(g,forgedIron,[.17,.13,-.30],[.125,.041,-.30],.020).name='Ratchet click';
+      screw(g,.17,.13,-.285,.026,.6);
+      const clickSpring=mesh(g,new T.TorusGeometry(.215,.008,6,22,1.35),steel,0,0,-.30);
+      clickSpring.name='Click spring';
+      clickSpring.rotation.z=.72;
+      screw(g,.215*Math.cos(2.07),.215*Math.sin(2.07),-.292,.02,1.2);
       return barrel;
     }
     const center = arbor('Going • centre wheel',0,0);
@@ -542,19 +559,19 @@
     cylinder(warning,steel,.103,0,.49,.023,.126);
 
     const bridge = turn(m,'Cutaway front plate bearings',0,0,0);
+    const front=new T.Shape();
+    for (const [i,[x,y]] of [[-1.95,-1.02],[1.95,-1.02],[2.05,-.92],[2.05,1.20],
+      [1.95,1.32],[-1.95,1.32],[-2.05,1.22],[-2.05,-.92]].entries()) front[i ? 'lineTo' : 'moveTo'](x,y);
+    front.closePath();
     for (const side of [-1,1]) {
-      const section=new T.Shape();
-      section.moveTo(0,-1.02); section.lineTo(.31,-1.02); section.lineTo(.31,1.32);
-      section.lineTo(.04,1.32); section.lineTo(-.02,1.24); section.lineTo(.08,.86);
-      section.lineTo(0,.28); section.lineTo(.09,-.18); section.lineTo(-.04,-.81); section.closePath();
-      profile(bridge,brass,section,side===1?1.77:-1.77,0,.45,.07,.016).scale.x=side;
-      for(const y of [-.88,1.17]){
-        cylinder(bridge,steel,side*1.89,y,.539,.086,.036);
-        box(bridge,dark,side*1.89,y,.558,.122,.016,.004);
-      }
+      const opening=new T.Path();
+      for (const [i,[x,y]] of [[.17,-.76],[1.66,-.76],[1.73,-.69],[1.73,1.07],[1.66,1.14],[.17,1.14],
+        [.13,1.08],[.13,-.70]].entries()) opening[i ? 'lineTo' : 'moveTo'](side*x,y);
+      opening.closePath();
+      front.holes.push(opening);
     }
-    rod(bridge,brass,[-1.84,-.90,.45],[-1.20,-.90,.45],.05);
-    rod(bridge,brass,[1.20,-.90,.45],[1.84,-.90,.45],.05);
+    profile(bridge,brass,front,0,0,.45,.07,.016).name='Skeletonised front plate';
+    for (const y of [-.52,.52]) screw(bridge,0,y,.536,.05,y);
     const ax = escape.position.x, ay = escape.position.y+.29;
     for(const g of arbors){
       const {x,y}=g.position;
@@ -589,6 +606,13 @@
     rod(anchor,nickel,[-.084,-1.84,-.20],[.084,-1.84,-.20],.037);
     const pendulum=turn(m,'Seconds pendulum and suspension spring',ax,ay,-.52);
     box(structures,nickel,ax,ay+.14,-.53,.072,.28,.028);
+    const cock=turn(structures,'Back cock carrying the suspension',ax,ay+.30,-.66);
+    box(cock,brass,0,0,0,.44,.085,.46);
+    box(cock,brass,0,.03,.20,.13,.11,.09);
+    for (const side of [-1,1]) {
+      box(cock,brass,side*.17,-.11,-.20,.10,.30,.07);
+      screw(cock,side*.17,-.16,-.165,.034,side);
+    }
     const bobY=-.994/m.scale.y;
     rod(pendulum,brass,[0,0,0],[0,bobY-.79,0],.033);
     const bob=mesh(pendulum,new T.LatheGeometry([[0,-.14],[.32,-.112],[.62,-.064],
@@ -605,6 +629,9 @@
       cylinder(pulley,brass,0,0,.07,.17,.12);
       molding(pulley,nickel,0,0,.02,.163,.017);
       rod(pulley,nickel,[0,-.10,0],[0,-.35,0],.026);
+      for (const z of [-.02,.16]) box(pulley,nickel,0,-.09,z,.05,.34,.012);
+      mesh(pulley,new T.TorusGeometry(.055,.014,8,20,Math.PI),nickel,0,-.30,0).rotation.z=Math.PI;
+      mesh(pulley,turned([[0,0],[.224,0],[.20,.05],[.09,.085],[0,.09]]),bright,0,-.318,0);
       mesh(pulley,new T.CylinderGeometry(.209,.209,.96,40),brass,0,-.82,0);
       for(const y of [-.35,-1.29]) mesh(pulley,new T.CylinderGeometry(.224,.224,.064,40),bright,0,y,0);
       const lines=[-.12,.12].map(offset=>mesh(m,new T.CylinderGeometry(.012,.012,1,8),cord,x+offset,0,-.60));
@@ -670,7 +697,16 @@
     const hammer=turn(m,'Hammer and pin-lift tail',1.662,.60,.59);
     rod(hammer,forgedIron,[0,0,0],[-.065,-.401,-.034],.028);
     rod(hammer,forgedIron,[0,0,0],[.323,.469,-.25],.036);
-    cylinder(hammer,forgedIron,.323,.469,-.25,.086,.111);
+    mesh(hammer,turned([[0,-.07],[.074,-.07],[.092,-.052],[.068,-.022],[.068,.022],[.092,.052],[.074,.07],[0,.07]]),
+      forgedIron,.323,.469,-.25).rotation.x=Math.PI/2;
+    const hammerSpring=turn(m,'Hammer spring and stop',1.90,.10,.59);
+    rod(hammerSpring,steel,[0,0,0],[-.20,.36,0],.013);
+    rod(hammerSpring,steel,[-.20,.36,0],[-.31,.41,0],.011);
+    screw(hammerSpring,0,0,.02,.04,.4);
+    cylinder(hammerSpring,nickel,-.02,.70,0,.022,.12);
+    const rackSpring=turn(m,'Rack spring',-.42,.98,1.46);
+    rod(rackSpring,steel,[0,0,0],[.55,.02,0],.010);
+    screw(rackSpring,0,0,.015,.032,1);
     const bell=mesh(m,new T.LatheGeometry([
       [0,.39],[.09,.39],[.135,.33],[.19,.30],[.28,.25],[.36,.14],[.415,0],
       [.429,0],[.428,.063],[.375,.195],[.295,.29],[.18,.355],[.12,.42],[0,.42]
@@ -684,16 +720,51 @@
     cylinder(bellStand,nickel,0,-.015,.096,.049,.022);
     box(bellStand,dark,0,-.015,.109,.076,.012,.004);
     molding(m,brass,1.66,1.085,-.02,.415,.020).rotation.x=Math.PI/2;
-    const city = turn(m,'Miniature houses on the seatboard',0,-1.46,.29);
-    box(city,dark,0,-.035,-.10,4.12,.08,1.75);
-    const glazing = material(0xc98d42,.15,.51,{ emissive: 0xa75e26, emissiveIntensity:.45 });
-    for(let i=0;i<27;i++) {
-      const x=(i%9-4)*.40+(i%2)*.06,z=.29-Math.floor(i/9)*.26,h=.056+(i*19%7)*.015;
-      box(city,i%3?dark:brass,x,h/2,z,.135,h,.116);
-      const roof=mesh(city,new T.ConeGeometry(.105,.056,4),steel,x,h+.025,z);
-      roof.rotation.y=Math.PI/4;
-      for(const dx of [-.035,.035]) box(city,glazing,x+dx,h*.64,z+.059,.023,.032,.006);
+    const seatWood=material(0x4a3020,0,.74);
+    seatWood.bumpMap=fileMarks;
+    seatWood.bumpScale=.0012;
+    const streetWood=material(0x3d2819,0,.8);
+    box(m,seatWood,0,-1.495,.19,4.12,.08,1.75).name='Oak seatboard';
+    const town = turn(m,'Miniature houses on the seatboard',0,-1.46,.29);
+    town.visible=false;
+    const glazing = material(0xc98d42,.15,.51,{ emissive: 0xffa040, emissiveIntensity:1.1 });
+    const plaster=[0xd8c7a3,0xc9a777,0xb9c2bd,0xcf9b7c].map(c=>material(c,0,.86));
+    const roofing=[material(0x47525d,.1,.68),material(0x8a4a33,0,.8)];
+    const lampGlow=new T.MeshBasicMaterial({color:0xffd58a});
+    const cobble=material(0x77716a,0,.9);
+    cobble.bumpMap=castTexture;
+    cobble.bumpScale=.004;
+    box(town,streetWood,0,.006,-.10,4.10,.002,1.73);
+    for (const z of [.38,-.38]) box(town,cobble,0,.0075,z,4.0,.003,.20);
+    box(town,cobble,0,.0075,-.02,.22,.003,1.5);
+    const townBlocks=[];
+    let houses=0;
+    for (const [z,face] of [[.62,-1],[.14,1],[-.14,-1],[-.62,1]]) for (let col=-6;col<6;col++) {
+      const x=(col+.5)*.31+Math.sign(col+.5)*.06, i=houses++;
+      if (z===-.62 && x>-1.45 && x<-.15) continue;
+      const w=.17+(i*7%4)*.012, d=.15, h=.09+(i*19%6)*.016, roofH=.05+(i%3)*.012;
+      const g=turn(town,'House',x,0,z);
+      g.rotation.y=face>0 ? 0 : Math.PI;
+      box(g,plaster[i%4],0,h/2,0,w,h,d);
+      const gable=new T.Shape();
+      gable.moveTo(-w/2-.012,0); gable.lineTo(w/2+.012,0); gable.lineTo(0,roofH); gable.closePath();
+      mesh(g,new T.ExtrudeGeometry(gable,{depth:d+.024,bevelEnabled:false}),roofing[i%2],0,h,-d/2-.012);
+      box(g,roofing[1],w*.26,h+roofH*.75,-.02,.022,roofH,.022);
+      box(g,dark,-w*.24,.026,d/2+.002,.03,.052,.005);
+      box(g,i%5 ? glazing : steel,w*.2,.045,d/2+.002,.034,.034,.004);
+      for (const wx of [-w*.24,w*.2]) if (h>.11) box(g,(i+Math.round(wx*90))%4 ? glazing : steel,wx,h-.028,d/2+.002,.03,.034,.004);
+      for (const wx of [-w*.22,w*.22]) box(g,i%3 ? glazing : steel,wx,h*.55,-d/2-.002,.03,.034,.004);
+      townBlocks.push([x,z,w/2+.022,d/2+.022]);
     }
+    for (let i=-3;i<=3;i++) for (const z of [.47,-.29]) {
+      const x=i*.62+.31*(z>0);
+      rod(town,forgedIron,[x,0,z],[x,.085,z],.004);
+      box(town,forgedIron,x,.087,z,.016,.004,.016);
+      mesh(town,new T.SphereGeometry(.0085,10,8),lampGlow,x,.096,z,false);
+    }
+    cylinder(town,brass,0,.012,.38,.07,.024).rotation.x=0;
+    mesh(town,new T.SphereGeometry(.018,12,8),bright,0,.05,.38);
+    rod(town,nickel,[0,.024,.38],[0,.05,.38],.006);
     const startClock=2*3600+3594;
     const strikePeriod=1.18, warningTime=.85, impact=.70;
     const hourCount = hour => hour % 12 || 12;
@@ -802,7 +873,7 @@
       return strikeState;
     }
     return {
-      frame, face, hoodDoor, trunkDoor, movement: m, update,
+      frame, face, hoodDoor, trunkDoor, movement: m, update, town, townBlocks,
       levels: () => reserve.map(turns=>turns/full),
       wind(train, radians) {
         const turns=Math.min(Math.max(0,radians)/tau,full-reserve[train]);

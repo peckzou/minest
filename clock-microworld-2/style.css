@@ -83,3 +83,21 @@ meter { width: 6em; accent-color: #d2a660; }
     gap: 4px 10px;
   }
 }
+#pad {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(84px, calc(env(safe-area-inset-bottom) + 84px));
+  z-index: 1;
+  display: grid;
+  grid-template: "a f b" 48px "l k r" 48px / 48px 48px 48px;
+  gap: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#pad[hidden] { display: none; }
+#pad button { min-width: 0; padding: 0; font-size: 16px; touch-action: none; }
+#go-forward { grid-area: f; }
+#go-left { grid-area: l; }
+#go-back { grid-area: k; }
+#go-right { grid-area: r; }

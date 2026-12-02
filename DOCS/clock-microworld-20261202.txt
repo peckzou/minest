@@ -57,3 +57,13 @@ Pre-delivery polish
   the movement overview camera drifts slowly (not with reduced motion), dust motes float in the lamplight,
   and the strike view caption counts the blows. The bell sound gained a short hammer thud.
 - A vignette frames the picture.
+
+Movement shapes, walking mode and the study
+- Movement: skeletonised front plate (one plate with two windows), tapered arbors with turned pivots, turned wheel
+  collets, domed slotted blued screws, click springs, hammer spring and stop, rack spring, back cock, weight hooks.
+- The seatboard is a plain oak board. The miniature houses ('Miniature houses on the seatboard') are hidden and only
+  appear in walking mode: 步行进入微观世界 in the movement view puts the camera on the town's street at eye height.
+  Arrow keys / W A S D walk and turn, dragging looks around, the on-screen pad does the same on touch screens.
+  Houses and the board edge stop the walker.
+- Study: canvas-painted wallpaper, grained oak wainscot with raised panels, plank floor, rug, varied books with gilt
+  bands, two wall sconces with lights and two framed pictures.

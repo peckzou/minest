@@ -337,3 +337,20 @@ for (const [i,[w,h]] of [[844,390],[740,360],[667,375],[390,844],[360,640]].entr
   assert.ok(right<left,'winding targets are distinct at '+w+' × '+h);
   assert.ok(parseFloat(going.height)>=44 && parseFloat(strike.height)>=44);
 }
+controls.get('#hood').click();
+const town=renderedScene.getObjectByName('Miniature houses on the seatboard');
+assert.equal(town.visible,false,'the miniature houses stay hidden outside walking mode');
+controls.get('#enter').click();
+frame(4400);
+assert.equal(town.visible,false,'the movement view shows no houses');
+controls.get('#walk').click();
+assert.equal(town.visible,true,'walking mode reveals the houses');
+frame(4416);
+const startX=renderedCamera.position.x;
+controls.get('#go-forward').pointerdown({ preventDefault() {} });
+for (let i=1;i<=400;i++) frame(4416+i*50);
+assert.ok(renderedCamera.position.x>startX,'holding forward walks along the street');
+const street=town.worldToLocal(renderedCamera.position.clone());
+assert.ok(Math.abs(street.x)<1.98 && Math.abs(street.z-.38)<1e-6,'the walker stops at the edge of the seatboard');
+controls.get('#walk').click();
+assert.equal(town.visible,false,'leaving walking mode hides the houses again');
