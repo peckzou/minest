@@ -316,6 +316,19 @@ body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
 .cs-step-pill.done{color:var(--brass);border-color:rgba(201,162,74,.45);background:rgba(201,162,74,.1)}
 .cs-step-pill.on{color:#fff;font-weight:700;border-color:var(--g);background:color-mix(in srgb,var(--g) 28%,rgba(24,14,8,.92));box-shadow:0 0 10px color-mix(in srgb,var(--g) 40%,transparent)}
 .cs-step-status{margin-top:5px;font-size:10px;color:var(--ink);letter-spacing:.04em;text-transform:none;opacity:.88}
+/* Touch-friendly Console Zone Camera Focus Bar (#deskFocus) */
+#deskFocus{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + var(--tkbh,0px));z-index:7;display:flex;gap:6px;padding:5px 7px;
+  border-radius:999px;background:rgba(16,11,7,.84);border:1px solid rgba(201,162,74,.38);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45);transition:bottom .2s ease}
+#deskFocus[hidden],body.hud-off #deskFocus{display:none!important}
+#deskFocus button{all:unset;cursor:pointer;min-height:36px;padding:0 13px;border-radius:999px;font:700 12px/1 "PingFang SC",system-ui,sans-serif;
+  letter-spacing:.04em;color:rgba(241,231,216,.78);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;transition:all .16s ease;-webkit-tap-highlight-color:transparent}
+#deskFocus button:hover{color:#fff;background:rgba(255,255,255,.08)}
+#deskFocus button.on{color:#fff;background:color-mix(in srgb,var(--g) 32%,rgba(38,24,12,.95));box-shadow:inset 0 0 0 1px var(--g),0 0 12px color-mix(in srgb,var(--g) 35%,transparent)}
+@media (pointer:coarse),(max-width:760px){
+  #deskFocus{gap:4px;padding:5px 6px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+  #deskFocus::-webkit-scrollbar{display:none}
+  #deskFocus button{min-height:40px;padding:0 12px;font-size:12.5px}
+}
 @media (max-width:560px){
   .cs-style-grid{grid-template-columns:repeat(2,1fr)}.cs-carrier-grid{grid-template-columns:repeat(2,1fr)}
 }
@@ -787,35 +800,19 @@ const legs4 = (cx, cz, w, d, h, r, mat, inset = 0.05) => { for (const sx of [-1,
   S(B(2.18, 0.026, 0.022), M.brass, 1.84, TOP_Y - 0.015, 1.09);
   legs4(1.84, 0.82, 2.16, 0.54, TOP_Y - 0.072, 0.085, M.iron, 0.08);
 
-  // Right Wing Equipment: Rotary Brass Guillotine Cutter + Blank Stock Stack (open right-front bay hosts the interactive 3D Artisan Color Palette!)
-  S(B(0.42, 0.028, 0.36), M.walnut, 2.34, TOP_Y + 0.014, 0.78);
-  S(B(0.025, 0.035, 0.40), M.steel, 2.14, TOP_Y + 0.035, 0.78);
-  S(B(0.012, 0.09, 0.44), M.brass, 2.12, TOP_Y + 0.075, 0.78, -0.28);
-  for (let i = 0; i < 6; i++) S(B(0.16, 0.008, 0.22), i % 2 ? M.paper : M.cream, 2.08 + (i % 2) * 0.01, TOP_Y + 0.008 + i * 0.009, 0.22, 0, 0.05 * i);
+  // Clean, Uncluttered U-Cockpit Surfaces: Left Wing (`Sample Archive` + `Work Station`), Center (`Typewriter`), Right Wing (`Mode Console` + `Color Palette`)!
+  S(B(0.76, 0.008, 0.44), M.leather, 0, TOP_Y + 0.004, 0.30);
+  S(B(0.78, 0.005, 0.46), M.brass, 0, TOP_Y + 0.002, 0.30);
 
-  // Center Operator Cockpit Pad + Twin Analog Telemetry Meters flanking the Typewriter!
-  S(B(0.84, 0.008, 0.46), M.leather, 0, TOP_Y + 0.004, 0.30);
-  S(B(0.86, 0.005, 0.48), M.brass, 0, TOP_Y + 0.002, 0.30);
-  for (const sx of [-0.48, 0.48]) {
-    S(B(0.14, 0.11, 0.10), M.iron, sx, TOP_Y + 0.055, 0.14, -0.35);
-    S(C(0.042, 0.02, 20), M.brass, sx, TOP_Y + 0.072, 0.18, Math.PI / 2 - 0.35);
-    S(C(0.035, 0.022, 20), M.dial, sx, TOP_Y + 0.073, 0.182, Math.PI / 2 - 0.35);
-  }
-
-  // Far-Left Metrology Stage: Ø 0.72m Geared Specimen Turntable + Articulated Loupe Boom + Heavy Vise!
+  // Far-Left Metrology Stage: Ø 0.72m Geared Specimen Turntable + Articulated Loupe Boom!
   S(C(0.37, 0.034, 42), M.brass, DISPLAY.x, TOP_Y + 0.017, RAIL_Z);
   S(new THREE.TorusGeometry(0.38, 0.012, 10, 48), M.iron, DISPLAY.x, TOP_Y + 0.022, RAIL_Z, Math.PI / 2);
-  // Articulated Inspection Magnifier & Spotlight Boom beside DISPLAY turntable
   S(C(0.06, 0.03, 18), M.iron, DISPLAY.x - 0.52, TOP_Y + 0.015, RAIL_Z - 0.28);
   rod(V(DISPLAY.x - 0.52, TOP_Y + 0.03, RAIL_Z - 0.28), V(DISPLAY.x - 0.44, TOP_Y + 0.46, RAIL_Z - 0.20), 0.012, M.brass);
   rod(V(DISPLAY.x - 0.44, TOP_Y + 0.46, RAIL_Z - 0.20), V(DISPLAY.x - 0.18, TOP_Y + 0.56, RAIL_Z - 0.05), 0.010, M.brass);
   S(new THREE.TorusGeometry(0.085, 0.012, 10, 28), M.brass, DISPLAY.x - 0.14, TOP_Y + 0.55, RAIL_Z - 0.02, Math.PI / 2 + 0.25, 0.2);
   S(C(0.078, 0.006, 24), glassMat, DISPLAY.x - 0.14, TOP_Y + 0.55, RAIL_Z - 0.02, 0.25, 0, -0.2);
-  // Precision Granite Surface Block, Spools & Heavy Bench Vise on Left Wing
-  S(B(0.38, 0.045, 0.28), M.iron, -2.52, TOP_Y + 0.022, 0.24);
-  S(C(0.06, 0.08, 20), M.walnut, -1.58, TOP_Y + 0.04, 0.26); S(C(0.05, 0.068, 20), M.copper, -1.58, TOP_Y + 0.04, 0.26);
-  for (let i = 0; i < 7; i++) S(C(0.006, 0.78, 8), glassMat, -1.68, TOP_Y + 0.008 + (i % 2) * 0.01, -0.02 + i * 0.02, 0, 0, Math.PI / 2);
-  S(B(0.18, 0.075, 0.11), M.iron, -2.28, TOP_Y + 0.038, 0.92); S(B(0.18, 0.038, 0.016), M.steel, -2.28, TOP_Y + 0.09, 0.95); S(B(0.18, 0.038, 0.016), M.steel, -2.28, TOP_Y + 0.09, 0.89);
+  S(B(0.36, 0.042, 0.26), M.iron, -2.54, TOP_Y + 0.021, 0.22);
 
   // Integrated Automated Crating Cradle on Right End of Master Console (PACK_X = 2.48)
   S(B(0.92, 0.022, 0.72), M.iron, PACK_X, TOP_Y + 0.011, RAIL_Z);
@@ -873,7 +870,7 @@ function pendant(x, z, int) {
 }
 pendant(0.12, -0.22, 8.2); pendant(-2.05, -0.15, 5.2); pendant(2.15, 0.10, 5.4); pendant(5.45, -0.25, 5.2); pendant(9.05, 0.35, 5.8);
 const deskLamp = (() => {
-  const b = V(-0.68, TOP_Y, 0.26), el = V(-0.76, 1.08, 0.22), hd = V(-0.64, 1.12, 0.46), tg = V(-0.05, TOP_Y, 0.34);
+  const b = V(-0.46, TOP_Y, 0.09), el = V(-0.54, 1.12, 0.06), hd = V(-0.36, 1.16, 0.28), tg = V(-0.02, TOP_Y, 0.30);
   S(C(0.075, 0.025, 24), M.iron, b.x, b.y + 0.0125, b.z); rod(V(b.x, b.y + 0.02, b.z), el, 0.009, M.brass); rod(el, hd, 0.008, M.brass);
   S(new THREE.SphereGeometry(0.016, 10, 8), M.brass, el.x, el.y, el.z);
   const dir = _v2.subVectors(tg, hd).normalize().clone();
@@ -2322,7 +2319,7 @@ const normWord = s => String(s ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
 const BUSY_MSG = 'Still moving — try again in a moment';
 const FULL_MSG = 'The shelf is full';
 const DB = { lists: [], items: [] };
-const ui = { listId: null, entryId: null, view: 'third', gas: 'neon', mode: 'neon', customHex: null, panel: null, filter: 'all', selected: null, details: null, confirmDel: null,
+const ui = { listId: null, entryId: null, view: 'third', deskZone: 'all', gas: 'neon', mode: 'neon', customHex: null, panel: null, filter: 'all', selected: null, details: null, confirmDel: null,
   newOpen: false, newTitle: '', newWords: '', shopPick: null, verify: null };
 let ls, memOnly = false;
 try { ls = window.localStorage; ls.setItem('__mtw', '1'); ls.removeItem('__mtw'); } catch (e) { ls = memoryStorage(); memOnly = true; }
@@ -2931,7 +2928,7 @@ const CTRL = {
   orb:     { lever: ['WIRE'],   valve: ['GLOW'],   sw: ['POWER'], make: ['sw', 'lever'],  finish: ['valve'] },
   trophy:  { lever: ['ETCH'],   valve: ['POLISH'], sw: ['LASER'], make: ['sw', 'lever'],  finish: ['valve'] },
 };
-const STATION = { x: -1.16, z: 0.84, stand: { x: -1.16, z: 1.42 }, y: 0.98 };
+const STATION = { x: -1.86, z: 0.84, stand: { x: -1.86, z: 1.42 }, y: 0.98 };
 const flow = { phase: 'type', draft: '', order: [], auto: false, ctl: { lever: false, valve: false, sw: false }, autoT: 0, packing: false, walkT: 0 };
 const ctlOn = k => !!flow.ctl[k];
 const ctlSpec = () => CTRL[cur.mode] || CTRL.neon;
@@ -2986,6 +2983,17 @@ const station = (() => {
   const clipC = document.createElement('canvas'); clipC.width = 256; clipC.height = 320; const clipTex = new THREE.CanvasTexture(clipC); clipTex.colorSpace = THREE.SRGBColorSpace;
   const clip = mesh(new THREE.PlaneGeometry(0.18, 0.225), std({ map: clipTex, roughness: 0.9, envMapIntensity: 0.15 }), mast, 0, 0.31, 0.008); clip.visible = false;
   mesh(B(0.07, 0.02, 0.02), M.brass, mast, 0, 0.44, 0.012);
+  // Large invisible touch-friendly hit-boxes around each of the 4 station controls!
+  const stationHits = [
+    ['lever', -0.22],
+    ['valve', -0.07],
+    ['sw', 0.08],
+    ['pack', 0.23],
+  ].map(([k, sx]) => {
+    const hb = mesh(B(0.145, 0.26, 0.22), new THREE.MeshBasicMaterial({ visible: false }), panel, sx, 0.11, 0);
+    hb.userData.ctl = k;
+    return hb;
+  });
   const picks = [['lever', ctl.lever.knob], ['valve', ctl.valve.knob], ['sw', ctl.sw.knob], ['pack', ctl.pack.knob]];
   for (const [k, m] of picks) m.userData.ctl = k;
   function plateText(spec) {
@@ -2994,7 +3002,7 @@ const station = (() => {
     plateTex.needsUpdate = true;
   }
   return {
-    g, ctl, clip, clipC, clipTex, plateText, knobs: picks.map(p => p[1]),
+    g, ctl, clip, clipC, clipTex, plateText, knobs: [...stationHits, ...picks.map(p => p[1])],
     knobWorld(k, out) { return ctl[k].knob.getWorldPosition(out); },
     update(dt) {
       const L = ctl.lever; L.a += ((flow.ctl.lever ? 1 : 0) - L.a) * (1 - Math.exp(-dt * 14)); L.arm.rotation.x = -0.7 + 1.4 * L.a;
@@ -3010,151 +3018,132 @@ const station = (() => {
 
 /* ───────────── 3D 6-Mode Geneva-Turret & Crystal-Prism Selector Console + 3D 8-Well Artisan Color Palette ───────────── */
 const RIG_CONSOLE_SPECS = [
-  { rig: 'print', mode: 'print',  roman: 'I',   code: 'PRINT',  zh: '增材打印仓', hex: '#38bdf8' },
-  { rig: 'carve', mode: 'carve',  roman: 'II',  code: 'CARVE',  zh: '数控精雕仓', hex: '#f59e0b' },
-  { rig: 'card',  mode: 'card',   roman: 'III', code: 'FOLIO',  zh: '画廊制卡仓', hex: '#facc15' },
-  { rig: 'neon',  mode: 'neon',   roman: 'IV',  code: 'PLASMA', zh: '霓虹充气仓', hex: '#ff5a2a' },
-  { rig: 'laser', mode: 'trophy', roman: 'V',   code: 'OPTICS', zh: '激光内雕仓', hex: '#34d399' },
-  { rig: 'synth', mode: 'jelly',  roman: 'VI',  code: 'SYNTH',  zh: '磁流合成仓', hex: '#c084fc' },
+  { rig: 'print', mode: 'print',  roman: 'I',   shortZh: '打印', code: 'PRINT',  zh: '增材打印仓', hex: '#38bdf8' },
+  { rig: 'carve', mode: 'carve',  roman: 'II',  shortZh: '雕刻', code: 'CARVE',  zh: '数控精雕仓', hex: '#f59e0b' },
+  { rig: 'card',  mode: 'card',   roman: 'III', shortZh: '制卡', code: 'FOLIO',  zh: '画廊制卡仓', hex: '#facc15' },
+  { rig: 'neon',  mode: 'neon',   roman: 'IV',  shortZh: '霓虹', code: 'PLASMA', zh: '霓虹充气仓', hex: '#ff5a2a' },
+  { rig: 'laser', mode: 'trophy', roman: 'V',   shortZh: '晶雕', code: 'OPTICS', zh: '激光内雕仓', hex: '#34d399' },
+  { rig: 'synth', mode: 'jelly',  roman: 'VI',  shortZh: '合成', code: 'SYNTH',  zh: '磁流合成仓', hex: '#c084fc' },
 ];
 
 function drawRigEmblem(g, w, h, spec) {
-  // Brushed dark gunmetal & brass-etched technical vector blueprint cap (ZERO emojis!)
+  // High-contrast dark gunmetal & brass-etched technical vector blueprint cap (ZERO emojis, bold touch readability!)
   const bg = g.createRadialGradient(w * 0.5, h * 0.45, 8, w * 0.5, h * 0.5, w * 0.52);
-  bg.addColorStop(0, '#2a221b'); bg.addColorStop(0.75, '#17120e'); bg.addColorStop(1, '#0c0907');
+  bg.addColorStop(0, '#2c231b'); bg.addColorStop(0.78, '#16110d'); bg.addColorStop(1, '#0b0806');
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  // Outer precision dial ticks
   g.save(); g.translate(w / 2, h / 2);
-  g.strokeStyle = 'rgba(218, 178, 92, 0.45)'; g.lineWidth = 2;
-  g.beginPath(); g.arc(0, 0, w * 0.44, 0, Math.PI * 2); g.stroke();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const r0 = i % 6 === 0 ? w * 0.38 : w * 0.41, r1 = w * 0.44;
-    g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.stroke();
+  g.strokeStyle = 'rgba(228, 188, 98, 0.55)'; g.lineWidth = 3;
+  g.beginPath(); g.arc(0, 0, w * 0.45, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    g.beginPath(); g.moveTo(Math.cos(a) * w * 0.40, Math.sin(a) * w * 0.40); g.lineTo(Math.cos(a) * w * 0.45, Math.sin(a) * w * 0.45); g.stroke();
   }
-  // Roman numeral at top arc
-  g.fillStyle = '#e8c77b'; g.font = '700 20px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(spec.roman, 0, -w * 0.30);
+  g.fillStyle = '#f2d388'; g.font = '800 22px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(spec.roman + ' · ' + spec.code, 0, -w * 0.28);
   // Crisp technical blueprint vector icon in center
-  g.strokeStyle = spec.hex; g.fillStyle = spec.hex; g.lineWidth = 4.2; g.lineCap = 'round'; g.lineJoin = 'round';
-  const s = w * 0.16;
+  g.strokeStyle = spec.hex; g.fillStyle = spec.hex; g.lineWidth = 5.5; g.lineCap = 'round'; g.lineJoin = 'round';
+  const s = w * 0.145;
   if (spec.rig === 'print') {
-    // Extruder hotend nozzle + 3 fused deposition layers
-    g.beginPath(); g.rect(-s * 0.7, -s * 1.05, s * 1.4, s * 0.65); g.stroke();
-    g.beginPath(); g.moveTo(-s * 0.55, -s * 0.4); g.lineTo(0, s * 0.22); g.lineTo(s * 0.55, -s * 0.4); g.stroke();
-    for (let k = 0; k < 3; k++) { const yy = s * (0.48 + k * 0.32); g.beginPath(); g.moveTo(-s * (0.95 - k * 0.12), yy); g.lineTo(s * (0.95 - k * 0.12), yy); g.stroke(); }
+    g.beginPath(); g.rect(-s * 0.7, -s * 0.95, s * 1.4, s * 0.62); g.stroke();
+    g.beginPath(); g.moveTo(-s * 0.55, -s * 0.33); g.lineTo(0, s * 0.25); g.lineTo(s * 0.55, -s * 0.33); g.stroke();
+    for (let k = 0; k < 2; k++) { const yy = s * (0.46 + k * 0.32); g.beginPath(); g.moveTo(-s * 0.88, yy); g.lineTo(s * 0.88, yy); g.stroke(); }
   } else if (spec.rig === 'carve') {
-    // 8-tooth CNC rotary saw / milling cutter
-    g.beginPath(); g.arc(0, 0.04 * w, s * 0.72, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(0, 0.04 * w, s * 0.24, 0, Math.PI * 2); g.stroke();
-    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * s * 0.72, 0.04 * w + Math.sin(a) * s * 0.72); g.lineTo(Math.cos(a + 0.18) * s * 1.05, 0.04 * w + Math.sin(a + 0.18) * s * 1.05); g.stroke(); }
+    g.beginPath(); g.arc(0, 0, s * 0.68, 0, Math.PI * 2); g.stroke();
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * s * 0.68, Math.sin(a) * s * 0.68); g.lineTo(Math.cos(a + 0.18) * s * 1.0, Math.sin(a + 0.18) * s * 1.0); g.stroke(); }
   } else if (spec.rig === 'card') {
-    // Twin calender rollers + diamond-inlaid folio card
-    g.strokeRect(-s * 0.78, -s * 0.72, s * 1.56, s * 1.65);
-    g.beginPath(); g.moveTo(0, -s * 0.36); g.lineTo(s * 0.42, s * 0.10); g.lineTo(0, s * 0.56); g.lineTo(-s * 0.42, s * 0.10); g.closePath(); g.stroke();
-    g.beginPath(); g.moveTo(-s * 1.05, -s * 0.72); g.lineTo(s * 1.05, -s * 0.72); g.stroke();
+    g.strokeRect(-s * 0.75, -s * 0.75, s * 1.50, s * 1.50);
+    g.beginPath(); g.moveTo(0, -s * 0.42); g.lineTo(s * 0.42, 0); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.42, 0); g.closePath(); g.stroke();
   } else if (spec.rig === 'neon') {
-    // Twin-electrode plasma discharge tube + high-voltage wave
-    g.beginPath(); g.arc(-s * 0.75, 0.03 * w, s * 0.22, 0, Math.PI * 2); g.arc(s * 0.75, 0.03 * w, s * 0.22, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.moveTo(-s * 0.53, 0.03 * w); g.lineTo(-s * 0.18, -s * 0.55); g.lineTo(s * 0.16, s * 0.65); g.lineTo(s * 0.53, 0.03 * w); g.stroke();
+    g.beginPath(); g.arc(-s * 0.75, 0, s * 0.22, 0, Math.PI * 2); g.arc(s * 0.75, 0, s * 0.22, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(-s * 0.53, 0); g.lineTo(-s * 0.18, -s * 0.55); g.lineTo(s * 0.16, s * 0.55); g.lineTo(s * 0.53, 0); g.stroke();
   } else if (spec.rig === 'laser') {
-    // Optical prism + 3 converging coherent laser rays
-    g.beginPath(); g.moveTo(0, -s * 0.78); g.lineTo(s * 0.92, s * 0.72); g.lineTo(-s * 0.92, s * 0.72); g.closePath(); g.stroke();
-    g.beginPath(); g.moveTo(-s * 1.15, -s * 0.15); g.lineTo(0, s * 0.08); g.lineTo(s * 1.15, -s * 0.38); g.moveTo(0, s * 0.08); g.lineTo(s * 1.15, s * 0.24); g.stroke();
+    g.beginPath(); g.moveTo(0, -s * 0.78); g.lineTo(s * 0.88, s * 0.65); g.lineTo(-s * 0.88, s * 0.65); g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(-s * 1.1, -s * 0.1); g.lineTo(s * 1.1, -s * 0.1); g.stroke();
   } else {
-    // Hexagonal magnetic / bio-lattice synthesizer
     g.beginPath();
-    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 - Math.PI / 2; const px = Math.cos(a) * s * 0.92, py = 0.03 * w + Math.sin(a) * s * 0.92; if (k === 0) g.moveTo(px, py); else g.lineTo(px, py); }
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 - Math.PI / 2; const px = Math.cos(a) * s * 0.88, py = Math.sin(a) * s * 0.88; if (k === 0) g.moveTo(px, py); else g.lineTo(px, py); }
     g.closePath(); g.stroke();
-    g.beginPath(); g.arc(0, 0.03 * w, s * 0.28, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, 0, s * 0.28, 0, Math.PI * 2); g.fill();
   }
-  // Engraved technical code along bottom arc
-  g.fillStyle = '#f3e5c8'; g.font = '700 18px ui-monospace, "SF Mono", Menlo, monospace';
-  g.fillText(spec.code, 0, w * 0.31);
+  g.fillStyle = '#ffffff'; g.font = '800 34px "PingFang SC", sans-serif';
+  g.fillText(spec.shortZh, 0, w * 0.27);
   g.restore();
 }
 
 const modeConsole = (() => {
   const root = new THREE.Group();
-  root.position.set(0.90, TOP_Y, 0.34);
-  root.rotation.y = -0.18;
+  root.position.set(1.06, TOP_Y, 0.58);
+  root.rotation.y = -0.28;
   scene.add(root);
 
-  // Heavy beveled cast-iron & walnut console housing tilted toward operator/camera
-  mesh(B(0.56, 0.028, 0.36), M.walnut, root, 0, 0.014, 0);
-  mesh(B(0.58, 0.014, 0.38), M.brass, root, 0, 0.007, 0);
+  // Enlarged Touch-First Beveled Cast-Iron & Walnut Console (`0.92m × 0.56m`, steeply tilted 30° toward viewer!)
+  mesh(B(0.94, 0.032, 0.56), M.walnut, root, 0, 0.016, 0);
+  mesh(B(0.97, 0.016, 0.59), M.brass, root, 0, 0.008, 0);
   const deck = new THREE.Group();
-  deck.position.set(0, 0.068, 0.01);
-  deck.rotation.x = 0.38;
+  deck.position.set(0, 0.115, 0.01);
+  deck.rotation.x = 0.52;
   root.add(deck);
-  mesh(B(0.52, 0.048, 0.33), M.iron, deck, 0, -0.016, 0);
-  mesh(B(0.535, 0.012, 0.345), M.brass, deck, 0, 0.004, 0);
-  // Corner brass bolts
-  for (const [bx, bz] of [[-0.24, -0.145], [0.24, -0.145], [-0.24, 0.145], [0.24, 0.145]]) {
-    mesh(C(0.010, 0.014, 8), M.brass, deck, bx, 0.012, bz);
+  mesh(B(0.88, 0.056, 0.54), M.iron, deck, 0, -0.020, 0);
+  mesh(B(0.90, 0.014, 0.56), M.brass, deck, 0, 0.004, 0);
+  for (const [bx, bz] of [[-0.41, -0.24], [0.41, -0.24], [-0.41, 0.24], [0.41, 0.24]]) {
+    mesh(C(0.013, 0.016, 8), M.brass, deck, bx, 0.014, bz);
   }
 
   // Top-Center Spinning 12-Tooth Brass Geneva Escapement Turret + Faceted Glowing Crystal Core!
-  const turretPos = V(0, 0.016, -0.095);
-  mesh(C(0.068, 0.016, 28), M.iron, deck, turretPos.x, turretPos.y, turretPos.z);
-  mesh(new THREE.TorusGeometry(0.068, 0.007, 10, 32), M.brass, deck, turretPos.x, turretPos.y + 0.008, turretPos.z, Math.PI / 2);
+  const turretPos = V(0, 0.016, -0.185);
+  mesh(C(0.082, 0.018, 28), M.iron, deck, turretPos.x, turretPos.y, turretPos.z);
+  mesh(new THREE.TorusGeometry(0.082, 0.008, 10, 32), M.brass, deck, turretPos.x, turretPos.y + 0.009, turretPos.z, Math.PI / 2);
 
   const genevaWheel = new THREE.Group();
-  genevaWheel.position.set(turretPos.x, turretPos.y + 0.014, turretPos.z);
+  genevaWheel.position.set(turretPos.x, turretPos.y + 0.015, turretPos.z);
   deck.add(genevaWheel);
-  mesh(C(0.050, 0.010, 24), M.brass, genevaWheel, 0, 0, 0);
+  mesh(C(0.062, 0.012, 24), M.brass, genevaWheel, 0, 0, 0);
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    mesh(B(0.012, 0.010, 0.020), i % 2 ? M.brass : M.copper, genevaWheel, Math.cos(a) * 0.052, 0, Math.sin(a) * 0.052, 0, -a);
+    mesh(B(0.015, 0.012, 0.024), i % 2 ? M.brass : M.copper, genevaWheel, Math.cos(a) * 0.064, 0, Math.sin(a) * 0.064, 0, -a);
   }
-  // Copper index pointer arm
-  mesh(B(0.010, 0.012, 0.062), M.copper, genevaWheel, 0, 0.008, 0.022);
+  mesh(B(0.012, 0.014, 0.076), M.copper, genevaWheel, 0, 0.009, 0.028);
 
   const crystalMat = std({ color: 0xff5a2a, emissive: 0xff5a2a, emissiveIntensity: 1.5, roughness: 0.12, metalness: 0.2 });
-  const crystalCore = mesh(new THREE.OctahedronGeometry(0.026, 0), crystalMat, deck, turretPos.x, turretPos.y + 0.036, turretPos.z);
-  const turretHit = mesh(C(0.072, 0.055, 16), new THREE.MeshBasicMaterial({ visible: false }), deck, turretPos.x, turretPos.y + 0.025, turretPos.z);
+  const crystalCore = mesh(new THREE.OctahedronGeometry(0.032, 0), crystalMat, deck, turretPos.x, turretPos.y + 0.042, turretPos.z);
+  const turretHit = mesh(C(0.095, 0.075, 16), new THREE.MeshBasicMaterial({ visible: false }), deck, turretPos.x, turretPos.y + 0.030, turretPos.z);
   turretHit.userData.rigCycle = true;
 
-  // Expanding Energy Shockwave Ring on Mode Switch!
   const shockMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-  const shockRing = mesh(new THREE.RingGeometry(0.052, 0.078, 36), shockMat, deck, turretPos.x, turretPos.y + 0.016, turretPos.z, -Math.PI / 2);
+  const shockRing = mesh(new THREE.RingGeometry(0.062, 0.096, 36), shockMat, deck, turretPos.x, turretPos.y + 0.018, turretPos.z, -Math.PI / 2);
 
-  // Sliding Brass Mechanical Interlock Bar across the 2 key rows
-  const lockShuttle = mesh(B(0.118, 0.010, 0.014), M.copper, deck, 0, 0.013, 0.042);
+  const lockShuttle = mesh(B(0.18, 0.012, 0.018), M.copper, deck, 0, 0.014, 0.01);
 
-  // 6 Machined Brass & Crystal-Ring Plunger Keys (3 cols × 2 rows)
+  // 6 Oversized Touch-Friendly Brass & Crystal Plunger Keys (`Ø 14.8cm`, `0.275m × 0.168m` spacing!)
   const keys = [];
   const pickables = [turretHit];
-  const colX = [-0.158, 0, 0.158];
-  const rowZ = [-0.002, 0.102];
+  const colX = [-0.275, 0, 0.275];
+  const rowZ = [-0.065, 0.098];
 
   RIG_CONSOLE_SPECS.forEach((spec, idx) => {
     const kx = colX[idx % 3], kz = rowZ[Math.floor(idx / 3)];
-    // Fixed brass bezel well
-    mesh(C(0.060, 0.016, 24), M.brass, deck, kx, 0.008, kz);
-    mesh(C(0.053, 0.018, 24), M.iron, deck, kx, 0.009, kz);
+    mesh(C(0.088, 0.018, 28), M.brass, deck, kx, 0.009, kz);
+    mesh(C(0.078, 0.020, 28), M.iron, deck, kx, 0.010, kz);
 
-    // Moving spring-detent plunger
     const plunger = new THREE.Group();
-    plunger.position.set(kx, 0.022, kz);
+    plunger.position.set(kx, 0.024, kz);
     deck.add(plunger);
 
     const glowMat = std({
       color: spec.hex,
       emissive: spec.hex,
-      emissiveIntensity: 0.25,
+      emissiveIntensity: 0.28,
       roughness: 0.2,
       metalness: 0.3
     });
-    mesh(C(0.050, 0.016, 24), glowMat, plunger, 0, 0.004, 0);
-    mesh(new THREE.TorusGeometry(0.048, 0.0045, 8, 24), M.brass, plunger, 0, 0.013, 0, Math.PI / 2);
+    mesh(C(0.074, 0.018, 28), glowMat, plunger, 0, 0.005, 0);
+    mesh(new THREE.TorusGeometry(0.072, 0.006, 8, 28), M.brass, plunger, 0, 0.015, 0, Math.PI / 2);
 
-    const capTex = canvasTex(192, 192, (g, w, h) => drawRigEmblem(g, w, h, spec));
-    const capMat = std({ map: capTex, roughness: 0.34, metalness: 0.55 });
-    mesh(C(0.045, 0.006, 24), capMat, plunger, 0, 0.013, 0);
+    const capTex = canvasTex(256, 256, (g, w, h) => drawRigEmblem(g, w, h, spec));
+    const capMat = std({ map: capTex, roughness: 0.32, metalness: 0.50 });
+    mesh(C(0.068, 0.008, 28), capMat, plunger, 0, 0.015, 0);
 
-    // Generous pickable cylinder for effortless mouse & touch raycasting
-    const hit = mesh(C(0.068, 0.048, 16), new THREE.MeshBasicMaterial({ visible: false }), deck, kx, 0.026, kz);
+    const hit = mesh(C(0.115, 0.075, 18), new THREE.MeshBasicMaterial({ visible: false }), deck, kx, 0.032, kz);
     hit.userData.rigMode = spec.mode;
     hit.userData.rigKey = spec.rig;
     hit.userData.rigZh = spec.zh;
@@ -3163,30 +3152,54 @@ const modeConsole = (() => {
     keys.push({ spec, kx, kz, plunger, glowMat, hit, pressY: 0, pressV: 0 });
   });
 
-  // 4 Illuminated 3D Sub-Option Crystal Detent Valves along front lip of console (`GAS_KEYS`: Neon/Argon/Helium/Xenon, Ivory/Graphite/Bone/Chrome, Oak/Walnut/Maple/Ebony…)
+  // 4 Wide Illuminated Brass Piano-Latch Sub-Option Keys (`0.195m × 0.085m`, spaced `0.212m` apart at front edge!)
   const subValves = [];
+  function drawSubKeyFace(cv, label, hex, isOn) {
+    const g = cv.getContext('2d'), w = cv.width, h = cv.height;
+    g.fillStyle = isOn ? '#2c1e12' : '#17120d';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = isOn ? hex : '#b8863b';
+    g.lineWidth = isOn ? 8 : 4;
+    g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = hex;
+    g.fillRect(16, 14, w - 32, 16);
+    g.fillStyle = '#fff8eb';
+    g.font = '800 30px ui-monospace, "PingFang SC", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(label || '').toUpperCase().slice(0, 10), w / 2, h * 0.64);
+  }
+
   GAS_KEYS.forEach((gk, gi) => {
-    const vx = (gi - 1.5) * 0.112, vz = 0.156;
+    const vx = (gi - 1.5) * 0.212, vz = 0.222;
     const vg = new THREE.Group();
-    vg.position.set(vx, 0.012, vz);
+    vg.position.set(vx, 0.016, vz);
     deck.add(vg);
-    mesh(C(0.024, 0.010, 16), M.brass, vg, 0, 0, 0);
-    const svMat = std({ color: GASES[gk].css, emissive: GASES[gk].css, emissiveIntensity: 0.35, roughness: 0.16 });
-    const jewel = mesh(C(0.017, 0.014, 16), svMat, vg, 0, 0.006, 0);
-    const wing = mesh(B(0.036, 0.006, 0.006), M.copper, vg, 0, 0.014, 0);
-    const vHit = mesh(C(0.038, 0.04, 14), new THREE.MeshBasicMaterial({ visible: false }), deck, vx, 0.022, vz);
+    mesh(B(0.194, 0.018, 0.086), M.brass, vg, 0, 0, 0);
+    const cv = document.createElement('canvas');
+    cv.width = 224; cv.height = 104;
+    drawSubKeyFace(cv, GASES[gk].tag, GASES[gk].css, gi === 0);
+    const kTex = new THREE.CanvasTexture(cv);
+    kTex.colorSpace = THREE.SRGBColorSpace;
+    const svMat = std({ map: kTex, emissive: GASES[gk].css, emissiveIntensity: 0.20, roughness: 0.28 });
+    const jewel = mesh(B(0.180, 0.012, 0.074), svMat, vg, 0, 0.012, 0);
+    const wing = mesh(B(0.14, 0.008, 0.012), M.copper, vg, 0, 0.020, -0.026);
+    const vHit = mesh(B(0.206, 0.075, 0.115), new THREE.MeshBasicMaterial({ visible: false }), deck, vx, 0.028, vz);
     vHit.userData.subGasKey = gk;
     pickables.push(vHit);
-    subValves.push({ gk, vg, jewel, wing, svMat, vHit, spin: 0 });
+    subValves.push({ gk, vg, jewel, wing, cv, kTex, svMat, vHit, spin: 0 });
   });
 
   function syncSubOptions() {
     const T = CRAFT_TINT[ui.mode];
     subValves.forEach(sv => {
       const hex = T ? T[sv.gk][0] : GASES[sv.gk].css;
-      sv.svMat.color.set(hex);
+      const lbl = T ? T[sv.gk][1] : GASES[sv.gk].tag;
+      const isOn = ui.gas === sv.gk && !ui.customHex;
+      drawSubKeyFace(sv.cv, lbl, hex, isOn);
+      sv.kTex.needsUpdate = true;
       sv.svMat.emissive.set(hex);
-      if (ui.gas === sv.gk && !ui.customHex) sv.spin += Math.PI;
+      if (isOn) sv.spin = 1;
     });
   }
 
@@ -3251,9 +3264,8 @@ const modeConsole = (() => {
       subValves.forEach(sv => {
         const on = ui.gas === sv.gk && !ui.customHex;
         sv.spin *= Math.exp(-dt * 8);
-        sv.wing.rotation.y += sv.spin * dt * 6;
-        sv.svMat.emissiveIntensity = on ? 1.45 + 0.35 * Math.sin(time * 5) : 0.22;
-        sv.jewel.scale.y = on ? 1.35 : 0.9;
+        sv.vg.position.y = 0.016 - (on ? 0.005 : 0) - sv.spin * 0.006;
+        sv.svMat.emissiveIntensity = on ? 0.55 + 0.15 * Math.sin(time * 5) : 0.06;
       });
       // Spring-driven Geneva escapement wheel rotation with mechanical overshoot!
       const wForce = (targetWheel - wheelAngle) * 145 - wheelVel * 12.5;
@@ -3315,77 +3327,74 @@ const PALETTE_SWATCHES = [
 
 const deskPalette = (() => {
   const root = new THREE.Group();
-  root.position.set(1.50, TOP_Y, 0.54);
-  root.rotation.y = -0.26;
+  root.position.set(2.16, TOP_Y, 0.72);
+  root.rotation.y = -0.38;
   scene.add(root);
 
-  // Angled brass easel cradle lifting the palette slightly toward the camera
-  mesh(B(0.46, 0.018, 0.28), M.iron, root, 0, 0.009, 0);
+  // Enlarged Touch-First Artisan Palette (`0.90m × 0.54m`, cleanly separated at x = 2.16, tilted 27.5° toward camera!)
+  mesh(B(0.74, 0.024, 0.42), M.iron, root, 0, 0.012, 0);
   const board = new THREE.Group();
-  board.position.set(0, 0.046, 0.01);
-  board.rotation.x = 0.20;
+  board.position.set(0, 0.095, 0.02);
+  board.rotation.x = 0.48;
   root.add(board);
 
-  // Kidney-shaped sculpted Walnut & Brass Artisan Palette with oval thumb-hole!
+  // Sculpted Kidney-Contoured Walnut & Brass Artisan Palette (1.42x larger!)
   const pShape = new THREE.Shape();
-  pShape.moveTo(-0.26, -0.14);
-  pShape.bezierCurveTo(-0.36, -0.04, -0.34, 0.16, -0.14, 0.19);
-  pShape.bezierCurveTo(0.04, 0.22, 0.28, 0.19, 0.33, 0.05);
-  pShape.bezierCurveTo(0.37, -0.09, 0.26, -0.20, 0.09, -0.18);
-  pShape.bezierCurveTo(-0.02, -0.16, -0.06, -0.09, -0.14, -0.13);
-  pShape.bezierCurveTo(-0.19, -0.16, -0.23, -0.17, -0.26, -0.14);
+  pShape.moveTo(-0.37, -0.20);
+  pShape.bezierCurveTo(-0.50, -0.05, -0.48, 0.23, -0.20, 0.27);
+  pShape.bezierCurveTo(0.06, 0.31, 0.40, 0.27, 0.46, 0.07);
+  pShape.bezierCurveTo(0.52, -0.12, 0.37, -0.28, 0.13, -0.25);
+  pShape.bezierCurveTo(-0.03, -0.23, -0.09, -0.13, -0.20, -0.18);
+  pShape.bezierCurveTo(-0.27, -0.22, -0.32, -0.24, -0.37, -0.20);
 
   const thumbHole = new THREE.Path();
-  thumbHole.absellipse(-0.18, -0.08, 0.042, 0.028, 0, Math.PI * 2, false, 0.25);
+  thumbHole.absellipse(-0.29, -0.11, 0.052, 0.035, 0, Math.PI * 2, false, 0.25);
   pShape.holes.push(thumbHole);
 
   const palGeo = new THREE.ExtrudeGeometry(pShape, {
-    depth: 0.020,
+    depth: 0.026,
     bevelEnabled: true,
-    bevelThickness: 0.006,
-    bevelSize: 0.006,
+    bevelThickness: 0.008,
+    bevelSize: 0.008,
     bevelSegments: 3,
     curveSegments: 28
   });
   palGeo.rotateX(-Math.PI / 2);
   mesh(palGeo, M.walnut, board, 0, 0, 0);
-  // Brass thumb-hole grommet ring
-  mesh(new THREE.TorusGeometry(0.038, 0.0045, 8, 24), M.brass, board, -0.18, 0.022, 0.08, Math.PI / 2);
+  mesh(new THREE.TorusGeometry(0.048, 0.006, 8, 24), M.brass, board, -0.29, 0.028, 0.11, Math.PI / 2);
 
-  // Central Porcelain Mixing Dish (clicking rinses/resets to native craft material color!)
-  mesh(C(0.072, 0.012, 28), M.brass, board, 0.02, 0.022, 0.03);
+  // Porcelain Rinse/Mixing Dish on lower-left (`x = -0.28, z = -0.07`) — large tap target to reset color!
+  const mixX = -0.28, mixZ = -0.07;
+  mesh(C(0.076, 0.016, 28), M.brass, board, mixX, 0.028, mixZ);
   const mixMat = std({ color: 0xfbf6ea, roughness: 0.16, metalness: 0.08, emissive: 0x000000, emissiveIntensity: 0.18 });
-  const mixPool = mesh(C(0.062, 0.014, 28), mixMat, board, 0.02, 0.023, 0.03);
-  const mixHit = mesh(C(0.072, 0.038, 18), new THREE.MeshBasicMaterial({ visible: false }), board, 0.02, 0.032, 0.03);
+  mesh(C(0.066, 0.018, 28), mixMat, board, mixX, 0.030, mixZ);
+  const mixHit = mesh(C(0.095, 0.065, 18), new THREE.MeshBasicMaterial({ visible: false }), board, mixX, 0.042, mixZ);
   mixHit.userData.paletteReset = true;
 
-  // Gliding Gold Selection Halo around the active pigment well
   const selRingMat = std({ color: 0xffe082, emissive: 0xffb300, emissiveIntensity: 1.2, roughness: 0.2, metalness: 0.85 });
-  const selRing = mesh(new THREE.TorusGeometry(0.044, 0.005, 10, 28), selRingMat, board, 0.02, 0.030, 0.03, Math.PI / 2);
+  const selRing = mesh(new THREE.TorusGeometry(0.066, 0.007, 10, 28), selRingMat, board, 0, 0.038, 0, Math.PI / 2);
   selRing.visible = false;
 
-  // 8 Glossy Domed 3D Pigment Wells arranged along the painter's arc!
+  // 8 Large Glossy Domed Pigment Bowls (`Ø 11.6cm`, spacious `4 cols × 2 rows` staggered grid for effortless finger taps!)
   const pickables = [mixHit];
   const wells = [];
   PALETTE_SWATCHES.forEach((sw, i) => {
-    const t = i / (PALETTE_SWATCHES.length - 1);
-    const ang = lerp(-2.45, 0.62, t);
-    const rx = 0.235, rz = 0.135;
-    const wx = 0.01 + Math.cos(ang) * rx;
-    const wz = 0.015 + Math.sin(ang) * rz;
+    const col = i % 4, row = Math.floor(i / 4);
+    const wx = -0.11 + col * 0.168 + (row ? 0.018 : -0.012);
+    const wz = -0.095 + row * 0.168 + Math.sin((col / 3) * Math.PI) * (row ? 0.02 : -0.03);
 
-    mesh(C(0.038, 0.012, 20), M.brass, board, wx, 0.021, wz);
+    mesh(C(0.060, 0.016, 24), M.brass, board, wx, 0.027, wz);
     const pMat = std({
       color: sw.hex,
       emissive: sw.hex,
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.24,
       roughness: 0.14,
       metalness: sw.hex === '#f1f5f9' || sw.hex === '#c9823b' ? 0.55 : 0.08
     });
-    const dome = mesh(new THREE.SphereGeometry(0.031, 18, 12), pMat, board, wx, 0.024, wz);
-    dome.scale.y = 0.42;
+    const dome = mesh(new THREE.SphereGeometry(0.052, 20, 14), pMat, board, wx, 0.032, wz);
+    dome.scale.y = 0.44;
 
-    const hit = mesh(C(0.048, 0.042, 16), new THREE.MeshBasicMaterial({ visible: false }), board, wx, 0.032, wz);
+    const hit = mesh(C(0.082, 0.068, 18), new THREE.MeshBasicMaterial({ visible: false }), board, wx, 0.044, wz);
     hit.userData.paletteHex = sw.hex;
     hit.userData.paletteZh = sw.zh;
     hit.userData.paletteEn = sw.en;
@@ -3394,23 +3403,22 @@ const deskPalette = (() => {
     wells.push({ sw, wx, wz, dome, pMat, hit });
   });
 
-  // Sculpted 3D Walnut, Brass Ferrule & Bristle Paintbrush with Dipping Animation!
-  const brushRestPos = V(0.16, 0.034, 0.115);
+  // Sculpted 3D Walnut, Brass Ferrule & Bristle Paintbrush
+  const brushRestPos = V(0.18, 0.044, 0.175);
   const brushGroup = new THREE.Group();
   brushGroup.position.copy(brushRestPos);
   board.add(brushGroup);
-  // Handle + ferrule + tapered pigment-loaded bristle tip (tip at local origin 0,0,0 when dipping!)
   const brushInner = new THREE.Group();
   brushInner.rotation.set(0.32, 0.55, -1.18);
   brushGroup.add(brushInner);
   const tipMat = std({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.28, roughness: 0.32 });
-  mesh(new THREE.ConeGeometry(0.013, 0.042, 12).rotateX(Math.PI), tipMat, brushInner, 0, 0.021, 0);
-  mesh(C(0.012, 0.036, 12), M.brass, brushInner, 0, 0.058, 0);
-  mesh(C(0.009, 0.19, 12), M.walnut, brushInner, 0, 0.17, 0);
+  mesh(new THREE.ConeGeometry(0.016, 0.052, 12).rotateX(Math.PI), tipMat, brushInner, 0, 0.026, 0);
+  mesh(C(0.015, 0.042, 12), M.brass, brushInner, 0, 0.068, 0);
+  mesh(C(0.011, 0.23, 12), M.walnut, brushInner, 0, 0.20, 0);
 
   let dipT = 99;
-  const dipTarget = V(0.02, 0.028, 0.03);
-  let ringTargetX = 0.02, ringTargetZ = 0.03;
+  const dipTarget = V(mixX, 0.036, mixZ);
+  let ringTargetX = 0, ringTargetZ = 0;
 
   function selectWell(hex) {
     const w = wells.find(x => x.sw.hex === hex);
@@ -3418,7 +3426,7 @@ const deskPalette = (() => {
     selRing.visible = true;
     ringTargetX = w.wx;
     ringTargetZ = w.wz;
-    dipTarget.set(w.wx, 0.028, w.wz);
+    dipTarget.set(w.wx, 0.036, w.wz);
     dipT = 0;
     tipMat.color.set(hex);
     tipMat.emissive.set(hex);
@@ -3431,7 +3439,7 @@ const deskPalette = (() => {
     mixMat.color.setHex(0xfbf6ea);
     mixMat.emissive.setHex(0x000000);
     if (animateRinse) {
-      dipTarget.set(0.02, 0.028, 0.03);
+      dipTarget.set(mixX, 0.036, mixZ);
       dipT = 0.38;
       tipMat.color.setHex(0xfbf6ea);
       tipMat.emissive.setHex(0x000000);
@@ -3450,32 +3458,31 @@ const deskPalette = (() => {
       if (selRing.visible) {
         selRing.position.x += (ringTargetX - selRing.position.x) * (1 - Math.exp(-dt * 18));
         selRing.position.z += (ringTargetZ - selRing.position.z) * (1 - Math.exp(-dt * 18));
-        selRing.position.y = 0.031 + Math.sin(time * 4.5) * 0.0025;
+        selRing.position.y = 0.039 + Math.sin(time * 4.5) * 0.0025;
       }
       for (const w of wells) {
         const on = ui.customHex === w.sw.hex;
-        w.dome.scale.y = on ? 0.56 + 0.05 * Math.sin(time * 4.2) : 0.42;
-        w.pMat.emissiveIntensity = on ? 0.58 : 0.18;
+        w.dome.scale.y = on ? 0.58 + 0.05 * Math.sin(time * 4.2) : 0.44;
+        w.pMat.emissiveIntensity = on ? 0.62 : 0.20;
       }
-      // 3-Stage Paintbrush Choreography: Arc to Pigment Well -> Dip -> Swirl in Central Dish -> Return to Rest!
       if (dipT < 1.05) {
         dipT += dt * 1.35;
         if (dipT < 0.38) {
           const p = sm(dipT / 0.38);
           brushGroup.position.lerpVectors(brushRestPos, dipTarget, p);
-          brushGroup.position.y += Math.sin(p * Math.PI) * 0.075;
+          brushGroup.position.y += Math.sin(p * Math.PI) * 0.085;
           brushInner.rotation.z = lerp(-1.18, -0.22, p);
         } else if (dipT < 0.72) {
           const p = sm((dipT - 0.38) / 0.34);
-          brushGroup.position.x = lerp(dipTarget.x, 0.02, p) + Math.cos(p * Math.PI * 4) * 0.018 * p;
-          brushGroup.position.z = lerp(dipTarget.z, 0.03, p) + Math.sin(p * Math.PI * 4) * 0.018 * p;
-          brushGroup.position.y = 0.028 + Math.sin(p * Math.PI) * 0.045;
+          brushGroup.position.x = lerp(dipTarget.x, mixX, p) + Math.cos(p * Math.PI * 4) * 0.022 * p;
+          brushGroup.position.z = lerp(dipTarget.z, mixZ, p) + Math.sin(p * Math.PI * 4) * 0.022 * p;
+          brushGroup.position.y = 0.036 + Math.sin(p * Math.PI) * 0.052;
           brushInner.rotation.z = -0.22 + Math.sin(p * Math.PI * 4) * 0.14;
         } else {
           const p = sm(clamp01((dipT - 0.72) / 0.33));
-          brushGroup.position.x = lerp(0.02, brushRestPos.x, p);
-          brushGroup.position.z = lerp(0.03, brushRestPos.z, p);
-          brushGroup.position.y = lerp(0.028, brushRestPos.y, p) + Math.sin(p * Math.PI) * 0.055;
+          brushGroup.position.x = lerp(mixX, brushRestPos.x, p);
+          brushGroup.position.z = lerp(mixZ, brushRestPos.z, p);
+          brushGroup.position.y = lerp(0.036, brushRestPos.y, p) + Math.sin(p * Math.PI) * 0.065;
           brushInner.rotation.z = lerp(-0.22, -1.18, p);
         }
       } else {
@@ -3844,12 +3851,37 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('wheel', e => { e.preventDefault(); look.zoom = clamp(look.zoom * Math.exp(e.deltaY * 0.0012), 0.45, 1.5); }, { passive: false });
 canvas.addEventListener('dblclick', () => { look.yaw = 0; look.pitch = 0; look.zoom = 1; });
+const _projV = new THREE.Vector3();
+/** Screen-space magnetic touch assist: if a finger tap lands within `maxPx` CSS pixels of an interactive 3D control, snap cleanly to it! */
+function rayOrTouchHit(objects, clientX, clientY, isTouch, maxPx = 42) {
+  if (!objects || !objects.length) return null;
+  const direct = ray.intersectObjects(objects, false)[0];
+  if (direct || !isTouch) return direct || null;
+  let bestObj = null, bestDist = maxPx;
+  for (const obj of objects) {
+    if (!obj) continue;
+    // Skip invisible parent groups (e.g. stageBar when hidden outside card mode)
+    let vis = true, p = obj.parent;
+    while (p) { if (p.visible === false) { vis = false; break; } p = p.parent; }
+    if (!vis) continue;
+    obj.getWorldPosition(_projV);
+    _projV.project(camera);
+    if (_projV.z < -1 || _projV.z > 1) continue;
+    const sx = (_projV.x * 0.5 + 0.5) * innerWidth;
+    const sy = (-_projV.y * 0.5 + 0.5) * innerHeight;
+    const d = Math.hypot(clientX - sx, clientY - sy);
+    if (d < bestDist) { bestDist = d; bestObj = obj; }
+  }
+  return bestObj ? { object: bestObj } : null;
+}
+
 canvas.addEventListener('pointerdown', e => {
   down = { x: e.clientX, y: e.clientY };
+  const isTouch = e.pointerType === 'touch' || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   // 1. 3D Card Sample Swatch Fan (drag-swipe left/right, paddles, die-wheel, and 4 physical stage levers!)
   if (cardWorkshop && cardWorkshop.bench3D) {
-    const cbHit = ray.intersectObjects(cardWorkshop.bench3D.pickables, false)[0];
+    const cbHit = rayOrTouchHit(cardWorkshop.bench3D.pickables, e.clientX, e.clientY, isTouch, 40);
     if (cbHit) {
       const ud = cbHit.object.userData;
       if (ud.swatchStep) {
@@ -3876,7 +3908,7 @@ canvas.addEventListener('pointerdown', e => {
   }
   // 2. Direct click on the 3D Card / Raw Sheet on the workbench platen -> advance next stage or flip 180°!
   if (ui.mode === 'card' && cardPreview && cardPreview.pickables) {
-    const cpHit = ray.intersectObjects(cardPreview.pickables, false)[0];
+    const cpHit = rayOrTouchHit(cardPreview.pickables, e.clientX, e.clientY, isTouch, 44);
     if (cpHit) {
       down = null;
       if (cardPreview.allSettled()) {
@@ -3889,8 +3921,8 @@ canvas.addEventListener('pointerdown', e => {
       return;
     }
   }
-  // 3. 3D 6-Mode Geneva Console + 4 Sub-Option Rotary Valves
-  const mcHit = ray.intersectObjects(modeConsole.pickables, false)[0];
+  // 3. 3D 6-Mode Geneva Console + 4 Wide Sub-Option Piano Keys
+  const mcHit = rayOrTouchHit(modeConsole.pickables, e.clientX, e.clientY, isTouch, 44);
   if (mcHit) {
     down = null;
     if (mcHit.object.userData.subGasKey) {
@@ -3903,14 +3935,14 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   // 4. 3D 8-Well Artisan Color Palette
-  const palHit = ray.intersectObjects(deskPalette.pickables, false)[0];
+  const palHit = rayOrTouchHit(deskPalette.pickables, e.clientX, e.clientY, isTouch, 44);
   if (palHit) {
     down = null;
     if (palHit.object.userData.paletteReset) applyPaletteColor(null);
     else if (palHit.object.userData.paletteHex) applyPaletteColor(palHit.object.userData.paletteHex, palHit.object.userData.paletteZh);
     return;
   }
-  if (flow.phase === 'work') { const h0 = ray.intersectObjects(station.knobs, false)[0]; if (h0) { const k = h0.object.userData.ctl; down = null;
+  if (flow.phase === 'work') { const h0 = rayOrTouchHit(station.knobs, e.clientX, e.clientY, isTouch, 44); if (h0) { const k = h0.object.userData.ctl; down = null;
     if (k === 'lever') { setCtl('lever', true); flow.heldBy = 'pick'; } else if (k === 'pack') setCtl('pack', true); else toggleCtl(k); return; } }
   if (flow.phase === 'type' && ray.intersectObject(tw.group, true)[0]) { down = null; setKeys(!ui.keys); }   // the typewriter: its keyboard comes up (again: goes away)
   else if (flow.phase === 'gallery' && flow.roam && ray.intersectObject(tw.group, true)[0]) { down = null; sitDown(); }      // …or, when the typist is up and about, he comes back and sits
@@ -3926,7 +3958,16 @@ canvas.addEventListener('pointerup', e => {
   const targets = [turntable]; for (const c of shelfBoxes.values()) if (c.solid) targets.push(c.solid); for (const t of tags.values()) targets.push(t.m);
   targets.push(...gallery.pickables());
   const hit = ray.intersectObjects(targets, false)[0];
-  if (!hit) { if (ray.ray.intersectPlane(FLOOR, _fw) && ((_fw.z > -1.3 && _fw.z < 3.9 && _fw.x > ROOM.x0 && _fw.x < ROOM.x1) || (_fw.z < -1.42 && _fw.z > HALL.z0 && _fw.x > HALL.x0 && _fw.x < HALL.x1))) walkTo(_fw.x, _fw.z); return; }     // a tap on open floor, here or in the hall: walk there
+  if (!hit) {
+    // Guard against accidental floor-walk when tapping on or right around the U-shaped 6m console!
+    if (ray.ray.intersectPlane(FLOOR, _fw)) {
+      const onConsoleFootprint = _fw.x > -2.85 && _fw.x < 3.10 && _fw.z > -1.32 && _fw.z < 1.38;
+      if (!onConsoleFootprint && ((_fw.z > -1.3 && _fw.z < 3.9 && _fw.x > ROOM.x0 && _fw.x < ROOM.x1) || (_fw.z < -1.42 && _fw.z > HALL.z0 && _fw.x > HALL.x0 && _fw.x < HALL.x1))) {
+        walkTo(_fw.x, _fw.z);
+      }
+    }
+    return;
+  }
   if (hit.object.userData.gallery) { if (ui.panel !== 'gal') openPanel('gal'); return; }     // the gallery door or the display in the bay
   const id = hit.object === turntable ? bench.id : hit.object.userData.itemId; if (id) selectItem(id, true);
 });
@@ -3966,6 +4007,49 @@ for (const m of Object.values(MODES)) $('modes').append(btn(m.label, () => setMo
     }
   };
   window.__mswUpdate();
+}
+
+/* ───────────── Touchscreen Console Zone Camera Quick-Focus Bar (#deskFocus) ───────────── */
+const DESK_ZONES = {
+  all:     { id: 'all',     label: '全景总览' },
+  card:    { id: 'card',    label: '选材与裁切', look: V(-0.36, TOP_Y + 0.14, 0.16), eye: V(-0.28, TOP_Y + 1.02, 1.56) },
+  mode:    { id: 'mode',    label: '模式总控台', look: V(0.96, TOP_Y + 0.12, 0.44),  eye: V(1.16, TOP_Y + 0.96, 1.62) },
+  palette: { id: 'palette', label: '调色盘',     look: V(2.08, TOP_Y + 0.10, 0.64),  eye: V(2.32, TOP_Y + 0.88, 1.68) },
+  type:    { id: 'type',    label: '打字台',     look: V(0.04, TOP_Y + 0.16, -0.06), eye: V(0.10, TOP_Y + 0.92, 1.44) },
+};
+function setDeskZone(zId) {
+  if (!DESK_ZONES[zId]) zId = 'all';
+  ui.deskZone = zId;
+  look.yaw = 0; look.pitch = 0; look.zoom = 1;
+  if (zId === 'card' && ui.mode !== 'card') setMode('card');
+  if (ui.view !== 'third') setView('third');
+  const bar = $('deskFocus');
+  if (bar) {
+    for (const b of bar.querySelectorAll('button')) b.classList.toggle('on', b.dataset.zone === zId);
+  }
+  return zId;
+}
+{
+  const bar = document.createElement('div');
+  bar.id = 'deskFocus';
+  bar.className = 'hud i';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', '操作台分区镜头聚焦');
+  for (const z of Object.values(DESK_ZONES)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.tabIndex = -1;
+    b.dataset.zone = z.id;
+    b.textContent = z.label;
+    if (z.id === ui.deskZone) b.className = 'on';
+    b.addEventListener('click', e => {
+      e.currentTarget.blur();
+      setDeskZone(z.id);
+    });
+    bar.appendChild(b);
+  }
+  bar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  document.body.appendChild(bar);
 }
 
 addEventListener('message', e => { if (e.source === window.parent && embedded && e.data && e.data.mtw === 1 && e.data.op === 'refresh' && e.data.id == null) refresh(); });
@@ -4020,12 +4104,27 @@ function updateCamera(dt, time) {
   const trW = sm(cam.tr);
   // Panoramic 3rd-person view framing the entire 6m wrap-around console, both wings & the 2.68m Mecha Transformation Bay
   const portrait = camera.aspect < 1 ? clamp(1 - camera.aspect, 0, 0.58) : 0;
-  cam.tpT.set(lerp(0.16, f.x, away ? 0.85 : 0.55), lerp(1.06, f.y, 0.35) + (diorama ? diorama.benchShake * 0.16 : 0), -0.44);
+  cam.tpT.set(lerp(0.16, f.x, away ? 0.85 : 0.55), lerp(1.06, f.y, 0.35) + (diorama ? diorama.benchShake * 0.16 : 0), -0.36);
   cam.tp.set(
-    cam.tpT.x + lerp(2.15, 1.35, trW) * lerp(k, 0.62, portrait * 1.4) + sway * Math.sin(time * 0.13) * 0.08,
-    Math.min(3.18, cam.tpT.y + lerp(1.42, 1.18, trW) * Math.min(k, 1.48)),
-    Math.min(5.55, cam.tpT.z + lerp(2.86, 2.48, trW) * k)
+    cam.tpT.x + lerp(1.98, 1.32, trW) * lerp(k, 0.58, portrait * 1.45) + sway * Math.sin(time * 0.13) * 0.06,
+    Math.min(3.15, cam.tpT.y + lerp(1.36, 1.16, trW) * Math.min(k, 1.42)),
+    Math.min(5.25, cam.tpT.z + lerp(2.62, 2.38, trW) * lerp(k, k * 0.88, portrait))
   );
+  // Smooth Touchscreen Console Zone Camera Focus (`选材与裁切` / `模式总控台` / `调色盘` / `打字台`)
+  const dzSpec = DESK_ZONES[ui.deskZone];
+  const wantZone = dzSpec && dzSpec.look && !away && flow.phase === 'type' ? (trans ? 0.35 : 1) : 0;
+  cam.zw = clamp((cam.zw || 0) + (wantZone - (cam.zw || 0)) * (1 - Math.exp(-dt * 7.5)), 0, 1);
+  if (cam.zw > 0.002 && dzSpec && dzSpec.look) {
+    const zw = sm(cam.zw);
+    const pk = portrait > 0 ? 1 + portrait * 0.55 : 1;
+    cam.tpT.lerp(dzSpec.look, zw);
+    _sf.set(
+      dzSpec.eye.x,
+      Math.min(3.05, lerp(dzSpec.look.y, dzSpec.eye.y, pk * 0.96)),
+      Math.min(4.85, dzSpec.look.z + (dzSpec.eye.z - dzSpec.look.z) * pk)
+    );
+    cam.tp.lerp(_sf, zw);
+  }
   if (flow.phase !== 'type' && !away) {   // at the station: a front view with the typist, the controls and the platform all in frame
     cam.wk = Math.min(1, (cam.wk || 0) + dt / 1.2);
   } else cam.wk = Math.max(0, (cam.wk || 0) - dt / 1.2);
@@ -4124,6 +4223,7 @@ function frame(now) {
       document.body.dataset.cardStage = cardPreview ? String(cardPreview.stage) : '-1';
     }
     document.body.dataset.paletteColor = ui.customHex || '';
+    const dfBar = $('deskFocus'); if (dfBar) dfBar.hidden = flow.phase !== 'type';
     flowUpdate(dt); hero.update(dt, time, cam.focus);
     updateLights(dt); updateCamera(dt, time);
   } catch (e) { if (!frameErr) { frameErr = true; console.warn('workshop frame', e); } }
@@ -4402,7 +4502,7 @@ async function init() {
 cam.blend = ui.view === 'third' ? 1 : 0;
 window.__workshop = {
   navMap() { navBuild(); let o = ''; for (let j = 0; j < NAV.nz; j++) { for (let i = 0; i < NAV.nx; i++) o += NAV.grid[j * NAV.nx + i] ? '#' : '.'; o += '\n'; } return o; }, navPath,
-  toolkits, diorama, sfx, cardWorkshop, modeConsole, deskPalette, applyPaletteColor, setMode, openPanel,
+  toolkits, diorama, sfx, cardWorkshop, modeConsole, deskPalette, applyPaletteColor, setDeskZone, setMode, openPanel,
   gallery, setHints, setHud, get hud() { return { hints: ui.hints, shown: ui.hud }; }, walkTo, sitDown, look, get heroAt() { return [+hero.root.position.x.toFixed(2), +hero.root.position.z.toFixed(2)]; },
   type: s => { let any = false; for (const c of String(s)) any = keyType(c) || any; return any; }, backspace: keyBack, enter: keyReturn, build: { type, backspace, enter }, flow: { get phase() { return flow.phase; }, get ctl() { return { ...flow.ctl }; }, handOver, setCtl, toggleCtl, pullPack, setAuto, get packReady() { return packReady(); } }, setView, selectList, useSampleList, takeOut, putBack, recall, display: displayItem, verifyCloud, remove: removeItem, setGas, store: Store,
   get letters() { return cur.tubes.map(L => ({ ch: L.ch, state: L.state, p: +(L.p ?? (L.u && L.u.uGrow.value) ?? 0).toFixed(2), t: +L.t.toFixed(2), dur: L.formDur, boost: +(L.boost || 0).toFixed(2), lum: +(L.lum || 0).toFixed(3) })); },

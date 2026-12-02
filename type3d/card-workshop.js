@@ -1809,51 +1809,51 @@ export function installCardWorkshop(ctx) {
       return t;
     }
 
-    // 1. SAMPLE SWATCH ARCHIVE & DIE-WHEEL STATION (`x = -0.78, y = topY, z = 0.36`)
+    // 1. SAMPLE SWATCH ARCHIVE & DIE-WHEEL STATION (`x = -0.98, y = topY, z = 0.56` — enlarged 1.5x for effortless touch!)
     const sampleRoot = new THREE.Group();
-    sampleRoot.position.set(-0.78, topY, 0.36);
-    sampleRoot.rotation.y = 0.20;
+    sampleRoot.position.set(-0.98, topY, 0.56);
+    sampleRoot.rotation.y = 0.30;
     scene.add(sampleRoot);
 
-    mesh(mkBox(0.58, 0.024, 0.32), M.walnut, sampleRoot, 0, 0.012, 0);
-    mesh(mkBox(0.60, 0.012, 0.34), M.brass, sampleRoot, 0, 0.006, 0);
+    mesh(mkBox(0.86, 0.028, 0.44), M.walnut, sampleRoot, 0, 0.014, 0);
+    mesh(mkBox(0.89, 0.014, 0.47), M.brass, sampleRoot, 0, 0.007, 0);
 
-    const frontPlaqueTex = makePlateTex(512, 56, (g, w, h) => {
+    const frontPlaqueTex = makePlateTex(512, 64, (g, w, h) => {
       g.fillStyle = '#8b6520'; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#3a2408'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
-      g.fillStyle = '#1d1103'; g.font = '700 21px "PingFang SC", ui-monospace, sans-serif';
+      g.fillStyle = '#1d1103'; g.font = '700 24px "PingFang SC", ui-monospace, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('SAMPLE ARCHIVE · 左右拨动小样选材', w / 2, h / 2 + 1);
+      g.fillText('SAMPLE ARCHIVE · 左右滑动选材', w / 2, h / 2 + 1);
     });
-    mesh(new THREE.PlaneGeometry(0.46, 0.046), std({ map: frontPlaqueTex, roughness: 0.36, metalness: 0.68 }), sampleRoot, -0.03, 0.026, 0.161, -0.25);
+    mesh(new THREE.PlaneGeometry(0.64, 0.062), std({ map: frontPlaqueTex, roughness: 0.36, metalness: 0.68 }), sampleRoot, -0.05, 0.032, 0.222, -0.32);
 
     // Pop-up hinged cradle holding the 14 physical sample swatches
     const fanCradle = new THREE.Group();
-    fanCradle.position.set(-0.065, 0.026, -0.01);
+    fanCradle.position.set(-0.085, 0.032, -0.01);
     sampleRoot.add(fanCradle);
 
-    // Curved brass swatch rail & side stanchions
-    mesh(new THREE.TorusGeometry(0.165, 0.007, 8, 32, Math.PI), M.brass, fanCradle, 0, 0.01, -0.02);
-    for (const [px, dir, lbl] of [[-0.195, -1, '◀'], [0.195, 1, '▶']]) {
+    // Curved brass swatch rail & oversized touch-friendly Left/Right Flick Paddles!
+    mesh(new THREE.TorusGeometry(0.235, 0.009, 8, 32, Math.PI), M.brass, fanCradle, 0, 0.014, -0.02);
+    for (const [px, dir, lbl] of [[-0.275, -1, '◀'], [0.275, 1, '▶']]) {
       const pad = new THREE.Group();
-      pad.position.set(px, 0.055, 0.045);
+      pad.position.set(px, 0.076, 0.065);
       fanCradle.add(pad);
-      mesh(mkCyl(0.024, 0.022, 18).rotateX(Math.PI / 2), M.brass, pad);
-      const pTex = makePlateTex(96, 96, (g, w, h) => {
+      mesh(mkCyl(0.042, 0.026, 22).rotateX(Math.PI / 2), M.brass, pad);
+      const pTex = makePlateTex(128, 128, (g, w, h) => {
         g.fillStyle = '#1f1610'; g.fillRect(0, 0, w, h);
-        g.strokeStyle = '#eab308'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
-        g.fillStyle = '#fde68a'; g.font = '700 48px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(lbl, w / 2, h / 2 + 2);
+        g.strokeStyle = '#eab308'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
+        g.fillStyle = '#fde68a'; g.font = '800 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(lbl, w / 2, h / 2 + 3);
       });
-      mesh(mkCyl(0.020, 0.025, 18).rotateX(Math.PI / 2), std({ map: pTex, roughness: 0.35 }), pad, 0, 0, 0.003);
-      const pHit = mesh(mkCyl(0.038, 0.05, 12).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false }), pad);
+      mesh(mkCyl(0.036, 0.030, 22).rotateX(Math.PI / 2), std({ map: pTex, roughness: 0.32 }), pad, 0, 0, 0.004);
+      const pHit = mesh(mkCyl(0.068, 0.085, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false }), pad);
       pHit.userData.swatchStep = dir;
       pad.userData.dir = dir;
     }
 
-    // Build 14 Real 3D Beveled Sample Swatch Plates!
-    const swatchGeo = mkBox(0.106, 0.152, 0.010);
-    const grommetGeo = new THREE.TorusGeometry(0.011, 0.003, 6, 16);
+    // Build 14 Real 3D Beveled Sample Swatch Plates (enlarged for touch readability!)
+    const swatchGeo = mkBox(0.142, 0.204, 0.013);
+    const grommetGeo = new THREE.TorusGeometry(0.014, 0.004, 6, 16);
     const swatchCards = [];
     const pickables = [];
 
@@ -1864,32 +1864,29 @@ export function installCardWorkshop(ctx) {
       const holder = new THREE.Group();
       fanCradle.add(holder);
 
-      const swTex = makePlateTex(192, 272, (g, w, h) => {
+      const swTex = makePlateTex(224, 320, (g, w, h) => {
         paintStyleBackground(g, w, h, st.id, false, 1, 0.54, '');
-        // Top brass index header
-        g.fillStyle = 'rgba(15, 10, 6, 0.76)';
-        g.fillRect(0, 0, w, 40);
+        g.fillStyle = 'rgba(15, 10, 6, 0.80)';
+        g.fillRect(0, 0, w, 46);
         g.fillStyle = '#fde68a';
-        g.font = '700 17px ui-monospace, Menlo, monospace';
+        g.font = '700 20px ui-monospace, Menlo, monospace';
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(`SAMPLE ${String(idx + 1).padStart(2, '0')}`, w / 2, 21);
-        // Large tactile center glyph preview
-        g.fillStyle = 'rgba(255,255,255,0.92)';
+        g.fillText(`NO.${String(idx + 1).padStart(2, '0')}`, w / 2, 24);
+        g.fillStyle = 'rgba(255,255,255,0.94)';
         g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 8;
-        g.font = '800 56px Georgia, serif';
-        g.fillText('Aa', w / 2, h * 0.46);
+        g.font = '800 66px Georgia, serif';
+        g.fillText('Aa', w / 2, h * 0.45);
         g.shadowBlur = 0;
-        // Bottom engraved label band
-        g.fillStyle = 'rgba(14, 9, 6, 0.86)';
-        g.fillRect(0, h - 68, w, 68);
-        g.strokeStyle = st.accent; g.lineWidth = 3;
-        g.beginPath(); g.moveTo(12, h - 68); g.lineTo(w - 12, h - 68); g.stroke();
+        g.fillStyle = 'rgba(14, 9, 6, 0.88)';
+        g.fillRect(0, h - 82, w, 82);
+        g.strokeStyle = st.accent; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(12, h - 82); g.lineTo(w - 12, h - 82); g.stroke();
         g.fillStyle = '#fff8eb';
-        g.font = '700 22px "PingFang SC", sans-serif';
-        g.fillText(st.zh, w / 2, h - 42);
+        g.font = '700 28px "PingFang SC", sans-serif';
+        g.fillText(st.zh, w / 2, h - 50);
         g.fillStyle = st.accent;
-        g.font = '600 14px ui-monospace, Menlo, monospace';
-        g.fillText(st.en.toUpperCase().slice(0, 14), w / 2, h - 17);
+        g.font = '700 16px ui-monospace, Menlo, monospace';
+        g.fillText(st.en.toUpperCase().slice(0, 14), w / 2, h - 19);
       });
 
       const faceMat = std({
@@ -1901,12 +1898,12 @@ export function installCardWorkshop(ctx) {
       });
       const sideMat = std({ color: st.edgeHex, roughness: st.roughness, metalness: st.metalness });
       const tile = new THREE.Mesh(swatchGeo, [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat]);
-      tile.position.set(0, 0.082, 0);
+      tile.position.set(0, 0.110, 0);
       tile.castShadow = true;
       holder.add(tile);
-      mesh(grommetGeo, M.brass, holder, 0, 0.158, 0);
+      mesh(grommetGeo, M.brass, holder, 0, 0.212, 0);
 
-      const hit = mesh(mkBox(0.116, 0.168, 0.032), new THREE.MeshBasicMaterial({ visible: false }), holder, 0, 0.084, 0);
+      const hit = mesh(mkBox(0.156, 0.225, 0.048), new THREE.MeshBasicMaterial({ visible: false }), holder, 0, 0.112, 0);
       hit.userData.swatchIdx = idx;
       hit.userData.swatchDrag = true;
       pickables.push(hit);
@@ -1915,77 +1912,77 @@ export function installCardWorkshop(ctx) {
     });
 
     // Wide drag-swipe sensor over the swatch fan for effortless finger/mouse flicking
-    const dragZone = mesh(mkBox(0.38, 0.22, 0.09), new THREE.MeshBasicMaterial({ visible: false }), fanCradle, 0, 0.09, 0.03);
+    const dragZone = mesh(mkBox(0.48, 0.29, 0.12), new THREE.MeshBasicMaterial({ visible: false }), fanCradle, 0, 0.12, 0.04);
     dragZone.userData.swatchDrag = true;
     pickables.push(dragZone);
 
-    // 6-Carrier Brass Die-Template Wheel on Right Side of Sample Tray (`x = +0.205`)
+    // 6-Carrier Brass Die-Template Wheel cleanly separated on Right Side of Sample Tray (`x = +0.295`)
     const diePod = new THREE.Group();
-    diePod.position.set(0.205, 0.032, 0.01);
-    diePod.rotation.x = 0.35;
+    diePod.position.set(0.295, 0.042, 0.02);
+    diePod.rotation.x = 0.44;
     sampleRoot.add(diePod);
-    mesh(mkCyl(0.068, 0.016, 24), M.iron, diePod, 0, 0, 0);
+    mesh(mkCyl(0.095, 0.020, 28), M.iron, diePod, 0, 0, 0);
     const dieWheel = new THREE.Group();
-    dieWheel.position.set(0, 0.014, 0);
+    dieWheel.position.set(0, 0.018, 0);
     diePod.add(dieWheel);
-    mesh(mkCyl(0.058, 0.010, 24), M.brass, dieWheel);
+    mesh(mkCyl(0.084, 0.014, 28), M.brass, dieWheel);
     GALLERY_CARD_CARRIERS.forEach((cr, ci) => {
       const a = (ci / 6) * Math.PI * 2;
-      const sx = Math.cos(a) * 0.038, sz = Math.sin(a) * 0.038;
-      const miniGeo = cr.id === 'orb' ? new THREE.SphereGeometry(0.011, 10, 8)
-        : cr.id === 'ribbon' ? mkBox(0.024, 0.006, 0.011)
-        : mkBox(0.016, 0.007, 0.020);
-      mesh(miniGeo, ci % 2 ? M.copper : M.steel, dieWheel, sx, 0.008, sz, 0, -a);
+      const sx = Math.cos(a) * 0.055, sz = Math.sin(a) * 0.055;
+      const miniGeo = cr.id === 'orb' ? new THREE.SphereGeometry(0.016, 12, 10)
+        : cr.id === 'ribbon' ? mkBox(0.034, 0.008, 0.016)
+        : mkBox(0.022, 0.009, 0.028);
+      mesh(miniGeo, ci % 2 ? M.copper : M.steel, dieWheel, sx, 0.011, sz, 0, -a);
     });
-    const dieHit = mesh(mkCyl(0.074, 0.05, 16), new THREE.MeshBasicMaterial({ visible: false }), diePod, 0, 0.018, 0);
+    const dieHit = mesh(mkCyl(0.112, 0.08, 18), new THREE.MeshBasicMaterial({ visible: false }), diePod, 0, 0.024, 0);
     dieHit.userData.dieCycle = true;
     pickables.push(dieHit);
 
-    // 2. FRONT-PLATEN 4-STAGE PHYSICAL LEVER BAR (`x = platX, y = topY + 0.024, z = 0.065`)
+    // 2. FRONT-PLATEN 4-STAGE WIDE TOUCH PADDLE BAR (`1.44m` wide, `0.35m` spacing!)
     const stageBar = new THREE.Group();
-    stageBar.position.set(platX, topY + 0.024, 0.065);
+    stageBar.position.set(platX, topY + 0.032, 0.055);
     scene.add(stageBar);
 
     const stageDeck = new THREE.Group();
-    stageDeck.rotation.x = 0.42;
+    stageDeck.rotation.x = 0.54;
     stageBar.add(stageDeck);
-    mesh(mkBox(0.84, 0.026, 0.115), M.iron, stageDeck, 0, 0, 0);
-    mesh(mkBox(0.86, 0.010, 0.125), M.brass, stageDeck, 0, -0.008, 0);
+    mesh(mkBox(1.42, 0.032, 0.165), M.iron, stageDeck, 0, 0, 0);
+    mesh(mkBox(1.45, 0.012, 0.180), M.brass, stageDeck, 0, -0.010, 0);
 
     const STAGE_BTNS = [
-      { idx: 0, zh: '① 选材上料', en: 'STOCK',  col: 0xf59e0b },
+      { idx: 0, zh: '① 选材上料', en: 'STOCK',   col: 0xf59e0b },
       { idx: 1, zh: '② 模具裁切', en: 'DIE-CUT', col: 0xff4d2a },
       { idx: 2, zh: '③ 喷绘印字', en: 'SPRAY',   col: 0x38bdf8 },
       { idx: 3, zh: '④ 烫金上架', en: 'STAMP',   col: 0x2dd48f },
     ];
     const stageControls = [];
     STAGE_BTNS.forEach((sb, i) => {
-      const bx = (i - 1.5) * 0.20;
+      const bx = (i - 1.5) * 0.345;
       const g = new THREE.Group();
-      g.position.set(bx, 0.014, 0);
+      g.position.set(bx, 0.018, 0);
       stageDeck.add(g);
 
-      const pTex = makePlateTex(192, 88, (ctx2, w, h) => {
+      const pTex = makePlateTex(256, 116, (ctx2, w, h) => {
         ctx2.fillStyle = '#1b140e'; ctx2.fillRect(0, 0, w, h);
-        ctx2.strokeStyle = '#c9a24a'; ctx2.lineWidth = 4; ctx2.strokeRect(3, 3, w - 6, h - 6);
-        ctx2.fillStyle = '#fff5e0'; ctx2.font = '700 24px "PingFang SC", sans-serif';
+        ctx2.strokeStyle = '#d4af37'; ctx2.lineWidth = 6; ctx2.strokeRect(4, 4, w - 8, h - 8);
+        ctx2.fillStyle = '#fff8eb'; ctx2.font = '800 32px "PingFang SC", sans-serif';
         ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
-        ctx2.fillText(sb.zh, w / 2, 32);
-        ctx2.fillStyle = '#d4af37'; ctx2.font = '700 16px ui-monospace, Menlo, monospace';
-        ctx2.fillText(sb.en, w / 2, 65);
+        ctx2.fillText(sb.zh, w / 2, 42);
+        ctx2.fillStyle = '#facc15'; ctx2.font = '700 21px ui-monospace, Menlo, monospace';
+        ctx2.fillText(sb.en, w / 2, 86);
       });
-      mesh(new THREE.PlaneGeometry(0.175, 0.076), std({ map: pTex, roughness: 0.35 }), g, 0, 0.002, 0.012, -Math.PI / 2);
+      mesh(new THREE.PlaneGeometry(0.295, 0.118), std({ map: pTex, roughness: 0.32 }), g, 0, 0.003, 0.014, -Math.PI / 2);
 
-      // Mini tactile brass lever & jewel LED at top of each stage slot
-      const ledMat = std({ color: sb.col, emissive: sb.col, emissiveIntensity: 0.15, roughness: 0.2 });
-      mesh(new THREE.SphereGeometry(0.010, 10, 8), ledMat, g, -0.068, 0.008, -0.036);
+      // Large tactile jewel LED & brass toggle lever
+      const ledMat = std({ color: sb.col, emissive: sb.col, emissiveIntensity: 0.18, roughness: 0.18 });
+      mesh(new THREE.SphereGeometry(0.015, 12, 10), ledMat, g, -0.115, 0.012, -0.056);
       const leverArm = new THREE.Group();
-      leverArm.position.set(0.062, 0.008, -0.034);
+      leverArm.position.set(0.110, 0.010, -0.054);
       g.add(leverArm);
-      mesh(mkCyl(0.004, 0.038, 8), M.steel, leverArm, 0, 0.018, 0);
-      mesh(new THREE.SphereGeometry(0.011, 10, 8), M.brass, leverArm, 0, 0.038, 0);
+      mesh(mkCyl(0.006, 0.048, 10), M.steel, leverArm, 0, 0.024, 0);
+      mesh(new THREE.SphereGeometry(0.016, 12, 10), M.brass, leverArm, 0, 0.048, 0);
 
-      const hit = mesh(mkBox(0.19, 0.06, 0.115), new THREE.MeshBasicMaterial({ visible: false }), g, 0, 0.018, 0);
+      const hit = mesh(mkBox(0.335, 0.095, 0.175), new THREE.MeshBasicMaterial({ visible: false }), g, 0, 0.024, 0);
       hit.userData.cardStageBtn = sb.idx;
       pickables.push(hit);
 
@@ -2149,18 +2146,18 @@ export function installCardWorkshop(ctx) {
           if (!sc.holder.visible) return;
           const focus = Math.max(0, 1 - absD);
           sc.holder.position.set(
-            d * 0.048 + Math.sign(d) * Math.min(absD, 1) * 0.014,
-            0.008 + focus * 0.024 - absD * 0.004,
-            0.054 - absD * 0.022
+            d * 0.068 + Math.sign(d) * Math.min(absD, 1) * 0.020,
+            0.010 + focus * 0.032 - absD * 0.005,
+            0.072 - absD * 0.028
           );
           sc.holder.rotation.set(
             -0.08 * (1 - focus),
             -d * 0.34,
             -d * 0.09
           );
-          const s = 0.82 + focus * 0.28;
+          const s = 0.84 + focus * 0.30;
           sc.holder.scale.setScalar(s);
-          sc.faceMat.emissiveIntensity = focus > 0.6 ? 0.24 + 0.08 * Math.sin(time * 4) : 0.03;
+          sc.faceMat.emissiveIntensity = focus > 0.6 ? 0.26 + 0.08 * Math.sin(time * 4) : 0.03;
         });
 
         // Die wheel target angle from carrier

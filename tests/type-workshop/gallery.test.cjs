@@ -157,8 +157,8 @@ const read = f => fs.readFileSync(f, 'utf8'), plain = x => JSON.parse(JSON.strin
 
     /* 3D Geneva Mode Console, Sub-Option Pipe Sync, 3D Sample Swatch Fan & Interactive Card Bench invariants */
     assert(!page.includes('id="rigStrip"'), '2D floating emoji rigStrip removed in favor of 3D console');
-    for (const k of ['const modeConsole = (() => {', 'const deskPalette = (() => {', 'function applyPaletteColor(', 'PALETTE_SWATCHES', 'subValves', 'diorama.triggerSubOptionSwitch(', 'cardWorkshop.bench3D'])
-      assert(page.includes(k), 'workshop.html 3D console, sub-options & sample bench: ' + k);
+    for (const k of ['const modeConsole = (() => {', 'const deskPalette = (() => {', 'function applyPaletteColor(', 'PALETTE_SWATCHES', 'subValves', 'diorama.triggerSubOptionSwitch(', 'cardWorkshop.bench3D', 'function rayOrTouchHit(', 'function setDeskZone(', "id = 'deskFocus'"])
+      assert(page.includes(k), 'workshop.html 3D console, sub-options, touch magnet & sample bench: ' + k);
     const dmSrc = read('type3d/diorama-machines.js'), cwSrc = read('type3d/card-workshop.js');
     for (const k of ['function triggerSubOptionSwitch(', 'sightGlassMat', 'purgeRing', 'billetCarriage', 'filterWheel'])
       assert(dmSrc.includes(k), 'diorama-machines.js sub-option FX: ' + k);

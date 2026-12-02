@@ -1029,6 +1029,7 @@ export function installDioramaMachines(ctx) {
 
   const rightWingAnim = new THREE.Group();
   rightWingAnim.position.set(2.06, TOP_Y + 0.04, 0.78);
+  rightWingAnim.visible = false;
   periphRoot.add(rightWingAnim);
   const guillotineArm = mesh(B(0.016, 0.08, 0.44), chrome, rightWingAnim, 0, 0.03, 0);
 
