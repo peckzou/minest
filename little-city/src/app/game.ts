@@ -9,6 +9,8 @@
 // legal; nothing here or in the UI does) and is one undo step, unless it is
 // made between begin() and end(): a Shift-drag run undoes as one.
 
+import { decorRefuses, occupied } from '@/minest/decor';
+import { phrase } from '@/core/phrase';
 import type { Edit, EditResult, Terrain, World } from '@/core/world';
 import type { ResolveOptions } from '@/resolve/index';
 import type { DressingPlan, ShapePlan } from '@/resolve/plan';
@@ -107,6 +109,13 @@ export function createGame(start: GameStart, events: GameEvents): Game {
     events.changed?.();
   };
 
+  /** minest: legal, and not through something set out from the backpack. */
+  const may = (e: Edit): EditResult => {
+    const verdict = canApply(world, terrain, e);
+    return verdict.ok && decorRefuses(e) ? { ok: false, reason: phrase('something from the backpack stands there', {}) } : verdict;
+  };
+  const occupiedHere = (): boolean => occupied.size > 0;
+
   const closeBatch = (): void => {
     if (batch === null) return;
     batch = null;
@@ -138,9 +147,9 @@ export function createGame(start: GameStart, events: GameEvents): Game {
     get shape() {
       return shape;
     },
-    can: (e) => canApply(world, terrain, e),
+    can: (e) => may(e),
     edit(e) {
-      const verdict = canApply(world, terrain, e);
+      const verdict = may(e);
       if (!verdict.ok) return verdict;
       const next = applyEdit(world, terrain, e);
       if (batch === null) history = pushHistory(history, next);
@@ -148,7 +157,7 @@ export function createGame(start: GameStart, events: GameEvents): Game {
       return verdict;
     },
     editAll(edits) {
-      const { world: next, applied: n } = applyEdits(world, terrain, edits);
+      const { world: next, applied: n } = applyEdits(world, terrain, occupiedHere() ? edits.filter((e) => !decorRefuses(e)) : edits);
       if (n === 0) return 0;
       if (batch === null) history = pushHistory(history, next);
       show(next, null);
@@ -158,7 +167,7 @@ export function createGame(start: GameStart, events: GameEvents): Game {
       let next = world;
       const done: Edit[] = [];
       for (const e of edits) {
-        if (!canApply(next, terrain, e).ok) continue;
+        if (!canApply(next, terrain, e).ok || decorRefuses(e)) continue;
         next = applyEdit(next, terrain, e);
         done.push(e);
       }

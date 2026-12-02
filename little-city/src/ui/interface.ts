@@ -117,6 +117,23 @@ export interface Interface {
   readonly growth: Growth;
   /** The guide to special buildings (design section 7, "The guide"). */
   readonly guide: Guide;
+  /** minest: what My World's console presses (./console-keys.ts). */
+  readonly keys: {
+    length(): number | null;
+    maxLength(): number;
+    changeLength(by: number): void;
+    readonly canUndo: () => boolean;
+    readonly canRedo: () => boolean;
+    undo(): void;
+    redo(): void;
+    home(): void;
+    /** Called whenever the world or the history changed. */
+    onSync(fn: () => void): void;
+    /** While set, a click or tap on the town is this and nothing else (going into a building). */
+    onUse(fn: ((pick: Pick | null, ray: { origin: Vec3; dir: Vec3 }) => void) | null): void;
+    /** A building set down in one press: one undo step, and it counts as built by hand (the Almanac's stamp). */
+    stamp(edits: readonly Edit[]): boolean;
+  };
   /** Fly mode (design section 7, "Fly mode"). main.ts calls fly.frame before each frame is drawn. */
   readonly fly: FlyMode;
   /** Global Village's button (./forum-button.ts); null where there is no forum (no address in the build, a scenario). */
@@ -336,6 +353,9 @@ export function createInterface(host: InterfaceHost): Interface {
   /** A press the Hand took: the run that follows is the Hand's, whatever happens to what it holds. */
   let handRun = false;
   const handHeld = (): boolean => !tray.state.idle && tray.state.item === 'hand' && !growth.active;
+  /** minest: who else wants to know of a sync (Interface.keys.onSync). */
+  const syncers: (() => void)[] = [];
+  let taker: ((pick: Pick | null, ray: { origin: Vec3; dir: Vec3 }) => void) | null = null;
   const undoNow = (): void => {
     tally('undo');
     if (!mischief.undo() && game.undo()) tutorial.undone();
@@ -1280,6 +1300,7 @@ export function createInterface(host: InterfaceHost): Interface {
     use(x, y) {
       if (dismissing) return;
       if (growth.active) return growth.skip();
+      if (taker) return taker(look(x, y)?.pick ?? null, view.screenToRay(x, y)); // minest
       if (copying) return copyAt(x, y);
       if (tray.state.idle) return; // just looking: a click does nothing
       const item = tray.state.item;
@@ -1311,7 +1332,7 @@ export function createInterface(host: InterfaceHost): Interface {
       if (item === 'erase') tutorial.undone();
     },
     erase(x, y) {
-      if (dismissing) return;
+      if (dismissing || taker) return;
       if (growth.active) return growth.skip();
       if (tray.state.idle) return; // just looking: no erasing by a stray right click or long press
       const seen = look(x, y);
@@ -1592,7 +1613,7 @@ export function createInterface(host: InterfaceHost): Interface {
   // a scenario or ?mischief (which grows its own).
   const firstVisit = ((): boolean => {
     const q = new URLSearchParams(location.search);
-    return !q.has('scenario') && !q.has('mischief') && !q.has('post') && !location.hash.startsWith('#t=');
+    return !q.has('scenario') && !q.has('mischief') && !q.has('post') && !q.has('console') && !location.hash.startsWith('#t=');
   })();
   const welcome = firstVisit
     ? maybeWelcome(root, {
@@ -1793,7 +1814,27 @@ export function createInterface(host: InterfaceHost): Interface {
       forum?.frame();
       unlockNotes.frame();
     },
+    keys: {
+      length: heldLength,
+      maxLength: () => maxLengthOf(tray.state.item),
+      changeLength,
+      canUndo: () => game.canUndo || mischief.active,
+      canRedo: () => game.canRedo,
+      undo: undoNow,
+      redo: () => void game.redo(),
+      home: () => startRecentre(),
+      onSync: (fn) => void syncers.push(fn),
+      onUse: (fn) => void (taker = fn),
+      stamp: (edits) =>
+        collector.hand(() => {
+          game.begin();
+          const n = game.editRun(edits);
+          game.end();
+          return n > 0;
+        }),
+    },
     sync() {
+      for (const fn of syncers) fn();
       worldVersion++;
       undoButton.disabled = !game.canUndo && !mischief.active;
       redoButton.disabled = !game.canRedo;

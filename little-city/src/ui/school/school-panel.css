@@ -213,3 +213,18 @@
   border-left: 1.4px solid color-mix(in srgb, var(--lc-ink) 25%, transparent);
   border-radius: 0;
 }
+/* in My World (src/app/console.ts) Minest's console has these keys */
+.lc-console .lc-tray,
+.lc-console .lc-school-pill,
+.lc-console .lc-corner-right [data-ui='undo'],
+.lc-console .lc-corner-right [data-ui='redo'] {
+  display: none !important;
+}
+/* ... and the tip jar stays on the page itself */
+.lc-console .lc-coffee {
+  display: none !important;
+}
+/* Little City as it is upstream (src/minest/original.ts) */
+.lc-console-original .lc-school-pill {
+  display: none !important;
+}

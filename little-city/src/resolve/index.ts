@@ -14,6 +14,7 @@ import { allRules } from './engine/discover';
 import { runDressingStage, runShapeStage } from './engine/run';
 import { islandOf } from '@/terrain/land';
 import { resolveKinds } from './kinds';
+import { occupied } from '@/minest/decor';
 import { buildNav } from './nav';
 import type { DressingPlan, ShapePlan, TownPlan } from './plan';
 import { withoutRuinedDressing } from './ruins';
@@ -38,7 +39,9 @@ export function resolveShape(w: World, t: Terrain, opts: ResolveOptions = {}): S
 
 export function resolveDressing(shape: ShapePlan, opts: ResolveOptions = {}): DressingPlan {
   // A ruin houses nobody and carries no dressing (mischief, design section 13b).
-  return withoutRuinedDressing(shape, runDressingStage(shape, opts.rules ?? allRules(), { buildNav }, opts));
+  const plan = withoutRuinedDressing(shape, runDressingStage(shape, opts.rules ?? allRules(), { buildNav }, opts));
+  // minest: nothing is put inside what is set out from the backpack (src/minest/decor.ts).
+  return occupied.size === 0 ? plan : { ...plan, props: plan.props.filter((p) => !('cell' in p.at) || !occupied.has(p.at.cell)) };
 }
 
 /** Both stages at once (tests, tools, screenshots). */

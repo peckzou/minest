@@ -47,7 +47,7 @@ function storage(): Storage | null {
 }
 
 export interface SchoolPanelOptions {
-  store?: Storage | null;
+  store?: Pick<Storage, 'getItem' | 'setItem'> | null;
   /** Opens the page again in this language; without it there is no 中文 / EN button. */
   chooseLanguage?: (lang: Lang) => void;
 }

@@ -19,6 +19,8 @@ import beachScn from '../../scenarios/life/L63.beach.scenario';
 import supperScn from '../../scenarios/life/L65.supper.scenario';
 import carolScn from '../../scenarios/life/L67.carols.scenario';
 import harvestScn from '../../scenarios/life/L59.harvest.scenario';
+import { MINEST_ENTRIES } from '@/minest/buildings';
+import { original } from '@/minest/original';
 import tradeScn from '../../scenarios/life/L58.trade.scenario';
 import portScn from '../../scenarios/port/R-D00.port.scenario';
 import fishScn from '../../scenarios/life/L53.fish.scenario';
@@ -57,10 +59,12 @@ const SNOW_GUIDE_AT = 105;
 /** Seconds of life before the supper's picture: tables up, lanterns lit, everybody at table. */
 const SUPPER_GUIDE_AT = 85;
 
-export type GuideGroup = 'auto' | 'houses' | 'towers' | 'stone' | 'bridges' | 'waterfront' | 'green' | 'town' | 'play' | 'big-days' | 'seasons' | 'by-water' | 'every-day' | 'evening' | 'after-mischief';
+export type GuideGroup = 'auto' | 'my-world' | 'schools' | 'houses' | 'towers' | 'stone' | 'bridges' | 'waterfront' | 'green' | 'town' | 'play' | 'big-days' | 'seasons' | 'by-water' | 'every-day' | 'evening' | 'after-mischief';
 
 export const GROUPS: readonly { id: GuideGroup; title: string }[] = [
   { id: 'auto', title: 'The Auto block' },
+  { id: 'my-world', title: 'My World' },
+  { id: 'schools', title: 'Schools' },
   { id: 'houses', title: 'Houses' },
   { id: 'towers', title: 'Towers' },
   { id: 'stone', title: 'Stone' },
@@ -1829,8 +1833,16 @@ const LISTED: readonly GuideEntry[] = [
   },
 ];
 
+/** minest: the School City's four roles (R-S01 … R-S04). */
+const SCHOOL_ENTRIES: readonly GuideEntry[] = [
+  { id: 'university', group: 'schools', name: 'University', how: 'Build a house of three or more storeys covering nine or more squares.', proof: { role: 'university' }, seed: 9201, build: (b) => void b.house(18, 18, { w: 3, d: 3, floors: 3, color: 6 }), view: FRONT },
+  { id: 'high-school', group: 'schools', name: 'High school', how: 'Build a house of two or three storeys covering four to sixteen squares on a path, with six or more squares of grass fenced in beside it.', proof: { role: 'high-school' }, seed: 9202, build: (b) => void b.path(16, 21, 26, 21).house(17, 19, { w: 3, d: 2, floors: 2, color: 4 }).fenceAround(20, 18, 23, 20), view: FRONT },
+  { id: 'primary-school', group: 'schools', name: 'Primary school', how: 'Build a one-storey house covering three to nine squares on a path, with four or more squares of grass fenced in beside it.', proof: { role: 'primary-school' }, seed: 9203, build: (b) => void b.path(16, 21, 26, 21).house(17, 19, { w: 3, d: 2, color: 2 }).fenceAround(20, 18, 22, 20), view: FRONT },
+  { id: 'kindergarten', group: 'schools', name: 'Kindergarten', how: 'Build a one-storey house of one or two squares on a path, with four or more squares of grass fenced in beside it and two or more trees near.', proof: { role: 'kindergarten' }, seed: 9204, build: (b) => void b.path(16, 21, 26, 21).house(18, 20, { w: 2, color: 5 }).fenceAround(20, 18, 22, 20).put('tree', 18, 18).put('tree', 17, 22), view: FRONT },
+];
+
 /** Every entry, in the order the guide shows them: group by group (GROUPS), each group as listed. */
-export const ENTRIES: readonly GuideEntry[] = GROUPS.flatMap((g) => LISTED.filter((e) => e.group === g.id));
+export const ENTRIES: readonly GuideEntry[] = GROUPS.flatMap((g) => [...(original ? [] : [...MINEST_ENTRIES, ...SCHOOL_ENTRIES]), ...LISTED].filter((e) => e.group === g.id));
 
 /**
  * The roles the guide leaves out, and why. Every role in the game is either

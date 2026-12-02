@@ -3,6 +3,7 @@
 // here in the Vite app, under Vitest, and in the Node CLIs alike.
 
 import { collectExports } from '@/core/discover';
+import { isMinestRule, original } from '@/minest/original';
 import { isFact, type Fact } from '../facts/api';
 import { isRule, type Rule } from './api';
 import { sortRules } from './run';
@@ -46,7 +47,7 @@ let facts: Fact<unknown>[] | null = null;
 
 /** Every rule in src/rules, in run order. */
 export function allRules(): readonly Rule[] {
-  return (rules ??= collectRules(ruleModules));
+  return (rules ??= collectRules(ruleModules).filter((r) => !original || !isMinestRule(r.id)));
 }
 /** Every fact defined in a *.fact.ts file (for tools; rules import the facts they use). */
 export function allFacts(): readonly Fact<unknown>[] {

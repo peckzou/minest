@@ -118,7 +118,7 @@ test('progress: answers are kept and scored', async () => {
 
 test('the panel and the default town are wired into the built page', () => {
   const main = fs.readFileSync(path.join(out, 'src/app/main.js'), 'utf8');
-  assert.match(main, /mountSchoolPanel\(ui\.el, \{\s*chooseLanguage\s*\}\)/);
+  assert.match(main, /mountSchoolPanel\(ui\.el, \{\s*chooseLanguage\b/);
   assert.match(main, /school-city\.scenario/);
   assert.ok(fs.existsSync(path.join(out, 'src/ui/school/school-panel.css')));
 });

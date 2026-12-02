@@ -71,7 +71,8 @@ function walk(dir, rel = '') {
 const isTest = (f) => /\.test\.ts$/.test(f) || /\.d\.ts$/.test(f);
 const isSource = (f) => f.endsWith('.ts') && !isTest(f);
 
-const roots = ['src', 'scenarios'];
+// --guide: tools/guide too (the page that draws the Almanac's pictures), with --modules
+const roots = ['src', 'scenarios', ...(process.argv.includes('--guide') ? ['tools/guide'] : [])];
 const files = [];
 for (const r of roots) if (fs.existsSync(path.join(SRC, r))) for (const f of walk(SRC, r)) files.push(f);
 const sources = files.filter(isSource);

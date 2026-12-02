@@ -1,0 +1,94 @@
+2026-12-01 — City mode: an island of My World has a little city of its own, built with My World's console
+
+  tools/city-mode/city-mode.js       the module: the 🏘 City key in the levels console, the console, the keeping (window.MinestCityMode)
+  tools/city-mode/patch_city_mode.py puts it into the pages (--check, --remove)
+  tools/city-mode/walk.cjs           walks all of it in headless Chrome (FILE=1: two origins, as in the app)
+  little-city/src/app/console.ts     the town's side of the messages (?console=1 in a frame); the list of messages is there
+  little-city/src/ui/console-keys.ts what the console shows and does
+  tests/city-mode/                   node --test
+
+Where it shows: half folded Duo — the town above, the console below; wide screens — the console on the right; else a
+sheet. The console: Build / Ground / Nature / Tools / Mischief, pieces, Look (nothing in hand), length or brush, colours;
+undo, redo, turn, zoom, whole view, the schools' skills; ‹ back to the island; 中文 / EN; ▾ puts it away.
+New: School City, an empty island, or the last city back. A new one asks twice; the old one is kept (one back).
+
+Keeping: the town's frame stores nothing. Every change goes to IndexedDB (minest-city) at once, and to MinestKnowledge
+('uv:city:<board>', about 500 characters for the school town) on leaving, on hiding and every 30 s, so it syncs with the
+rest of My World. The newer of the two opens. A town this version cannot read is never saved over. The skills' answers
+are 'uv:city:skills'. Two devices editing the same city at once: the later save wins whole.
+
+Upstream files edited more: src/app/main.ts, src/ui/interface.ts (Interface.keys; no welcome growth in the console).
+Names taken by other modules: MinestCity (动态呈现's city) and .mn-city; this one is MinestCityMode and #mn-cty.
+
+Checked in headless Chrome: 669 × 951 half folded (iPhoneDuo.html, same origin and file:// + the site's address),
+1280 × 800 (index.html), 390 × 844 (iphone.html): the whole walk. Not checked: a real Duo, Safari, sync between devices.
+In the app the town is the live site's page: it needs this deployed, and the internet.
+
+ROOMS (the same day): the little person goes into a building, and the island's cards are shown there
+  city-room/plan.js   pure: room sizes, places (walls and floor), stands, the way round (A*)
+  city-room/room.js   the room (three.js r187 from voxel-factory/vendor): drawn for Minest, not part of Little City
+  tools/city-mode/walk-room.cjs · tests/city-mode/city-room.test.cjs
+Go in → tap a building (house, tower, lighthouse, windmill, marble): the town's camera goes up to it, the room opens, the
+little person walks in at the door. The room's size follows the building's footprint (1–2 columns 8 places, 3–6 12, more 18).
+Console: Cards (tap a place in the room, then a card; a tapped card is read here and the little person goes to it), List (what
+the building shows: a column's cards, or a list's things), Room (six colours), Fill, Clear, Leave; frame / shelf / banner on the
+walls, pedestal / glass case / easel on the floor; undo, redo, turn, zoom, whole, walk behind the little person. Visitors
+stroll from one thing to the next. Arrow keys / WASD walk.
+Kept with the town: uv:city:<board> = { c, at, r: { <cell>: { kind, role, size, src, theme, slots } } }; cards by their id, so a
+changed card shows changed. A room is found again by any cell of its building; a room whose building is gone stays in
+the list under Go in. A new city takes its own rooms; the last city comes back with its rooms.
+Not yet: pictures stored on the device (only web addresses are shown, and other sites' pictures only where they allow it),
+more than one floor in a tall building, things in the streets' shop windows.
+
+MY WORLD'S BUILDINGS (the same day)
+  little-city/src/minest/buildings.ts   the sixteen: museum, bank, library, café, cinema, fire station, factory, hospital, hotel,
+      skyscraper, tea house, aquarium, railway station, blue-domed house, pagoda, pyramid; what each needs; which of My World's
+      kinds it stands for; and NATIVE, the kinds that Little City has a building for already (barn, lighthouse, chapel …)
+  src/rules/roles/N01, src/rules/joinery/N02, src/parts/minest   their roles and their looks · src/vocab/minest.vocab.ts
+  src/minest/blueprint.ts               an Almanac recipe set down whole, or refused whole
+  tools/little-city/guide-pictures.cjs  draws their Almanac pictures (upstream's own picture page, without npm)
+They are found as the game finds its own, from where pieces stand and what they touch, so Auto blocks make them, the Almanac
+has their pages and stamps, "New building unlocked" greets them, and a room can be entered. The schools have pages too.
+tests/school-city/buildings.test.cjs resolves every one of the game's scenarios with and without these rules: only a ten-storey
+house changes (to a skyscraper). Most of My World's 402 kinds are not buildings (furniture, mobs, water, cards …), and about 45
+real landmarks have no building here yet.
+
+COATS (src/style/coats.ts, a last pass in render/shaders/composite.ts): Pencil and ink (upstream, the branch off), Pocket City
+(flat colour, fine coloured ink, warm paper), Watercolour, Ink sketch, Blueprint, Evening print; with the season, weather and hour
+in 🎨 Paint, kept with the town. ?coat=pocket on the page itself. A room takes the same coat as a CSS filter.
+ORIGINAL (src/minest/original.ts, ?original=1): upstream's rules, Almanac, look and tray; pressed again, all of it back.
+
+CLIPS AND MOTION (the same day): node tools/little-city/guide-pictures.cjs --clips makes the Almanac's clips of the twenty being
+built as upstream makes its own (glove, stars, loop; VP9 and H.264). Moving pieces: src/parts/minest/movers.part.ts (what they
+are and where they hang), src/life/minest/movers.behaviour.ts (what they do), N03 (an actor for each): banners, coin, page, steam,
+marquee bulbs, stars, bell, beacon, gears, noren, lanterns, fish, vane, red light, cross, clock hands on the game's clock,
+pennants, wind bells, a glint; posed on twos and leaning in the town's own wind.
+
+THE BACKPACK (the same day): every model of the Magical Backpack's Index in the little city — 240 buildings, 370 objects, 192
+interiors, 110 islands, 126 worlds, 8 centre styles, and 71 of the backpack's own furniture and display machines: 1117.
+  tools/little-city/backpack-models.cjs   makes them: built by their own builders, baked, brought to the town's pastels and patterns,
+      thinned, packed (6.2 MB for all; 2.8 M → 0.84 M triangles), with sheets of pictures. Run it again when the library changes.
+  src/minest/models.ts    reads one into the town's own MeshData: drawn, inked, coated and lit by what draws the town
+  src/minest/decor.ts     where they stand: on level land, marble, docks, arches or the sea; nothing is built through them, people
+      go round them (src/resolve/nav.ts), no bench or lamp is put inside them; their own undo, in step with the town's
+  src/minest/motions.ts   what they do: bob, spin, sway in the town's wind, rock, hop, beat, tick, shake; smoke, steam, sparks, water,
+      glints, a tall tower's light at night. Told from their names and kinds; about a third have something alive about them
+      (the library's own models do not move at all). On twos. 76 at once: 60 frames a second in headless Chrome.
+  🎒 Backpack in the console: categories, search in either language, pictures; a tap sets one down, a tap on one turns, sizes,
+      moves or takes it away. At most 160 in a town. Kept with the town: d: [[model, x, y, z, eighth turns, scale], …].
+Not here: 13 pieces of the Victorian study that are .glb files, what the reader has made or collected, the Spatial Home's tools.
+tests/school-city/models.test.cjs · tools/city-mode/walk-pack.cjs
+
+The first layer, and things that go about
+  - Level 1 of the levels console has a row of modes: Island · Little City · Voxel World · 3D Display · Interiors · Live view ·
+    Run · 全息操作台 (tools/city-mode/city-mode.js, modes()). The keys other features add stay in the left column, hidden at
+    that level; the row presses them. A key it does not know comes last. The other levels are as they were.
+  - Models: foliage and cloth sway in the town's wind, panes and lamps light at dusk, a fire flickers; the sails of the Dutch
+    windmill turn with the wind (index.json `w`; only that model has them: the wind turbine and SI-82 stand still).
+  - src/minest/travel.ts: cars and bicycles drive on paths and plazas, boats cruise within 9 cells, balloons, drones and
+    aircraft circle. What drives or flies occupies no cell; chosen, it comes home.
+  - Set down: dust about its foot, stars the first time a model is set out. Residents stroll to see what is set out
+    (decor.ts `sights`, L22's haunts).
+  - Go in works on backpack buildings, interiors, worlds and sub-islands: each row of `d` has a seventh value, its room's
+    number; the room's key is 10000000 + that number.
+  - Walk: tools/city-mode/walk-moves.cjs. main has since gone to an 84 × 84 map with 7-bit cell keys (d72e67d0): not merged here.
