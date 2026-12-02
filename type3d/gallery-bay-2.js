@@ -267,7 +267,7 @@ export function installGallery(ctx) {
     for (let y = (t * 40 | 0) % 6; y < H2; y += 6) { x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, y, W2, 1); }
     s.tex.needsUpdate = true;
   }
-  function holoTick(dt, t) { for (const f of live) f(reduce ? 0 : dt, reduce ? 0 : t); if ((holo.at -= dt) > 0) return; holo.at = reduce ? 1.2 : 0.07; drawScreen(holo.screens[holo.next++ % 3], t); }
+  function holoTick(dt, t) { for (const f of live) f(reduce ? 0 : dt, reduce ? 0 : t); if ((holo.at -= dt) > 0) return; holo.at = reduce ? 1.2 : 0.07; drawScreen(holo.screens[holo.next++ % 3], reduce ? Math.floor(t / 2.4) * 2.4 : t); }
   /* the register of all works, on the left wall */
   const regC = document.createElement('canvas'); regC.width = 2048; regC.height = 1024;
   const regTex = new THREE.CanvasTexture(regC); regTex.colorSpace = THREE.SRGBColorSpace; regTex.anisotropy = 8;
