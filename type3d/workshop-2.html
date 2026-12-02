@@ -3669,6 +3669,7 @@ function draftType(raw) {
 }
 function draftBack() { if (!flow.draft) { if (flow.order.length) { flow.draft = flow.order.pop(); draftShow(); return true; } return false; } flow.draft = flow.draft.slice(0, -1); tw.press('⌫'); hero.press('⌫'); draftShow(); return true; }
 function draftReturn() {
+  if (WS === 'holo') { setKeys(false); return; }   // the holo console makes the draft itself: there is no order sheet to hand over
   const w = flow.draft.trim();
   if (w) { if (flow.order.length >= 200) { notice('200 words per list'); return; } flow.order.push(w); flow.draft = ''; tw.ret(); draftShow(); return; }
   handOver();
