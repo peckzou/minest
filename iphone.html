@@ -180045,14 +180045,14 @@ html.mn-sysbar body .simulator-desktop-controls { display: none !important; }
 .mn-bdock .mn-du-sub { display: none; }
 html.mn-du-subopen body .mn-bdock .mn-du-sub { display: contents !important; }
 html.mn-du-subopen body .mn-bdock .mn-bapp:not(.mn-sys-key):not(.mn-sk-world):not(.mn-du-subkey) { display: none !important; }
-/* (strong enough to win over the room's own "only the room's keys" rule) */
-html.mn-du-subopen.mn-du-subopen body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey { display: inline-flex !important; }
+/* (strong enough to win over the room's and the board page's own "only my keys" rules) */
+html.mn-du-subopen.mn-du-subopen.mn-du-subopen body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey.mn-du-subkey.mn-du-subkey.mn-du-subkey { display: inline-flex !important; }
 .mn-bdock .mn-bapp.mn-du-subkey { flex-shrink: 0; position: relative; }
 .mn-bdock .mn-bapp.mn-du-subkey::after { display: none !important; }
 .mn-bdock .mn-bapp.mn-du-subkey svg { width: calc(var(--mn-key, 40px) * .5) !important; height: calc(var(--mn-key, 40px) * .5) !important; }
 .mn-bdock .mn-bapp.mn-du-subkey.on { color: #ffc46b !important; }
 /* like every page's keys: the folded Dock shows ✕ ‹ ⛶, the unfolded one the app's keys */
-html.mn-du-subopen.mn-du-subopen.mn-sys-tools-off body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey.mn-du-subkey { display: none !important; }
+html.mn-du-subopen.mn-du-subopen.mn-du-subopen.mn-sys-tools-off body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey.mn-du-subkey.mn-du-subkey.mn-du-subkey.mn-du-subkey { display: none !important; }
 html.mn-du-subopen body .mn-bdock.mn-bdock { z-index: 2147483647 !important; }
 /* a full-screen layer whose ✕ / ‹ are the Dock's now: the Dock stays above it */
 html.mn-du-ovl body .mn-bdock.mn-bdock { z-index: 2147483647 !important; }
@@ -180185,15 +180185,31 @@ html.mn-sysbar body:has(> .mo-root[style*="block"]) .mn-bdock.mn-bdock, html.mn-
       return out;
     },
     exit: function () { var T = window.MinestTypeWorkshop; if (T && T.close) { T.close(); return true; } return false; }
+  }, {
+    // Study Arcade (drawn in this page): its top-right row — Teacher · Join · Locker, background, End — and its ✕
+    id: 'arcade', host: 'body > .arcade', inline: true,
+    hide: 'html.mn-sysbar:not(.student-mode) body > .arcade .ar-top .ar-btn',
+    keys: function (a) {
+      var out = [], add = function (id, el, label, icon) { if (el && !el.closest('[hidden]')) out.push({ id: id, el: el, label: label, icon: icon }); };
+      add('teach', a.querySelector('.ar-top .mn-ar-te'), '老师开一局 · Host a live game', svgUse('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M17.5 4.5 20 3"/>'));
+      add('join', a.querySelector('.ar-top .mn-ar-jo'), '加入实时游戏 · Join a live game', svgUse('<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/>'));
+      add('locker', a.querySelector('.ar-top .mn-ar-lk'), '储物柜 · Locker', svgUse('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 3v18M9 10v2M15 10v2"/>'));
+      add('bg', a.querySelector('.ar-top .ar-bgbtn'), '游戏背景 · Background', svgUse('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>'));
+      var end = a.querySelector('.ar-top .ar-end'); if (end && end.offsetParent !== null || end && a.querySelector('.ar-top:not(.ar-top-idle)')) add('end', end, '结束本轮 · End the session', svgUse('<rect x="6" y="6" width="12" height="12" rx="2"/>'));
+      return out;
+    },
+    exit: function (a) { var x = a.querySelector('.ar-x'); if (x) { x.click(); return true; } return false; }
   }];
   var sub = null, subG = null, subSig = '', subT = 0;
   function subOpen() {
-    for (var i = 0; i < SUBS.length; i++) { var h = document.querySelector(SUBS[i].host); if (h && h.isConnected) { var d = frameDoc(h); if (d) return { s: SUBS[i], h: h, d: d }; } }
+    for (var i = 0; i < SUBS.length; i++) { var h = document.querySelector(SUBS[i].host); if (h && h.isConnected && (!SUBS[i].inline || getComputedStyle(h).display !== 'none')) { var d = SUBS[i].inline ? h : frameDoc(h); if (d) return { s: SUBS[i], h: h, d: d }; } }
     return null;
   }
   function subStyle(o) {
-    var st = o.d.getElementById('mn-du-sub-css');
-    if (!st) { st = o.d.createElement('style'); st.id = 'mn-du-sub-css'; (o.d.head || o.d.body).appendChild(st); }
+    // a frame gets the style inside it; a sub-app drawn in this page gets one here (its selectors are scoped to it)
+    var doc = o.s.inline ? document : o.d, sid = 'mn-du-sub-css' + (o.s.inline ? '-' + o.s.id : '');
+    var st = doc.getElementById(sid);
+    if (!st) { st = doc.createElement('style'); st.id = sid; (doc.head || doc.body).appendChild(st); }
     // the Dock lying along the bottom: the frame's own bottom rows sit just above it
     var dk = dock(), lift = '';
     if (dk && o.s.lift) { var r = dk.getBoundingClientRect(); if (r.width > r.height && r.top > innerHeight * .6) lift = o.s.lift.map(function (l) { return l[0] + ' { bottom: ' + Math.round(innerHeight - r.top + 8 + l[1]) + 'px !important; }'; }).join('\n'); }
@@ -180239,7 +180255,7 @@ html.mn-sysbar body:has(> .mo-root[style*="block"]) .mn-bdock.mn-bdock, html.mn-
     if (!document.body) return null;
     var W = innerWidth, H = innerHeight, best = null, bz = -1;
     [].forEach.call(document.body.children, function (e) {
-      if (e.matches('.mn-bdock, script, style, link, #root, #mn-clun-splash, #mn-sh, .uv, .mn-phil, #mn-holo-lab, .mn-mtw, .mo-root')) return;
+      if (e.matches('.mn-bdock, script, style, link, #root, #mn-clun-splash, #mn-sh, .uv, .mn-phil, #mn-holo-lab, .mn-mtw, .mo-root, .arcade')) return;
       var cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .1) return;
       var r = e.getBoundingClientRect(); if (r.width < W * .85 || r.height < H * .85) return;
       var z = parseInt(cs.zIndex, 10) || 0; if (z >= bz) { bz = z; best = e; }
