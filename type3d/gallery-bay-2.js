@@ -1,7 +1,7 @@
 /* Magic Type Workshop 2.0 — Stark-style fabrication gallery and armored threshold (the three.js and HUD side of type3d/gallery.js).
    installGallery(ctx) is called once by workshop.html with the workshop's own parts (scene, materials, the job
    helpers, the store); it adds to the room, right of the finished-goods shelf:
-     · a door in the back wall with a roller shutter and a sign — the gallery is behind it
+     · a door in the back wall — twin armored leaves that slide into the wall — and a sign — the gallery is behind it
      · the bay in front of the door, where one display structure stands at a time
    and what happens there, each as a thing you watch:
      MOUNT      the shutter rolls up, an empty display is wheeled in; the boxes of a list leave the shelf one by one,
@@ -24,26 +24,63 @@ export function installGallery(ctx) {
   const cyan = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.1, 1.5) }), glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
   const state = { open: 0, openTo: 0, turn: 0, group: null, type: null, displayId: null, moving: false, mounted: new Map(), panel: { listId: undefined } };
 
-  /* ---- the door ---- */
+  /* ---- shared Stark-lab materials ---- */
+  const T = {
+    armor: std({ color: 0x1c2830, roughness: 0.26, metalness: 0.94, envMapIntensity: 1.25 }),
+    plate: std({ color: 0x35454f, roughness: 0.34, metalness: 0.9, envMapIntensity: 1.1 }),
+    rib: std({ color: 0x24323b, roughness: 0.3, metalness: 0.92, envMapIntensity: 1.1 }),
+    dark: std({ color: 0x0a1014, roughness: 0.5, metalness: 0.8, envMapIntensity: 0.6 }),
+    glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.12, 1.15, 1.75), transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }),
+    soft: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.8, 1.3), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    line: new THREE.LineBasicMaterial({ color: new THREE.Color(0.2, 1.3, 1.9), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x9fe4ff, transparent: true, opacity: 0.07, roughness: 0.04, metalness: 0.1, envMapIntensity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+    status: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 0.75, 0.1) }),
+  };
+  const AMBER = new THREE.Color(1.9, 0.75, 0.1), CYAN = new THREE.Color(0.2, 1.5, 2.1);
+  const hazard = canvasTex(256, 32, (x, w, hh) => { x.fillStyle = '#11161a'; x.fillRect(0, 0, w, hh); x.fillStyle = '#e0a21c'; for (let i = -2; i < 12; i++) { x.beginPath(); x.moveTo(i * 32, hh); x.lineTo(i * 32 + 16, hh); x.lineTo(i * 32 + 16 + hh, 0); x.lineTo(i * 32 + hh, 0); x.fill(); } });
+  const hazardMat = std({ map: hazard, roughness: 0.5, metalness: 0.5 });
+
+  /* ---- the door: twin armored leaves that part and slide into pockets inside the wall ---- */
   const door = new THREE.Group(); door.position.set(DOOR.x, 0, DOOR.z); scene.add(door); door.userData.galleryCam = true;
-  for (const sx of [-1, 1]) mesh(B(0.14, DOOR.h + 0.1, 0.12), M.iron, door, sx * (DOOR.w / 2 + 0.05), (DOOR.h + 0.1) / 2, 0.04);
-  mesh(B(DOOR.w + 0.28, 0.16, 0.13), M.iron, door, 0, DOOR.h + 0.11, 0.045);
-  const light = shutter0();      // (the doorway is a real opening into the hall: nothing painted in it)
-  function shutter0() { const m = new THREE.Object3D(); door.add(m); return m; }
-  /* 2.0: twin armored blast doors replace 1.0's roller shutter. The state machine still drives one `shutter` group. */
-  const shutter = new THREE.Group(); door.add(shutter);
-  const armor = std({ color: 0x202d36, roughness: 0.24, metalness: 0.92, envMapIntensity: 1.2 });
-  const cyanEdge = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.15, 1.25, 1.8), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
-  const gateL = mesh(B(DOOR.w / 2 - 0.025, DOOR.h, 0.095), armor, shutter, -DOOR.w / 4, DOOR.h / 2, 0.035);
-  const gateR = mesh(B(DOOR.w / 2 - 0.025, DOOR.h, 0.095), armor, shutter, DOOR.w / 4, DOOR.h / 2, 0.035);
-  for (const [g, sx] of [[gateL, 1], [gateR, -1]]) {
-    for (let i = 0; i < 6; i++) { const rib = mesh(B(DOOR.w / 2 - 0.09, 0.018, 0.012), M.steel, g, 0, -DOOR.h / 2 + 0.28 + i * 0.34, 0.055); rib.rotation.z = sx * 0.12; }
-    mesh(B(0.022, DOOR.h - 0.18, 0.014), cyanEdge, g, sx * (DOOR.w / 4 - 0.045), 0, 0.059);
+  const doorParts = [];      // every mesh a tap can land on
+  const dm = (...a) => { const m = mesh(...a); m.userData.gallery = true; doorParts.push(m); return m; };
+  for (const sx of [-1, 1]) {
+    dm(B(0.22, DOOR.h + 0.12, 0.16), T.armor, door, sx * (DOOR.w / 2 + 0.11), (DOOR.h + 0.12) / 2, 0.08);                 // jamb
+    dm(B(0.035, DOOR.h - 0.3, 0.02), T.status, door, sx * (DOOR.w / 2 + 0.11), DOOR.h / 2, 0.165);                        // status strip: amber sealed, cyan open
+    dm(B(0.34, 0.1, 0.24), T.plate, door, sx * (DOOR.w / 2 + 0.13), 0.05, 0.07);                                           // foot
+    const gus = dm(B(0.5, 0.09, 0.16), T.plate, door, sx * (DOOR.w / 2 - 0.08), DOOR.h - 0.1, 0.09); gus.rotation.z = sx * -Math.PI / 4;   // corner gusset
+    for (const y of [0.5, 1.2, 1.9]) { const p = dm(C(0.045, 0.3, 14), M.steel, door, sx * (DOOR.w / 2 + 0.3), y, 0.07); void p; dm(B(0.16, 0.07, 0.1), T.plate, door, sx * (DOOR.w / 2 + 0.25), y + 0.19, 0.07); }   // hydraulic rams
   }
-  const handle = mesh(C(0.055, 0.12, 18), M.brass, shutter, 0, 1.12, 0.10); handle.rotation.z = Math.PI / 2;
-  for (const m of [light, shutter, handle, gateL, gateR]) m.userData.gallery = true;
+  dm(B(DOOR.w + 0.7, 0.26, 0.24), T.armor, door, 0, DOOR.h + 0.19, 0.07);                                                  // header
+  dm(B(DOOR.w + 0.5, 0.05, 0.02), hazardMat, door, 0, DOOR.h + 0.1, 0.195);
+  for (const sx of [-1, 1]) dm(B(0.16, 0.05, 0.03), T.status, door, sx * (DOOR.w / 2 + 0.05), DOOR.h + 0.24, 0.195);
+  mesh(B(DOOR.w + 0.44, 0.012, 0.42), hazardMat, door, 0, 0.007, 0.36);                                                    // threshold
+  const light = new THREE.Object3D(); door.add(light);      // (the doorway is a real opening into the hall: nothing painted in it)
+  const shutter = new THREE.Group(); door.add(shutter);     // the state machine still drives one door: `state.open` 0…1
+  const LW = DOOR.w / 2 - 0.012, LZ = -0.085;      // the leaves run between the workshop's wall and the hall's
+  function leaf(sx) {       // sx: which way its meeting edge faces (+1 = the left leaf)
+    const g = new THREE.Group(); g.position.set(-sx * DOOR.w / 4, DOOR.h / 2, LZ); shutter.add(g);
+    dm(B(LW, DOOR.h, 0.07), T.armor, g, 0, 0, 0);
+    for (const y of [-0.74, 0, 0.74]) {
+      dm(B(LW - 0.2, 0.6, 0.024), T.plate, g, -sx * 0.03, y, 0.055);
+      for (const s of [-1, 1]) { const ch = dm(B(0.46, 0.035, 0.012), M.steel, g, -sx * 0.03 + s * 0.2, y, 0.07); ch.rotation.z = s * sx * 0.62; }     // chevrons pointing at the seam
+      for (const bx of [-1, 1]) for (const by of [-1, 1]) dm(C(0.018, 0.016, 8).rotateX(Math.PI / 2), M.steel, g, -sx * 0.03 + bx * (LW / 2 - 0.15), y + by * 0.25, 0.07);
+    }
+    dm(B(0.06, DOOR.h - 0.06, 0.03), T.rib, g, sx * (LW / 2 - 0.03), 0, 0.05);                                             // the meeting stile
+    dm(B(0.016, DOOR.h - 0.24, 0.012), T.glow, g, sx * (LW / 2 - 0.075), 0, 0.066);
+    dm(B(0.016, DOOR.h - 0.24, 0.006), T.glow, g, sx * (LW / 2 - 0.05), 0, -0.038);                                         // …and seen from inside the hall
+    dm(B(LW - 0.1, 0.1, 0.012), hazardMat, g, 0, -DOOR.h / 2 + 0.1, 0.052);
+    for (const y of [-0.44, 0.38]) dm(B(0.3, 0.05, 0.03), M.steel, g, sx * (LW / 2 - 0.2), y, 0.062);                     // lock bolts
+    const ring = dm(new THREE.TorusGeometry(0.19, 0.022, 10, 28, Math.PI), T.rib, g, sx * LW / 2, 1.14 - DOOR.h / 2, 0.055); ring.rotation.z = sx * Math.PI / 2;     // half of the reactor lock
+    dm(new THREE.CircleGeometry(0.15, 28, sx > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI), T.glow, g, sx * LW / 2, 1.14 - DOOR.h / 2, 0.07);
+    return g;
+  }
+  const gateL = leaf(1), gateR = leaf(-1);
+  const handle = new THREE.Group(); handle.position.set(0, 1.14, LZ + 0.085); shutter.add(handle);                         // the lock's hub: turns, then lets go
+  dm(C(0.075, 0.03, 24).rotateX(Math.PI / 2), M.steel, handle, 0, 0, 0);
+  for (let i = 0; i < 3; i++) { const sp = dm(B(0.3, 0.022, 0.014), T.rib, handle, 0, 0, 0.012); sp.rotation.z = i * Math.PI / 3; }
   const doorLamp = new THREE.PointLight(0x63ddff, 0, 7, 2); doorLamp.position.set(DOOR.x, 1.5, DOOR.z + 0.5); scene.add(doorLamp);
-  for (const sx of [-1, 1]) mesh(B(0.03, 0.006, 3.4), M.steel, scene, DOOR.x + sx * 0.54, 0.003, -1.3);      // the rails run on into the hall   // the floor rails the displays roll on
+  for (const sx of [-1, 1]) mesh(B(0.03, 0.006, 3.4), M.steel, scene, DOOR.x + sx * 0.54, 0.003, -1.3);      // the floor rails the displays roll on run on into the hall
   const signC = document.createElement('canvas'); signC.width = 512; signC.height = 96;
   const signTex = new THREE.CanvasTexture(signC); signTex.colorSpace = THREE.SRGBColorSpace;
   const sign = mesh(new THREE.PlaneGeometry(1.5, 0.281), std({ map: signTex, roughness: 0.4, metalness: 0.6 }), door, 0, DOOR.h + 0.38, 0.03); sign.userData.gallery = true;
@@ -123,8 +160,13 @@ export function installGallery(ctx) {
      in it with its words; on the left wall hangs the register of everything made — each word, its craft, where it is.
      The words in it are live objects, so they are stood up when someone is at the door or inside, and put away after. ---- */
   const HW = HALL.x1 - HALL.x0, HD = HALL.z1 - HALL.z0, HCX = (HALL.x0 + HALL.x1) / 2, HCZ = (HALL.z0 + HALL.z1) / 2;
-  const hallMat = { wall: std({ color: 0x111d25, roughness: 0.31, metalness: 0.76, envMapIntensity: 0.9 }), floor: std({ color: 0x0c151c, roughness: 0.25, metalness: 0.86, envMapIntensity: 1 }), ceil: std({ color: 0x15242d, roughness: 0.34, metalness: 0.72 }),
+  const floorTex = canvasTex(256, 256, (x, w, hh) => { x.fillStyle = '#6f7d86'; x.fillRect(0, 0, w, hh); x.strokeStyle = '#1a2228'; x.lineWidth = 5; x.strokeRect(0, 0, w, hh); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1.5; x.strokeRect(5, 5, w - 10, hh - 10);
+    x.fillStyle = '#39454d'; for (const [a, b] of [[16, 16], [w - 16, 16], [16, hh - 16], [w - 16, hh - 16]]) { x.beginPath(); x.arc(a, b, 4, 0, 7); x.fill(); } });
+  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(HW / 1.175, HD / 1.15);
+  const hallMat = { wall: std({ color: 0x0f181e, roughness: 0.38, metalness: 0.82, envMapIntensity: 0.8 }), floor: std({ color: 0x1b2a33, map: floorTex, roughness: 0.22, metalness: 0.88, envMapIntensity: 1.1 }), ceil: std({ color: 0x0b1319, roughness: 0.5, metalness: 0.7 }),
     lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 2.1, 3.0) }) };
+  const live = [];        // what moves in the hall while someone is there: fn(dt, time)
+  const ghost = o => { o.userData.noNav = true; return o; };      // light, not a thing: nobody walks round it
   { const pl = (w, h2, x, y, z, rx, ry, m) => { const o = mesh(new THREE.PlaneGeometry(w, h2), m, scene, x, y, z); o.rotation.set(rx, ry, 0); return o; };
     pl(HW, HD, HCX, 0.002, HCZ, -Math.PI / 2, 0, hallMat.floor); pl(HW, HD, HCX, HALL.h, HCZ, Math.PI / 2, 0, hallMat.ceil);
     pl(HW, HALL.h, HCX, HALL.h / 2, HALL.z0, 0, 0, hallMat.wall);                                                   // far wall
@@ -132,29 +174,105 @@ export function installGallery(ctx) {
     const dl = DOOR.x - DOOR.w / 2, dr = DOOR.x + DOOR.w / 2;                                                         // the door wall, seen from inside
     pl(dl - HALL.x0, HALL.h, (HALL.x0 + dl) / 2, HALL.h / 2, HALL.z1, 0, Math.PI, hallMat.wall); pl(HALL.x1 - dr, HALL.h, (dr + HALL.x1) / 2, HALL.h / 2, HALL.z1, 0, Math.PI, hallMat.wall);
     pl(DOOR.w, HALL.h - DOOR.h, DOOR.x, (HALL.h + DOOR.h) / 2, HALL.z1, 0, Math.PI, hallMat.wall);
-    for (const sx of [-1, 1]) mesh(B(0.12, DOOR.h, HALL.z1 - DOOR.z + 0.02), M.walnut, scene, DOOR.x + sx * (DOOR.w / 2 + 0.06), DOOR.h / 2, (HALL.z1 + DOOR.z) / 2);     // the reveal of the doorway
-    mesh(B(DOOR.w + 0.24, 0.12, HALL.z1 - DOOR.z + 0.02), M.walnut, scene, DOOR.x, DOOR.h + 0.06, (HALL.z1 + DOOR.z) / 2);
-    for (const [x, z] of [[HALL.x0 + 2.3, HCZ + 2], [HCX, HCZ + 2], [HALL.x1 - 2.3, HCZ + 2], [HALL.x0 + 2.3, HCZ - 2.2], [HCX, HCZ - 2.2], [HALL.x1 - 2.3, HCZ - 2.2]]) { const o = mesh(B(1.5, 0.03, 0.5), hallMat.lamp, scene, x, HALL.h - 0.02, z); void o; }
-    for (const [x, z] of [[HALL.x0 + 2.6, HCZ + 1], [HALL.x1 - 2.6, HCZ - 1.2]]) { const l = new THREE.PointLight(0x7ee8ff, 19, 17, 2); l.position.set(x, HALL.h - 0.5, z); scene.add(l); }
-    mesh(B(HW, 0.1, 0.03), M.walnut, scene, HCX, 0.05, HALL.z0 + 0.015); }
-  /* 2.0 gallery laboratory: reactor rings, articulated service arms and a luminous center aisle. */
-  const galleryTech = new THREE.Group(); scene.add(galleryTech);
-  const techGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.12, 1.15, 1.75), transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false });
-  for (const z of [HALL.z1 - 1.25, HALL.z1 - 3.9, HALL.z1 - 6.55, HALL.z1 - 9.1]) {
-    mesh(B(1.45, 0.018, 0.055), techGlow, galleryTech, DOOR.x, 0.026, z);
-    for (const sx of [-1, 1]) {
-      const x = DOOR.x + sx * 4.25, ring = mesh(new THREE.TorusGeometry(0.55, 0.025, 9, 48), techGlow, galleryTech, x, 2.15, z); ring.rotation.y = Math.PI / 2;
-      mesh(C(0.07, 1.15, 14), M.iron, galleryTech, x, 0.62, z); mesh(C(0.15, 0.04, 18), M.brass, galleryTech, x, 0.03, z);
-      const shoulder = new THREE.Group(); shoulder.position.set(x, 1.35, z); shoulder.rotation.z = sx * 0.45; galleryTech.add(shoulder);
-      mesh(B(0.14, 0.9, 0.14), M.steel, shoulder, 0, 0.42, 0); const elbow = mesh(C(0.13, 0.18, 16), M.brass, shoulder, 0, 0.88, 0); elbow.rotation.z = Math.PI / 2;
-      const fore = new THREE.Group(); fore.position.y = 0.9; fore.rotation.z = sx * -0.72; shoulder.add(fore); mesh(B(0.12, 0.72, 0.12), M.iron, fore, 0, 0.34, 0); mesh(C(0.11, 0.15, 14), techGlow, fore, 0, 0.72, 0);
+    /* inside, the doorway is framed in armor too (the leaves' pockets are between this wall and the workshop's) */
+    for (const sx of [-1, 1]) { mesh(B(0.2, DOOR.h + 0.1, 0.12), T.armor, scene, DOOR.x + sx * (DOOR.w / 2 + 0.1), (DOOR.h + 0.1) / 2, HALL.z1 - 0.06); mesh(B(0.03, DOOR.h - 0.3, 0.02), T.status, scene, DOOR.x + sx * (DOOR.w / 2 + 0.1), DOOR.h / 2, HALL.z1 - 0.13); }
+    mesh(B(DOOR.w + 0.6, 0.22, 0.12), T.armor, scene, DOOR.x, DOOR.h + 0.16, HALL.z1 - 0.06);
+    /* structure: portal frames — a rib up each side wall and a beam across the ceiling — with conduits between them */
+    const RIBS = [HALL.z1 - 0.6, HALL.z1 - 2.85, HALL.z1 - 5.1, HALL.z1 - 7.35, HALL.z0 + 0.3], regZ = HCZ - 0.6;
+    for (const z of RIBS) {
+      mesh(B(HW, 0.16, 0.26), T.rib, scene, HCX, HALL.h - 0.08, z); mesh(B(HW - 0.6, 0.012, 0.03), T.glow, scene, HCX, HALL.h - 0.166, z);
+      for (const sx of [-1, 1]) { if (sx < 0 && Math.abs(z - regZ) < 3.0) continue;       // the register hangs on the left wall
+        const x = sx < 0 ? HALL.x0 + 0.12 : HALL.x1 - 0.12;
+        mesh(B(0.24, HALL.h, 0.32), T.rib, scene, x, HALL.h / 2, z); mesh(B(0.012, HALL.h - 0.7, 0.05), T.glow, scene, x - sx * 0.125, HALL.h / 2, z);
+        const br = mesh(B(0.7, 0.1, 0.2), T.plate, scene, x - sx * 0.3, HALL.h - 0.36, z); br.rotation.z = sx * Math.PI / 4; }
     }
+    for (const sx of [-1, 1]) for (const [y, r] of [[3.28, 0.04], [3.14, 0.025], [0.2, 0.05]]) mesh(C(r, HD - 0.1, 10).rotateX(Math.PI / 2), y < 1 ? T.plate : M.steel, scene, sx < 0 ? HALL.x0 + 0.1 : HALL.x1 - 0.1, y, HCZ);
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) { const z = (RIBS[i] + RIBS[i + 1]) / 2; if (sx < 0 && Math.abs(z - regZ) < 3.0) continue;      // wall panels between the ribs
+      const x = sx < 0 ? HALL.x0 + 0.03 : HALL.x1 - 0.03; mesh(B(0.05, 2.5, 1.7), T.plate, scene, x, 1.6, z); }
+    for (const [x, z] of [[HALL.x0 + 2.3, HCZ + 2], [HCX, HCZ + 2], [HALL.x1 - 2.3, HCZ + 2], [HALL.x0 + 2.3, HCZ - 2.2], [HCX, HCZ - 2.2], [HALL.x1 - 2.3, HCZ - 2.2]]) mesh(B(1.5, 0.03, 0.5), hallMat.lamp, scene, x, HALL.h - 0.02, z);
+    for (const [x, z] of [[HALL.x0 + 2.6, HCZ + 1], [HALL.x1 - 2.6, HCZ - 1.2]]) { const l = new THREE.PointLight(0x7ee8ff, 19, 17, 2); l.position.set(x, HALL.h - 0.5, z); scene.add(l); }
+    /* the floor: light lines beside the aisle, and a pad of light at every place a display can stand */
+    for (const sx of [-1, 1]) mesh(B(0.03, 0.012, HD - 1.2), T.glow, scene, DOOR.x + sx * 0.66, 0.012, HCZ);
   }
+  /* the far wall: an arc reactor turning behind a wall of glass */
+  { const R = new THREE.Group(); R.position.set(HCX, 1.95, HALL.z0 + 0.2); scene.add(R);
+    mesh(C(1.45, 0.06, 48).rotateX(Math.PI / 2), T.dark, R, 0, 0, -0.1);
+    mesh(new THREE.TorusGeometry(1.3, 0.075, 12, 64), T.rib, R); mesh(new THREE.TorusGeometry(1.0, 0.022, 8, 64), T.glow, R, 0, 0, 0.04);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, c = mesh(B(0.36, 0.2, 0.16), i % 2 ? T.plate : M.brass, R, Math.cos(a) * 1.15, Math.sin(a) * 1.15, 0.03); c.rotation.z = a + Math.PI / 2; }
+    const core = mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.25, 1.7) }), R, 0, 0, 0.02);
+    mesh(new THREE.TorusGeometry(0.46, 0.035, 10, 40), T.rib, R, 0, 0, 0.04);
+    const spin = [0.62, 0.8].map((r, i) => { const g = new THREE.Group(); R.add(g); for (let k = 0; k < 3; k++) { const s = mesh(new THREE.TorusGeometry(r, 0.018, 8, 20, 1.25), T.glow, g, 0, 0, 0.06); s.rotation.z = k * Math.PI * 2 / 3 + i; } return g; });
+    const rl = new THREE.PointLight(0x58d8ff, 6, 9, 2); rl.position.set(HCX, 1.95, HALL.z0 + 1.0); scene.add(rl);
+    live.push((dt, t) => { spin[0].rotation.z += dt * 0.5; spin[1].rotation.z -= dt * 0.32; const p = 1 + 0.12 * Math.sin(t * 2.3); core.scale.setScalar(p); rl.intensity = 6 * p; });
+    const gz = HALL.z0 + 0.52, n = 4, gw = (HW - 0.9) / n;
+    for (let i = 0; i < n; i++) mesh(new THREE.PlaneGeometry(gw - 0.06, 3.3), T.glass, scene, HALL.x0 + 0.45 + (i + 0.5) * gw, 1.75, gz);
+    for (let i = 0; i <= n; i++) mesh(B(0.05, 3.4, 0.05), T.rib, scene, HALL.x0 + 0.45 + i * gw, 1.75, gz);
+    for (const y of [0.07, 3.43]) mesh(B(HW - 0.85, 0.06, 0.07), T.rib, scene, HCX, y, gz); }
+  /* overhead: a gantry runs the length of the aisle, its scanner sweeping a sheet of light over what is on show */
+  { for (const sx of [-1, 1]) mesh(B(0.06, 0.06, HD - 0.5), T.rib, scene, DOOR.x + sx * 0.95, 3.81, HCZ);
+    const tr = new THREE.Group(); tr.position.set(DOOR.x, 0, HCZ); scene.add(tr);
+    mesh(B(2.1, 0.07, 0.3), T.plate, tr, 0, 3.79, 0); mesh(B(0.7, 0.07, 0.2), T.armor, tr, 0, 3.72, 0); mesh(B(0.6, 0.012, 0.04), T.glow, tr, 0, 3.68, 0);
+    const sheet = ghost(mesh(new THREE.PlaneGeometry(7.6, 3.66), T.soft.clone(), tr, 0, 1.84, 0)); sheet.material.opacity = 0.05;
+    const edge = ghost(mesh(B(7.6, 0.012, 0.012), T.glow, tr, 0, 0.02, 0));
+    let ph = 0; live.push((dt) => { ph += dt * 0.11; const u = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2); tr.position.z = lerp(HALL.z1 - 1.2, HALL.z0 + 1.5, u); void edge; });
+    /* four assembly arms hang from the beams over the rows, each working at the display below it */
+    for (const [i, zz] of [HALL.z1 - 2.9, HALL.z1 - 5.5].entries()) for (const sx of [-1, 1]) {
+      const sh = new THREE.Group(); sh.position.set(DOOR.x + sx * 2.3, HALL.h - 0.16, zz + 0.45); scene.add(sh);
+      mesh(C(0.16, 0.12, 18), T.plate, sh, 0, 0.02, 0); const a1 = new THREE.Group(); sh.add(a1);
+      mesh(B(0.11, 0.62, 0.11), T.rib, a1, 0, -0.33, 0); mesh(C(0.085, 0.16, 14).rotateX(Math.PI / 2), M.brass, a1, 0, -0.64, 0);
+      const a2 = new THREE.Group(); a2.position.y = -0.64; a1.add(a2); mesh(B(0.085, 0.5, 0.085), T.armor, a2, 0, -0.27, 0); mesh(C(0.05, 0.12, 12), T.glow, a2, 0, -0.56, 0, 0, 0, 0);
+      const k = i * 2 + (sx > 0 ? 1 : 0); live.push((dt, t) => { a1.rotation.z = sx * (0.5 + 0.22 * Math.sin(t * 0.5 + k * 1.7)); a1.rotation.x = 0.18 * Math.sin(t * 0.37 + k); a2.rotation.z = -sx * (0.9 + 0.3 * Math.sin(t * 0.8 + k * 2.3)); });
+    } }
+  /* live holograms. Two projector plinths inside the door, and three data screens floating off the right wall, all drawn from the store */
+  const holo = { screens: [], next: 0, at: 0 };
+  { for (const sx of [-1, 1]) { const g = new THREE.Group(); g.position.set(DOOR.x + sx * 3.75, 0, HALL.z1 - 1.05); scene.add(g);
+      mesh(C(0.34, 0.42, 28, 0.27), T.armor, g, 0, 0.21, 0); mesh(new THREE.TorusGeometry(0.27, 0.014, 8, 40).rotateX(Math.PI / 2), T.glow, g, 0, 0.43, 0);
+      ghost(mesh(new THREE.ConeGeometry(0.5, 1.0, 28, 1, true).rotateX(Math.PI), T.soft, g, 0, 0.93, 0));
+      const body = new THREE.Group(); body.position.y = 1.42; g.add(body);
+      body.add(new THREE.LineSegments(new THREE.EdgesGeometry(sx < 0 ? new THREE.IcosahedronGeometry(0.34, 1) : new THREE.TorusKnotGeometry(0.22, 0.07, 48, 6), 1), T.line));
+      const rings = [0, 1].map(i => { const r = ghost(mesh(new THREE.TorusGeometry(0.46 + i * 0.07, 0.006, 6, 48), T.glow, body)); r.rotation.x = Math.PI / 2 + (i ? 0.5 : -0.4); return r; });
+      live.push((dt, t) => { body.rotation.y += dt * 0.5 * sx; body.position.y = 1.42 + 0.04 * Math.sin(t * 1.3 + sx); rings[0].rotation.z += dt * 0.9; rings[1].rotation.z -= dt * 0.6; }); }
+    const SZ = [HALL.z1 - 1.72, HALL.z1 - 3.98, HALL.z1 - 6.22];
+    SZ.forEach((z, i) => { const c = document.createElement('canvas'); c.width = 512; c.height = 300; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const m = ghost(mesh(new THREE.PlaneGeometry(1.75, 1.025), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), scene, HALL.x1 - 0.42, 1.95, z)); m.rotation.y = -Math.PI / 2;
+      mesh(B(0.16, 0.06, 1.8), T.armor, scene, HALL.x1 - 0.14, 1.32, z); mesh(B(0.02, 0.012, 1.7), T.glow, scene, HALL.x1 - 0.23, 1.35, z);
+      holo.screens.push({ c, tex, i }); }); }
+  const onShow = () => galleryDisplays(DB.items).filter(d => d.shipped);
+  function drawScreen(s, t) {
+    const x = s.c.getContext('2d'), W2 = 512, H2 = 300, out = onShow(), words = out.flatMap(d => d.items);
+    x.clearRect(0, 0, W2, H2); x.fillStyle = 'rgba(8,40,58,.55)'; x.fillRect(0, 0, W2, H2);
+    x.strokeStyle = '#42d7ff'; x.lineWidth = 3; x.strokeRect(3, 3, W2 - 6, H2 - 6); x.fillStyle = '#42d7ff'; for (const [a, b] of [[3, 3], [W2 - 27, 3], [3, H2 - 9], [W2 - 27, H2 - 9]]) x.fillRect(a, b, 24, 6);
+    x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = '700 22px ui-monospace, Menlo, monospace'; x.fillStyle = '#d9f8ff';
+    x.fillText(['ON SHOW', 'ARC OUTPUT', 'NOW SCANNING'][s.i], 22, 30); x.textAlign = 'right'; x.fillStyle = (t * 2 | 0) % 2 ? '#60ffd0' : '#1d6f66'; x.fillText('● LIVE', W2 - 22, 30); x.textAlign = 'left';
+    if (s.i === 0) {
+      x.font = '700 64px ui-monospace, Menlo, monospace'; x.fillStyle = '#d9f8ff'; x.fillText(String(out.length).padStart(2, '0'), 22, 96); x.fillText(String(words.length).padStart(2, '0'), 200, 96);
+      x.font = '600 15px ui-monospace, Menlo, monospace'; x.fillStyle = '#70d9ef'; x.fillText('DISPLAYS', 22, 140); x.fillText('WORDS', 200, 140); x.fillText(`${HALL_SPOTS - Math.min(HALL_SPOTS, out.length)} BAYS FREE`, 350, 140);
+      out.slice(0, 6).forEach((d, i) => { const y = 170 + i * 20, k = kindOf(d.type), w = 260 * d.items.length / k.cap; x.fillStyle = 'rgba(66,215,255,.22)'; x.fillRect(150, y - 6, 260, 12); x.fillStyle = '#42d7ff'; x.fillRect(150, y - 6, w * (0.92 + 0.08 * Math.sin(t * 3 + i)), 12);
+        x.fillStyle = '#d9f8ff'; x.font = '600 13px ui-monospace, Menlo, monospace'; x.fillText(k.label.toUpperCase().slice(0, 13), 22, y); x.fillText(`${d.items.length}/${k.cap}`, 424, y); });
+      if (!out.length) { x.fillStyle = '#70d9ef'; x.font = '600 16px ui-monospace, Menlo, monospace'; x.fillText('NOTHING ROLLED OUT YET', 22, 200); }
+    } else if (s.i === 1) {
+      x.strokeStyle = 'rgba(66,215,255,.25)'; x.lineWidth = 1; for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(i * 64, 56); x.lineTo(i * 64, 236); x.stroke(); } for (let j = 0; j < 4; j++) { x.beginPath(); x.moveTo(16, 56 + j * 60); x.lineTo(W2 - 16, 56 + j * 60); x.stroke(); }
+      for (const [amp, f, col, lw] of [[40, 1, '#42d7ff', 3], [22, 2.7, '#60ffd0', 1.5]]) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); for (let px = 16; px <= W2 - 16; px += 4) { const u = px / 60 * f - t * 2.2 * f, y = 146 + amp * (Math.sin(u) * 0.7 + Math.sin(u * 2.31 + 1) * 0.3); px === 16 ? x.moveTo(px, y) : x.lineTo(px, y); } x.stroke(); }
+      x.font = '700 30px ui-monospace, Menlo, monospace'; x.fillStyle = '#d9f8ff'; x.fillText((3.0 + 0.04 * Math.sin(t * 1.9)).toFixed(3) + ' GJ/s', 22, 268);
+      x.font = '600 15px ui-monospace, Menlo, monospace'; x.fillStyle = '#70d9ef'; x.textAlign = 'right'; x.fillText('CORE STABLE', W2 - 22, 268); x.textAlign = 'left';
+    } else {
+      const it = words.length ? words[(t / 2.4 | 0) % words.length] : null, f = (t / 2.4) % 1;
+      if (it) { const fs = Math.min(84, 430 / Math.max(3, it.word.length) * 1.5); x.font = `700 ${fs}px ui-monospace, Menlo, monospace`; x.textAlign = 'center'; x.fillStyle = '#d9f8ff'; x.fillText(it.word.slice(0, 14), W2 / 2, 138);
+        x.fillStyle = 'rgba(96,255,208,.8)'; x.fillRect(40, 80 + f * 120, W2 - 80, 2);
+        x.strokeStyle = '#60ffd0'; x.lineWidth = 3; for (const [a, b, sa, sb] of [[40, 80, 1, 1], [W2 - 40, 80, -1, 1], [40, 200, 1, -1], [W2 - 40, 200, -1, -1]]) { x.beginPath(); x.moveTo(a + sa * 26, b); x.lineTo(a, b); x.lineTo(a, b + sb * 26); x.stroke(); }
+        x.font = '600 16px ui-monospace, Menlo, monospace'; x.fillStyle = '#70d9ef'; x.fillText(`${(it.mode || 'neon').toUpperCase()} · ${kindOf(it.loc.type).label.toUpperCase()} · SLOT ${it.loc.slot + 1}`, W2 / 2, 240);
+        x.fillText(`${Math.round(f * 100)}%  INTEGRITY OK`, W2 / 2, 266); x.textAlign = 'left';
+      } else { x.font = '600 18px ui-monospace, Menlo, monospace'; x.fillStyle = '#70d9ef'; x.fillText('NO WORK IN THE HALL', 22, 150); x.fillText('ROLL A DISPLAY OUT', 22, 180); }
+    }
+    for (let y = (t * 40 | 0) % 6; y < H2; y += 6) { x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, y, W2, 1); }
+    s.tex.needsUpdate = true;
+  }
+  function holoTick(dt, t) { for (const f of live) f(reduce ? 0 : dt, reduce ? 0 : t); if ((holo.at -= dt) > 0) return; holo.at = reduce ? 1.2 : 0.07; drawScreen(holo.screens[holo.next++ % 3], t); }
   /* the register of all works, on the left wall */
   const regC = document.createElement('canvas'); regC.width = 2048; regC.height = 1024;
   const regTex = new THREE.CanvasTexture(regC); regTex.colorSpace = THREE.SRGBColorSpace; regTex.anisotropy = 8;
   const reg = mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: regTex, color: new THREE.Color(0.55, 0.95, 1.25), transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false }),     /* unlit: the lamp beside it washed the writing out */ scene, HALL.x0 + 0.045, 1.75, HCZ - 0.6); reg.rotation.y = Math.PI / 2;
-  mesh(B(0.05, 2.92, 5.72), M.walnut, scene, HALL.x0 + 0.0, 1.75, HCZ - 0.6);
+  mesh(B(0.05, 2.92, 5.72), T.dark, scene, HALL.x0 + 0.0, 1.75, HCZ - 0.6); for (const y of [0.26, 3.24]) mesh(B(0.08, 0.06, 5.8), T.rib, scene, HALL.x0 + 0.04, y, HCZ - 0.6);
   let regKey = '';
   function drawRegister() {
     const items = [...DB.items].sort((a, b) => (a.made || 0) - (b.made || 0)), key = items.map(it => it.id + (it.loc ? it.loc.kind + (it.loc.shipped ? 1 : 0) : '') + it.use).join('|');
@@ -401,7 +519,11 @@ export function installGallery(ctx) {
     state.open += Math.max(-dt / (reduce ? 0.2 : 0.9), Math.min(dt / (reduce ? 0.2 : 0.9), want - state.open));
     hallTick(dt, hp);
     const o = sm(Math.max(0, Math.min(1, state.open)));
-    gateL.position.x = -DOOR.w / 4 - o * (DOOR.w / 2 + 0.08); gateR.position.x = DOOR.w / 4 + o * (DOOR.w / 2 + 0.08); handle.visible = o < 0.82; doorLamp.intensity = 2.8 * o;
+    /* the lock turns and lets go, then the leaves part into the wall */
+    const raw = Math.max(0, Math.min(1, state.open)), un = sm(Math.min(1, raw / 0.22)), sl = sm(Math.max(0, (raw - 0.18) / 0.82)), run = sl * (DOOR.w / 2 + 0.02);
+    gateL.position.x = -DOOR.w / 4 - run; gateR.position.x = DOOR.w / 4 + run; handle.rotation.z = un * Math.PI * 0.75; handle.visible = sl < 0.03; doorLamp.intensity = 2.8 * o;
+    T.status.color.lerpColors(AMBER, CYAN, un);
+    if (hall.live) holoTick(dt, time);
     if (state.type === 'orbit' && state.group) { if (!reduce) state.turn += dt * 0.22; const r = state.group.userData.rings; if (r[0]) r[0].rotation.y = state.turn; if (r[1]) r[1].rotation.y = -state.turn; }
     place();
     /* with the Gallery panel open and nothing else going on, the eye rests on the bay (or the door) */
@@ -416,7 +538,7 @@ export function installGallery(ctx) {
   const _look = V(DOOR.x - 1.1, 1.2, -0.3), _eye = V();
   const view = k => ({ look: _look, eye: _eye.set(_look.x - 1.55 * k, _look.y + 0.75 * k, _look.z + 3.9 * k) });
   /** what a tap can land on: the door and the display — the Gallery panel opens */
-  const pickables = () => { const out = [light, shutter, handle, sign]; if (state.group) state.group.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
+  const pickables = () => { const out = [light, shutter, handle, sign, ...doorParts]; if (state.group) state.group.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
   return { sync, update, render, mount, ship, bringBack, dismount, enter, leave, pickables, view,
     get hall() { return { live: hall.live, stands: hall.shown.size + hall.empty.size, displays: hall.shown.size, standing: [...hall.shown.values()].reduce((n, d) => n + d.words.length, 0) }; },
     get state() { const d = bayDisplay(DB.items); return { open: +state.open.toFixed(2), moving: state.moving, bay: d ? { id: d.id, type: d.type, n: d.items.length } : null, standing: state.mounted.size, shipped: galleryDisplays(DB.items).filter(x => x.shipped).length, overlay: !!ov, scenes: scenes() }; } };
