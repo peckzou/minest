@@ -112,6 +112,24 @@ update(3612);
 assert.deepEqual(blows.slice(9),[[1,4],[2,4],[3,4],[4,4]]);
 assert.equal(update(9*3600+6.4).count,12,'noon strikes twelve, not zero');
 
+const snail = node('12-step hour snail');
+const shoe = node('Rack tail contact shoe');
+const probe = new T.Raycaster();
+snail.children[0].material.side = T.DoubleSide;
+for (let hour = 13; hour <= 24; hour++) {
+  const state = clock.update((hour-3)*3600+6);
+  assert.equal(state.count, hour%12 || 12);
+  scene.updateMatrixWorld();
+  const tip = snail.worldToLocal(shoe.getWorldPosition(new T.Vector3()));
+  const origin = snail.localToWorld(new T.Vector3(0,0,tip.z));
+  const radial = tip.clone().setZ(0);
+  probe.set(origin,radial.clone().normalize().transformDirection(snail.matrixWorld));
+  const edge = probe.intersectObject(snail.children[0])[0];
+  assert.ok(edge,'cam edge at hour '+hour);
+  const clearance=radial.length()-edge.distance/clock.movement.scale.x-shoe.geometry.parameters.radius;
+  assert.ok(Math.abs(clearance)<.001,'rack shoe touches the snail at hour '+hour+': '+clearance);
+}
+
 vm.runInNewContext(source('optics.js'), { window });
 const draws = [];
 const renderer = {

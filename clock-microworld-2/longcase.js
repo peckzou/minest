@@ -466,28 +466,39 @@
     cylinder(cannon,nickel,0,0,1.53,.037,.89);
     cylinder(sleeve,brass,0,0,1.41,.085,.24);
     const snail = turn(sleeve,'12-step hour snail',0,0,1.43);
+    const rack = turn(m,'Falling rack and tail',.25,.86,1.46);
+    const rackPitch=.028, footRadius=.026;
+    const foot=new T.Vector2(.17,-.85);
+    const steps=Array.from({length:12},(_,i)=>{
+      const hour=i+1;
+      const contact=foot.clone().rotateAround(new T.Vector2(),-hour*rackPitch)
+        .add(new T.Vector2(rack.position.x,rack.position.y));
+      return { angle: Math.atan2(contact.y,contact.x)+hour*tau/12, radius: contact.length()-footRadius };
+    });
     const snailShape = new T.Shape();
-    for(let i=0;i<12;i++) for(let j=0;j<=5;j++){
-      const a=(i+j/5)*tau/12, r=.104+i*.014;
-      snailShape[i||j?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a));
+    for(let i=0;i<steps.length;i++){
+      const {angle,radius}=steps[i];
+      const before=i ? steps[i-1].angle : steps.at(-1).angle-tau;
+      const after=i+1<steps.length ? steps[i+1].angle : steps[0].angle+tau;
+      snailShape.absarc(0,0,radius,(before+angle)/2,(angle+after)/2,false);
     }
     snailShape.closePath();
-    profile(snail,dark,snailShape,0,0,0,.072,.003);
-    const rack=turn(m,'Falling rack and tail',.25,.86,1.46);
+    profile(snail,dark,snailShape,0,0,0,.072,0);
     const rackShape=new T.Shape();
     rackShape.moveTo(0,0);
     rackShape.quadraticCurveTo(.38,.28,.87,.11);
     for(let i=0;i<12;i++){
-      const a=-.04-i*.056;
-      for(const [r,d] of [[.88,.013],[.96,0],[.96,-.036],[.88,-.044]])
-        rackShape.lineTo(r*Math.cos(a+d),r*Math.sin(a+d));
+      const a=-.04-i*rackPitch;
+      for(const [r,d] of [[.88,.23],[.96,0],[.96,-.64],[.88,-.79]])
+        rackShape.lineTo(r*Math.cos(a+d*rackPitch),r*Math.sin(a+d*rackPitch));
     }
     rackShape.quadraticCurveTo(.28,-.45,0,0);
     const rackOpening=new T.Path();
     rackOpening.absellipse(.48,-.045,.24,.104,-.04,Math.PI*2-.04,true,-.06);
     rackShape.holes.push(rackOpening);
     profile(rack,brass,rackShape,0,0,0,.061,.008);
-    rod(rack,nickel,[-.026,-.037,0],[-.25,-.65,0],.037);
+    rod(rack,nickel,[0,-.037,0],[foot.x,foot.y,0],.023);
+    mesh(rack,new T.SphereGeometry(footRadius,20,12),nickel,foot.x,foot.y,0).name='Rack tail contact shoe';
     const gathering=turn(pallet,'Gathering pallet',0,0,1.53);
     cylinder(gathering,steel,0,0,0,.072,.06);
     box(gathering,nickel,.091,0,0,.19,.048,.077);
@@ -561,7 +572,7 @@
       const falling=ease(clamp((cycle-.59)/(impact-.59)));
       hammer.rotation.z=-.37*lifting*(1-falling);
       const gathered=Math.floor(progress)+ease(clamp((cycle-.79)/.20));
-      rack.rotation.z=-.056*(count-gathered)*ease(clamp((warningProgress-.69)/.31));
+      rack.rotation.z=-rackPitch*(count-gathered)*ease(clamp((warningProgress-.69)/.31));
       hook.rotation.z=event ? .21*(1-clamp((warningProgress-.84)/.16))*ease(warningProgress) : 0;
       lever.rotation.z=event ? -.23*ease(warningProgress)*(1-ease(clamp((progress-count+.24)/.24))) : 0;
       return { active: Boolean(event), count, blows: event ? delivered : 0,
