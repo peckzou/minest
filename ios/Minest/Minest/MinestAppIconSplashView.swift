@@ -1,8 +1,18 @@
 import SwiftUI
 
-/// High-fidelity Native Splash Screen styled directly after the Apple Music Sonic Ripple Minest App Icon
-/// Features continuous levitation physics, concentric acoustic water-wave rings, liquid glass specular sweep,
-/// and prismatic cyan/cobalt/amber dispersion glow.
+private enum SplashPalette {
+    static let background = Color("LaunchBackground")
+    static let surface = color(0x1c2938)
+    static let active = color(0x385066)
+    static let accent = color(0xaee5ff)
+    static let muted = color(0xc3d0df)
+
+    private static func color(_ rgb: UInt32) -> Color {
+        Color(.sRGB, red: Double((rgb >> 16) & 0xff) / 255,
+              green: Double((rgb >> 8) & 0xff) / 255, blue: Double(rgb & 0xff) / 255)
+    }
+}
+
 public struct MinestAppIconSplashView: View {
     let onFinished: () -> Void
     
@@ -27,23 +37,20 @@ public struct MinestAppIconSplashView: View {
     
     public var body: some View {
         ZStack {
-            // Studio Porcelain & Liquid Glass Backdrop
             LinearGradient(
                 colors: [
-                    Color(red: 244/255, green: 246/255, blue: 252/255),
-                    Color(red: 230/255, green: 235/255, blue: 246/255)
+                    SplashPalette.surface,
+                    SplashPalette.background
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
             .ignoresSafeArea()
             
-            // Dynamic Prismatic Cyan, Cobalt & Warm Amber Sonic Glow
             RadialGradient(
                 colors: [
-                    Color(red: 0/255, green: 216/255, blue: 255/255).opacity(ambientGlowPulse ? 0.24 : 0.12),
-                    Color(red: 18/255, green: 69/255, blue: 255/255).opacity(0.10),
-                    Color(red: 255/255, green: 159/255, blue: 10/255).opacity(0.08),
+                    SplashPalette.active.opacity(ambientGlowPulse ? 0.82 : 0.60),
+                    SplashPalette.accent.opacity(0.09),
                     Color.clear
                 ],
                 center: .center,
@@ -61,7 +68,7 @@ public struct MinestAppIconSplashView: View {
                 ZStack {
                     // Dynamic Studio Shadow
                     Ellipse()
-                        .fill(Color(red: 28/255, green: 42/255, blue: 78/255).opacity(isFloating ? 0.14 : 0.26))
+                        .fill(SplashPalette.background.opacity(isFloating ? 0.14 : 0.26))
                         .frame(width: isFloating ? 116 : 142, height: isFloating ? 20 : 28)
                         .blur(radius: isFloating ? 14 : 8)
                         .offset(y: 102)
@@ -72,9 +79,9 @@ public struct MinestAppIconSplashView: View {
                         .stroke(
                             LinearGradient(
                                 colors: [
-                                    Color(red: 0/255, green: 218/255, blue: 255/255).opacity(0.65),
+                                    SplashPalette.accent.opacity(0.65),
                                     Color.white.opacity(0.9),
-                                    Color(red: 255/255, green: 162/255, blue: 10/255).opacity(0.6)
+                                    SplashPalette.accent.opacity(0.4)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -90,9 +97,9 @@ public struct MinestAppIconSplashView: View {
                         .stroke(
                             LinearGradient(
                                 colors: [
-                                    Color(red: 18/255, green: 69/255, blue: 255/255).opacity(0.55),
+                                    SplashPalette.accent.opacity(0.35),
                                     Color.white.opacity(0.85),
-                                    Color(red: 0/255, green: 218/255, blue: 255/255).opacity(0.55)
+                                    SplashPalette.accent.opacity(0.55)
                                 ],
                                 startPoint: .leading,
                                 endPoint: .trailing
@@ -115,10 +122,10 @@ public struct MinestAppIconSplashView: View {
                                     .stroke(
                                         LinearGradient(
                                             colors: [
-                                                Color(red: 255/255, green: 168/255, blue: 12/255).opacity(0.65),
-                                                Color(red: 0/255, green: 220/255, blue: 255/255).opacity(0.75),
+                                                SplashPalette.muted.opacity(0.35),
+                                                SplashPalette.accent.opacity(0.65),
                                                 Color.white.opacity(0.85),
-                                                Color(red: 18/255, green: 69/255, blue: 255/255).opacity(0.65)
+                                                SplashPalette.active.opacity(0.65)
                                             ],
                                             startPoint: .topLeading,
                                             endPoint: .bottomTrailing
@@ -126,8 +133,8 @@ public struct MinestAppIconSplashView: View {
                                         lineWidth: 1.6
                                     )
                             )
-                            .shadow(color: Color(red: 0/255, green: 180/255, blue: 255/255).opacity(0.22), radius: 24, x: -4, y: 10)
-                            .shadow(color: Color(red: 20/255, green: 32/255, blue: 60/255).opacity(0.18), radius: 18, x: 0, y: 10)
+                            .shadow(color: SplashPalette.accent.opacity(0.12), radius: 24, x: -4, y: 10)
+                            .shadow(color: SplashPalette.background.opacity(0.42), radius: 18, x: 0, y: 10)
                         
                         // Diagonal Liquid Glass Specular Sweep
                         Rectangle()
@@ -161,36 +168,35 @@ public struct MinestAppIconSplashView: View {
                     Text("minest")
                         .font(.system(size: 30, weight: .heavy, design: .default))
                         .tracking(textTracking)
-                        .foregroundStyle(Color(red: 18/255, green: 22/255, blue: 33/255))
-                        .shadow(color: Color(red: 0/255, green: 216/255, blue: 255/255).opacity(0.45), radius: 1, x: -1.5, y: 0)
-                        .shadow(color: Color(red: 255/255, green: 152/255, blue: 0/255).opacity(0.42), radius: 1, x: 1.5, y: 0)
+                        .foregroundStyle(Color.white)
+                        .shadow(color: SplashPalette.accent.opacity(0.20), radius: 1, x: -1.5, y: 0)
                         .opacity(textOpacity)
                     
                     Text("SONIC LIQUID GLASS · DAY FLOW")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .tracking(2.6)
-                        .foregroundColor(Color(red: 60/255, green: 72/255, blue: 96/255).opacity(0.78))
+                        .foregroundColor(SplashPalette.muted)
                         .opacity(subtitleOpacity)
                     
                     // Liquid Pill Status Badge
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(Color(red: 0/255, green: 195/255, blue: 255/255))
+                            .fill(SplashPalette.accent)
                             .frame(width: 6, height: 6)
-                            .shadow(color: Color(red: 0/255, green: 195/255, blue: 255/255), radius: 4)
+                            .shadow(color: SplashPalette.accent, radius: 4)
                         
                         Text("LIQUID GLASS & SONIC RIPPLE READY")
                             .font(.system(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundColor(Color(red: 28/255, green: 44/255, blue: 76/255))
+                            .foregroundColor(Color.white)
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .background(
                         Capsule()
-                            .fill(Color.white.opacity(0.72))
+                            .fill(SplashPalette.active)
                             .overlay(
                                 Capsule()
-                                    .stroke(Color(red: 0/255, green: 195/255, blue: 255/255).opacity(0.35), lineWidth: 1)
+                                    .stroke(SplashPalette.accent.opacity(0.35), lineWidth: 1)
                             )
                     )
                     .opacity(badgeOpacity)
@@ -202,7 +208,7 @@ public struct MinestAppIconSplashView: View {
                 // Footer Engine Tag
                 Text("POWERED BY MINEST LIQUID ENGINE")
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .foregroundColor(Color(red: 60/255, green: 72/255, blue: 96/255).opacity(0.45))
+                    .foregroundColor(SplashPalette.muted.opacity(0.82))
                     .tracking(1.6)
                     .padding(.bottom, 24)
             }

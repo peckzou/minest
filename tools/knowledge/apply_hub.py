@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Minest · the Knowledge page (tools/knowledge/hub.js) in every page that has one. It is replaced as a whole, so
-活知识 Living Knowledge keeps its entry: the source had stayed at the version before it, and the Duo page with it.
+"""Minest · sync tools/knowledge/hub.js and wire the capture button into Minest AI's message toolbars.
 
     python3 tools/knowledge/apply_hub.py           # bring the pages up to date
     python3 tools/knowledge/apply_hub.py --check   # exit 1 if a page carries another version
@@ -15,6 +14,8 @@ APP = 'ios/Minest/Minest/'
 PAGES = ['iphone.html', 'index.html', 'ipad.html', 'iPhoneDuo.html', APP + 'iphone.html', APP + 'iphone18.0.html', APP + 'ipad.html',
          APP + 'index.html', APP + 'iPhoneDuo.html']
 HUB = re.compile(r"\(function \(\) \{\n  if \(window\.MinestKnowledgeHub\) return;.*?\n  window\.MinestKnowledgeHub = \{[^\n]*\n\}\)\(\);", re.S)
+TOOLBAR = "(0, P.jsx)('div', { className: 'mai-tools', children:"
+CAPTURE_TOOLBAR = TOOLBAR.replace('children:', 'ref: window.MinestKnowledgeHub && window.MinestKnowledgeHub.addCaptureButton, children:')
 
 
 def main():
@@ -29,11 +30,14 @@ def main():
             continue
         if len(found) != 1:
             raise SystemExit('hub: %d copies in %s' % (len(found), rel))
-        if found[0] == want:
+        if s.count(TOOLBAR) + s.count(CAPTURE_TOOLBAR) != 2:
+            raise SystemExit('hub: expected two AI message toolbars in ' + rel)
+        out = s.replace(found[0], want).replace(TOOLBAR, CAPTURE_TOOLBAR)
+        if out == s:
             continue
         bad.append(rel)
         if '--check' not in sys.argv:
-            p.write_text(s.replace(found[0], want), encoding='utf-8')
+            p.write_text(out, encoding='utf-8')
             print('hub: patched ' + rel)
     if bad and '--check' in sys.argv:
         raise SystemExit('hub: out of date in ' + ', '.join(bad))

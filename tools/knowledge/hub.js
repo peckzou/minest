@@ -221,14 +221,11 @@
     })();
     return true;
   }
-  function capButtons() {
-    var list = document.querySelectorAll('.mai-thread .mai-msg.assistant .mai-tools, .mai-thread .mai-msg.user .mai-tools');
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].querySelector('.kh-cap')) continue;
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'mai-tool kh-cap'; b.title = '记为决定：原话存进个人知识库，决定等你确认'; b.setAttribute('aria-label', '记为决定'); b.textContent = '记为决定';
-      list[i].appendChild(b);
-    }
+  function addCaptureButton(tools) {
+    if (!tools || tools.querySelector('.kh-cap')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'mai-tool kh-cap'; b.title = '记为决定：原话存进个人知识库，决定等你确认'; b.setAttribute('aria-label', '记为决定'); b.textContent = '记为决定';
+    tools.appendChild(b);
   }
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('.kh-cap'); if (!b) return;
@@ -243,13 +240,6 @@
     }
     capture({ text: text, context: ctx, role: role, at: Date.now() });
   }, true);
-  var capT = null;
-  function capWatch() {
-    if (!document.body || typeof MutationObserver === 'undefined') return;
-    new MutationObserver(function () { if (capT) return; capT = setTimeout(function () { capT = null; if (document.querySelector('.mai-thread')) capButtons(); }, 400); }).observe(document.body, { childList: true, subtree: true });
-    capButtons();
-  }
-  if (document.body) capWatch(); else document.addEventListener('DOMContentLoaded', capWatch);
   // My World: its own Dock icon (a hidden button the Dock presses, like Knowledge's)
   var WORLD = I('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.8 3.2 2.8 13.8 0 17M12 3.5c-2.8 3.2-2.8 13.8 0 17"/>');
   function worldTrigger() {
@@ -260,5 +250,6 @@
     document.body.appendChild(b);
   }
   if (document.body) { trigger(); worldTrigger(); } else document.addEventListener('DOMContentLoaded', function () { trigger(); worldTrigger(); });
-  window.MinestKnowledgeHub = { open: open, close: close, capture: capture, icon: ICON, isOpen: function () { return !!el; } };
+  document.querySelectorAll('.mai-thread .mai-msg.assistant .mai-tools, .mai-thread .mai-msg.user .mai-tools').forEach(addCaptureButton);
+  window.MinestKnowledgeHub = { open: open, close: close, capture: capture, addCaptureButton: addCaptureButton, icon: ICON, isOpen: function () { return !!el; } };
 })();

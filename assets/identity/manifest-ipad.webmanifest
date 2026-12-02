@@ -1,0 +1,21 @@
+{
+  "name": "Minest",
+  "short_name": "Minest",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#1c2938",
+  "background_color": "#11273d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "/ipad.html"
+}
