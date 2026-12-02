@@ -43,3 +43,73 @@ TESTS
 REBUILD
   node tools/little-city/build-static.mjs        (esbuild on PATH, in little-city/node_modules, or ESBUILD=path)
   node --test tests/school-city/*.cjs
+
+
+2026-12-02 (later) - varied buildings, bending streets, hills
+
+Complaint: every school was the same 3x3 block of 3-4 storeys on a flat plain with straight streets on a grid. Wanted:
+different building styles, no rigid grid, curved streets, mountains and hills with ups and downs.
+
+BUILDINGS (little-city/src/school/school-shapes.ts; pure data: rectangles [dx, dz, w, d, floors], floors 0 cuts a hole)
+  A shape is one structure (one colour, columns touch), turned 4 ways (as drawn, mirrored east-west, mirrored
+  north-south, quarter turn). 14 university shapes, 6 high school, 7 primary school, plus kindergarten, chapel,
+  lighthouse. Each shape has 2-3 wall colours.
+  University (9+ columns, a 3+ storey part, R-S01): ring (Harvard: four wings round a 3x3 yard, 4-storey corner
+  houses), gothic-L (tower in the corner), court-U (court open to the south, a tower at each end), long-hall
+  (taller middle block and a 6-storey spire), terraces (2-3-4 storeys), corner-tower (3x3 and a 6-storey tower),
+  twin-towers (two 5-storey towers and a lower hall), wide-hall (8 wide, 5-storey pavilion), cross (raised crossing),
+  tee, dome-clock (4x4 hall, a 2x2 drum of 5 storeys and a 5-storey clock tower), s-step (two blocks, 3 and 4
+  storeys), arcade-tower (3x3 block, a one-storey arcade wing, a 7-storey tower), hall-chapel (hall and a tall
+  gabled chapel).
+  High school (R-S02, 2-3 storeys, 4-16 columns): bar, L, T, end-wing, two-level (1 and 2 storeys), court-U.
+  A high school with a 3-storey part has at most 8 columns: from 9 columns up R-S01 would take it for a university.
+  Primary school (R-S03, one storey, 3-9 columns): bar, long-bar, L, T, square, notch (a courtyard cut into a 3x2),
+  zigzag. Every shape stays one structure (the zigzag has to touch edge to edge, not corner to corner).
+  Signature schools: MIT dome-clock, Harvard ring, Oxford twin-towers, Cambridge hall-chapel with a river beside it,
+  Stanford arcade-tower with a plaza in front, Tsinghua long-hall with a gate (arch) on the road to it, PKU
+  corner-tower (the Boya Tower) with a lake beside it, Princeton court-U, Yale gothic-L, Duke cross, Tokyo wide-hall.
+  Lake and river are ponds in the 6-column gap east of the building (terrain dug to water level).
+  Colour: each shape picks from its palette by campus and position; no two neighbouring universities share shape
+  and colour (test).
+
+LAYOUT (little-city/src/school/school-town.ts)
+  Block now x 14-142, z 36-140 (129 x 105 = 186 columns a school). The n-th school of a kind still takes the n-th slot.
+  Slot has shape, variant, cells (floors per column of the bounding box), door; x, z, w, d is the bounding box.
+  Universities: a campus is two rows of five along a wavy line (sine wave plus jitter), each row laid left to right
+  with 6 columns between buildings, rows pushed down so that no building is nearer than 6 columns to one above it.
+  The widths differ (2x8 to 7x5), so the pitch is no longer 9. Campuses: NW, NE, SW, SE as before.
+  Schools: a north mall (one row of 10 schools south of a bending walk, z about 50) and a south mall (10 bays of two
+  schools facing each other 4 columns apart, z about 127). A bay is a pair, neighbouring bays are 6 columns apart,
+  some bays stand one column back (both together, so the gap is 6). The mall's walks bend from bay to bay.
+  Gaps: every pair of buildings at least 6 apart, except two high or primary schools facing each other across a mall
+  (exactly 4); the old test in rules.test.cjs holds unchanged.
+  Streets are curves through waypoints (Catmull-Rom, school-roads.ts): the avenue (S curve, two columns wide, x 74-80),
+  the main street (z 61-70, two rows wide, to the lighthouse on the north-east shore at x 139, z 60), the north street
+  (straight only where the kindergarten stands), the mall walks, a street between the two bands of campuses, a walk
+  through each campus' quad. Every university has a walk from its door to the quad (shortest route round the buildings).
+  The plaza is a disc (radius 5.6) round the fountain. Lawns follow the campus walks (a diamond of radius 3-4 round
+  them), gardens and trees fill the malls. The hero still starts at (AVENUE_X, MAIN_STREET_Z) = (76, 66), on a street.
+
+RELIEF (little-city/src/school/school-relief.ts)
+  Before: the scenario levelled every hill in the block to level 1 (island levels 0-2, 10 columns above 1).
+  Now: a height field (waves plus a mountain in the north-west of 7.5 over a radius of 20, hills in the north-east,
+  between the campus bands and on the two south headlands, a valley along the avenue), kept low next to the sea
+  (a column beside open water is at most 2 high), every lot (a building with its fence, a bay of a mall, the chapel, the
+  kindergarten, the lighthouse, the homes) levelled to one height (the field's mean over it), the rest eased so
+  that two neighbouring land columns differ by at most one level. So every street climbs by single steps and J17
+  carves the stairs; no street meets a cliff. Result in the block: levels 1-7, a few thousand columns each of 2 to 4,
+  760 at 5, 430 at 6, 70 at 7. Raised to the field by repeated land edits (one level a pass).
+  Water inside the zone (lots and streets with a margin of 3) is raised to land first; ponds and the lighthouse's cove stay water.
+
+TESTS (tests/school-city/variety.test.cjs, 10 tests; school-city suite 102 pass, city-mode 16 pass)
+  shapes keep their role in every turning; >= 8 / 4 / 4 shapes used; neighbours differ in shape or colour; signature
+  schools; rows wave and pitches differ; every street bends; no street through a building and every lot on one
+  level; >= 5 levels, a summit of 6, no neighbouring land columns more than one apart; every school has a street
+  within 2 columns that is connected to the hero start by streets climbing one level at a time; resolve time.
+
+NUMBERS  resolve of the preset town 1.05 s before, about 1.7 s now; build-static 3.3 s (Bun.build stand-in for esbuild, so the
+  chunk file names under school-city/assets differ from a real esbuild build); school-city tests about 80 s.
+
+NOT VERIFIED  No screenshot: headless Chrome crashes in this sandbox, and the browser tool cannot reach a local server. The
+  shapes, the relief and the streets were checked as maps (ASCII height map, slot tables) and by the tests above.
+  tsc, eslint and vitest do not run here.

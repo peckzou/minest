@@ -32,4 +32,6 @@ Upstream browser tests (`tests/e2e`) that expect a random island on a first visi
 - `index.html`: the credit link sits above the keyboard hints (bottom left) instead of under them. `src/app/main.ts`: the skills panel gets a locate callback (`ui.glideTo`).
 - Upstream unit tests that hard-code 48 / 47 / 6-bit keys were updated by search and replace, but vitest was not available, so they were not run.
 
+- Varied buildings, bending streets and relief (2026-12-02): new minest files `src/school/school-shapes.ts` (the shape of every school's building), `school-roads.ts` (curved streets), `school-plan.ts` (the flat plan: streets, plaza, lawns, gates), `school-relief.ts` (hills, a mountain, terraces); `src/school/school-town.ts` and `scenarios/school-city/school-city.scenario.ts` were rewritten to use them. No upstream file and no upstream rule was changed: the rules R-S01 ... R-S03 are read as they are (a high school with a 3-storey part stays under 9 columns, else R-S01 takes it), `builder.ts` is used as it is. The Chinese and English "how to build it" text of Harvard changed (a ring of four wings round a yard).
+
 Game source under `src/`, `scenarios/` and `tests/` is otherwise upstream's, unmodified.
