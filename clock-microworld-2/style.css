@@ -52,6 +52,7 @@ button:disabled { cursor: wait; }
 .crank:active { cursor: grabbing; }
 .reserves {
   position: absolute;
+  pointer-events: none;
   bottom: max(126px, calc(env(safe-area-inset-bottom) + 112px));
   left: max(14px, env(safe-area-inset-left));
   display: grid;
@@ -66,4 +67,12 @@ meter { width: 6em; accent-color: #d2a660; }
 @media (max-width: 600px) {
   header, .controls { left: max(14px, env(safe-area-inset-left)); }
   header { max-width: min(270px, calc(100vw - 32px)); }
+}
+@media (max-height: 650px) {
+  .reserves {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 54px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
 }
