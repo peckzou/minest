@@ -3,8 +3,10 @@
 Open /clock-microworld-2/index.html on a static server. 穿过表盘 reveals the
 movement and 演示报时 shows the strike train and repeats the displayed hour.
 打开钟门上弦 opens the glazed hood. Drag either crank clockwise by mouse or
-touch (or focus it and press Enter). The left crank raises the going weight;
-the right raises the strike weight. The meters show independent reserves.
+touch (or focus it and press Enter). The solid trunk door also swings open
+so the left going weight and right strike weight can be watched as they rise.
+查看重锤与钟摆 in the movement view gives the open trunk its own close-up.
+The meters show independent reserves.
 Sound is off unless 开启钟声 is selected; it enables both the ratchet ticks
 and the old bell's layered decay. Reduced motion skips the camera dive and
 starts the movement paused, but still permits winding and striking on

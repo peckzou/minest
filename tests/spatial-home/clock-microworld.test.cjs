@@ -257,14 +257,34 @@ vm.createContext(browser);
 vm.runInContext(source('longcase.js'), browser);
 vm.runInContext(source('scene.js'), browser);
 frame(1000);
+const trunkDoor=renderedScene.getObjectByName('Hinged trunk door');
+const bob=renderedScene.getObjectByName('Pendulum bob');
+const windingWeights=[];
+renderedScene.traverse(item => {
+  if (item.name==='Cable pulley and driving weight') windingWeights.push(item);
+});
+function checkTrunkFraming() {
+  for (const part of [bob,...windingWeights.map(weight=>weight.children[3])]) {
+    const world=part.getWorldPosition(new T.Vector3());
+    const projected=world.clone().project(renderedCamera);
+    assert.ok(Math.abs(projected.x)<1 && Math.abs(projected.y)<1,part.name+' framed');
+    const direction=world.clone().sub(renderedCamera.position);
+    const sight=new T.Raycaster(renderedCamera.position,direction.clone().normalize(),0,direction.length());
+    assert.equal(sight.intersectObject(trunkDoor,true).length,0,'open trunk door does not obscure the mechanism');
+  }
+}
+assert.equal(trunkDoor.rotation.y,0);
 controls.get('#hood').click();
 frame(1050);
 assert.equal(controls.get('#winding').hidden,false);
 assert.ok(renderedScene.getObjectByName('Hinged glazed hood door').rotation.y>1.5);
+assert.ok(trunkDoor.rotation.y>1.5);
+checkTrunkFraming();
 for (const [i,train] of ['going','strike'].entries()) {
   const crank=controls.get('#'+train+'-key'), meter=controls.get('#'+train+'-level');
   const x=parseFloat(crank.style.left), y=parseFloat(crank.style.top), r=parseFloat(crank.style.width)*.39;
   const before=meter.value;
+  const weightBefore=windingWeights[i].position.y;
   assert.ok(x-r>0 && x+r<browser.innerWidth && y-r>0 && y+r<browser.innerHeight);
   const event=(a,id=i+1)=>({pointerId:id,button:0,clientX:x+r*Math.sin(a),clientY:y-r*Math.cos(a)});
   crank.pointerdown(event(0));
@@ -275,12 +295,20 @@ for (const [i,train] of ['going','strike'].entries()) {
   frame(1060+i*10);
   assert.equal(meter.value,Math.round((9-i)/24*100),'only the active, captured drag winds the train');
   assert.ok(meter.value>before);
+  assert.ok(windingWeights[i].position.y>weightBefore);
 }
 controls.get('#hood').click();
 assert.equal(controls.get('#winding').hidden,true);
 controls.get('#enter').click();
 frame(1150);
 assert.equal(controls.get('#pause').textContent,'继续','reduced motion starts paused');
+controls.get('#trunk').click();
+frame(1175);
+assert.ok(trunkDoor.parent.visible && trunkDoor.rotation.y>1.5);
+checkTrunkFraming();
+controls.get('#trunk').click();
+frame(1200);
+assert.equal(trunkDoor.parent.visible,false,'trunk close-up returns to the trains');
 controls.get('#strike').click();
 frame(1300);
 assert.equal(controls.get('#pause').textContent,'暂停','explicit demo starts the mechanism');

@@ -162,7 +162,8 @@
     for(const [y,w,d,h] of [[.082,.572,.281,.032],[.119,.548,.271,.045],[.171,.510,.252,.045],
       [.546,.479,.241,.036],[.584,.438,.235,.057],[1.636,.439,.257,.062],[1.681,.505,.272,.031],
       [2.136,.527,.268,.039]]) mould(y,w,d,h);
-    const door=turn(group,'Solid break-arch trunk door',0,.625,.118);
+    const trunkDoor=turn(group,'Hinged trunk door',.178,.625,.150);
+    const door=turn(trunkDoor,'Solid break-arch trunk door',-.178,0,-.032);
     const trunkShape=(w,b,s,r)=>hoodOutline(w,b,s,r);
     facing(door,edge,trunkShape(.359,0,.908,.116),0,0,0,.016,.005);
     facing(door,cross,surround(trunkShape(.332,.014,.905,.103),trunkShape(.310,.028,.902,.095)),0,0,.018,.006,.002);
@@ -222,7 +223,7 @@
     }
     facing(hood,brass,panel(.012,.022,.004),-.179,-.017,.010,.003,.001);
     cylinder(hood,dark,-.179,-.017,.016,.0025,.002);
-    return {group,hoodDoor};
+    return {group,hoodDoor,trunkDoor};
   }
   function createDial(parent, brass, bright, steel) {
     const dial = turn(parent, 'Silvered Ellicott dial and strike/silent arch', 0, dialHeight, .160);
@@ -434,7 +435,7 @@
       mat.bumpScale=.0018;
     }
     const cord = material(0xa18b65,.1,.8);
-    const {group:frame,hoodDoor} = createCase(parent,brass,bright,dark);
+    const {group:frame,hoodDoor,trunkDoor} = createCase(parent,brass,bright,dark);
     const face = createDial(parent,brass,bright,steel);
     const m = turn(parent,'Eight-day movement',0,dialHeight,.008);
     m.scale.setScalar(.075);
@@ -581,6 +582,7 @@
     const bob=mesh(pendulum,new T.LatheGeometry([[0,-.14],[.32,-.112],[.62,-.064],
       [.725,-.017],[.73,.014],[.63,.058],[.34,.11],[0,.139]].map(([a,b])=>new T.Vector2(a,b)),64),
       bright,0,bobY,0);
+    bob.name='Pendulum bob';
     bob.rotation.x=Math.PI/2;
     const rating=mesh(pendulum,new T.CylinderGeometry(.082,.082,.092,28),brass,0,bobY-.79,0);
     rating.name='Pendulum regulator';
@@ -779,7 +781,7 @@
       return strikeState;
     }
     return {
-      frame, face, hoodDoor, movement: m, update,
+      frame, face, hoodDoor, trunkDoor, movement: m, update,
       levels: () => reserve.map(turns=>turns/full),
       wind(train, radians) {
         const turns=Math.min(Math.max(0,radians)/tau,full-reserve[train]);

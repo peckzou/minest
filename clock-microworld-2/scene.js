@@ -8,6 +8,7 @@
   const pause = document.querySelector('#pause');
   const strike = document.querySelector('#strike');
   const hood = document.querySelector('#hood');
+  const trunk = document.querySelector('#trunk');
   const winding = document.querySelector('#winding');
   const keys = ['#going-key','#strike-key'].map(id => document.querySelector(id));
   const meters = ['#going-level','#strike-level'].map(id => document.querySelector(id));
@@ -149,7 +150,7 @@
     if (optics && !compact.matches) optics.resize();
   }
   let state = 'study', elapsed = 0, mechanism = 0, last = 0, paused = false;
-  let audio, output, audible = false, strikeView = false, drag;
+  let audio, output, audible = false, movementView = 'trains', drag;
   let previousSource, shadowFrame = 0, frameCount = 0, frameTime = 0;
   const overview = '八日重锤机芯：左侧走时，右侧报时，中央长摆每秒释放擒纵轮。';
   function ring(partials, delay=0) {
@@ -212,10 +213,18 @@
       wind(train,step);
     });
   });
+  function showMovement(view) {
+    movementView=view;
+    strike.textContent=view==='strike' ? '查看整座机芯' : '演示报时';
+    trunk.textContent=view==='trunk' ? '查看整座机芯' : '查看重锤与钟摆';
+    trunk.setAttribute('aria-expanded',view==='trunk');
+    if (state==='city') caption.textContent=view==='strike' ? '蜗形盘定报时次数，齿条落下；销轮抬起钟锤，飞扇调速。'
+      : view==='trunk' ? '左侧重锤驱动走时，右侧驱动报时；长摆每秒摆向一侧。' : overview;
+  }
   function show(next) {
     state = next;
     elapsed = 0;
-    strikeView = false;
+    showMovement('trains');
     const open=next==='wind';
     drag=undefined;
     winding.hidden=!open;
@@ -226,11 +235,10 @@
     enter.disabled = next === 'dive';
     enter.hidden=open;
     enter.textContent = next === 'city' ? '回到书房' : '穿过表盘';
-    pause.hidden = strike.hidden = next !== 'city';
+    pause.hidden = strike.hidden = trunk.hidden = next !== 'city';
     sound.hidden=next==='dive';
-    strike.textContent = '演示报时';
     pause.textContent = paused ? '继续' : '暂停';
-    caption.textContent = open ? '按住曲柄顺时针转动。左侧上走时轮系，右侧上报时轮系。' : next === 'city' ? overview
+    caption.textContent = open ? '按住曲柄顺时针转动，观察下方对应的重锤上升。' : next === 'city' ? overview
       : next === 'dive' ? '正在穿过表盘…' : '穿过落地钟的表盘，看看一秒钟里藏着什么。';
   }
   paused = motion.matches;
@@ -241,15 +249,15 @@
     pause.textContent = paused ? '继续' : '暂停';
   });
   strike.addEventListener('click', () => {
-    strikeView = !strikeView;
-    if (strikeView) {
+    const view=movementView==='strike' ? 'trains' : 'strike';
+    showMovement(view);
+    if (view==='strike') {
       clock.demo(mechanism);
       paused = false;
     }
-    strike.textContent = strikeView ? '查看整座机芯' : '演示报时';
     pause.textContent = paused ? '继续' : '暂停';
-    caption.textContent = strikeView ? '蜗形盘定报时次数，齿条落下；销轮抬起钟锤，飞扇调速。' : overview;
   });
+  trunk.addEventListener('click', () => showMovement(movementView==='trunk' ? 'trains' : 'trunk'));
   if (!window.AudioContext) sound.disabled = true;
   sound.addEventListener('click', async () => {
     if (!audible) {
@@ -270,6 +278,11 @@
     pause.textContent = paused ? '继续' : '暂停';
     if (paused && state === 'dive') show('city');
   });
+  function swing(door,open,angle,step) {
+    const before=door.rotation.y, end=open ? angle : 0;
+    door.rotation.y=motion.matches ? end : lerp(before,end,step);
+    return Math.abs(before-door.rotation.y)>.001;
+  }
   function render(now) {
     const dt = last ? (now-last)/1000 : 0;
     last = now;
@@ -281,20 +294,22 @@
       show('city');
       if (document.activeElement === document.body) enter.focus({ preventScroll: true });
     }
-    const exterior = state === 'study' || state === 'wind' || (state === 'dive' && elapsed < 2.32);
+    const trunkView=state==='city' && movementView==='trunk';
+    const strikeView=state==='city' && movementView==='strike';
+    const exterior = state === 'study' || state === 'wind' || trunkView || (state === 'dive' && elapsed < 2.32);
     keyLight.castShadow=state!=='wind';
     caseFill.visible=exterior && state!=='wind';
     dialFill.visible=state==='wind';
-    const door=state==='wind' ? 1.83 : 0;
-    const previousDoor=clock.hoodDoor.rotation.y;
-    clock.hoodDoor.rotation.y=motion.matches ? door : lerp(previousDoor,door,Math.min(1,dt*10));
+    const doorStep=Math.min(1,dt*10);
+    const hoodMoved=swing(clock.hoodDoor,state==='wind',1.83,doorStep);
+    const trunkMoved=swing(clock.trunkDoor,state==='wind' || state==='city',1.53,doorStep);
     scene.background = exterior ? studyColor : cutawayColor;
     study.visible = clock.frame.visible = clock.face.dial.visible = exterior;
     if (!paused) mechanism += Math.min(dt, .15);
     clock.update(mechanism, bell);
     if (state==='wind') {
-      const z=dial.z+Math.max(.61,.52/camera.aspect);
-      look(.033,dial.y+.055,z,.033,dial.y+.055,dial.z);
+      const x=tall ? -.055 : .025;
+      look(x,1.61,Math.max(2.32,.85/camera.aspect),x,1.61,.10);
       camera.updateMatrixWorld();
       clock.levels().forEach((level,i) => {
         const percent=Math.round(level*100);
@@ -308,6 +323,9 @@
         const diameter=Math.max(44,(pivot.project(camera).y-point.y)*innerHeight);
         Object.assign(keys[i].style,{left:x+'px',top:y+'px',width:diameter+'px',height:diameter+'px'});
       });
+    } else if (trunkView) {
+      const x=tall ? -.048 : .02;
+      look(x,1.23,Math.max(1.55,.70/camera.aspect),x,1.23,.03);
     } else if (exterior) {
       const q = state === 'study' ? 0 : ease(Math.min(1, elapsed / 2.32));
       look(lerp(tall ? .30 : .86, 0, q), lerp(1.43,dial.y,q), lerp(tall ? 4.37 : 3.91, dial.z+.025, q),
@@ -323,7 +341,7 @@
       focus = camera.position.distanceTo(target);
       if (state === 'dive') shutter.style.opacity = Math.max(0,1-(elapsed-2.32)*2.5);
     }
-    if (exterior !== previousSource || Math.abs(previousDoor-clock.hoodDoor.rotation.y)>.001 ||
+    if (exterior !== previousSource || hoodMoved || trunkMoved ||
       (!compact.matches && !paused && shadowFrame++ % 6 === 0)) {
       renderer.shadowMap.needsUpdate = true;
     }
