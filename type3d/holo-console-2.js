@@ -304,7 +304,7 @@ export function installHoloConsole(ctx) {
   function dragMove(G, e) {
     const u = G.u, dx = e.clientX - G.x0, k = unitPx();
     if (u.type === 'opt') { const D = decks[STEP[u.kind]], i = scrubIndex(G.start, dx, D.pitch * k, D.n); if (i !== G.at) { G.at = i; goTo(u.kind, i); } }
-    else if (u.type === 'craft') { const r = G.rot0 + dx / (k * RING_R * FOLD); ringS.vel = (r - ringS.rot) * 60; ringS.rot = r; }
+    else if (u.type === 'craft') { const r = G.rot0 + dx / (k * RING_R * (ringS.fold || FOLD)); ringS.vel = (r - ringS.rot) * 60; ringS.rot = r; }
     else if (u.type === 'explode') setExplode(G.e0 + dx / (k * RAIL_W));
     else if (u.type === 'item') { const y = G.yaw0 + dx / (k * 0.9); spin.vel = (y - spin.yaw) * 60; spin.yaw = y; }
   }
@@ -480,11 +480,13 @@ export function installHoloConsole(ctx) {
     }
     ring.scale.setScalar(0.6 + 0.4 * boot(0));
     // every key stays readable: the ring is folded onto the front half, and a key crossing the back seam fades as it swaps sides
+    // on a narrow screen fourteen keys are too small to tap: five large ones show, the rest come round with a swipe
+    const fold = portrait ? 1.15 : FOLD, big = portrait ? 1.5 : 1; ringS.fold = fold;
     craftKeys.forEach((k, i) => {
       let th = (k.a + ringS.rot) % TAU; if (th > Math.PI) th -= TAU; if (th < -Math.PI) th += TAU;
-      const ph = th * FOLD + 0.07 * Math.tanh(th / 0.2), seam = clamp((Math.PI - Math.abs(th)) / 0.25, 0, 1);
+      const ph = th * fold + 0.07 * Math.tanh(th / 0.2), seam = portrait ? clamp((1.12 - Math.abs(th)) / 0.2, 0, 1) : clamp((Math.PI - Math.abs(th)) / 0.25, 0, 1);
       k.g.position.x = Math.sin(ph) * RING_R; k.g.position.z = Math.cos(ph) * RING_R; k.g.rotation.y = ph * 0.55;
-      const on = i === sel ? 1 : 0; k.on += (on - k.on) * ease(dt * 9); k.g.position.y = k.on * 0.16; k.g.scale.setScalar(Math.max(0.001, (0.84 + k.on * 0.41) * seam)); k.p.material.opacity = (0.55 + 0.45 * k.on) * seam;
+      const on = i === sel ? 1 : 0; k.on += (on - k.on) * ease(dt * 9); k.g.position.y = k.on * 0.16; k.g.scale.setScalar(Math.max(0.001, (0.84 + k.on * 0.41) * seam * big)); k.g.visible = seam > 0.02; k.p.material.opacity = (0.55 + 0.45 * k.on) * seam;
     });
     floor.scale.setScalar(0.5 + 0.5 * boot(0)); slate.scale.setScalar(boot(0.25));
   }
