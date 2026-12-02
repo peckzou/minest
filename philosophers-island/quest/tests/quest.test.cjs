@@ -133,7 +133,19 @@ t('the open world: every blueprint is a toolbox tool with a reason for each part
   t('the island carries its own copy of the stage, in step with the source', () => {
     const out = execFileSync('/usr/bin/python3', [path.join(dir, 'build_stage.py'), '--check'], { encoding: 'utf8' });
     assert.ok(/up to date/.test(out));
+    assert.ok(/up to date/.test(execFileSync('/usr/bin/python3', [path.join(dir, 'build_codex.py'), '--check'], { encoding: 'utf8' })), 'the codex files are in step with tools/toolkit');
     const page = fs.readFileSync(path.join(dir, '..', 'philosophers.html'), 'utf8');
     assert.ok(page.indexOf('quest/quest-stage.js') < page.indexOf('quest/quest-figures.js') && page.indexOf('quest/quest-figures.js') < page.indexOf('quest/quest-ui.js'), 'stage, then figures, then the UI');
+  });
+  t('the codex has all three shelves: 10 tools, 100 concepts, 106 models, each with a scene to draw its thumbnail from', () => {
+    const w2 = {}; new Function('window', fs.readFileSync(path.join(dir, 'quest-codex-data.js'), 'utf8'))(w2);
+    const d = w2.PICodexData; assert.strictEqual(d.models.length, 106); assert.strictEqual(d.concepts.length, 100); assert.strictEqual(Data.TOOLS.length, 10);
+    const figs = fs.readFileSync(path.join(dir, 'quest-codex-figures.js'), 'utf8');
+    d.models.forEach((m) => assert.ok(figs.includes("tk('" + m.id + "'"), 'no scene for the model ' + m.id));
+    d.concepts.forEach((c) => { assert.ok(figs.includes("cc('" + c.id + "'"), 'no scene for the concept ' + c.id); ['title', 'definition', 'example', 'use', 'misuse'].forEach((k) => assert.ok(c[k], c.id + ' has no ' + k)); });
+    d.models.forEach((m) => assert.ok(/[\u4e00-\u9fff]/.test(m.title), m.id + ' has a Chinese title'));
+    const page = fs.readFileSync(path.join(dir, '..', 'philosophers.html'), 'utf8');
+    assert.ok(page.indexOf('quest/quest-codex.js') > page.indexOf('quest/quest-ui.js') && page.indexOf('quest/quest-codex.js') < page.indexOf('quest/quest-bag.js'), 'the codex loads after the UI and before the bag that shows its shelf');
+    assert.ok(!page.includes('quest-codex-data.js') && !page.includes('quest-codex-figures.js'), 'the two big files are loaded on demand, not with the page');
   });
 })();

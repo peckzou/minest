@@ -20,7 +20,7 @@ ROOT = HERE.parents[1]
 APP = 'ios/Minest/Minest/'
 PAGES = ['iphone.html', 'index.html', 'ipad.html', 'iPhoneDuo.html', APP + 'iphone.html', APP + 'iphone18.0.html', APP + 'ipad.html',
          APP + 'index.html', APP + 'iPhoneDuo.html']
-FX = re.compile(r"/\* Minest · the live stage for frameworks and world templates \(window\.MinestFxStage.*?\n  return \{ mount: mount, types:[^\n]*\n\}\);", re.S)
+FX = re.compile(r"/\* Minest · the live stage for frameworks and world templates \(window\.MinestFxStage.*?\n  return \{ mount: mount,[^\n]*\n\}\);", re.S)
 FM = re.compile(r"/\* Minest · a picture of its own for each framework \(window\.MinestFxModels.*?\n  // END MODELS\n  return \{ ids: ids, figure: figure \};\n\}\);", re.S)
 FW = re.compile(r"/\* Minest · Golden Framework Library \(window\.MinestFrameworks\).*?\n  window\.MinestFrameworks = \{[^\n]*\n[^\n]*\n\}\)\(\);", re.S)
 MW = re.compile(r"/\* Minest Knowledge · My World — UI V2 prototype \(window\.MinestMyWorld\).*?\n  window\.MinestMyWorld = \{[^\n]*\n\}\)\(\);", re.S)

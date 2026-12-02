@@ -1,0 +1,25 @@
+A codex in the island's backpack: every tool, concept and model as a thumbnail that opens into a live card
+2026-12-04 · branch feat/framework-figures
+
+What
+- Backpack (Z): a new shelf with three stacks — 工具 10 · 概念 100 · 模型 106. A stack opens the 图鉴 view: a grid of
+  thumbnails, filter chips (nine fields for concepts, five angles for models), and on tap a card that comes out of
+  its tile: the scene alive on the stage (beacons, 导览), the text, the parts as buttons that light the matching
+  beacon, related items, and an action (use the tool / open the model in the five cards).
+- A thumbnail is a real still frame of the item's own scene (MinestFxStage.snapshot: the scene settled, no beacons or
+  names, looked at a little closer). Drawn when the tile comes into view, a few per frame, kept for the session.
+- 100 new pictures for the concept tools (tools/toolkit/concept-figures.js); also shown on the toolkit's concept card.
+- The island's copies are generated: quest-codex-data.js (Chinese titles and steps from i18n/zh.json) and
+  quest-codex-figures.js; loaded only when the backpack or the codex is first opened (about 500 KB together).
+
+Honest limits
+- The scenes in the codex are shown with made-up entries (three list items, the second choice); the card says so.
+- Concept pictures are simpler than the model pictures: one scene each, and only some react to the chosen beacon.
+  The four beacons sit in the corners rather than on parts of the scene.
+- Thumbnails zoom into the middle of the scene; a few cut off something at the edge.
+- One model step prompt has no Chinese translation and shows in English.
+- Checked in headless Chrome inside the island page: shelf, three tabs, filter, lazy drawing, card open/close, part →
+  beacon, at desktop and phone width; no console errors. Looked at: the pack, the model grid, the concept grid, one
+  model card, one concept card, and one screenshot each of 49 of the 100 concept pictures; the other 51 opened
+  without errors but were not looked at. Not checked: a real phone, reduced motion, memory use with all 216 drawn.
+- Not deployed.

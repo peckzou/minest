@@ -395,6 +395,115 @@
     var cx = d.R ? 60 : -200 + ((d.t * 26) % 480), cy = 44 + (cx + 250) / 570 * 40 + 14; d.box(cx - 22, cy - 26, 44, 18, '#a0623a', 3); d.ring(cx - 12, cy - 6, 8, '#2a2218', 3); d.ring(cx + 12, cy - 6, 8, '#2a2218', 3); d.text('更好的路', 200, -60, 11, C3); d.text('走惯了的辙', 200, 110, 11, INK);
   });
 
+  // ================================================================== PSYCHOLOGY · SOCIOLOGY · SYSTEMS
+  cc('base-rate-neglect', NIGHT, function (e, d, A) {   // one vivid face beside a hundred ordinary ones
+    for (var k = 0; k < 100; k++) { var on = (k * 37 % 100) < 5; d.alpha(on ? 1 : 0.3 + Math.max(A.u, A.d) * 0.4, function () { d.man(-60 + (k % 20) * 16, -84 + Math.floor(k / 20) * 44, 22, on ? C2 : '#8f9ab5', {}); }); }
+    d.glow(-200, -10, 80, '#fff', 0.3); d.man(-200, 40, 80, '#ff8fb0', { arms: 0.8 + d.osc(3, 0.15) }); d.text('生动的描述', -200, 66, 11, '#ff8fb0'); d.text('100 个里只有 5 个', 92, 150, 12, C2);
+  });
+  cc('matthew-effect', DUSK, function (e, d, A) {   // two piles that began almost level; every round the taller one gets the bigger share
+    var u = d.R ? 0.8 : d.loop(0.12), a = 30 + u * 150, b = 24 + u * 26; d.box(-150, 90 - a, 80, a, C2, 6); d.box(70, 90 - b, 80, b, C1, 6); d.man(-110, 90 - a, 36, INK, { arms: 0.9 }); d.man(110, 90 - b, 36, INK, { arms: 0.2 });
+    for (var k = 0; k < 5; k++) { var f = d.loop(0.5, k * 0.2); d.dot(lerp(0, k < 4 ? -110 : 110, f), lerp(-150, 90 - (k < 4 ? a : b) - 40, f), 5, '#fff'); } d.text('起点只差一点', 0, 120, 11.5, INK); d.text('有的，还要给他更多', 0, 144, 11, C4);
+  });
+  cc('cognitive-dissonance', DUSK, function (e, d, A) {   // two notes that grate; the quick fix is to retune the belief
+    var tuned = A.e > 0.3 || A.d > 0.3, f1 = 0.045, f2 = tuned ? 0.045 : 0.062, x; [[-60, f1, C1, '我相信的'], [60, f2, C2, '我做的']].forEach(function (w) { d.ctx.strokeStyle = w[2]; d.ctx.lineWidth = 2.6; d.ctx.beginPath(); for (x = -190; x <= 190; x += 4) d.ctx.lineTo(x, w[0] + Math.sin(x * w[1] + (d.R ? 0 : d.t * 2)) * 16); d.ctx.stroke(); d.text(w[3], -236, w[0], 11, w[2]); });
+    d.ctx.strokeStyle = tuned ? C3 : C4; d.ctx.lineWidth = 3; d.ctx.beginPath(); for (x = -190; x <= 190; x += 3) d.ctx.lineTo(x, (Math.sin(x * f1 + (d.R ? 0 : d.t * 2)) + Math.sin(x * f2 + (d.R ? 0 : d.t * 2))) * 14); d.ctx.stroke(); d.text(tuned ? '把想法改了，就不难受了' : '不合拍，难受', 0, 120, 12, tuned ? C3 : C4);
+  });
+  cc('confirmation-bias', NIGHT, function (e, d, A) {   // a sieve that lets through only what already fits
+    d.poly([-110, -20, 110, -20, 40, 50, -40, 50], '#3a4670'); d.line([-110, -20, 110, -20], INK, 4); for (var k = 0; k < 12; k++) { var fits = k % 3 !== 0, u = d.loop(0.25, k / 12), x = -90 + (k * 53 % 180); if (u < 0.45) d.dot(x, -150 + u * 280, 7, fits ? C3 : C4); else if (fits) d.dot(lerp(x, 0, (u - 0.45) * 1.8), -24 + (u - 0.45) * 330, 7, C3); else d.dot(x + (x < 0 ? -1 : 1) * (u - 0.45) * 260, -30 - (u - 0.45) * 60, 7, d.K.rgba(C4, 1 - (u - 0.45) * 1.8)); }
+    d.box(-50, 110, 100, 40, '#16261e', 8, C3); d.text('我本来就信的', 0, 130, 11, C3); d.text('不合的，弹开了', 200, -40, 11, C4); if (A.u > 0.3) d.text('什么证据会让我改主意？', 0, -170, 11.5, C2);
+  });
+  cc('anchoring', SEA, function (e, d, A) {   // the first number dropped is an anchor; the guesses swing on its chain
+    d.line([-240, -90, 240, -90], INK, 3); for (var k = 0; k <= 10; k++) { d.line([-240 + k * 48, -90, -240 + k * 48, -80], INK, 1.6); } var ax = 130, bx = ax - 60 + d.osc(0.9, 26);
+    d.line([ax, -90, ax, 60], '#8a93a8', 3, [6, 4]); d.at(ax, 80, 0, function () { d.line([0, -24, 0, 20], '#b9bcc4', 6); d.curve(-26, 0, 0, 34, 26, 0, '#b9bcc4', 6); d.ring(0, -30, 7, '#b9bcc4', 4); }); d.text('先听到的数', ax, 126, 11, INK);
+    d.poly([bx - 30, -110, bx + 30, -110, bx + 22, -96, bx - 22, -96], '#8a5a3a'); d.curve(bx, -96, (bx + ax) / 2, -30, ax, -90, DIM, 1.6); d.text('我的估计', bx, -130, 11, C2); d.dot(-150, -90, 7, C3); d.text('没有锚时的估计', -150, -66, 10.5, C3);
+  });
+  cc('availability-heuristic', DUSK, function (e, d, A) {   // what comes to mind first is lit; what is common sits in the dark
+    d.box(-250, -100, 190, 120, '#141a30', 8, C4); d.glow(-155, -40, 90, C4, 0.4); d.poly([-200, -20, -110, -30, -100, -50, -210, -44], INK); d.poly([-150, -46, -130, -90, -118, -90, -126, -46], INK); for (var k = 0; k < 5; k++) d.dot(-205 + k * 14, -10 + d.osc(6, 3, k), 5, '#ff7a2e'); d.text('新闻里的空难', -155, 40, 11, C4);
+    for (var j = 0; j < 40; j++) d.box(60 + (j % 10) * 20, -90 + Math.floor(j / 10) * 26, 15, 9, d.K.rgba('#8f9ab5', 0.3 + Math.max(A.u, A.d) * 0.6), 3); d.text('没上新闻的车祸（多得多）', 155, 40, 11, '#8f9ab5'); d.man(0, 150, 50, INK, {}); d.bubble(0, 80, 130, '“飞机更危险吧？”', C4);
+  });
+  cc('loss-aversion', NIGHT, function (e, d, A) {   // the same coin on each pan; the losing side weighs more
+    d.scale(0, -50, 0.22 + d.osc(1.2, 0.02), INK, function () { d.dot(0, 28, 13, C4); d.text('−100', 0, 28, 9, '#12172a', 800); }, function () { d.dot(0, 28, 13, C3); d.text('+100', 0, 28, 9, '#12172a', 800); });
+    d.text('丢 100 的疼', -130, 60, 11.5, C4); d.text('得 100 的高兴', 130, 30, 11.5, C3); d.text('一样的数，分量不一样', 0, 130, 12, INK);
+  });
+  cc('framing-effect', SEA, function (e, d, A) {   // one glass, two labels
+    d.at(0, 0, 0, function () { d.ctx.save(); d.ctx.beginPath(); d.ctx.moveTo(-46, -80); d.ctx.lineTo(46, -80); d.ctx.lineTo(36, 100); d.ctx.lineTo(-36, 100); d.ctx.closePath(); d.ctx.clip(); d.box(-50, -90, 100, 200, 'rgba(255,255,255,.08)', 0); var w = d.osc(2, 2); d.poly([-50, 10 + w, 50, 10 - w, 50, 110, -50, 110], '#4fa8e0'); d.ctx.restore(); d.line([-46, -80, -36, 100, 36, 100, 46, -80], '#e6f0ff', 3); });
+    d.bubble(-170, -50, 120, '“九成存活”', C3, 1); d.bubble(170, -50, 120, '“一成死亡”', C4, -1); d.text('同一件事', 0, 130, 12, INK); if (A.u > 0.3) d.text('换个说法，我的选择还一样吗？', 0, 160, 11.5, C2);
+  });
+  cc('fundamental-attribution-error', [[0, '#12141f'], [0.78, '#1e2232'], [0.78, '#2a2a30'], [1, '#18181c']], function (e, d, A) {   // the lamp is on the person; the wet floor is in the dark
+    var both = A.u > 0.3 || A.d > 0.3; d.poly([-220, -100, -30, 100, 60, 100], 'rgba(255,209,102,.3)'); d.dot(-220, -104, 12, C2); d.alpha(both ? 1 : 0.18, function () { d.poly([220, -100, -60, 100, 130, 100], 'rgba(143,208,255,.25)'); d.dot(220, -104, 12, C1); d.ctx.fillStyle = '#5fb8e6'; d.ctx.beginPath(); d.ctx.ellipse(30, 104, 50, 7, 0, 0, TAU); d.ctx.fill(); });
+    var s = d.R ? 0.6 : Math.sin(d.t * 2) * 0.5 + 0.5; d.man(0, 100, 74, INK, { lean: -0.5 * s, arms: 0.9 * s, stride: s }); d.text('“他真笨”', -210, 30, 12, C2); d.text(both ? '地是湿的' : '', 200, 30, 12, C1);
+  });
+  cc('self-fulfilling-prophecy', DUSK, function (e, d, A) {   // "the bank will fail" — so they queue — so it fails
+    var P = [[0, -110, '“这家银行要倒”', C4], [170, 40, '大家都去取钱', C2], [-170, 40, '银行真的倒了', C4]], i = d.tick(0.5, 3); P.forEach(function (p, k) { var q = P[(k + 1) % 3]; d.arrow(p[0] + (q[0] - p[0]) * 0.28, p[1] + (q[1] - p[1]) * 0.28, p[0] + (q[0] - p[0]) * 0.72, p[1] + (q[1] - p[1]) * 0.72, k === i ? '#fff' : DIM, 3); d.box(p[0] - 80, p[1] - 18, 160, 36, '#1a1626', 18, k === i ? p[3] : DIM); d.text(p[2], p[0], p[1], 12, k === i ? p[3] : INK); });
+    d.text('起初是错的判断', 0, 120, 11, DIM); d.text('被自己引发的行动变成了真的', 0, 142, 11.5, INK);
+  });
+  cc('thomas-theorem', NIGHT, function (e, d, A) {   // the ghost is not real; the run is
+    d.alpha(0.35 + d.osc(1.5, 0.12), function () { d.ctx.fillStyle = '#cfd8ff'; d.ctx.beginPath(); d.ctx.arc(130, -30, 40, Math.PI, 0); d.ctx.lineTo(170, 50); for (var k = 0; k < 4; k++) d.ctx.lineTo(160 - k * 20, k % 2 ? 50 : 36); d.ctx.lineTo(90, 50); d.ctx.fill(); d.dot(116, -34, 6, '#12172a'); d.dot(144, -34, 6, '#12172a'); }); d.ring(130, 4, 70, DIM, 1.6, [5, 6]); d.text('并不存在', 130, 96, 11, DIM);
+    var x = d.R ? -120 : 20 - ((d.t * 60) % 260); d.man(x, 60, 60, C2, { stride: d.osc(12), lean: -0.3, arms: 0.8 }); d.text('逃跑是真的', -140, 96, 12, C2); d.text('被当作真的，后果就是真的', 0, 150, 11.5, INK);
+  });
+  cc('looking-glass-self', DUSK, function (e, d, A) {   // I see myself in the mirror I imagine in their eyes
+    for (var k = 0; k < 4; k++) d.man(170 + k * 26, 110 - (k % 2) * 6, 56, 'rgba(143,168,255,.7)', {}); d.box(-36, -116, 112, 208, '#8a6a3a', 56); d.box(-26, -106, 92, 188, '#9fc8dc', 46); d.at(0, 0, 0, function () { d.ctx.save(); d.st.rr(-26, -106, 92, 188, 46); d.ctx.clip(); d.man(20, 70, 110 * (0.8 + d.osc(1.3, 0.15)), '#3a4a6a', {}); d.box(-30, -110, 100, 200, 'rgba(230,240,250,' + (A.m > 0.3 ? 0.7 : 0.25) + ')', 0); d.ctx.restore(); });
+    d.man(-180, 110, 96, INK, {}); d.line([-170, 26, -20, -10], DIM, 1.4, [3, 5]); d.text('我想象他们怎么看我', 20, -140, 11.5, C1); if (A.m > 0.3) d.text('镜子里有多少是我自己猜的？', 0, 150, 11.5, C4);
+  });
+  cc('habitus', WOOD, function (e, d, A) {   // the same doorway; one walks through it at home, the other stops on the mat
+    d.box(-30, -110, 60, 190, '#1a1410', 0); d.box(-40, -120, 10, 200, '#8a6a4a'); d.box(30, -120, 10, 200, '#8a6a4a'); d.box(-40, -124, 80, 10, '#8a6a4a'); d.text('“我们这种人该去的地方”', 0, -146, 11.5, C2);
+    var u = d.loop(0.2); d.man(-200 + u * 190, 80, 64, C2, { stride: d.osc(8), arms: 0.3 }); d.text('从小就熟', -150, 106, 11, C2); d.man(170 + d.osc(1.5, 6), 80, 64, C1, { arms: 0.15, lean: 0.12 }); d.text('站在门口，不自在', 180, 106, 11, C1);
+    if (A.m > 0.3) d.text('是倾向，不是命', 0, 150, 11.5, C4);
+  });
+  cc('cultural-capital', NIGHT, function (e, d, A) {   // not coins: a shelf at home, a way of speaking, a certificate — handed down, and cashed at the school gate
+    for (var k = 0; k < 9; k++) d.box(-250 + k * 16, -70 + (k % 3) * 4, 13, 60 - (k % 3) * 4, d.K.PAL[k % 8], 2); d.line([-256, -8, -100, -8], '#8a6a4a', 5); d.bubble(-180, 40, 110, '说话的方式', C5); d.box(-220, 80, 90, 50, '#f3efe4', 3); d.star(-175, 104, 6, '#c9a23a'); d.text('文凭', -175, 144, 10.5, INK);
+    d.man(-40, 110, 40, C2, {}); var u = d.loop(0.25); d.dot(lerp(-100, -40, u), lerp(-20, 70, u), 5, C2); d.arrow(0, 80, 110, 20, C2, 3); d.box(130, -40, 110, 110, '#3a4a6a', 6); d.poly([120, -40, 185, -84, 250, -40], '#2a3450'); d.text('学校 · 好位置', 185, 90, 11, C1); d.text('像钱一样能传、能换', 0, 170, 11.5, INK);
+  });
+  cc('anomie', [[0, '#1c1c22'], [1, '#2a2a30']], function (e, d, A) {   // the signposts have all faded; people stand at the crossing not knowing what to want
+    d.line([-300, 60, 300, 60], '#4a4a54', 30); d.line([0, -200, 0, 200], '#4a4a54', 30); d.line([0, 30, 0, -70], '#8a8f9c', 4); [[-1, -60], [1, -40], [-1, -20]].forEach(function (s) { d.box(s[0] < 0 ? -70 : 6, s[1] - 9, 64, 18, 'rgba(243,239,228,.25)', 3); });
+    for (var k = 0; k < 6; k++) { var a = k * 1.05; d.man(Math.cos(a) * 120 + d.osc(0.7, 10, k), 60 + Math.sin(a) * 50 + 30, 44, 'rgba(185,194,214,.7)', { arms: 0.15 }); d.text('?', Math.cos(a) * 120, 60 + Math.sin(a) * 50 - 30, 14, DIM); } d.text('路牌上的字褪掉了', 0, -120, 12, INK);
+  });
+  cc('social-fact', NIGHT, function (e, d, A) {   // nobody put the walls there for you, and you cannot walk through them
+    var x = d.R ? 0 : Math.sin(d.t * 0.8) * 150, hit = Math.abs(x) > 130; [-170, 170].forEach(function (w) { d.box(w - 6, -110, 12, 200, d.K.rgba(C1, hit ? 0.9 : 0.25), 3); }); d.box(-170, -116, 340, 10, d.K.rgba(C1, 0.25), 3);
+    d.man(x, 80, 70, INK, { stride: d.osc(8), lean: hit ? (x > 0 ? -0.2 : 0.2) : 0 }); d.text('法律 · 语言 · 习俗', 0, -140, 12, C1); d.text('看不见，却挡得住人', 0, 130, 11.5, INK); if (A.m > 0.3) d.text('它是人们一起维持的，所以也能变', 0, 160, 11, C4);
+  });
+  cc('role-conflict', DUSK, function (e, d, A) {   // two hats, two ropes, one person
+    var p = d.osc(3, 6); d.man(p * 0.3, 96, 86, INK, { arms: 0.9 }); d.line([-34 + p * 0.3, 30, -230 + p, 20], C1, 4); d.line([34 + p * 0.3, 30, 230 + p, 20], C4, 4); d.man(-250 + p, 80, 60, C1, { lean: 0.3 }); d.man(250 + p, 80, 60, C4, { lean: -0.3 });
+    d.text('员工：今晚加班', -200, -30, 11.5, C1); d.text('父亲：今晚家长会', 200, -30, 11.5, C4); d.text('两个角色的期待撞在一起', 0, 140, 11.5, INK);
+  });
+  cc('groupthink', WOOD, function (e, d, A) {   // every head nods; the one doubt stays under the table
+    d.ctx.fillStyle = '#8a6240'; d.ctx.beginPath(); d.ctx.ellipse(0, 30, 170, 60, 0, 0, TAU); d.ctx.fill(); for (var k = 0; k < 7; k++) { var a = -Math.PI + (k + 0.5) * Math.PI / 7, x = Math.cos(a) * 200, y = 20 + Math.sin(a) * 100, dis = k === 3 && (A.u > 0.3); d.man(x, y + 24, 50, dis ? C4 : C2, { arms: dis ? 0.9 : 0.3 }); if (dis) d.cross(x, y - 44, 7); else d.check(x, y - 44 + d.osc(4, 3, k), 7); }
+    d.alpha(A.u > 0.3 ? 0.2 : 0.8, function () { d.text('?', 0, 60, 26, C4, 800); d.text('没说出口的疑虑', 0, 110, 11, C4); }); d.text(A.u > 0.3 ? '有人说了“不”' : '大家都点头', 0, -140, 12, A.u > 0.3 ? C3 : INK);
+  });
+  cc('bystander-effect', [[0, '#141826'], [0.8, '#222a40'], [0.8, '#2a2a2e'], [1, '#18181c']], function (e, d, A) {   // the more who watch, the more each thinks another will step in
+    d.at(0, 100, 1.4, function () { d.man(0, 0, 60, C4, { arms: 0.8 }); }); for (var k = 0; k < 9; k++) { var a = Math.PI + (k + 0.5) * Math.PI / 9, x = Math.cos(a) * 220, y = 90 + Math.sin(a) * 150, go = A.u > 0.3 && k === 4; d.man(go ? x * 0.3 : x, go ? 96 : y + 20, 46, go ? C3 : 'rgba(185,194,214,.75)', { arms: go ? 0.6 : 0.15 }); if (!go) d.text('总会有人管吧', x, y - 38, 8.5, DIM); }
+    d.text('责任被摊薄了', 0, -150, 12, INK);
+  });
+  cc('conformity', NIGHT, function (e, d, A) {   // three lines, plainly different; six voices say the wrong one
+    [[-40, 100], [0, 60], [40, 90]].forEach(function (l, i) { d.line([200 + l[0], 60, 200 + l[0], 60 - l[1]], INK, 6); d.text('ABC'[i], 200 + l[0], 80, 11, INK); }); d.line([110, 60, 110, -30], C2, 6); d.text('哪条一样长？', 180, -80, 11.5, INK);
+    for (var k = 0; k < 6; k++) { d.man(-250 + k * 44, 100, 54, C1, { arms: 0.2, armR: 0.8 }); d.text('A', -250 + k * 44, 20, 13, C1, 800); } var own = A.u > 0.3; d.man(16, 100, 54, own ? C3 : C4, { arms: 0.2, armR: 0.8 }); d.text(own ? 'C' : 'A…', 16, 20, 13, own ? C3 : C4, 800);
+  });
+  cc('weak-ties', NIGHT, function (e, d, A) {   // the news you did not have comes over the thin bridge
+    d.dot(-110, 10, 96, 'rgba(255,209,102,.1)'); for (var k = 0; k < 6; k++) { var a = k * TAU / 6, x = -110 + Math.cos(a) * 64, y = 10 + Math.sin(a) * 64; d.line([-110, 10, x, y], C2, 4); d.dot(x, y, 9, C2); } d.dot(-110, 10, 14, '#fff'); d.text('好朋友：知道的差不多', -110, 126, 11, C2);
+    d.dot(180, -20, 60, 'rgba(143,208,255,.1)'); for (var j = 0; j < 4; j++) d.dot(180 + Math.cos(j * 1.6) * 34, -20 + Math.sin(j * 1.6) * 34, 8, C1); d.curve(-40, -14, 60, -80, 150, -40, C1, 1.6); var u = d.loop(0.3); d.dot(lerp(150, -40, u), lerp(-40, -14, u) - Math.sin(u * Math.PI) * 30, 4, '#fff'); d.text('点头之交：带来新消息', 180, 60, 11, C1);
+  });
+  cc('pygmalion-effect', DUSK, function (e, d, A) {   // two seedlings alike; one is watered by expectation
+    [[-130, 1, '被期待的'], [130, 0, '没被期待的']].forEach(function (p) { var h = 30 + (p[1] ? (d.R ? 70 : d.loop(0.1) * 90) : 14); d.box(p[0] - 26, 70, 52, 34, '#8a5a3a', 4); d.line([p[0], 70, p[0], 70 - h], '#5fb565', 5); for (var k = 0; k < Math.floor(h / 22); k++) d.at(p[0], 60 - k * 22, k % 2 ? 0.6 : -0.6, function () { d.ctx.fillStyle = '#5fb565'; d.ctx.beginPath(); d.ctx.ellipse(k % 2 ? 12 : -12, 0, 12, 5, 0, 0, TAU); d.ctx.fill(); }); d.text(p[2], p[0], 124, 11, p[1] ? C3 : DIM);
+      if (p[1]) { d.man(p[0] - 90, 104, 60, C2, { arms: 0.2, armR: 0.7 }); for (var j = 0; j < 3; j++) { var u = d.loop(0.8, j / 3); d.dot(p[0] - 60 + u * 50, 30 + u * 30, 3, C1); } } });
+    d.text('期待改变了对待的方式', 0, -130, 12, INK);
+  });
+  cc('emergence-concept', [[0, '#f3c98a'], [0.6, '#e89a6a'], [1, '#7a4a5a']], function (e, d, A) {   // no bird has the plan of the flock
+    for (var k = 0; k < 60; k++) { var u = k / 60, ph = (d.R ? 1 : d.t * 0.5) + u * TAU, x = Math.sin(ph) * 170 * Math.cos(u * 3 + (d.R ? 0 : d.t * 0.2)), y = -10 + Math.cos(ph * 1.3) * 70 + Math.sin(u * 9) * 14; d.at(x, y, Math.cos(ph) > 0 ? 0 : Math.PI, function () { d.poly([6, 0, -4, -3.5, -2, 0, -4, 3.5], '#2a1a2a'); }); }
+    d.text('每只鸟只看身边几只', 0, 140, 12, '#2a1a2a'); d.text('整群的形状，谁也没画', 0, -140, 12, '#2a1a2a');
+  });
+  cc('feedback-loop', SEA, function (e, d, A) {   // one loop that feeds itself and one that corrects itself
+    [[-140, C4, 'R', '增强：越多越多', 1], [140, C1, 'B', '调节：拉回原位', 0]].forEach(function (l) { d.ctx.strokeStyle = l[1]; d.ctx.lineWidth = 5; d.ctx.beginPath(); d.ctx.arc(l[0], 0, 76, 0.3, TAU - 0.3); d.ctx.stroke(); var a = (l[4] ? 1 : -1) * (d.R ? 1 : d.t) * (l[4] ? 1.2 : 0.8); d.dot(l[0] + Math.cos(a) * 76, Math.sin(a) * 76, l[4] ? 6 + (d.R ? 6 : (d.t * 3) % 14) : 9, '#fff'); d.text(l[2], l[0], 0, 30, l[1], 800); d.text(l[3], l[0], 104, 11, l[1]); });
+    var n = d.osc(1.4, 30) * Math.exp(-((d.R ? 0 : d.t) % 5) * 0.5); d.line([100, 30, 180, 30], C1, 2); d.dot(140 + n, 30, 5, '#fff');
+  });
+  cc('leverage-point', WOOD, function (e, d, A) {   // the same push, far from the fulcrum, moves the whole thing
+    var far = !(A.m > 0.3), ang = far ? 0.2 : 0.04, ca = Math.cos(ang), sa = Math.sin(ang); d.poly([116, 130, 140, 100, 164, 130], '#b9a58a'); d.line([140 - ca * 340, 96 + sa * 340, 140 + ca * 90, 96 - sa * 90], '#d9c4a3', 9); d.box(140 + ca * 70 - 40, 96 - sa * 70 - 76, 80, 70, '#7a3040', 8, '#e8566c'); d.text('系统', 140 + ca * 70, 96 - sa * 70 - 42, 12, '#ffd9df');
+    var px = far ? 140 - ca * 320 : 140 - ca * 40, py = far ? 96 + sa * 320 : 96 + sa * 40; d.arrow(px, py - 70, px, py - 14, C2, 4); d.text(far ? '目标 · 规则 · 观念' : '调一个数字', px, py - 86, 11.5, C2); d.text('同样的力', 0, -150, 11, DIM);
+  });
+  cc('hedonic-adaptation', MOSS, function (e, d, A) {   // the line jumps at the windfall and at the blow, and both times drifts back
+    d.line([-260, 20, 260, 20], DIM, 1.6, [6, 6]); d.text('平常的心情', 262, 6, 10, DIM, 600, 'right'); var x, c = d.ctx; c.strokeStyle = C2; c.lineWidth = 3; c.beginPath(); for (x = -250; x <= 250; x += 4) { var y = 20; if (x > -150 && x < 20) y -= 90 * Math.exp(-(x + 150) / 50); if (x > 60) y += 90 * Math.exp(-(x - 60) / 50); c.lineTo(x, y); } c.stroke();
+    d.text('中奖', -150, -90, 11.5, C3); d.text('变故', 60, 130, 11.5, C4); var u = d.loop(0.1), px = -250 + u * 500, py = 20; if (px > -150 && px < 20) py -= 90 * Math.exp(-(px + 150) / 50); if (px > 60) py += 90 * Math.exp(-(px - 60) / 50); d.glow(px, py, 20, '#fff', 0.6); d.dot(px, py, 6, '#fff');
+  });
+
   // END CONCEPTS
   root.MinestConceptFigures = { ids: ids, has: function (id) { return ids.indexOf(id) >= 0; } };
 })(typeof window !== 'undefined' ? window : this);

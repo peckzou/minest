@@ -22,4 +22,12 @@ for (const id of have) {
 const page = fs.readFileSync(path.join(ROOT, 'toolkit.html'), 'utf8');
 assert.ok(page.includes('root.MinestModelFigures = {') && page.includes('MinestFxStage = api') , 'toolkit.html carries the pictures and the stage (run tools/toolkit/build.py)');
 assert.ok(page.includes(src.slice(src.indexOf("tk('feedback-delay'"), src.indexOf("tk('feedback-delay'") + 400)), 'toolkit.html is built from the current pictures');
-console.log('model figures: ok (' + have.length + ' pictures)');
+// the concept tools: a picture for each of the hundred
+const made2 = []; window.MinestFxStage.model = (id) => made2.push(id);
+require(path.join(ROOT, 'tools/toolkit/concept-figures.js'));
+const concepts = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/toolkit/data/models.json'), 'utf8')).concepts, ch = window.MinestConceptFigures.ids;
+assert.equal(new Set(ch).size, ch.length, 'no concept is drawn twice');
+assert.deepEqual([...ch].sort(), concepts.map((c) => c.id).sort(), 'every concept tool has a picture, and no picture is for a concept that does not exist');
+assert.deepEqual(made2, ch.map((id) => 'cc:' + id));
+assert.ok(page.includes('root.MinestConceptFigures = {'), 'toolkit.html carries the concept pictures');
+console.log('model figures: ok (' + have.length + ' models, ' + ch.length + ' concepts)');

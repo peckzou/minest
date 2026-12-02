@@ -112628,7 +112628,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     var cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), hintEl = el.querySelector('.fxs-hint'), progEl = el.querySelector('.fxs-prog'), capEl = el.querySelector('.fxs-cap'), tourBtn = el.querySelector('[data-fxs="tour"]');
     hintEl.textContent = opt.hint || HINT[type] || '';
     cv.setAttribute('aria-label', (opt.title ? opt.title + ': ' : '') + 'an interactive picture. Use the arrow keys to move through it; the same content is in the list below.');
-    var st = { el: el, opt: opt, type: type, t: reduce ? 60 : 0, amb: 0, w: 0, h: 0, dpr: 1, cam: { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1 }, sel: null, hover: null, seen: {}, sparks: [], col: opt.color || '#5e9cff',
+    var st = { el: el, opt: opt, type: type, t: reduce || opt.still ? 60 : 0, amb: 0, w: 0, h: 0, dpr: 1, cam: { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1 }, sel: null, hover: null, seen: {}, sparks: [], col: opt.color || '#5e9cff',
       dark: true, userCam: false, bounds: [-200, -150, 200, 150], pal: PAL, ptr: { x: 0, y: 0, on: false }, by: {} };
     (opt.concepts || []).forEach(function (c) { st.by[c.id] = c; });
     var dead = false, raf = 0, last = 0, visible = true, tour = null, done = false, scene;
@@ -112662,7 +112662,9 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     st.colorOf = function (group, groups) { var i = groups ? groups.indexOf(group) : -1; return i < 0 ? st.col : PAL[i % PAL.length]; };
 
     scene = opt.model && MODELS[opt.model] ? MODELS[opt.model](st, ctx, KIT) : SCENES[type](st, ctx);
-    if (scene.hint) hintEl.textContent = scene.hint;
+    if (scene.hint && !opt.hint) hintEl.textContent = scene.hint;
+    var LB = opt.labels || {}, L_TOUR = LB.tour || '▶ Tour', L_PAUSE = LB.pause || '❚❚ Pause';   // the stage's own words, for a page in another language
+    tourBtn.textContent = L_TOUR; if (LB.seen) st.seenWord = LB.seen;
     if (scene.dark) el.classList.add('fxs-dk'); else if (scene.light) el.classList.add('fxs-lt');   // …and a daylight picture keeps the light dress in the dark look                                   // a picture with its own night keeps the dark dress in the light look
 
     // ---- view
@@ -112680,9 +112682,10 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     }
     /** bring st.bounds into the free part of the stage (below the hint, above the caption) */
     function fit(snap) {
-      var b = st.bounds, it = 34, ib = 62, il = 14, ir = 14, bw = Math.max(40, b[2] - b[0]), bh = Math.max(40, b[3] - b[1]);
+      var b = st.bounds, it = opt.bare ? 4 : 34, ib = opt.bare ? 4 : 62, il = opt.bare ? 4 : 14, ir = opt.bare ? 4 : 14, bw = Math.max(40, b[2] - b[0]), bh = Math.max(40, b[3] - b[1]);
       var z = clamp(Math.min((st.w - il - ir) / bw, (st.h - it - ib) / bh), scene.minZ || 0.22, scene.maxZ || 1.6);
       if (scene.fitZ) z = scene.fitZ(z);
+      if (opt.zoom) z *= opt.zoom;   // a thumbnail looks closer at the middle of the scene
       var sx = il + (st.w - il - ir) / 2, sy = it + (st.h - it - ib) / 2;
       st.cam.tz = z; st.cam.tx = (sx - st.w / 2) / z - (b[0] + b[2]) / 2; st.cam.ty = (sy - st.h / 2) / z - (b[1] + b[3]) / 2;
       if (snap || reduce || !st.w) { st.cam.z = st.cam.tz; st.cam.x = st.cam.tx; st.cam.y = st.cam.ty; }
@@ -112696,7 +112699,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     function prog() {
       var n = Object.keys(st.seen).length, tot = total();
       progEl.style.setProperty('--p', tot ? n / tot : 0); progEl.querySelector('span').textContent = n + ' / ' + tot;
-      if (tot && n >= tot && !done) { done = true; progEl.classList.add('done'); progEl.querySelector('span').textContent = 'All ' + tot + ' seen'; var c = toWorld(st.w / 2, st.h / 2); st.spark(c.x, c.y, '#3ddc97', 46, 6); st.spark(c.x, c.y, st.col, 30, 4); }
+      if (tot && n >= tot && !done) { done = true; progEl.classList.add('done'); progEl.querySelector('span').textContent = st.seenWord ? st.seenWord.replace('%n', tot) : 'All ' + tot + ' seen'; var c = toWorld(st.w / 2, st.h / 2); st.spark(c.x, c.y, '#3ddc97', 46, 6); st.spark(c.x, c.y, st.col, 30, 4); }
     }
     function caption() {
       var c = st.sel != null && (scene.info ? scene.info(st.sel) : st.by[st.sel]);
@@ -112716,7 +112719,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     function step(dir) { var o = order(); if (!o.length) return; var i = o.indexOf(st.sel); select(o[(i < 0 ? (dir > 0 ? 0 : o.length - 1) : (i + dir + o.length) % o.length)], true); }
     function setTour(on) {
       tour = on ? { i: 0, at: st.t + 0.2, list: order() } : null;
-      tourBtn.textContent = on ? '❚❚ Pause' : '▶ Tour'; tourBtn.classList.toggle('on', !!on); tourBtn.setAttribute('aria-pressed', String(!!on));
+      tourBtn.textContent = on ? L_PAUSE : L_TOUR; tourBtn.classList.toggle('on', !!on); tourBtn.setAttribute('aria-pressed', String(!!on));
       if (on) wake();
     }
 
@@ -112842,6 +112845,8 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       update: function (o) { if (scene.updateData) scene.updateData(o || {}); prog(); wake(); },
       expandAll: function (on) { if (scene.expandAll) scene.expandAll(on); wake(); },
       tour: function (on) { setTour(on !== false); },
+      /** n settled frames at once, drawn now (for a still picture: see snapshot) */
+      frame: function (n) { theme(); for (var i = 0; i < (n || 1); i++) { st.t += 0.016; update(0.016); } draw(); return cv; },
       wake: function () { measure(); wake(); },
       destroy: function () { dead = true; if (raf) root.cancelAnimationFrame(raf); if (ro) ro.disconnect(); if (io) io.disconnect(); doc.removeEventListener('visibilitychange', onVis); if (el.parentNode) el.parentNode.removeChild(el); },
       _st: st
@@ -113307,7 +113312,20 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     return scene;
   };
 
-  return { mount: mount, types: Object.keys(SCENES), models: MODELS, model: function (id, make) { MODELS[id] = make; }, _t: { buildTree: buildTree, treeLayout: treeLayout, atomOf: atomOf, snapRot: snapRot, topStep: topStep, worldConcepts: worldConcepts } };
+  /** a still picture of a scene, as a canvas of w × h CSS pixels: the scene settled, without beacons, names or controls.
+      Used for thumbnails; the scene is mounted off screen for a moment and taken away again. */
+  function snapshot(opt, w, h) {
+    var host = doc.createElement('div'), o = {}, k; for (k in opt) o[k] = opt[k]; o.still = true; o.bare = true; o.sel = null; o.onSelect = null; if (o.zoom == null) o.zoom = 1.35;
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + w + 'px;height:' + h + 'px;visibility:hidden;pointer-events:none';
+    doc.body.appendChild(host);
+    var out = doc.createElement('canvas'), api = null;
+    try {
+      api = mount(host, o); api.el.style.cssText += ';height:' + h + 'px;min-height:0;margin:0;border-radius:0';
+      api.wake(); var src = api.frame(12); out.width = src.width; out.height = src.height; out.getContext('2d').drawImage(src, 0, 0);
+    } finally { if (api) api.destroy(); if (host.parentNode) host.parentNode.removeChild(host); }
+    return out;
+  }
+  return { mount: mount, snapshot: snapshot, types: Object.keys(SCENES), models: MODELS, model: function (id, make) { MODELS[id] = make; }, _t: { buildTree: buildTree, treeLayout: treeLayout, atomOf: atomOf, snapRot: snapRot, topStep: topStep, worldConcepts: worldConcepts } };
 });
 /* Minest · a picture of its own for each framework (window.MinestFxModels; registers scenes with MinestFxStage).
    The stage (fxstage.js) can draw any framework by its structure type. Here a framework gets the picture its own idea
@@ -113342,6 +113360,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
     if (cfg.backdrop) scene.backdrop = function (w, h) { cfg.backdrop(w, h, e); };
     scene.draw = function () {
       cfg.draw(e);
+      if (st.opt.bare) return;   // a still picture for a thumbnail: the scene alone
       spots.forEach(function (s) {
         var c = st.by[s.id]; if (!c || s.hidden) return;
         var a = act[s.id], h = hov[s.id], pr = 6 + (K.reduce ? 2 : (Math.sin(e.t * 2.4 + s.x * 0.05) * 0.5 + 0.5) * 5) + h * 3;

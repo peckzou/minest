@@ -101,11 +101,16 @@
         curC = c.id; side();
         var rel = (c.related || []).map(function (id) { var x = concept(id), m = !x && model(id); return x ? '<button type="button" class="chip" data-concept="' + x.id + '" data-noi18n>' + esc(L(x.title)) + '</button>' : m ? '<button type="button" class="chip" data-model="' + m.id + '">' + esc(m.title) + '</button>' : ''; }).join('');
         main.innerHTML = '<header class="md-hd"><p class="dim"><button type="button" class="ghost small" data-concepts>← All concept tools</button> ' + esc(FIELD[c.field] || c.field) + '</p><h2 data-noi18n>' + esc(L(c.title)) + '</h2>' +
-          ((c.thinker && (c.thinker.en || c.thinker.zh)) || c.source ? '<p class="dim" data-noi18n>' + esc([L(c.thinker), c.source].filter(Boolean).join(' · ')) + '</p>' : '') + '</header>' +
+          ((c.thinker && (c.thinker.en || c.thinker.zh)) || c.source ? '<p class="dim" data-noi18n>' + esc([L(c.thinker), c.source].filter(Boolean).join(' · ')) + '</p>' : '') + '</header><div class="md-fig"></div>' +
           '<section class="md-concept"><p class="md-def" data-noi18n>' + esc(L(c.definition)) + '</p>' +
           '<h4>Example</h4><p data-noi18n>' + esc(L(c.example)) + '</p><h4>Ask yourself</h4><p class="md-ask" data-noi18n>' + esc(L(c.use)) + '</p><h4>Misuse and limits</h4><p data-noi18n>' + esc(L(c.misuse)) + '</p>' +
           (rel ? '<h4>Related</h4><div class="chips">' + rel + '</div>' : '') + '</section>' +
           '<div class="row md-save"><button type="button" class="primary" data-cnote="' + c.id + '">Add to my notes on this thought</button><span class="msg dim"></span></div>';
+        // the concept's own picture (concept-figures.js): four beacons — what it is, an example, the question, the misuse
+        var FX = window.MinestFxStage, CF = window.MinestConceptFigures, slot = main.querySelector('.md-fig');
+        if (slot && FX && CF && CF.has(c.id)) { var host = document.createElement('div'); slot.appendChild(host);
+          fig = { id: 'cc:' + c.id, host: host, api: FX.mount(host, { model: 'cc:' + c.id, type: 'cycle', color: '#8fd0ff', title: L(c.title), dark: true,
+            concepts: [['definition', 'What it is'], ['example', 'Example'], ['use', 'Ask yourself'], ['misuse', 'Misuse']].map(function (p, k) { return { id: p[0], name: p[1], summary: L(c[p[0]]), order: k }; }) }) }; }
       }
       function btn(m, rec) { return '<button type="button" class="md-m' + (cur && cur.id === m.id && !runId ? ' on' : '') + '" data-model="' + m.id + '"><b>' + esc(m.title) + '</b>' + (rec ? '<small class="md-pr">' + esc(m.principle) + '</small>' : '') + '</button>'; }
 
