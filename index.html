@@ -15377,6 +15377,7 @@ var StudyArcade = window.StudyArcade = (function() {
             api.sfx('whip');
             if (navigator.vibrate) { try { navigator.vibrate([10, 40, 15]); } catch (err) {} }
             var isMastered = (dx - dy) > 0;
+            c.phase = 'front'; c.shownAt = c.shownAt || performance.now();   /* sliced in mid-air: it is in play now (it used to stay 'flying_in' and the level froze) */
             decide(isMastered ? 'mastered' : 'again', true, { vx: dx * 4, vy: dy * 4, speed: speed });
           }
         };
@@ -15448,7 +15449,7 @@ var StudyArcade = window.StudyArcade = (function() {
         c.el.style.transformOrigin = '50% 100%';
         c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg) scale(' + (s * scX).toFixed(3) + ',' + (s * scY).toFixed(3) + ')';
         c.el.style.opacity = Math.min(1, t / 90).toFixed(3);
-        c.el.style.filter = blur > 0.2 ? ('blur(' + blur.toFixed(1) + 'px)') : '';
+        /* (no motion blur: a filter changed every frame made Chromebooks stutter) */
 
         if (shadow) {
           var altitude = Math.max(0, -y) + (t < tFly ? (1 - s) * 220 : 0);
@@ -15457,7 +15458,7 @@ var StudyArcade = window.StudyArcade = (function() {
           var shadowBlur = clamp(5.5 + altitude * 0.06, 5, 22);
           shadow.style.transform = 'translate3d(' + (x * 0.95).toFixed(1) + 'px,16px,0) scale(' + shadowScale.toFixed(3) + ')';
           shadow.style.opacity = shadowAlpha.toFixed(3);
-          shadow.style.filter = 'blur(' + shadowBlur.toFixed(1) + 'px)';
+          if (!shadow.__blur) { shadow.__blur = 1; shadow.style.filter = 'blur(8px)'; }   /* one blur, not a new one every frame */
         }
       }, function() {
         if (!flightActive) return;
@@ -15494,7 +15495,7 @@ var StudyArcade = window.StudyArcade = (function() {
         el: c.el,
         inner: c.inner,
         shadow: c.shadow,
-        phase: 'flying_in',
+        phase: 'flying_in', inAt: performance.now(),
         shownAt: 0,
         x: 0,
         y: 0,
@@ -15727,6 +15728,10 @@ var StudyArcade = window.StudyArcade = (function() {
       },
       tick: function(dt, now) {
         var c = cur;
+        if (c && c.phase === 'flying_in' && c.inAt && now - c.inAt > 2500) {   /* a lost frame or a sleeping tab: set it down rather than freeze */
+          c.el.classList.remove('ar-flying-in'); c.el.style.transformOrigin = ''; c.el.style.transform = 'translate3d(0,0,0) scale(1,1)'; c.el.style.filter = ''; c.el.style.opacity = '1';
+          c.phase = 'front'; c.shownAt = now; armTimer(); bindDrag(c);
+        }
         if (c && c.tDur && c.phase !== 'flying_in') {
           if (c.dragging) {
             c.tStart += dt * 1000;
@@ -101680,6 +101685,17 @@ function mountMiniPet() {
     $(o.body, '[data-join]').onclick = go;
     waitPanel(o.body, null, null);
     nameIn.onkeydown = codeIn.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    /* back where they were (2026-12-01): a refresh must not drop a student at the code screen — this tab's last game comes
+       back on its own (same player id, same progress); 换课堂码 starts afresh */
+    if (saved.code && saved.pid && saved.name && (!code || code === saved.code)) {
+      var fresh = false; err.innerHTML = '正在回到你的关卡… <button type="button" class="mlv-link-btn" data-fresh>换课堂码</button>';
+      $(err, '[data-fresh]').onclick = function () { fresh = true; try { sessionStorage.removeItem('minest.live.me'); } catch (e) {} err.textContent = ''; codeIn.value = ''; codeIn.focus(); };
+      db(saved.code + '/host').then(function (h) {
+        if (fresh || (o.el && !o.el.isConnected)) return;
+        if (!h || !h.board || h.state === 'ended' || h.kind === 'vocab3d') { err.textContent = ''; return; }
+        play(o, h, saved);
+      }).catch(function () { if (!fresh) err.textContent = ''; });
+    }
   }
 
   function play(o, host, me) {
@@ -101827,6 +101843,9 @@ function mountMiniPet() {
     // the money sits in the Arcade's own top bar, next to its score chips (out of the way of the game)
     function showFloat() {
       floatEl = document.createElement('div'); floatEl.className = 'mlv-float';
+      /* 「← 关卡」: back to the level map from any level (2026-12-01) */
+      floatEl.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-tomap]')) { e.preventDefault(); e.stopPropagation(); onClosed(); } }, true);
+      if (!document.getElementById('mlv-tomap-css')) { var tcs = document.createElement('style'); tcs.id = 'mlv-tomap-css'; tcs.textContent = '.mlv-float .mlv-tomap{border:0;border-radius:10px;padding:4px 10px;margin-right:4px;background:#fff;color:#5b21b6;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;pointer-events:auto;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}.mlv-float .mlv-tomap:focus-visible{outline:3px solid #fde047}'; document.head.appendChild(tcs); }
       var chips = document.querySelector('.arcade .ar-chips');
       if (chips) { floatEl.classList.add('in'); chips.insertBefore(floatEl, chips.firstChild); } else document.body.appendChild(floatEl);
       updateFloat();
@@ -101835,7 +101854,7 @@ function mountMiniPet() {
       if (!floatEl || !run) return;
       var L = levelInfo(run.k);
       var rk = myRank();
-      floatEl.innerHTML = '<span>' + L.icon + '</span><span class="c">' + money(s.money) + '</span>' + (rk ? '<span class="t">🏅#' + rk.r + '</span>' : '') + '<span class="t">🔥 ' + s.streak + '</span>' + (run.bonus > 1 ? '<span class="t">' + (run.bonus === 5 ? '💥' : '⚡') + '×' + run.bonus + '</span>' : '') + '<span class="t" data-left></span>';
+      floatEl.innerHTML = '<button type="button" class="mlv-tomap" data-tomap title="回到关卡地图 (Esc)">← 关卡</button><span>' + L.icon + '</span><span class="c">' + money(s.money) + '</span>' + (rk ? '<span class="t">🏅#' + rk.r + '</span>' : '') + '<span class="t">🔥 ' + s.streak + '</span>' + (run.bonus > 1 ? '<span class="t">' + (run.bonus === 5 ? '💥' : '⚡') + '×' + run.bonus + '</span>' : '') + '<span class="t" data-left></span>';
     }
     function confetti(n) {
       var cols = ['#86efac', '#fde047', '#c4b5fd', '#f9a8d4', '#7dd3fc', '#fdba74'];
@@ -190015,41 +190034,66 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
       var b = entryBtn('teacher-btn teacher-btn-alt', sel.getAttribute('data-tm-select')); sel.parentNode.insertBefore(b, sel.nextSibling);
     });
   }
-  /* ---------------- Minest Live levels: 动态卡片 and Knowledge Drive light up with the other levels (2026-12-01, the user) ----------------
-     The teacher lights them in Live's level picker like any game; on the student's level map they open the 3D page
-     (vocab3d.html / vocab-drive.html ?live=1) full screen on the game's own words, handed over by postMessage — no code,
-     nothing written to the database by that page. Seeing every word clears the level (minest:arcade-done); leaving
-     early is minest:arcade-closed, so stars, coins and the map stay Live's own. */
-  var LV = [{ k: 'v3-cards', name: '动态卡片 · 3D Cards', icon: '🧊', tag: '十种 3D 动态卡片 · 爆炸学习卡', teach: 'v3-cards', group: 'v3', m: 'cards', page: 'vocab3d.html' },
-    { k: 'v3-drive', name: 'Knowledge Drive', icon: '🚗', tag: '坐车沿路看词', teach: 'v3-drive', group: 'v3', m: 'drive', page: 'vocab-drive.html' }];
+  /* ---------------- Minest Live levels: 3D 动态卡片 and 动态呈现 light up with the other levels (2026-12-01, the user) ----------------
+     The teacher lights them in Live's level picker like any game. On the student's level map they open the newest pages
+     full screen on the game's own words: 动态卡片 2.0 (cards-2/: every card view, the crayon pop-up book among them) and
+     动态呈现 2.0 (dynamic-2/: Knowledge Drive, Train, Metro, Skyscraper, Road Trip, Rack, Library, Museum, City, Galaxy,
+     Balloon). Both ask for their cards through the 2.0 bridge (v2-bridge/bridge.js: hello → { boards, active }); here the
+     answer is this game's board only, and nothing they send back is written anywhere. ✓ goes back to the level map: the
+     level counts as cleared once the student has studied long enough or looked at every word (minest:arcade-done),
+     otherwise it is minest:arcade-closed — stars, coins and the map stay Live's own.
+     (The key 'v3-drive' stays, now 动态呈现: games already made with Knowledge Drive open the whole set.) */
+  var LV = [{ k: 'v3-cards', name: '3D 动态卡片 · Cards 2.0', icon: '🧊', tag: '动态卡片 2.0 全部模式 · 蜡笔立体书 · 棱镜 · 地球仪 …', teach: 'v3-cards', group: 'v3', page: 'cards-2/index.html' },
+    { k: 'v3-drive', name: '动态呈现 · Dynamic', icon: '🚗', tag: 'Knowledge Drive · 火车 · 地铁 · 大楼 · 博物馆 · 星系 · 热气球等 11 种', teach: 'v3-drive', group: 'v3', page: 'dynamic-2/index.html' }];
   var lvCur = null;
-  function lvPage(d) { return (/^https?:$/.test(location.protocol) ? location.origin : SITE) + '/' + d.page + '?live=1&m=' + d.m; }
+  function lvPage(d) { return (/^https?:$/.test(location.protocol) ? location.origin : SITE) + '/' + d.page + '?student=1'; }
+  function lvBoard(board) {   // the game's board as Minest boards are: title, description, meaning, a picture when there is one
+    var b = { id: 'live-' + String((board && board.id) || 'game'), title: (board && board.title) || 'Minest Live', columns: [] };
+    ((board && board.columns) || []).forEach(function (c) {
+      var cards = (c.cards || []).filter(function (k) { return k && k.title; }).map(function (k) {
+        var o = { id: String(k.id), title: k.title, description: k.desc || k.description || '', meaning: k.desc || k.meaning || '', labels: [] };
+        ['pinyin', 'en', 'sent', 'sentEn'].forEach(function (f) { if (k[f]) o[f] = k[f]; });
+        if (k.cover) o.cover = k.cover; return o;
+      });
+      if (cards.length) b.columns.push({ id: String(c.id), title: c.title || b.title, color: c.color || '', cards: cards });
+    });
+    return b;
+  }
+  function lvNeed(n) { return Math.max(60, n * 6) * 1000; }   // studied this long (or every word looked at): the level is cleared
+  function lvDone(c) { return c.seen.size >= c.n || Date.now() - c.t0 >= lvNeed(c.n); }
   function lvClose(done) {
-    var c = lvCur; if (!c) return; lvCur = null; window.removeEventListener('message', c.onMsg);
+    var c = lvCur; if (!c) return; lvCur = null; window.removeEventListener('message', c.onMsg); clearInterval(c.tick);
     if (c.el && c.el.parentNode) c.el.remove();
-    var p = c.p || { seen: 0, known: 0 }, n = c.n || 1;
-    if (done !== false && p.seen >= n) window.dispatchEvent(new CustomEvent('minest:arcade-done', { detail: { mode: c.key, cleared: true, score: (p.known * 10 + p.seen * 5) * 10, combo: 0, c: Math.max(1, Math.min(n, p.seen)), w: 0 } }));   // a word looked at is an answer: Live passes a level on its answers (c + w > 0)
-    else if (done !== false) window.dispatchEvent(new CustomEvent('minest:arcade-closed'));
+    if (done === false) return;
+    if (lvDone(c)) { var k = Math.max(1, Math.min(c.n, Math.max(c.seen.size, Math.round((Date.now() - c.t0) / 6000))));
+      window.dispatchEvent(new CustomEvent('minest:arcade-done', { detail: { mode: c.key, cleared: true, score: k * 100, combo: 0, c: k, w: 0 } })); }   // studying is the answer: Live passes a level on its answers (c + w > 0)
+    else window.dispatchEvent(new CustomEvent('minest:arcade-closed'));
   }
   function lvStart(old, board, mode, levelKey) {
     var d = LV.filter(function (x) { return x.teach === mode; })[0];
     if (!d) return old && old.start ? old.start(board, mode, levelKey) : false;
-    var pb = packBoard(board || {}, null, board && board.title), n = pb.columns.reduce(function (s, c) { return s + c.cards.length; }, 0);
+    var mb = lvBoard(board), n = mb.columns.reduce(function (s, c) { return s + c.cards.length; }, 0);
     if (!n) return false;
     lvClose(false);
     var o = document.createElement('div'); o.id = 'v3-solo'; o.className = 'v3-live';
-    o.innerHTML = '<iframe title="' + esc(d.name) + '" allow="autoplay; fullscreen"></iframe><div class="v3s-bar"><b>' + d.icon + ' ' + esc(d.name) + '</b><span data-p>看过 0 / ' + n + '</span><button type="button" aria-label="回到关卡地图">✓</button></div>';
-    var f = o.querySelector('iframe'), me = ''; try { me = (JSON.parse(sessionStorage.getItem('minest.live.me') || '{}') || {}).name || ''; } catch (e) {}
-    var c = lvCur = { el: o, key: levelKey || d.k, n: n, p: null };
+    o.innerHTML = '<iframe title="' + esc(d.name) + '" allow="autoplay; fullscreen"></iframe><div class="v3s-bar"><b>' + d.icon + ' ' + esc(d.name) + '</b><span data-p></span><button type="button" aria-label="回到关卡地图" title="回到关卡地图 (Esc)">✓</button></div>';
+    var f = o.querySelector('iframe');
+    var c = lvCur = { el: o, key: levelKey || d.k, n: n, seen: new Set(), t0: Date.now() };
+    function paint() { var sp = o.querySelector('[data-p]'); if (!sp) return; var sec = Math.floor((Date.now() - c.t0) / 1000);
+      sp.textContent = lvDone(c) ? '✓ 可以过关 · 点 ✓ 回关卡' : '已学 ' + Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2) + ' / ' + Math.ceil(lvNeed(n) / 60000) + ' 分钟'; }
+    c.tick = setInterval(paint, 1000); paint();
     c.onMsg = function (e) {
-      if (e.source !== f.contentWindow || !e.data) return;
-      if (e.data.v3ready) f.contentWindow.postMessage({ v3live: { board: pb, m: d.m, name: me } }, '*');
-      if (e.data.v3progress) { c.p = e.data.v3progress; var sp = o.querySelector('[data-p]'); if (sp) sp.textContent = '看过 ' + Math.min(n, c.p.seen) + ' / ' + n + (c.p.seen >= n ? ' · 全部看过 ✓' : ''); }
+      var m = e.data; if (e.source !== f.contentWindow || !m || m.type !== 'minest-v2') return;
+      if (m.op === 'hello') f.contentWindow.postMessage({ type: 'minest-v2', re: m.id, data: { boards: [mb], active: mb.id, ls: {} } }, '*');
+      else if (m.op === 'close') lvClose();
+      else if ((m.op === 'rateCard' || m.op === 'patchCard') && m.data && m.data.id) { c.seen.add(String(m.data.id)); paint(); }
     };
     window.addEventListener('message', c.onMsg);
     o.querySelector('button').onclick = function () { lvClose(); };
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    ['pointerdown', 'wheel', 'touchstart'].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    o.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); lvClose(); } });
     f.src = lvPage(d); document.body.appendChild(o);
+    setTimeout(function () { try { f.focus(); } catch (e) {} }, 400);   // the keyboard goes to the page at once (a Chromebook has no touch to start it)
     return true;
   }
   function lvHook() {

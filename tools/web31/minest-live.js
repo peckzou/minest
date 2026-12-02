@@ -2061,6 +2061,17 @@
     $(o.body, '[data-join]').onclick = go;
     waitPanel(o.body, null, null);
     nameIn.onkeydown = codeIn.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    /* back where they were (2026-12-01): a refresh must not drop a student at the code screen — this tab's last game comes
+       back on its own (same player id, same progress); 换课堂码 starts afresh */
+    if (saved.code && saved.pid && saved.name && (!code || code === saved.code)) {
+      var fresh = false; err.innerHTML = '正在回到你的关卡… <button type="button" class="mlv-link-btn" data-fresh>换课堂码</button>';
+      $(err, '[data-fresh]').onclick = function () { fresh = true; try { sessionStorage.removeItem('minest.live.me'); } catch (e) {} err.textContent = ''; codeIn.value = ''; codeIn.focus(); };
+      db(saved.code + '/host').then(function (h) {
+        if (fresh || (o.el && !o.el.isConnected)) return;
+        if (!h || !h.board || h.state === 'ended' || h.kind === 'vocab3d') { err.textContent = ''; return; }
+        play(o, h, saved);
+      }).catch(function () { if (!fresh) err.textContent = ''; });
+    }
   }
 
   function play(o, host, me) {
@@ -2203,6 +2214,9 @@
     // the money sits in the Arcade's own top bar, next to its score chips (out of the way of the game)
     function showFloat() {
       floatEl = document.createElement('div'); floatEl.className = 'mlv-float';
+      /* 「← 关卡」: back to the level map from any level (2026-12-01) */
+      floatEl.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-tomap]')) { e.preventDefault(); e.stopPropagation(); onClosed(); } }, true);
+      if (!document.getElementById('mlv-tomap-css')) { var tcs = document.createElement('style'); tcs.id = 'mlv-tomap-css'; tcs.textContent = '.mlv-float .mlv-tomap{border:0;border-radius:10px;padding:4px 10px;margin-right:4px;background:#fff;color:#5b21b6;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;pointer-events:auto;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}.mlv-float .mlv-tomap:focus-visible{outline:3px solid #fde047}'; document.head.appendChild(tcs); }
       var chips = document.querySelector('.arcade .ar-chips');
       if (chips) { floatEl.classList.add('in'); chips.insertBefore(floatEl, chips.firstChild); } else document.body.appendChild(floatEl);
       updateFloat();
@@ -2211,7 +2225,7 @@
       if (!floatEl || !run) return;
       var L = levelInfo(run.k);
       var rk = myRank();
-      floatEl.innerHTML = '<span>' + L.icon + '</span><span class="c">' + money(s.money) + '</span>' + (rk ? '<span class="t">🏅#' + rk.r + '</span>' : '') + '<span class="t">🔥 ' + s.streak + '</span>' + (run.bonus > 1 ? '<span class="t">' + (run.bonus === 5 ? '💥' : '⚡') + '×' + run.bonus + '</span>' : '') + '<span class="t" data-left></span>';
+      floatEl.innerHTML = '<button type="button" class="mlv-tomap" data-tomap title="回到关卡地图 (Esc)">← 关卡</button><span>' + L.icon + '</span><span class="c">' + money(s.money) + '</span>' + (rk ? '<span class="t">🏅#' + rk.r + '</span>' : '') + '<span class="t">🔥 ' + s.streak + '</span>' + (run.bonus > 1 ? '<span class="t">' + (run.bonus === 5 ? '💥' : '⚡') + '×' + run.bonus + '</span>' : '') + '<span class="t" data-left></span>';
     }
     function confetti(n) {
       var cols = ['#86efac', '#fde047', '#c4b5fd', '#f9a8d4', '#7dd3fc', '#fdba74'];
