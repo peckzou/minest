@@ -356,3 +356,6 @@ controls.get('#walk').click();
 assert.equal(town.visible,false,'leaving walking mode hides the houses again');
 assert.equal(controls.get('#view').style.touchAction,'none','a swipe on the scene looks around instead of panning the page');
 assert.equal(typeof controls.get('#go-forward').click,'function','the walking buttons also answer keyboard activation');
+let townMeshes=0;
+town.traverse(item => { if (item.isMesh) townMeshes++; });
+assert.ok(townMeshes<45,'the town draws as one mesh per material plus the tower hands, not thousands of parts: '+townMeshes);

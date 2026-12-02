@@ -732,8 +732,6 @@
     const roofing=[material(0x47525d,.1,.68),material(0x8a4a33,0,.8)];
     const lampGlow=new T.MeshBasicMaterial({color:0xffd58a});
     const cobble=material(0x77716a,0,.9);
-    cobble.bumpMap=castTexture;
-    cobble.bumpScale=.004;
     box(town,streetWood,0,.006,-.10,4.10,.002,1.73);
     for (const z of [.38,-.38]) box(town,cobble,0,.0075,z,4.0,.003,.20);
     box(town,cobble,0,.0075,-.02,.22,.003,1.5);
@@ -884,6 +882,30 @@
       glowAt(dialFace,0,0,.09,.16);
     }
     part(tower,doors[0],0,.035,-.061,.04,.07,.004);
+    // One mesh per material: the town is a few thousand small static parts.
+    town.updateMatrixWorld(true);
+    const toTown=new T.Matrix4().copy(town.matrixWorld).invert(), batches=new Map(), spent=[];
+    town.traverse(item => {
+      if (!item.isMesh) return;
+      for (let up=item.parent;up!==town;up=up.parent) if (up.name==='Tower hand') return;
+      const geometry=item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone();
+      geometry.applyMatrix4(new T.Matrix4().multiplyMatrices(toTown,item.matrixWorld));
+      if (!batches.has(item.material)) batches.set(item.material,[]);
+      batches.get(item.material).push(geometry);
+      spent.push(item);
+    });
+    for (const item of spent) { item.parent.remove(item); item.geometry.dispose(); }
+    for (const [mat,parts] of batches) {
+      const merged=new T.BufferGeometry();
+      for (const [name,size] of [['position',3],['normal',3],['uv',2]]) {
+        const data=new Float32Array(parts.reduce((sum,g) => sum+g.attributes.position.count,0)*size);
+        let at=0;
+        for (const g of parts) { data.set(g.attributes[name].array,at); at+=g.attributes[name].array.length; }
+        merged.setAttribute(name,new T.BufferAttribute(data,size));
+      }
+      for (const g of parts) g.dispose();
+      mesh(town,merged,mat,0,0,0,mat!==lampGlow);
+    }
     const startClock=2*3600+3594;
     const strikePeriod=1.18, warningTime=.85, impact=.70;
     const hourCount = hour => hour % 12 || 12;
