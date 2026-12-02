@@ -153,3 +153,10 @@ magic-platform/local/
 
 # Little City source: only the built copy in school-city/ is served
 little-city/
+# …and the two Golden Framework collections 概念工具箱 reads on demand (living-knowledge/js/lk-forge.js: ＋哲学框架 / ＋心理框架)
+!tools/knowledge
+tools/knowledge/*
+!tools/knowledge/frameworks
+tools/knowledge/frameworks/*
+!tools/knowledge/frameworks/philosophy.json
+!tools/knowledge/frameworks/psychology.json

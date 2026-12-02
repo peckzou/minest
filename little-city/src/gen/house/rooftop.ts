@@ -99,7 +99,7 @@ export function crossGable(h: House, f: Feature, parts: PartRegistry): void {
  */
 export function roofDoor(h: House, f: Feature): Mat4Like | undefined {
   if (f.cell === undefined || f.dir === undefined) return undefined;
-  const under = f.cell - (1 << 12);
+  const under = f.cell - (1 << 14);
   const dir = f.dir as Dir4;
   const inset = HOUSE.inset;
   const at = compose(faceFrame(f.cell, dir), translation(0, 0, 0));

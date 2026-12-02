@@ -41,7 +41,7 @@ export const flights = defineFact<{ list: readonly Flight[] }>('flights', (f) =>
       cells.push(c);
       // Neighbours across the flight (same level), and up and down it (a level apart).
       const cands = [((dir + 1) % 4) as Dir4, ((dir + 3) % 4) as Dir4].map((d) => neighbor(c, d));
-      cands.push(neighbor(c, dir) - (1 << 12), neighbor(c, opposite(dir)) + (1 << 12));
+      cands.push(neighbor(c, dir) - (1 << 14), neighbor(c, opposite(dir)) + (1 << 14));
       for (const n of cands) {
         if (n < 0 || seen.has(n) || !same(n)) continue;
         seen.add(n);
@@ -49,8 +49,8 @@ export const flights = defineFact<{ list: readonly Flight[] }>('flights', (f) =>
       }
     }
     const set = new Set(cells);
-    const bottom = cells.filter((c) => !set.has(neighbor(c, dir) - (1 << 12))).sort((a, b) => across(a, dir) - across(b, dir));
-    const top = cells.filter((c) => !set.has(neighbor(c, opposite(dir)) + (1 << 12))).sort((a, b) => across(a, dir) - across(b, dir));
+    const bottom = cells.filter((c) => !set.has(neighbor(c, dir) - (1 << 14))).sort((a, b) => across(a, dir) - across(b, dir));
+    const top = cells.filter((c) => !set.has(neighbor(c, opposite(dir)) + (1 << 14))).sort((a, b) => across(a, dir) - across(b, dir));
     list.push({ structure, dir, cells: cells.sort((a, b) => a - b), bottom, top, width: bottom.length });
   }
   return { list };

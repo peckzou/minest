@@ -134,7 +134,7 @@ describe('the garrison against a raid', () => {
     expect(salliesOf(t.stage).list[0]?.raid).toBe(first);
     // A second party, elsewhere, while the first is fought.
     const g = garrisonsOf(t.stage)[0]!;
-    const far = { x: 48 - first.site.landings[0]!.x, z: 48 - first.site.landings[0]!.z };
+    const far = { x: 84 - first.site.landings[0]!.x, z: 84 - first.site.landings[0]!.z };
     expect(raids.summon({ at: far })).toBeNull();
     const second = raids.current!;
     expect(second).not.toBe(first);

@@ -40,6 +40,7 @@ import { NUKE_TIME, waveRadius } from './nuke-timing';
 import { mischiefDrawn } from './owned';
 import { harbourOf } from '../ships/visit';
 import { boatNear } from './boatwreck';
+import { SIZE_X, SIZE_Z } from '@/core/grid';
 
 /** Seconds between the batches of hits a shockwave does on its way out. */
 const WAVE_BATCH = 0.2;
@@ -285,12 +286,12 @@ export class Director {
       const down: number[] = [];
       for (let z = Math.floor(cz - r); z <= Math.ceil(cz + r); z++) {
         for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
-          if (x < 1 || z < 1 || x > 46 || z > 46) continue;
+          if (x < 1 || z < 1 || x > SIZE_X - 2 || z > SIZE_Z - 2) continue;
           // A rough bowl: the rim wanders a little by the column.
           const d = Math.hypot(x + 0.5 - cx, z + 0.5 - cz) * (0.85 + rand(x, z, pass, 'rim') * 0.3);
           if (d > r) continue;
-          if (shape.terrain.height[x + z * 48]! - pass <= 0) continue;
-          down.push(x + z * 48);
+          if (shape.terrain.height[x + z * SIZE_X]! - pass <= 0) continue;
+          down.push(x + z * SIZE_X);
         }
       }
       if (down.length > 0) this.extra.push({ type: 'land', up: [], down });

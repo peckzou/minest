@@ -34,7 +34,7 @@ export default scenario({
     // One cap, on the top block, owning the hub.
     const cap = check.hasFeature({ type: 'cap', variant: 'mill-cap', on: [18, 1, 10] });
     check.equal(cap.length, 1, 'caps on the three-cell mill');
-    check.equal(cap[0]!.cell! >> 12, 3, 'the cap is on the top block');
+    check.equal(cap[0]!.cell! >> 14, 3, 'the cap is on the top block');
     check.hasSocket({ type: 'mill-hub' }, 5);
     check.hasTag(22, 3, 10, 'raised');
     check.hasTag(26, 2, 10, 'raised');

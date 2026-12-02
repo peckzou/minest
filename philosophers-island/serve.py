@@ -27,6 +27,16 @@ def gutenberg_text(book_id):
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+    def translate_path(self, path):
+        # When serve.py is started inside philosophers-island/, also serve Minest's /tools/ and root /living-knowledge/ (5.0)
+        u = urllib.parse.unquote(urllib.parse.urlparse(path).path)
+        for prefix in ('/tools/', '/living-knowledge/'):
+            if u.startswith(prefix):
+                parent_root = os.path.abspath('..')
+                cand = os.path.abspath(os.path.join(parent_root, u.lstrip('/')))
+                if cand.startswith(os.path.join(parent_root, prefix.strip('/')) + os.sep) and os.path.exists(cand):
+                    return cand
+        return super().translate_path(path)
     def end_headers(self):
         self.send_header('Cache-Control', 'no-cache')
         super().end_headers()

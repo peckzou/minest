@@ -47,7 +47,10 @@ import { download, townFromHash, townPicture, townPictures } from '@/ui/files';
 import { dressDue, onlyStartingTrees } from '@/ui/growth';
 import { isPhone } from '@/ui/dom';
 import { createInterface, type Interface } from '@/ui/interface';
-import { mountSchoolPanel } from '@/ui/school/school-panel'; // minest: the School City's skills panel
+import { mountSchoolPanel, type SchoolPanel } from '@/ui/school/school-panel'; // minest: the School City's skills panel
+import { createHero } from '@/ui/school/hero/hero'; // minest: the School City's learner character
+import { mountHeroPanel } from '@/ui/school/hero/hero-panel';
+import { learnerOfProgress, readProgress } from '@/ui/school/progress';
 import { decodeTown, encodeTown, isTall, loadTown } from '@/world/save';
 import type { PostTown } from '@/ui/forum-button';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics';
@@ -568,7 +571,29 @@ ui = createInterface({
     },
   } }),
 });
-const schools = mountSchoolPanel(ui.el, { chooseLanguage, ...(consoleMode ? { store: consoleAnswers(asked?.answers ?? null) } : {}) }); // minest
+// minest: the School City's learner (a figure in the town that wears what is learned) and its sheet.
+let schoolPanel: SchoolPanel | null = null;
+const schoolLearner = () => learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()));
+const hero = createHero({
+  view,
+  ui,
+  storage: storage(),
+  learner: schoolLearner,
+  reducedMotion: () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
+});
+schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answers ?? null) : undefined, (x, y, z) => ui.glideTo([x, y, z], 5), {
+  learned(outcome, from, onEnd) {
+    heroPanel.refresh();
+    hero.learned(outcome, from, () => {
+      onEnd();
+      heroPanel.refresh(true);
+    });
+  },
+  goToSchool: (s) => hero.goToSchool(s),
+}, chooseLanguage); // minest: the 中文 / EN key, and in My World the answers are Minest's
+const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner);
+hero.onTap = () => heroPanel.open();
+const schools = schoolPanel;
 if (consoleMode) {
   decorNow = connectConsole({ ui, game, view, schools, flush: () => autosave.flush(), chooseLanguage, look: asked?.look ?? {}, decor: asked?.decor, air: { wind: (x, z) => signals.wind(x, z), night: () => signals.time.isNight }, sky: {
     state: () => ({ time: signals.holding, season: signals.seasonHolding, weather: signals.weatherHolding }),
@@ -711,6 +736,7 @@ function frame(now: number): void {
     view.setDressing(ready.dressing);
     life.sync(ready);
     view.drawSeen?.();
+    hero.setTown(ready.shape, ready.dressing); // minest
     ui?.dressed(ready.dressing, ready.shape);
     const t = performance.now();
     pace.done(t, t - dressFrom);
@@ -736,6 +762,7 @@ function frame(now: number): void {
   life.update(dt);
   mischief.flush();
   mischief.holdEdits = false;
+  hero.frame(real); // minest
   ui?.beforeRender();
   // A frame that rebuilds what mischief left waiting says nothing of how fast the page draws either.
   if (view.pending() > 0) busyFrames = Math.max(busyFrames, 1);
@@ -778,6 +805,7 @@ window.__lc = {
   /** What is set out from the backpack (src/minest/decor.ts), with Minest's console. */
   decor: () => decorNow,
   ui,
+  hero,
   autosave,
   keeper,
   mischief,

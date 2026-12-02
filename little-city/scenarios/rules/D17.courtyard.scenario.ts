@@ -44,7 +44,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const mine = dressing.props.filter((p) => p.rule === 'D17.courtyard');
-    const inBox = (p: (typeof mine)[number], x0: number, x1: number): boolean => 'cell' in p.at && (p.at.cell & 63) >= x0 && (p.at.cell & 63) <= x1;
+    const inBox = (p: (typeof mine)[number], x0: number, x1: number): boolean => 'cell' in p.at && (p.at.cell & 127) >= x0 && (p.at.cell & 127) <= x1;
     check.equal(mine.filter((p) => p.type === 'cobbles' && inBox(p, 8, 10)).length, 9, 'the big court is cobbled');
     check.equal(mine.filter((p) => p.type !== 'cobbles' && inBox(p, 8, 10)).length, 1, 'one thing in its middle');
     check.equal(mine.filter((p) => p.type === 'cobbles' && inBox(p, 16, 17)).length, 4, 'the small court is cobbled');

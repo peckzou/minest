@@ -1,0 +1,7 @@
+个人知识库 5.0 · 概念工具箱的「＋哲学框架」「＋心理框架」在线上读取失败
+2026-12-01
+
+原因：lk-forge.js 读取 /tools/knowledge/frameworks/<collection>.json，而 .vercelignore 的 tools/* 把它排除在部署之外（线上 404）。
+修复：.vercelignore 放行 tools/knowledge/frameworks/philosophy.json 和 psychology.json 两个文件，其余 tools/knowledge/ 内容仍不部署。
+核对办法：git -c core.excludesFile="$PWD/.vercelignore" check-ignore --no-index -q <path>（返回 0 = 不部署）。
+以后工具箱要读别的集合（life / nature / society / systems / knowledge），需要在 .vercelignore 里同样加一行。

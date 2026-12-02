@@ -46,7 +46,7 @@ export default scenario({
     // One house to visit per house with a door.
     check.equal(check.sockets({ type: 'haunt-visit' }).length, 3, 'three houses to call at');
     // The viewpoint is on the hill, at its edge.
-    check.ok(check.sockets({ type: 'haunt-viewpoint' }).every((s) => s.cell >> 12 === 4), 'viewpoints are on the hill top');
+    check.ok(check.sockets({ type: 'haunt-viewpoint' }).every((s) => s.cell >> 14 === 4), 'viewpoints are on the hill top');
     check.ok(plan.world.floors.size > 30, 'the town was built');
   },
 });

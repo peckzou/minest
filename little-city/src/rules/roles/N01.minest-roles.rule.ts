@@ -2,13 +2,15 @@
 // marble take the first role of the list whose needs they meet.
 //
 // Priority 9947: just before the universities (R-S01, 9946) and the town hall, after the buildings that need water or
-// another building beside them (chapel, mill, stilt house, boathouse, manor of a castle ...). Pure; claims only roles.
+// another building beside them (chapel, mill, stilt house, boathouse, manor of a castle ...). A house with a fenced yard
+// on the street is left to the schools. Pure; claims only roles.
 
 import { above, below, inBounds, key, keyX, keyY, keyZ, neighbor, NO_CELL, type CellKey, type Dir4 } from '@/core/grid';
 import { BUILDINGS, type HouseNeeds } from '@/minest/buildings';
 import { defineRule, type RuleContext } from '@/resolve/engine/api';
 import { structureInfo } from '@/resolve/facts/structure.fact';
 import type { Structure } from '@/resolve/plan';
+import { schoolYard } from './R-H21.schoolhouse.rule';
 
 const within = (n: number, [lo, hi]: readonly [number, number]): boolean => n >= lo && n <= hi;
 
@@ -101,6 +103,8 @@ export default defineRule<{ role: (typeof BUILDINGS)[number]['id']; chimneys: nu
     const out = [];
     for (const s of [...ctx.facts.structures.values()].sort((a, b) => a.id - b.id)) {
       if ((s.kind !== 'house' && s.kind !== 'tower' && s.kind !== 'marble') || s.cells.length === 0 || ctx.plan.roles.has(s.id)) continue;
+      // A house with a fenced yard on the street is a school's (schoolhouse R-H21, kindergarten R-S04 …): not one of ours.
+      if (s.kind === 'house' && schoolYard(ctx.facts, s).length > 0) continue;
       const b = BUILDINGS.find((x) => x.kind === s.kind && (x.id === 'pagoda' ? isPagoda(ctx, s) : x.id === 'pyramid' ? pyramidTop(s) !== null : x.needs !== undefined && meets(ctx, s, x.needs)));
       if (b) out.push({ anchor: s.cells[0]!, structure: s.id, data: { role: b.id, chimneys: b.chimneys ? towersOf(ctx, s).filter((t) => !ctx.plan.roles.has(t)) : [] } });
     }

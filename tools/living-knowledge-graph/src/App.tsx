@@ -181,7 +181,7 @@ export default function App() {
   const notes = graph.nodes.filter((n) => n.type !== 'unresolved').length;
   return (
     <div ref={shell} className="og-shell">
-      {source === 'sample' && <div className="og-sample">这是示例知识库 —— 你的活知识里还没有知识页。加一些内容后，这里会换成你自己的。</div>}
+      {source === 'sample' && <div className="og-sample">这是示例知识库 —— 你的个人知识库里还没有知识页。加一些内容后，这里会换成你自己的。</div>}
       <main className="og-stage">
         <GraphCanvas ref={canvas} nodes={graph.nodes} edges={graph.edges} adjacencyMap={graph.adjacencyMap} incidentEdgesMap={graph.incidentEdgesMap}
           degreeMap={graph.degreeMap} centralityMap={insights.centralityMap} structuralGaps={[]} predictedLinks={[]} groupRules={groupRules}
@@ -311,7 +311,7 @@ export default function App() {
                 </div>
               </>
             ) : <span className="dim">还只有一个时间点。以后每次保存都会多一步。</span>}
-            <small>按保存下来的记录重建：每样东西出现的时间，以及这台设备上留着的版本。正文里的 [[链接]] 按现在的正文画。</small>
+            <small>按保存下来的记录重建：每样东西出现、修改、确认或被取代的时间（每份内容自带的历史索引，各台设备都一样）。没有记录的时刻不会显示。正文里的 [[链接]] 按现在的正文画。</small>
           </div>
         )}
 

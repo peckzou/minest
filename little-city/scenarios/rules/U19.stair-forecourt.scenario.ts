@@ -29,7 +29,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const rule = 'U19.stair-forecourt';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     const paving = check.props({ rule, type: 'paving' });
     for (let x = 10; x <= 13; x++) for (const z of [14, 15, 16, 17]) check.ok(paving.some((p) => xz(p)[0] === x && xz(p)[1] === z), `paved at ${x},${z}`);
     check.ok(paving.every((p) => xz(p)[0] >= 10 && xz(p)[0] <= 13), 'the width of the flight');

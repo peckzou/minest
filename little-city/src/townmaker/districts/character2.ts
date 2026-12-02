@@ -3,7 +3,7 @@
 // built-up banks, the hill town's terraced rows, the market town's great
 // market. See README.md.
 
-import { columnIndex, key } from '@/core/grid';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '@/core/grid';
 import { CLAIM } from '../grower';
 import { search } from '../frame';
 import { fits, fromSquare, rectFlat, rectFree, startDistrict, type Town, Local } from '../town';
@@ -91,8 +91,8 @@ export function buildVegPlot(town: Town, n: number): boolean {
 export function buildRiverFront(town: Town): boolean {
   const { g, site } = town;
   const banks: [number, number, number, number][] = [];
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       if (g.h(x, z) === 0 || !g.free(x, z) || g.groundTaken(x, z)) continue;
       for (const [dx, dz] of D4) {
         const wx = x + dx, wz = z + dz;

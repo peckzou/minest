@@ -27,6 +27,6 @@ export default scenario({
     const pots = dressing.props.filter((p) => p.type === 'stair-pots');
     check.ok(pots.length >= 1 && pots.length <= 6, `some flights have pots (${pots.length})`);
     for (const p of pots) check.equal((p.params as { side: number }).side, 1, 'on the wall side (west: the frame’s +X when climbing north)');
-    check.ok(!pots.some((p) => 'cell' in p.at && (p.at.cell & 63) === 20), 'none on a free-standing flight');
+    check.ok(!pots.some((p) => 'cell' in p.at && (p.at.cell & 127) === 20), 'none on a free-standing flight');
   },
 });

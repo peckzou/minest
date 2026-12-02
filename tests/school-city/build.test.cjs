@@ -98,7 +98,8 @@ test('the committed school-city/ is the bundle of these sources', () => {
   const site = path.join(repo, 'school-city');
   const stamp = (d) => JSON.parse(fs.readFileSync(path.join(d, 'build-stamp.json'), 'utf8')).modules;
   assert.strictEqual(stamp(site), stamp(out), 'stale, run: node tools/little-city/build-static.mjs');
-  const js = walk(site).filter((f) => f.endsWith('.js'));
+  // assets/ is what the page loads; src/, scenarios/ and vendor/ beside it are the modules the tests import
+  const js = walk(path.join(site, 'assets')).filter((f) => f.endsWith('.js'));
   assert.ok(js.length < 40, `${js.length} scripts: not bundled?`);
   for (const f of js) {
     const code = fs.readFileSync(f, 'utf8');

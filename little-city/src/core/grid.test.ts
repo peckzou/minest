@@ -22,13 +22,13 @@ describe('grid', () => {
 
   test('keys sort by y, then z, then x', () => {
     expect(key(5, 0, 0)).toBeLessThan(key(0, 0, 1));
-    expect(key(47, 0, 47)).toBeLessThan(key(0, 1, 0));
+    expect(key(83, 0, 83)).toBeLessThan(key(0, 1, 0));
   });
 
   test('inBounds covers exactly the grid', () => {
     expect(inBounds(0, 0, 0)).toBe(true);
-    expect(inBounds(47, SIZE_Y - 1, 47)).toBe(true);
-    expect(inBounds(48, 0, 0)).toBe(false);
+    expect(inBounds(83, SIZE_Y - 1, 83)).toBe(true);
+    expect(inBounds(84, 0, 0)).toBe(false);
     expect(inBounds(0, SIZE_Y, 0)).toBe(false);
     expect(inBounds(0, 0, -1)).toBe(false);
   });
@@ -46,7 +46,7 @@ describe('grid', () => {
   test('neighbours stop at the border', () => {
     expect(neighbor(key(3, 2, 3), E)).toBe(key(4, 2, 3));
     expect(neighbor(key(0, 2, 3), W)).toBe(NO_CELL);
-    expect(neighbor(key(3, 2, 47), S)).toBe(NO_CELL);
+    expect(neighbor(key(3, 2, 83), S)).toBe(NO_CELL);
     expect(above(key(1, SIZE_Y - 1, 1))).toBe(NO_CELL);
     expect(above(key(1, 31, 1))).toBe(key(1, 32, 1)); // the world is 64 storeys tall now
     expect(below(key(1, 0, 1))).toBe(NO_CELL);

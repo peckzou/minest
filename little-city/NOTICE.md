@@ -16,12 +16,19 @@ This folder is a copy of **Little City** by Derek Yao and contributors.
 
 ## What minest added (School City)
 
-New files, none of them upstream's: `src/rules/roles/R-S01.university`, `R-S02.high-school`, `R-S03.primary-school`, `R-S04.kindergarten` (+ `school.lib.ts`, `school-rules.test.ts`), `src/rules/joinery/S10.school-fronts.rule.ts`, `src/vocab/school.vocab.ts`, `src/school/` (12 schools, 36 skills), `src/ui/school/` (skills panel, progress, CSS), `scenarios/school-city/school-city.scenario.ts`.
+New files, none of them upstream's: `src/rules/roles/R-S01.university`, `R-S02.high-school`, `R-S03.primary-school`, `R-S04.kindergarten` (+ `school.lib.ts`, `school-rules.test.ts`), `src/rules/joinery/S10.school-fronts.rule.ts`, `src/vocab/school.vocab.ts`, `src/school/` (`school-town.ts`: which building is which school; 73 schools, 156 skills: 40 universities, 15 high schools, 15 primary schools, kindergarten, music school, sea school), `src/ui/school/` (skills panel, progress, CSS), `scenarios/school-city/school-city.scenario.ts`.
 
 Upstream files edited, each by a few lines:
 
 - `src/app/main.ts`: English unless the player chose another language (the browser's languages are not asked; `index.html`'s loading line likewise); imports and mounts the skills panel (`mountSchoolPanel`), and a first visit with no saved town, no `?seed=` and no `?gen=` opens the `school-city` scenario as the player's own editable town instead of a random island. New island and `?seed=` still make random islands.
 
 Upstream browser tests (`tests/e2e`) that expect a random island on a first visit were not run or changed here (no vitest in the sandbox).
+
+- The map is 84 × 84 columns (upstream 48 × 48, about 3.1 times the area). `src/core/grid.ts` holds the new size and the cell key packing (`x | z << 7 | y << 14`, was 6 and 12 bits); the same shifts and masks are written out as 7, 14, 127, 16383 across `src/` and `scenarios/`, and the column strides that were 64 are 128. `src/terrain/terrain2.ts` scales the island by `K = SIZE_X / 48`. Shaders (`surface.ts` map edge, `weather.ts` rain bounds), `camera`/`eyecam`, raids, ships, UFO and mischief read `SIZE_X` / `SIZE_Z`.
+- Saves: share codes, town files and autosaves now begin with the bytes "SC" instead of "LC", because every key and column list in an old code means something else on the new map. An old "LC" code is refused with "built on the smaller 48 × 48 map". `legacy-codec*.ts` (test helpers) were not changed and no longer match the live grid.
+- `src/scenario/builder.ts`: `ground()` reads the land as edited so far. `scenarios/school-city`: the town is rebuilt on the larger island (40 universities, 15 high schools, 15 primary schools, kindergarten, chapel, lighthouse; slots in `src/school/school-town.ts`).
+- `src/app/main.ts`: also makes the learner character (`createHero`, `src/ui/school/hero/`), mounts its sheet next to the Schools button, calls `hero.setTown(ready.shape, ready.dressing)` after `life.sync`, `hero.frame(real)` before the town is drawn, and adds `hero` to `window.__lc`. New files: `src/school/hero-logic.ts`, `src/ui/school/hero/` (hero, gear-art, hero-fx, hero-panel, labels, CSS).
+- `index.html`: the credit link sits above the keyboard hints (bottom left) instead of under them. `src/app/main.ts`: the skills panel gets a locate callback (`ui.glideTo`).
+- Upstream unit tests that hard-code 48 / 47 / 6-bit keys were updated by search and replace, but vitest was not available, so they were not run.
 
 Game source under `src/`, `scenarios/` and `tests/` is otherwise upstream's, unmodified.

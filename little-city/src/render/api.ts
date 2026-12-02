@@ -19,7 +19,7 @@ export interface CameraPose {
   yaw: number;
   /** Degrees above the horizon, clamped to 10–85 so you cannot look from under the island. */
   pitch: number;
-  /** 1 fits the whole 48-column map in the view's height; 3 shows a third of it. */
+  /** 1 fits the whole map (SIZE_X columns) in the view's height; 3 shows a third of it. */
   zoom: number;
   /** The point looked at, in GRID units: [x, level, z] (level is multiplied by CELL_H). */
   target: readonly [number, number, number];

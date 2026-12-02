@@ -88,7 +88,7 @@ describe('saving the reshaped land', () => {
     const t = generateTerrain(21, 2);
     let w = initialWorld(21, t, 2);
     let target = -1;
-    for (let i = 0; i < t.height.length && target < 0; i++) if (t.height[i] === 1 && i % 48 > 12 && i % 48 < 36 && i > 48 * 12) target = i;
+    for (let i = 0; i < t.height.length && target < 0; i++) if (t.height[i] === 1 && i % 84 > 12 && i % 84 < 36 && i > 84 * 12) target = i;
     w = applyEdit(w, t, { type: 'land', up: [target], down: [] });
     const r = decodeTown(encodeTown(w));
     expect(r.ok).toBe(true);
@@ -111,7 +111,7 @@ describe('saving the reshaped land', () => {
     for (let i = 3; i < code.length; i++) {
       const bad = code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1);
       const r = decodeTown(bad);
-      if (r.ok && r.world.terrainEdits) for (const [c, v] of r.world.terrainEdits) expect(c >= 0 && c < 2304 && v >= 0 && v <= 10).toBe(true);
+      if (r.ok && r.world.terrainEdits) for (const [c, v] of r.world.terrainEdits) expect(c >= 0 && c < 7056 && v >= 0 && v <= 10).toBe(true);
     }
     // Re-pack the payload with a flag bit nobody knows yet: "a different version", not a broken town.
     const bytes = fromBase64Url(code)!;

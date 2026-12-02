@@ -65,7 +65,7 @@ export default scenario({
     check.equal(of('keeper').length, 1, 'lighthouse keepers');
     check.equal(of('miller').length, 2, 'the miller\'s two stations');
     check.equal(of('guard').length, 2, 'the two ends of the guard\'s beat');
-    check.ok(of('guard').every((s) => s.cell >> 12 === 4), 'the beat is on top of the keep');
+    check.ok(of('guard').every((s) => s.cell >> 14 === 4), 'the beat is on top of the keep');
     check.equal(of('bell-ringer').length, 1, 'bell ringers');
     // The vendor stands behind the stall, the customer in front.
     const stall = check.structure(12, 1, 16).id;

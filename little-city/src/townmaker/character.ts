@@ -3,7 +3,7 @@
 // that follows from it: which districts are built, in what order (the order
 // is the priority: the first get the best ground), and which are left out.
 
-import { columnIndex } from '@/core/grid';
+import { columnIndex, SIZE_X, SIZE_Z } from '@/core/grid';
 import { rand } from '@/core/rand';
 import type { Role } from '@/core/vocab';
 import type { Site } from './site';
@@ -41,15 +41,15 @@ export interface IslandTraits {
 export function islandTraits(site: Site): IslandTraits {
   const t = site.terrain;
   // The largest flat square: the classic dynamic programme over equal heights.
-  const best = new Int32Array(48 * 48);
+  const best = new Int32Array(SIZE_X * SIZE_Z);
   let flat = 0;
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       const i = columnIndex(x, z);
       const h = t.height[i]!;
       if (h === 0 || h > 3) continue;
       let v = 1;
-      if (x > 0 && z > 0 && t.height[i - 1] === h && t.height[i - 48] === h && t.height[i - 49] === h) v = 1 + Math.min(best[i - 1]!, best[i - 48]!, best[i - 49]!);
+      if (x > 0 && z > 0 && t.height[i - 1] === h && t.height[i - SIZE_X] === h && t.height[i - SIZE_X - 1] === h) v = 1 + Math.min(best[i - 1]!, best[i - SIZE_X]!, best[i - SIZE_X - 1]!);
       best[i] = v;
       flat = Math.max(flat, v);
     }

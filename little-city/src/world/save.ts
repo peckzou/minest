@@ -1,13 +1,13 @@
 // Share codec, autosave and the town file (design section 15). Owner: Logic.
 //
-// A share code is base64url of "LC", a version byte, then the town. There are
+// A share code is base64url of "SC", a version byte, then the town. There are
 // two forms. encodeTown writes whichever is shorter for the town (a tie goes
 // to version 5); the link, the town file and the autosave all use it, and
 // decodeTown reads every version.
 //
 // ── Version 5 (2026-11-20, short links): the town range-coded ──
 //
-//   "LC" 5 | checksum (u32 LE, FNV-1a of everything after it) | seed (i32 LE)
+//   "SC" 5 | checksum (u32 LE, FNV-1a of everything after it) | seed (i32 LE)
 //   | body: one adaptive binary range-coded stream (rangecoder.ts), laid out
 //     and modelled in codec5.ts:
 //       generator bit | blocks: count, then per block in seq order: seq gap;
@@ -47,7 +47,7 @@
 // so the same payload deflates about 24% smaller than before; old decoders
 // read either. legacy-codec.ts keeps the old encoder, frozen, for the tests.
 //
-//   "LC" version | checksum (u32 LE, of the payload) | deflate(payload)
+//   "SC" version | checksum (u32 LE, of the payload) | deflate(payload)
 //   payload = seed (i32 LE) | nextSeq (varint)
 //           | blocks: count, then per block in seq order: seq gap (varint),
 //             dx, dy, dz from the previous block (zigzag varints),
@@ -89,7 +89,7 @@
 // and the autosaver report storage trouble instead of failing (Focus 5).
 
 import { phrase } from '@/core/phrase';
-import { inBounds, key, keyX, keyY, keyZ, NO_CELL, edgeCells, type CellKey, type EdgeKey } from '@/core/grid';
+import { inBounds, key, KEY_LEVEL_SHIFT, keyX, keyY, keyZ, NO_CELL, SIZE_X, SIZE_Z, edgeCells, type CellKey, type EdgeKey } from '@/core/grid';
 import { EDGE_KINDS, FLOOR_KINDS, PALETTE_SIZE, type EdgeKind, type FloorKind } from '@/core/kinds';
 import type { Block, Rot, World } from '@/core/world';
 import { isHouseStyle } from '@/style/houses';
@@ -115,6 +115,17 @@ const VERSION_5 = 5;
 /** Section flags (versions 4 and 5) and the kind codes are codec5.ts's: one list for every version. */
 const KNOWN_SECTIONS = SECTION_LAND | SECTION_RUINS;
 
+/**
+ * The two magic bytes of a code. The map grew from 48 × 48 to 84 × 84 columns and cell keys from
+ * 6 to 7 bits an axis (core/grid.ts), so every key and every row-by-row column list in an old
+ * code means something else. Old codes began "LC" and are refused by name; new ones begin "SC".
+ */
+const MAGIC_0 = 0x53;
+const MAGIC_1 = 0x43;
+const OLD_MAGIC_0 = 0x4c;
+const OLD_MAGIC_1 = 0x43;
+
+const OLD_MAP = phrase('This town was built on the smaller 48 × 48 map and cannot be opened on the larger one.');
 const NOT_A_TOWN = phrase('This is not a Little City town.');
 const DAMAGED = phrase('This town link is damaged or incomplete.');
 const OTHER_VERSION = phrase('This town was made by a different version of Little City.');
@@ -199,11 +210,11 @@ export function encodeTown(w: World): string {
   return deflated.length < ranged.length ? deflated : ranged;
 }
 
-/** Version 5: "LC" 5 | checksum (u32 LE, of everything after it) | seed (i32 LE) | range-coded body. */
+/** Version 5: "SC" 5 | checksum (u32 LE, of everything after it) | seed (i32 LE) | range-coded body. */
 export function encodeRanged(w: World, moreFlags = 0): string {
   const body = encodeBody(w, moreFlags);
   const all = new Uint8Array(11 + body.length);
-  all.set([0x4c, 0x43, VERSION_5]);
+  all.set([MAGIC_0, MAGIC_1, VERSION_5]);
   const seed = w.seed | 0;
   for (let i = 0; i < 4; i++) all[7 + i] = (seed >>> (8 * i)) & 0xff;
   all.set(body, 11);
@@ -269,8 +280,8 @@ export function encodeDeflated(w: World): string {
   if (version === VERSION_4) writeSections(p, w, blocks.map(([, b]) => b));
   const payload = Uint8Array.from(p.bytes);
   const head = new Writer();
-  head.byte(0x4c);
-  head.byte(0x43);
+  head.byte(MAGIC_0);
+  head.byte(MAGIC_1);
   head.byte(version);
   head.u32(checksum(payload));
   const packed = deflateRaw(payload);
@@ -330,11 +341,11 @@ function readSections(r: Reader, out: { terrainEdits?: Map<number, number> }, or
     const end = r.pos + length;
     const edits = new Map<number, number>();
     const n = r.varint();
-    if (n < 1 || n > 48 * 48) return DAMAGED;
+    if (n < 1 || n > SIZE_X * SIZE_Z) return DAMAGED;
     let prev = -1;
     for (let i = 0; i < n; i++) {
       const c = prev + r.varint();
-      if (c === prev || c >= 48 * 48 || !landEditable(c % 48, (c / 48) | 0)) return DAMAGED;
+      if (c === prev || c >= SIZE_X * SIZE_Z || !landEditable(c % SIZE_X, (c / SIZE_X) | 0)) return DAMAGED;
       prev = c;
       const h = r.byte();
       if (h > LAND_MAX) return DAMAGED;
@@ -380,7 +391,7 @@ export function deflatedVersion(w: World): 1 | 2 | 3 | 4 {
 
 /** A cell of the 32-storey world versions 1 to 4 were made for. */
 function cellOk(cell: number): boolean {
-  return cell >= 0 && cell < LOW << 12 && inBounds(keyX(cell), keyY(cell), keyZ(cell));
+  return cell >= 0 && cell < LOW << KEY_LEVEL_SHIFT && inBounds(keyX(cell), keyY(cell), keyZ(cell));
 }
 
 /** Never throws: a bad code comes back as { ok: false, reason }. */
@@ -395,7 +406,8 @@ export function decodeTown(code: string): DecodeResult {
 function decode(code: string): DecodeResult {
   if (typeof code !== 'string' || code.trim() === '') return { ok: false, reason: phrase('There is no town in this link.') };
   const bytes = fromBase64Url(code.trim());
-  if (!bytes || bytes.length < 2 || bytes[0] !== 0x4c || bytes[1] !== 0x43) return { ok: false, reason: NOT_A_TOWN };
+  if (bytes && bytes.length >= 2 && bytes[0] === OLD_MAGIC_0 && bytes[1] === OLD_MAGIC_1) return { ok: false, reason: OLD_MAP };
+  if (!bytes || bytes.length < 2 || bytes[0] !== MAGIC_0 || bytes[1] !== MAGIC_1) return { ok: false, reason: NOT_A_TOWN };
   if (bytes.length < 3) return { ok: false, reason: DAMAGED };
   const version = bytes[2];
   if (version === VERSION_5) return decode5(bytes);
@@ -423,7 +435,7 @@ function decode(code: string): DecodeResult {
   if (nextSeq < 1) return { ok: false, reason: DAMAGED };
   const blocks = new Map<CellKey, Block>();
   const nBlocks = r.varint();
-  if (nBlocks > 48 * 48 * LOW) return { ok: false, reason: DAMAGED };
+  if (nBlocks > SIZE_X * SIZE_Z * LOW) return { ok: false, reason: DAMAGED };
   let px = 0, py = 0, pz = 0, pseq = 0;
   /** Cells in the order they were read (the ruins section points into it). */
   const order: CellKey[] = [];
@@ -457,7 +469,7 @@ function decode(code: string): DecodeResult {
   const floors = new Map<CellKey, FloorKind>();
   let prev = -1;
   const nFloors = r.varint();
-  if (nFloors > 48 * 48 * LOW) return { ok: false, reason: DAMAGED };
+  if (nFloors > SIZE_X * SIZE_Z * LOW) return { ok: false, reason: DAMAGED };
   for (let i = 0; i < nFloors; i++) {
     const cell = prev + r.varint();
     if (cell === prev || !cellOk(cell)) return { ok: false, reason: DAMAGED };
@@ -469,7 +481,7 @@ function decode(code: string): DecodeResult {
   const edges = new Map<EdgeKey, EdgeKind>();
   prev = -1;
   const nEdges = r.varint();
-  if (nEdges > 48 * 48 * LOW * 2) return { ok: false, reason: DAMAGED };
+  if (nEdges > SIZE_X * SIZE_Z * LOW * 2) return { ok: false, reason: DAMAGED };
   for (let i = 0; i < nEdges; i++) {
     const e = prev + r.varint();
     if (e === prev) return { ok: false, reason: DAMAGED };
@@ -492,7 +504,7 @@ function decode(code: string): DecodeResult {
   return { ok: true, world };
 }
 
-/** Version 5: "LC" 5 | checksum (u32 LE, of everything after it) | seed (i32 LE) | range-coded body. */
+/** Version 5: "SC" 5 | checksum (u32 LE, of everything after it) | seed (i32 LE) | range-coded body. */
 function decode5(bytes: Uint8Array): DecodeResult {
   if (bytes.length < 11) return { ok: false, reason: DAMAGED };
   const head = new Reader(bytes.subarray(3, 11));

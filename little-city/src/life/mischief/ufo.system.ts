@@ -23,7 +23,7 @@
 // person on their feet (the thrower's reset). Nothing saved changes. Every
 // handle goes through the owned stage.
 
-import { CELL_H, keyX, keyY, keyZ, SEA_Y } from '@/core/grid';
+import { CELL_H, keyX, keyY, keyZ, SEA_Y, SIZE_X, SIZE_Z } from '@/core/grid';
 import { rand } from '@/core/rand';
 import { defineSystem, type InstanceHandle, type LifeStage } from '../api';
 import type { ShapePlan } from '@/resolve/plan';
@@ -273,7 +273,7 @@ function hoverAt(t: Thrower | null, shape: ShapePlan | null, x: number, z: numbe
 /** The height it cruises at: clear above the tallest thing on the island (worked out once a town). */
 function cruiseOf(st: State, t: Thrower | null): number {
   if (st.cruise > 0) return st.cruise;
-  const { top } = skyTop(t, st.shape, 24, 24, 36);
+  const { top } = skyTop(t, st.shape, SIZE_X / 2, SIZE_Z / 2, SIZE_X * 0.75);
   st.cruise = top + UFO.margin;
   return st.cruise;
 }
@@ -281,9 +281,9 @@ function cruiseOf(st: State, t: Thrower | null): number {
 /** A point beyond the map's edge, at cruising height `y`, on a side chosen by the saucer's number. */
 function edgePoint(y: number, n: number, what: string): { x: number; y: number; z: number } {
   const side = Math.floor(rand(n, what) * 4);
-  const along = 6 + rand(n, what, 'along') * 36;
+  const along = 6 + rand(n, what, 'along') * (SIZE_X - 12);
   const out = -9;
-  const p = side === 0 ? { x: along, z: out } : side === 1 ? { x: 48 - out, z: along } : side === 2 ? { x: along, z: 48 - out } : { x: out, z: along };
+  const p = side === 0 ? { x: along, z: out } : side === 1 ? { x: SIZE_X - out, z: along } : side === 2 ? { x: along, z: SIZE_Z - out } : { x: out, z: along };
   return { x: p.x, y, z: p.z };
 }
 

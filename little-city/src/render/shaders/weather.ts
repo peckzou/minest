@@ -9,6 +9,7 @@
 //
 // Rain is a pencil streak along its fall, slanted by the wind, tapering at both ends; snow is a flake
 // of paper with a faint graphite rim (so it reads against settled snow) that flutters as it falls.
+import { SIZE_X, SIZE_Z } from '@/core/grid';
 
 export const precipVertex = /* glsl */ `
 precision highp float;
@@ -88,7 +89,7 @@ void main(){
   }
   // Only over the island's square, and only in the open: not under a roof, an arch or a crown, and
   // not below the ground (where it has landed).
-  if (p.x < -1.0 || p.z < -1.0 || p.x > 49.0 || p.z > 49.0) return;
+  if (p.x < -1.0 || p.z < -1.0 || p.x > ${(SIZE_X + 1).toFixed(1)} || p.z > ${(SIZE_Z + 1).toFixed(1)}) return;
   if (p.y < heightOver(p.xz) + 0.02) return;
   vec4 head = projectionMatrix * viewMatrix * vec4(p, 1.0);
   float z = dot(p - uZOrigin, uZAxis);

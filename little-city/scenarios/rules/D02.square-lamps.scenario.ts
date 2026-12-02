@@ -39,7 +39,7 @@ export default scenario({
     check.hasProp({ type: 'lamp', variant: 'four-arm', at: [8, 1, 12] });
     // Four corner lamps on each square.
     const corners = (x0: number, z0: number, x1: number, z1: number): number =>
-      lamps.filter((p) => p.variant === 'post' && 'cell' in p.at && [x0, x1].includes(p.at.cell & 63) && [z0, z1].includes((p.at.cell >> 6) & 63) && p.at.pos.length === 2).length;
+      lamps.filter((p) => p.variant === 'post' && 'cell' in p.at && [x0, x1].includes(p.at.cell & 127) && [z0, z1].includes((p.at.cell >> 7) & 127) && p.at.pos.length === 2).length;
     check.equal(corners(6, 10, 10, 14), 4, 'corner lamps of the 5 × 5');
     check.equal(corners(14, 10, 17, 13), 4, 'corner lamps of the 4 × 4');
     check.equal(corners(21, 10, 25, 14), 4, 'corner lamps of the fountain square');

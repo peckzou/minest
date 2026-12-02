@@ -37,7 +37,7 @@ export default scenario({
   ],
   expect(plan, dressing, check) {
     const rule = 'U16.shops-in-the-wall';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     const mine = check.props({ rule });
     const square = mine.filter((p) => xz(p)[1] === 16 && p.type !== 'paving');
     check.ok(square.length === 4, `one piece every second cell along the square (${square.length})`);
@@ -54,6 +54,6 @@ export default scenario({
     check.equal(street.filter((p) => p.type === 'paving').length, 8, 'the grass strip before the street wall is paved');
     // Must not.
     check.ok(!mine.some((p) => xz(p)[0] >= 20), 'the keep and the low block stay as they are');
-    check.ok(plan.roles.get(plan.structureAt.get(((22 << 0) | (16 << 6) | (1 << 12)) as number)!)?.role === 'keep', 'the castle block is a keep');
+    check.ok(plan.roles.get(plan.structureAt.get(((22 << 0) | (16 << 7) | (1 << 14)) as number)!)?.role === 'keep', 'the castle block is a keep');
   },
 });

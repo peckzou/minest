@@ -4,7 +4,7 @@
 // colonnades, shrines and monuments for a marble city; market places for a
 // market town; wheat farms for a farming village.
 
-import { columnIndex, key } from '@/core/grid';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '@/core/grid';
 import { rand } from '@/core/rand';
 import { TREE } from '@/style/ground';
 import { CLAIM, type Grower } from '../grower';
@@ -49,8 +49,8 @@ function woodsNoise(seed: number, x: number, z: number, size: number): number {
 export function buildWoods(town: Town, amount: number): void {
   const { g, site } = town;
   startDistrict(town, 'woods', town.square?.x ?? 24, town.square?.z ?? 24);
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       if (!bare(g, x, z)) continue;
       const i = columnIndex(x, z);
       const d = fromSquare(town, x, z);
@@ -84,8 +84,8 @@ export function buildWoods(town: Town, amount: number): void {
 export function buildTreeLines(town: Town, chance: number, minD = 8): void {
   const { g } = town;
   startDistrict(town, 'tree-lines', town.square?.x ?? 24, town.square?.z ?? 24);
-  for (let z = 0; z < 48; z++) {
-    for (let x = 0; x < 48; x++) {
+  for (let z = 0; z < SIZE_Z; z++) {
+    for (let x = 0; x < SIZE_X; x++) {
       if (!g.claimed(x, z, CLAIM.street) || (x + z) % 2 !== 0) continue;
       if (fromSquare(town, x, z) < minD) continue;
       for (const [dx, dz] of D4) {
@@ -220,7 +220,7 @@ export function buildTownWall(town: Town, radius: number): boolean {
     return !!b && (b.kind === 'house' || b.kind === 'auto');
   });
   for (const i of corners) {
-    const x = i % 48, z = Math.floor(i / 48);
+    const x = i % SIZE_X, z = Math.floor(i / SIZE_X);
     if (!bare(g, x, z) || houseBeside(x, z)) continue;
     g.stack('tower', x, z, 3, g.colorFor('tower', [[x, g.h(x, z), z]], 'wall-tower'));
     g.mark(x, z, CLAIM.built);

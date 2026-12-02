@@ -5,7 +5,7 @@
 // the builder's own height helpers read the island as generated, so the
 // level of a reshaped column is read here instead.
 
-import { columnIndex, key, SIZE_Y } from '@/core/grid';
+import { columnIndex, key, SIZE_Y, SIZE_X } from '@/core/grid';
 import type { PlacedKind } from '@/core/kinds';
 import type { CameraSpec, TownBuilder } from '@/scenario';
 import { islandOf } from '@/terrain/land';
@@ -50,7 +50,7 @@ export function stack(b: TownBuilder, kind: PlacedKind, x: number, z: number, fl
 /** A path (or plaza, garden) on each column of a rectangle, on the reshaped island. */
 export function lay(b: TownBuilder, floor: 'path' | 'plaza' | 'garden', x0: number, z0: number, x1: number, z1: number): void {
   for (const i of rect(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1))) {
-    const x = i % 48, z = Math.floor(i / 48);
+    const x = i % SIZE_X, z = Math.floor(i / SIZE_X);
     b.edit({ type: 'placeFloor', cell: key(x, topOf(b, x, z), z), floor }, `${floor} at (${x}, ${z})`);
   }
 }

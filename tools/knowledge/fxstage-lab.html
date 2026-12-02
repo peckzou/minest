@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Framework stage · lab</title>
+<!-- A page for looking at the live stage on its own: every framework and every world template, one at a time.
+     Not linked from the app and not deployed. Open /tools/knowledge/fxstage-lab.html from a server at the repo root.
+     ?fw=<id> or ?tpl=<id> opens one; ?light=1 for the light look. -->
+<style>
+  html,body{margin:0;height:100%;background:#0a0d18;color:#e9ecff;font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif}
+  html.kn-light,html.kn-light body{background:#f4f5fa;color:#1b2036}
+  .lab{display:grid;grid-template-columns:250px minmax(0,1fr);height:100%}
+  nav{overflow:auto;padding:10px;border-right:1px solid rgba(128,140,190,.25)}
+  nav h4{margin:12px 6px 4px;font-size:11px;opacity:.6;font-weight:600}
+  nav button{display:block;width:100%;text-align:left;padding:5px 8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}
+  nav button small{opacity:.55;margin-left:6px}
+  nav button.on{background:rgba(120,140,255,.22)}
+  main{padding:14px;min-width:0;overflow:auto}
+  main h2{margin:0 0 2px;font-size:18px} main p{margin:0 0 10px;opacity:.7}
+  #host .fxs{height:min(74vh,620px)}
+  @media (max-width:700px){.lab{grid-template-columns:1fr}nav{max-height:150px;border-right:0;border-bottom:1px solid rgba(128,140,190,.25)}}
+</style>
+</head>
+<body>
+<div class="lab"><nav id="nav"></nav><main><h2 id="ttl"></h2><p id="sub"></p><div id="host"></div><p id="out"></p></main></div>
+<script src="fxstage.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search); if (q.get('light')) document.documentElement.classList.add('kn-light');
+  var COLS = ['philosophy', 'knowledge', 'nature', 'psychology', 'society', 'systems', 'life'], COLOR = { philosophy: '#9b5de5', knowledge: '#5e9cff', nature: '#30b45a', psychology: '#f08c3a', society: '#00a6a6', systems: '#e8566c', life: '#c9a227' };
+  var ECOL = { 'Alkali metal': '#ff8a80', 'Alkaline earth metal': '#ffcc80', 'Transition metal': '#ffe082', 'Post-transition metal': '#b0bec5', 'Metalloid': '#a5d6a7', 'Reactive nonmetal': '#80deea', 'Halogen': '#81d4fa', 'Noble gas': '#ce93d8', 'Lanthanide': '#f48fb1', 'Actinide': '#ef9a9a', 'Unknown properties': '#cfd8dc' };
+  var TPL = ['kant', 'aristotle', 'bacon', 'britannica', 'dewey', 'encyclopedie', 'whole-earth', 'my-life', 'my-museum', 'my-life-skills', 'my-academic-skills', 'philosophy-kant', 'philosophy-aristotle', 'philosophy-hegel', 'philosophy-heidegger', 'philosophy-spinoza',
+    'everyday-creative', 'everyday-cultural', 'everyday-family', 'everyday-food', 'everyday-maker', 'everyday-memory', 'everyday-nature', 'everyday-places', 'society-activities', 'society-culture-leisure', 'society-industries', 'society-wellbeing'];
+  var fws = [], tpls = [], stage = null, nav = document.getElementById('nav'), host = document.getElementById('host');
+  function j(u) { return fetch(u).then(function (r) { return r.json(); }); }
+  Promise.all(COLS.map(function (c) { return j('frameworks/' + c + '.json'); }).concat(TPL.map(function (t) { return j('templates/' + t + '.json').catch(function () { return null; }); }))).then(function (all) {
+    all.slice(0, COLS.length).forEach(function (col) { col.frameworks.forEach(function (f) { fws.push(f); }); });
+    tpls = all.slice(COLS.length).filter(Boolean);
+    var h = ''; COLS.forEach(function (c) { h += '<h4>' + c + '</h4>' + fws.filter(function (f) { return f.collection === c; }).map(function (f) { return '<button data-fw="' + f.id + '">' + f.name + '<small>' + f.structureType + '</small></button>'; }).join(''); });
+    h += '<h4>world templates</h4>' + tpls.map(function (t) { return '<button data-tpl="' + t.id + '">' + t.name + '</button>'; }).join('');
+    nav.innerHTML = h;
+    if (q.get('tpl')) openTpl(q.get('tpl')); else openFw(q.get('fw') || 'ooda');
+    window.__labReady = true;
+  });
+  function mark(sel) { [].forEach.call(nav.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.matches(sel)); }); }
+  function openFw(id) {
+    var f = fws.filter(function (x) { return x.id === id; })[0]; if (!f) return;
+    if (stage) stage.destroy(); mark('[data-fw="' + id + '"]');
+    document.getElementById('ttl').textContent = f.name; document.getElementById('sub').textContent = f.structureType + ' · ' + f.concepts.length + ' concepts';
+    stage = MinestFxStage.mount(host, { type: f.structureType, concepts: f.concepts, relationships: f.relationships, color: COLOR[f.collection], title: f.myName || f.name, groupColors: id === 'periodic-table' ? ECOL : null,
+      ratings: q.get('rate') ? f.concepts.reduce(function (o, c, i) { if (i % 4 !== 3) o[c.id] = 1 + (i * 3) % 5; return o; }, {}) : null,
+      onSelect: function (s) { document.getElementById('out').textContent = 'selected: ' + s; } });
+    window.__stage = stage;
+  }
+  function openTpl(id) {
+    var t = tpls.filter(function (x) { return x.id === id; })[0]; if (!t) return;
+    if (stage) stage.destroy(); mark('[data-tpl="' + id + '"]');
+    document.getElementById('ttl').textContent = t.name; document.getElementById('sub').textContent = 'world template · ' + (t.domains || []).length + ' areas';
+    stage = MinestFxStage.mount(host, { type: 'world', template: t, color: t.color || '#5e5ce6', depth: q.get('depth') || 'standard', off: {}, onSelect: function (s) { document.getElementById('out').textContent = 'selected: ' + s; } });
+    window.__stage = stage;
+  }
+  nav.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.fw) openFw(b.dataset.fw); else openTpl(b.dataset.tpl); });
+  window.__open = function (kind, id) { if (kind === 'tpl') openTpl(id); else openFw(id); };
+})();
+</script>
+</body>
+</html>

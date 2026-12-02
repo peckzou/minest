@@ -31,7 +31,7 @@ export default scenario({
   ],
   expect(plan, dressing, check) {
     const creepers = dressing.props.filter((p) => p.type === 'creeper');
-    const at = (p: (typeof creepers)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const at = (p: (typeof creepers)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     const garden = creepers.filter((p) => at(p)[1] === 11 && at(p)[0] >= 8 && at(p)[0] <= 15);
     check.ok(garden.length >= 2 && garden.length <= 6, `some bays over the garden have a creeper, not all (${garden.length} of 8)`);
     for (const p of garden) check.equal((p.params as { storeys: number }).storeys, 2, 'two storeys up a two-storey wall');

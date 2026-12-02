@@ -290,7 +290,7 @@
         I.onChange(function () { if (TK.ko) render(); });
       }
       C.load({ taxonomy: all[0], ext: all[1], frameworks: fws, store: backend });
-      TK.data.templates = all[2].templates; TK.data.seeds = all[3].seeds; TK.data.models = all[4].models; TK.data.angles = all[4].angles;
+      TK.data.templates = all[2].templates; TK.data.seeds = all[3].seeds; TK.data.models = all[4].models; TK.data.angles = all[4].angles; TK.data.concepts = all[4].concepts || [];
       TK.data.labs = all.slice(5, n); TK.data.labs.forEach(function (d) { M.register(d); });
       return ready.then(function () { wire(); route(); if (window.MinestI18n) MinestI18n.start(); TK.booted = true;
       if (EMBED) try { window.parent.postMessage({ type: 'minest-toolkit', action: 'ready', id: 0 }, '*'); } catch (e) {}

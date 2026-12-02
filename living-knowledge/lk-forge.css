@@ -1,0 +1,123 @@
+/* Minest 个人知识库 5.0 · 概念工具箱与生态互通坞样式
+   Anodized gunmetal (#090c14), brushed brass (#e2b462), prism cyan (#38bdf8), 60fps tactile instrument bench. */
+.fg {
+  --fg-bg: #090c14; --fg-p1: #101625; --fg-p2: #161e33; --fg-ln: #232f4d;
+  --fg-tx: #edf2ff; --fg-dim: #8b99be; --fg-brass: #e2b462; --fg-cy: #38bdf8; --fg-ok: #34d399; --fg-bad: #f43f5e;
+  background: var(--fg-bg); color: var(--fg-tx); border-radius: 22px; border: 1px solid var(--fg-ln);
+  overflow: hidden; font-family: var(--font); font-size: 13px; line-height: 1.45;
+  box-shadow: 0 24px 60px rgba(4, 7, 20, .38);
+}
+.fg button, .fg input, .fg select { font: inherit; color: inherit; }
+
+/* 1. Ecosystem Dock */
+.fg-eco {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: linear-gradient(90deg, rgba(226,180,98,.11), rgba(56,189,248,.09));
+  border-bottom: 1px solid var(--fg-ln);
+}
+.fg-eco-brand { display: flex; align-items: center; gap: 10px; }
+.fg-badge { padding: 3px 9px; border-radius: 6px; background: var(--fg-brass); color: #1b1204; font: 800 11px var(--mono); }
+.fg-eco-brand b { font-size: 13.5px; font-weight: 800; }
+.fg-eco-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fg-stat { font: 600 11.5px var(--mono); color: var(--fg-dim); margin-right: 4px; }
+.fg-eco-btns button {
+  padding: 4px 10px; border-radius: 8px; border: 1px solid var(--fg-ln); background: var(--fg-p1);
+  font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease;
+}
+@media (hover: hover) and (pointer: fine) { .fg-eco-btns button:hover { border-color: var(--fg-brass); background: var(--fg-p2); } }
+.fg-eco-btns .sep { width: 1px; height: 16px; background: var(--fg-ln); margin: 0 2px; }
+
+/* 2. Problem Clamp Bar */
+.fg-clamp { padding: 12px 16px 10px; background: var(--fg-p1); border-bottom: 1px solid var(--fg-ln); display: grid; gap: 8px; }
+.fg-clamp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fg-clamp-tag { padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(226,180,98,.45); color: var(--fg-brass); font: 700 11.5px var(--mono); white-space: nowrap; }
+#fg-prob { flex: 1; min-width: 220px; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--fg-ln); background: var(--fg-bg); color: var(--fg-tx); font-size: 13.5px; outline: none; }
+#fg-prob:focus { border-color: var(--fg-brass); }
+#fg-from-lib { max-width: 220px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--fg-ln); background: var(--fg-bg); font-size: 12.5px; }
+.fg-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--fg-dim); }
+.fg-presets button { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--fg-ln); background: rgba(255,255,255,.03); color: var(--fg-dim); cursor: pointer; font-size: 11.5px; }
+@media (hover: hover) and (pointer: fine) { .fg-presets button:hover { color: var(--fg-tx); border-color: var(--fg-cy); } }
+
+/* 3. Three-Column Instrumentarium */
+.fg-body { display: grid; grid-template-columns: 236px minmax(0, 1fr) 316px; min-height: 490px; }
+
+.fg-rack { border-right: 1px solid var(--fg-ln); background: var(--fg-p1); padding: 12px; overflow-y: auto; max-height: 580px; display: grid; align-content: start; gap: 10px; }
+.fg-rack h4 { margin: 2px 2px 0; font: 700 11.5px var(--mono); color: var(--fg-dim); display: flex; justify-content: space-between; }
+.fg-tools { display: grid; gap: 6px; }
+.fg-tool {
+  display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 9px; align-items: center; text-align: left;
+  padding: 8px 10px; border-radius: 11px; border: 1px solid var(--fg-ln); background: var(--fg-bg); cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 130ms cubic-bezier(0.23,1,0.32,1);
+}
+.fg-tool .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tc); box-shadow: 0 0 8px var(--tc); }
+.fg-tool b { display: block; font-size: 13px; font-weight: 700; }
+.fg-tool small { display: block; font-size: 11px; color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fg-tool[aria-pressed="true"] { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, var(--fg-p2)); }
+.fg-tool:active { transform: scale(.98); }
+
+.fg-lib-lenses { display: flex; flex-wrap: wrap; gap: 5px; }
+.fg-lens-chip { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--fg-ln); background: var(--fg-bg); font-size: 11.5px; cursor: pointer; }
+.fg-lens-chip.on { border-color: var(--fg-cy); background: rgba(56,189,248,.18); color: #fff; }
+.fg-empty { margin: 0; font-size: 11.5px; color: var(--fg-dim); line-height: 1.5; }
+
+/* Center Apparatus Bench */
+.fg-bench {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  background: radial-gradient(70% 70% at 50% 44%, #151d34 0%, #090c14 76%);
+  min-height: 490px; overflow: hidden;
+}
+.fg-bench canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fg-hud-head { position: relative; z-index: 2; padding: 12px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; pointer-events: none; }
+.fg-hud-pill { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--tc); color: var(--tc); background: rgba(9,12,20,.82); font: 700 11px var(--mono); }
+.fg-hud-head b { font-size: 16px; font-weight: 800; }
+.fg-hud-head small { font: 500 12px var(--mono); color: var(--fg-dim); margin-left: 6px; }
+
+.fg-controls {
+  position: relative; z-index: 2; margin: auto 12px 12px; padding: 10px 14px; border-radius: 13px;
+  background: rgba(16, 22, 37, .92); border: 1px solid var(--fg-ln);
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.fg-controls label { flex: 1; min-width: 150px; display: grid; gap: 4px; font-size: 11.5px; color: var(--fg-dim); }
+.fg-controls label.wide { flex: 1 1 100%; }
+.fg-controls label.chk { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--fg-tx); cursor: pointer; }
+.fg-controls input[type="range"] { width: 100%; accent-color: var(--fg-brass); }
+.fg-controls input[type="text"] { padding: 5px 9px; border-radius: 7px; border: 1px solid var(--fg-ln); background: var(--fg-bg); color: var(--fg-tx); }
+.fg-ctrl-tip { font-size: 12px; color: var(--fg-dim); flex: 1; min-width: 180px; }
+.fg-mini-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--fg-brass); background: rgba(226,180,98,.15); color: var(--fg-tx); font-weight: 700; font-size: 12px; cursor: pointer; }
+
+/* Right Verdict & Forge Panel */
+.fg-out { border-left: 1px solid var(--fg-ln); background: var(--fg-p1); padding: 14px; overflow-y: auto; max-height: 580px; }
+.fg-card { display: grid; gap: 10px; }
+.fg-verdict { justify-self: start; padding: 3px 10px; border-radius: 999px; font: 700 11.5px var(--mono); }
+.fg-verdict.ok { background: rgba(52,211,153,.18); color: var(--fg-ok); border: 1px solid rgba(52,211,153,.45); }
+.fg-verdict.warn { background: rgba(245,158,11,.18); color: #fbbf24; border: 1px solid rgba(245,158,11,.45); }
+.fg-card h3 { margin: 0; font-size: 16px; font-weight: 800; }
+.fg-def { margin: 0; font-size: 12px; color: var(--fg-dim); line-height: 1.5; }
+.fg-metrics { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.fg-metrics div { padding: 7px 8px; border-radius: 9px; background: var(--fg-bg); border: 1px solid var(--fg-ln); }
+.fg-metrics dt { font-size: 10.5px; color: var(--fg-dim); }
+.fg-metrics dd { margin: 2px 0 0; font: 800 13.5px var(--mono); color: var(--fg-tx); }
+.fg-conc { padding: 10px 12px; border-radius: 10px; background: var(--fg-p2); border-left: 3px solid var(--fg-brass); }
+.fg-conc b { display: block; font-size: 12px; color: var(--fg-brass); margin-bottom: 3px; }
+.fg-conc p { margin: 0; font-size: 12.5px; line-height: 1.55; }
+.fg-disc { margin: 0; font-size: 11px; color: var(--fg-dim); }
+.fg-save-btns { display: grid; gap: 7px; margin-top: 2px; }
+.fg-cta { padding: 9px 12px; border-radius: 10px; border: 0; background: linear-gradient(135deg, #e2b462, #d97706); color: #1a1002; font-weight: 800; font-size: 12.5px; cursor: pointer; }
+.fg-sec { padding: 7px 11px; border-radius: 9px; border: 1px solid var(--fg-ln); background: var(--fg-bg); font-weight: 600; font-size: 12px; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .fg-sec:hover { border-color: var(--fg-cy); } }
+
+.fg button:focus-visible { outline: 2px solid var(--fg-brass); outline-offset: 2px; }
+
+@media (max-width: 1040px) {
+  .fg-body { grid-template-columns: minmax(0, 1fr); }
+  .fg-rack { border-right: 0; border-bottom: 1px solid var(--fg-ln); max-height: none; }
+  .fg-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fg-out { border-left: 0; border-top: 1px solid var(--fg-ln); max-height: none; }
+}
+@media (max-width: 640px) {
+  .fg-tools { grid-template-columns: 1fr; }
+  .fg-bench { min-height: 420px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-tool { transition: none; }
+}

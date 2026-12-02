@@ -47,7 +47,7 @@ export default defineRule<Shore>({
         for (const d of DIRS) if (rampAt(facts, cell, d)) out.push({ anchor: cell, structure: s.id, key: `r${d}`, data: { what: 'ramp', dir: d } });
       }
       if (s.cells.length < 2 || rand(facts.seed, 'J28', 'piles', s.id) >= DOCK.piles) continue;
-      const fitted = new Set((plan.featuresByStructure.get(s.id) ?? []).map((ft) => `${ft.cell! & 0xfff}:${ft.dir}`));
+      const fitted = new Set((plan.featuresByStructure.get(s.id) ?? []).map((ft) => `${ft.cell! & 0x3fff}:${ft.dir}`));
       const free: { cell: CellKey; d: Dir4 }[] = [];
       for (const cell of s.cells) {
         for (const d of DIRS) {

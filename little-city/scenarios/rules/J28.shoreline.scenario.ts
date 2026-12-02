@@ -42,6 +42,6 @@ export default scenario({
     // Mooring piles stand off some docks, each with a perch for a gull, in water that is free all round.
     const piles = check.hasFeature({ type: 'dock-pile' });
     check.equal(check.sockets({ type: 'perch', rule: 'J28.shoreline' }).length, piles.length, 'one perch per pair of piles');
-    for (const p of piles) check.noFeature({ type: 'bollard', at: [p.cell! & 63, 0, (p.cell! >> 6) & 63], dir: p.dir });
+    for (const p of piles) check.noFeature({ type: 'bollard', at: [p.cell! & 127, 0, (p.cell! >> 7) & 127], dir: p.dir });
   },
 });

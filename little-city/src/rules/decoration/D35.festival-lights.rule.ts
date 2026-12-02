@@ -28,7 +28,7 @@ import { airSlot } from './D05.laundry-line.rule';
 import { onGround } from './lib';
 
 const RULE = 'D35.festival-lights';
-const LEVEL = 1 << 12;
+const LEVEL = 1 << 14;
 
 type Festive =
   | { kind: 'eave'; cell: CellKey; faces: number }

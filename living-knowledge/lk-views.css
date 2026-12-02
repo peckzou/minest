@@ -1,0 +1,154 @@
+/* Minest Living Knowledge · 决策 as lines of stations and one decision as a diagram; 审核 as a deck of cards.
+   Colours, radii and --st-out come from lk.css and lk-stage.css. An entrance plays once, when the page is opened
+   (.fresh); pressing around inside the page does not replay it. */
+body.lk-no-ask .lk-ask, body.lk-no-ask .lk-answer { display: none; }
+.dv, .rv { display: grid; gap: 14px; }
+.dv svg[viewBox="0 0 24 24"], .rv svg[viewBox="0 0 24 24"] { width: 16px; height: 16px; flex: none; }
+.dv .lk-btn, .rv .lk-btn { display: inline-flex; align-items: center; gap: 6px; }
+.dv .sp, .rv .sp { flex: 1; }
+
+/* ---------------------------------------------------------------- 决策: the lines */
+.rt { --pro: var(--mute); padding: 14px 16px 6px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
+.rt-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.rt-bar input { flex: 0 1 220px; min-width: 140px; padding: 7px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.rt-key { flex: 1; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 12.5px; color: var(--mute); }
+.rt-key i { width: 11px; height: 11px; border-radius: 50%; margin-left: 9px; }
+.rt-key .Proposed { border: 2px dashed var(--mute); } .rt-key .Confirmed { background: var(--ok); } .rt-key .Superseded { background: var(--line); } .rt-key .Rejected { background: var(--bad); }
+.rt-map { max-height: min(46vh, 420px); overflow: auto; padding: 4px 2px 10px; display: grid; gap: 2px; }
+.rt-line { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; }
+.rt-s { position: relative; flex: 0 0 168px; padding-top: 4px; }
+/* the track from the station before: one decision led to the next */
+.rt-s + .rt-s::before { content: ""; position: absolute; left: calc(-50% + 22px); right: calc(50% + 22px); top: 25px; height: 3px; border-radius: 3px; background: var(--line); transform-origin: left; }
+.rt-s + .rt-s.now::before, .rt-s + .rt-s.Confirmed::before { background: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.rt-s button { width: 100%; display: grid; justify-items: center; gap: 3px; padding: 4px 8px 10px; border: 0; background: none; cursor: pointer; text-align: center; border-radius: 16px; }
+.rt-dot { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 2.5px dashed var(--pro); color: var(--pro); position: relative; z-index: 1;
+  transition: transform 160ms var(--st-out), box-shadow 160ms ease; }
+.rt-dot svg[viewBox] { width: 19px; height: 19px; }
+.rt-s.Confirmed .rt-dot { background: var(--ok); border: 2.5px solid var(--ok); color: #fff; }
+.rt-s.Superseded .rt-dot { background: var(--soft); border: 2.5px solid var(--line); color: var(--mute); }
+.rt-s.Rejected .rt-dot { border: 2.5px solid var(--bad); color: var(--bad); }
+.rt-s.Disputed .rt-dot { border: 2.5px solid var(--warn); color: var(--warn); }
+.rt-s.now .rt-dot { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 22%, transparent); }
+.rt-s.sel .rt-dot { transform: scale(1.12); box-shadow: 0 0 0 4px var(--panel), 0 0 0 7px var(--accent); }
+.rt-s b { font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rt-s.Superseded b, .rt-s.Rejected b { color: var(--mute); }
+.rt-s.Superseded b { text-decoration: line-through; text-decoration-color: var(--line); }
+.rt-s small { font-size: 12px; color: var(--mute); }
+.rt-s em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ok); }
+.rt-s button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .rt-s button:hover .rt-dot { transform: scale(1.08); } .rt-s.sel button:hover .rt-dot { transform: scale(1.12); } }
+.rt-empty { margin: 18px 0 22px; text-align: center; color: var(--mute); }
+.rt.fresh .rt-s button { animation: rt-in 320ms var(--st-out) backwards; animation-delay: calc(min(var(--i), 12) * 45ms); }
+.rt.fresh .rt-s + .rt-s::before { animation: rt-track 360ms var(--st-out) backwards; animation-delay: calc(min(var(--i), 12) * 45ms); }
+@keyframes rt-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes rt-track { from { transform: scaleX(0); } }
+
+/* ---------------------------------------------------------------- 决策: one decision as a diagram */
+.dc { --sc: var(--mute); padding: 18px 20px 20px; display: grid; gap: 12px; }
+.dc.Confirmed { --sc: var(--ok); } .dc.Rejected { --sc: var(--bad); } .dc.Disputed { --sc: var(--warn); }
+.dc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dc-state { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border-radius: 999px; font-weight: 700; font-size: 13.5px; color: var(--sc); background: color-mix(in srgb, var(--sc) 14%, transparent); }
+.dc-state i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--sc); color: var(--panel); }
+.dc h2 { margin: 0; font-size: 22px; line-height: 1.3; letter-spacing: -.2px; }
+/* the states it went through, left to right */
+.dc-track { list-style: none; margin: 2px 0 4px; padding: 0; display: flex; overflow-x: auto; }
+.dc-track li { position: relative; flex: 0 0 auto; min-width: 124px; padding: 16px 18px 0 0; display: grid; }
+.dc-track li::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 2px; background: var(--line); }
+.dc-track li:last-child::before { right: auto; width: 12px; }
+.dc-track i { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 2.5px solid var(--mute); }
+.dc-track .Confirmed i { background: var(--ok); border-color: var(--ok); } .dc-track .Rejected i { border-color: var(--bad); } .dc-track .Disputed i { border-color: var(--warn); }
+.dc-track .Superseded i { background: var(--line); border-color: var(--line); } .dc-track .Proposed i { border-style: dashed; }
+.dc-track b { font-size: 13px; } .dc-track small { font-size: 12px; color: var(--mute); white-space: nowrap; }
+/* question → options → decision (held up by its reasons) → what is still open, down one rail */
+.dc-flow { display: grid; }
+.dc-step { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding-bottom: 16px; }
+.dc-step::before { content: ""; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: var(--line); }
+.dc-step:last-child { padding-bottom: 0; } .dc-step:last-child::before { display: none; }
+.dc-step > i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--mute); z-index: 1; }
+.dc-step > div { min-width: 0; align-self: center; }
+.dc-step p { margin: 0; line-height: 1.55; }
+.dc-step.q p { font-size: 16px; font-weight: 600; }
+.dc-step.d > i { background: var(--sc); color: var(--panel); width: 34px; height: 34px; }
+.dc-step.d > div { padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--sc) 9%, var(--panel)); border: 1.5px solid color-mix(in srgb, var(--sc) 40%, var(--line)); }
+.dc-what { font-size: 16.5px; font-weight: 700; } .dc-what.none { font-weight: 400; color: var(--mute); }
+.dc-why { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-why li { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); font-size: 13.5px; }
+.dc-why svg { color: var(--sc); }
+.dc-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-opts span { padding: 5px 12px; border-radius: 999px; background: var(--soft); font-size: 13.5px; }
+.dc-opts.open span { background: none; border: 1.5px dashed var(--line); color: var(--mute); }
+.dc .lk-hist { margin-top: 2px; }
+
+/* ---------------------------------------------------------------- 审核: what to look at, across the top */
+.rv-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: thin; }
+.rv-tab { flex: 0 0 auto; max-width: 240px; display: grid; gap: 1px; text-align: left; padding: 8px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+.rv-tab b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rv-tab small { font-size: 12px; color: var(--mute); white-space: nowrap; }
+.rv-tab[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
+.rv-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- 审核: the deck */
+.dk { display: grid; gap: 12px; justify-items: center; }
+.dk > * { width: 100%; max-width: 620px; }
+.dk-bar { display: flex; gap: 8px; flex-wrap: wrap; max-width: none; }
+.dk > p[role="status"] { margin: 0; font-size: 13.5px; text-align: center; }
+.dk-stage { position: relative; display: grid; padding-bottom: 18px; }
+.dk-card { grid-area: 1 / 1; border-radius: 26px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 16px 44px rgba(20, 12, 60, .14); }
+.dk-card.under { transform-origin: bottom center; }
+.dk-card.u1 { transform: translateY(9px) scale(.965); opacity: .7; } .dk-card.u2 { transform: translateY(18px) scale(.93); opacity: .4; }
+.dk-card.top { position: relative; z-index: 2; padding: 22px 22px 18px; display: grid; gap: 14px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.dk-card.top[data-lean="yes"] { border-color: var(--ok); } .dk-card.top[data-lean="no"] { border-color: var(--bad); }
+.dk-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, .8fr) minmax(0, 1fr); align-items: start; gap: 4px; }
+.dk-node { display: grid; justify-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; text-align: center; min-width: 0; }
+.dk-node i { width: 46px; height: 46px; border-radius: 50%; background: var(--nc); box-shadow: 0 0 0 7px color-mix(in srgb, var(--nc) 18%, transparent); margin: 7px 0 8px; }
+.dk-node b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; } .dk-node small { font-size: 12px; color: var(--mute); }
+.dk-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+.dk-line { position: relative; display: grid; place-items: center; height: 60px; }
+.dk-line svg { position: absolute; left: -8px; right: -8px; width: calc(100% + 16px); height: 10px; top: 25px; overflow: visible; }
+.dk-line line { stroke: var(--ec); stroke-width: 2.5; stroke-dasharray: 6 6; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: st-march 1.4s linear infinite; }
+.dk-line b { position: relative; padding: 3px 11px; border-radius: 999px; font-size: 13px; color: var(--ec); background: color-mix(in srgb, var(--ec) 14%, var(--panel)); border: 1.5px solid var(--ec); white-space: nowrap; }
+.dk-why { margin: 0; font-size: 17px; line-height: 1.5; text-align: center; text-wrap: balance; }
+.dk-card blockquote { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--soft); border-left: 3px solid var(--ec); font-size: 14px; line-height: 1.5; }
+.dk-card cite { display: block; margin-top: 3px; font-style: normal; font-size: 12px; color: var(--mute); }
+.dk-none { margin: 0; text-align: center; font-size: 13px; color: var(--mute); }
+.dk-meta { display: grid; gap: 5px; justify-items: center; }
+.dk-sure { width: 100%; height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.dk-sure i { display: block; height: 100%; background: var(--ec); transform-origin: left; }
+.dk-meta small { font-size: 12px; color: var(--mute); }
+.dk-acts { display: flex; align-items: center; justify-content: space-between; }
+.dk-big { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 2px solid var(--line); background: var(--panel); color: var(--bad); transition: transform 140ms var(--st-out); }
+.dk-big svg[viewBox] { width: 27px; height: 27px; }
+.dk-big.yes { background: var(--ok); border-color: var(--ok); color: #fff; }
+.dk-big:active { transform: scale(.93); }
+.dk-big:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dk-left { font-size: 13px; color: var(--mute); } .dk-left b { color: var(--ink); font-size: 17px; }
+.dk-hint { margin: 0; text-align: center; font-size: 12.5px; color: var(--mute); }
+.dk-clear { grid-area: 1 / 1; display: grid; justify-items: center; gap: 4px; padding: 40px 20px; text-align: center; color: var(--mute); }
+.dk-clear svg.big { width: 64px; height: 64px; color: var(--ok); stroke-width: 1.6; }
+.dk-clear p { margin: 6px 0 0; font-size: 19px; font-weight: 800; color: var(--ink); }
+.dk.fresh .dk-card.top { animation: dk-in 300ms var(--st-out) backwards; }
+@keyframes dk-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+/* what was decided, as small lines */
+.dk-done { border-radius: 16px; background: var(--panel); border: 1px solid var(--line); padding: 4px 14px; }
+.dk-done summary { cursor: pointer; padding: 8px 0; font-size: 13.5px; color: var(--mute); display: flex; align-items: center; gap: 8px; list-style: none; }
+.dk-done summary::-webkit-details-marker { display: none; }
+.dk-done summary i { width: 18px; height: 0; border-top: 2.5px solid var(--ok); } .dk-done.rejected summary i { border-top: 2.5px dotted var(--bad); }
+.dk-done summary b { color: var(--ink); }
+.dk-done ul { list-style: none; margin: 0; padding: 0 0 8px; display: grid; gap: 4px; }
+.dk-done li { display: flex; align-items: center; gap: 6px; font-size: 13.5px; min-width: 0; }
+.dk-mini { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.dk-mini i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dk-rel { flex: none; font-size: 12px; color: var(--ec); padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--ec) 14%, transparent); }
+.dk-done li button { margin-left: auto; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 0; background: none; color: var(--mute); cursor: pointer; display: grid; place-items: center; }
+.dk-done.rejected .dk-mini { color: var(--mute); }
+
+@media (max-width: 640px) {
+  .rt-s { flex-basis: 136px; } .rt-key { display: none; }
+  .dk-card.top { padding: 18px 14px 14px; border-radius: 22px; } .dk-node i { width: 38px; height: 38px; } .dk-why { font-size: 16px; }
+  .dc { padding: 14px; } .dc h2 { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt.fresh .rt-s button, .rt.fresh .rt-s + .rt-s::before, .dk.fresh .dk-card.top { animation-name: lk-fade; }
+  .dk-line line { animation: none; }
+  .rt-dot, .dk-big { transition: none; }
+}
+@keyframes lk-fade { from { opacity: 0; } }

@@ -60,7 +60,7 @@ try {
     const w = window.__lc.world();
     const kinds = window.__lc.shape().kinds;
     const floors = new Set(w.floors.keys());
-    const open = (k) => floors.has(k) && !kinds.has(k) && !kinds.has(k + 4096);
+    const open = (k) => floors.has(k) && !kinds.has(k) && !kinds.has(k + (1 << 14));
     const dirs = [[0, -1, 0], [1, 0, -90], [0, 1, 180], [-1, 0, 90]];
     let best = null;
     for (const k of floors) {
@@ -69,9 +69,9 @@ try {
         let n = 0;
         let c = k;
         for (;;) {
-          const x = (c & 63) + dx, z = ((c >> 6) & 63) + dz;
-          if (x < 0 || z < 0 || x > 47 || z > 47) break;
-          c = (c & ~4095) | x | (z << 6);
+          const x = (c & 127) + dx, z = ((c >> 7) & 127) + dz;
+          if (x < 0 || z < 0 || x >= 84 || z >= 84) break;
+          c = (c & ~16383) | x | (z << 7);
           if (!open(c)) break;
           n++;
         }
@@ -79,7 +79,7 @@ try {
       }
     }
     const k = best.k;
-    return { eye: [(k & 63) + 0.5, (k >> 12) * 0.8 + 0.35, ((k >> 6) & 63) + 0.5], yaw: best.yaw, run: best.n };
+    return { eye: [(k & 127) + 0.5, (k >> 14) * 0.8 + 0.35, ((k >> 7) & 127) + 0.5], yaw: best.yaw, run: best.n };
   });
   /**
    * A wall to fly at: the upper storey of a house of two or more, with three open cells in front of it at
@@ -87,11 +87,11 @@ try {
    */
   const wall = await page.evaluate(() => {
     const kinds = window.__lc.shape().kinds;
-    const at = (x, y, z) => (x < 0 || z < 0 || x > 47 || z > 47 ? -1 : x | (z << 6) | (y << 12));
+    const at = (x, y, z) => (x < 0 || z < 0 || x >= 84 || z >= 84 ? -1 : x | (z << 7) | (y << 14));
     const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
     for (const [k, kind] of kinds) {
       if (kind !== 'house') continue;
-      const x = k & 63, z = (k >> 6) & 63, y = k >> 12;
+      const x = k & 127, z = (k >> 7) & 127, y = k >> 14;
       if (kinds.get(at(x, y - 1, z)) !== 'house') continue;
       for (const [dx, dz] of dirs) {
         // The eye comes from four cells off and flies at the house.

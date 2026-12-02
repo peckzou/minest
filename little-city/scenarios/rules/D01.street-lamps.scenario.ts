@@ -53,6 +53,6 @@ export default scenario({
     // No two lamps in one cell, none in neighbouring cells.
     const cells = lamps.map((l) => ('cell' in l.at ? l.at.cell : -1));
     check.equal(new Set(cells).size, cells.length, 'one lamp per cell');
-    for (const a of cells) for (const c of cells) check.ok(a === c || Math.abs((a & 63) - (c & 63)) + Math.abs(((a >> 6) & 63) - ((c >> 6) & 63)) >= 2, 'lamps keep their distance');
+    for (const a of cells) for (const c of cells) check.ok(a === c || Math.abs((a & 127) - (c & 127)) + Math.abs(((a >> 7) & 127) - ((c >> 7) & 127)) >= 2, 'lamps keep their distance');
   },
 });

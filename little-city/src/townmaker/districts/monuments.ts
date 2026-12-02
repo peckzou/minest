@@ -5,7 +5,7 @@
 // hilltop (observatory and lookout cottage among pines), a house at the
 // foot of a cliff.
 
-import { columnIndex, key } from '@/core/grid';
+import { columnIndex, key, SIZE_X, SIZE_Z } from '@/core/grid';
 import { CLAIM } from '../grower';
 import { search } from '../frame';
 import { fits, fromSquare, rectFlat, startDistrict, type Town, Local } from '../town';
@@ -189,7 +189,7 @@ export function buildHilltop(town: Town): boolean {
   const { g, site } = town;
   const top = site.maxH;
   const tops: [number, number][] = [];
-  for (let z = 0; z < 48; z++) for (let x = 0; x < 48; x++) if (g.h(x, z) === top && g.free(x, z)) tops.push([x, z]);
+  for (let z = 0; z < SIZE_Z; z++) for (let x = 0; x < SIZE_X; x++) if (g.h(x, z) === top && g.free(x, z)) tops.push([x, z]);
   if (tops.length === 0 || top < 2) return false;
   const d = startDistrict(town, 'hilltop', tops[0]![0], tops[0]![1]);
   const clearAround = (x: number, z: number, r: number): boolean => {
@@ -230,8 +230,8 @@ export function buildHilltop(town: Town): boolean {
   }
   // Pines on the high ground.
   let pines = 0;
-  for (let z = 0; z < 48 && pines < 6; z++) {
-    for (let x = 0; x < 48 && pines < 6; x++) {
+  for (let z = 0; z < SIZE_Z && pines < 6; z++) {
+    for (let x = 0; x < SIZE_X && pines < 6; x++) {
       if (g.h(x, z) < 4 || !g.free(x, z) || g.groundTaken(x, z)) continue;
       if (!g.chance(0.18, 'pine', x, z)) continue;
       if (g.put('tree', x, g.h(x, z), z, 0)) {

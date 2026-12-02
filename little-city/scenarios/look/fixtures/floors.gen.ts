@@ -26,7 +26,7 @@ export const pathFixture = defineGenerator({
       };
       const a = MARGIN, c = 1 - MARGIN;
       rect(a, a, c, c);
-      const e = floor(cell + 1), w = floor(cell - 1), so = floor(cell + (1 << 6)), n = floor(cell - (1 << 6));
+      const e = floor(cell + 1), w = floor(cell - 1), so = floor(cell + (1 << 7)), n = floor(cell - (1 << 7));
       if (e) rect(c, a, 1, c);
       if (w) rect(0, a, a, c);
       if (so) rect(a, c, c, 1);

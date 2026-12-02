@@ -24,7 +24,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const rule = 'U23.belvedere';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     const mine = check.props({ rule });
     check.equal(check.props({ rule, type: 'pergola' }).length, 1, 'one pergola');
     check.ok(check.props({ rule, type: 'citrus-pot' }).length >= 4, 'citrus trees in pots');

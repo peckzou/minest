@@ -24,7 +24,7 @@
 // column; where a broken column meets a sound one, a partition closes the
 // sound part up to its own roof line. Stone kinds never burn past soot.
 
-import { CELL_H, columnIndex, DIR4, inColumnBounds, keyX, keyY, keyZ, type Dir4 } from '@/core/grid';
+import { CELL_H, columnIndex, DIR4, inColumnBounds, KEY_LEVEL, keyX, keyY, keyZ, type Dir4 } from '@/core/grid';
 import { hash, rand } from '@/core/rand';
 import { styleVersion } from '@/core/style';
 import type { GenOutput, GeneratorRegistry } from '@/gen/api';
@@ -789,7 +789,7 @@ export function afloat(prof: Profile): boolean {
   const low = Math.min(...s.cells.map((c) => keyY(c)));
   if (low < 1) return false;
   const base = s.cells.filter((c) => keyY(c) === low);
-  return base.length > 0 && base.every((c) => plan.kinds.get(c - 4096) === 'dock');
+  return base.length > 0 && base.every((c) => plan.kinds.get(c - KEY_LEVEL) === 'dock');
 }
 
 /**

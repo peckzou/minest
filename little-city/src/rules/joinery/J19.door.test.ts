@@ -18,7 +18,7 @@ const topDoor = defineRule({
   priority: 940,
   find: ({ facts }) =>
     [...facts.kinds]
-      .filter(([cell, kind]) => kind === 'house' && facts.kinds.get(cell + (1 << 12)) !== 'house')
+      .filter(([cell, kind]) => kind === 'house' && facts.kinds.get(cell + (1 << 14)) !== 'house')
       .map(([cell]) => ({ anchor: cell, structure: facts.structureAt.get(cell)! })),
   apply: (c, out) => void out.feature({ type: 'door', structure: c.structure!, cell: c.anchor, dir: S, variant: 'deck' }),
 });

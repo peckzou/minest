@@ -122,8 +122,8 @@ describe('the UFO', () => {
     const taken = ufos.saucers[0]!.person!;
     // A house built elsewhere in the middle of it.
     const shape = t.game.shape;
-    const free = [...shape.terrain.height.keys()].find((i) => shape.terrain.height[i]! > 0 && !shape.kinds.has(key(i % 48, shape.terrain.height[i]!, Math.floor(i / 48))) && (i % 48) > 4 && (i % 48) < 12)!;
-    const x = free % 48, z = Math.floor(free / 48);
+    const free = [...shape.terrain.height.keys()].find((i) => shape.terrain.height[i]! > 0 && !shape.kinds.has(key(i % 84, shape.terrain.height[i]!, Math.floor(i / 84))) && (i % 84) > 4 && (i % 84) < 12)!;
+    const x = free % 84, z = Math.floor(free / 84);
     t.game.edit({ type: 'placeBlock', cell: key(x, shape.terrain.height[free]!, z), kind: 'house', color: 'auto', from: null });
     for (let i = 0; i < 1200 && ufos.saucers.length > 0; i++) t.run(0.1);
     for (let i = 0; i < 300 && taken.mode === 'thrown'; i++) t.run(0.1);
@@ -219,7 +219,7 @@ describe('the UFO', () => {
     // Open ground somewhere on the island, and the sea off it.
     const h = terrain.height;
     let land: [number, number] | null = null;
-    for (let i = 0; i < h.length && !land; i++) if (h[i]! > 0 && i % 48 > 10 && i % 48 < 38 && Math.floor(i / 48) > 10 && Math.floor(i / 48) < 38) land = [(i % 48) + 0.5, Math.floor(i / 48) + 0.5];
+    for (let i = 0; i < h.length && !land; i++) if (h[i]! > 0 && i % 84 > 10 && i % 84 < 38 && Math.floor(i / 84) > 10 && Math.floor(i / 84) < 38) land = [(i % 84) + 0.5, Math.floor(i / 84) + 0.5];
     const sea: [number, number] = [2.5, 2.5];
     const low: string[] = [];
     for (const [x, z] of [land!, sea]) {

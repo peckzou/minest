@@ -356,7 +356,7 @@ function onEvent(st: State, stage: LifeStage, signals: Signals, e: MischiefEvent
       if (sid === undefined || seen.has(sid)) continue;
       seen.add(sid);
       const c = h.cell as CellKey;
-      near.push({ id: sid, d: Math.hypot((c & 63) + 0.5 - x, ((c >> 6) & 63) + 0.5 - z) });
+      near.push({ id: sid, d: Math.hypot((c & 127) + 0.5 - x, ((c >> 7) & 127) + 0.5 - z) });
     }
     near.sort((a, b) => a.d - b.d);
     st.nukes.push({ id: e.bomb, x, y, z, t: 0, water: e.blast.water, slots: [], core: null, band: null, arcs: [], light: null, near, nextShake: 0, ash: [], scorch: null, scorchOf: null, dug: null, done: false, scorchStep: 0, embers: [], frame: -1 });

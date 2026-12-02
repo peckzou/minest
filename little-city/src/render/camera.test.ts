@@ -60,7 +60,7 @@ describe('camera', () => {
     }
   });
 
-  test('zoom 1 fits the 48-column map in the view height; the target is at the centre of the view', () => {
+  test('zoom 1 fits the map (SIZE_X-column) in the view height; the target is at the centre of the view', () => {
     const f = frameOf({ ...pose, zoom: 1 }, W, H);
     expect(f.halfH * 2).toBe(SIZE_Z);
     expect(pixelsPerUnit({ ...pose, zoom: 1 }, H)).toBeCloseTo(H / SIZE_Z, 9);

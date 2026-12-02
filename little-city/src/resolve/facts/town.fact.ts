@@ -73,7 +73,7 @@ export const townFacts = defineFact<TownFacts>('townFacts', (f) => {
       if (h > 0) better(key(x, h, z));
     }
   }
-  for (const [c, k] of f.kinds) if (KINDS[k].solid && keyY(c) < SIZE_Y - 1) better(c + (1 << 12));
+  for (const [c, k] of f.kinds) if (KINDS[k].solid && keyY(c) < SIZE_Y - 1) better(c + (1 << 14));
 
   return {
     structuresByKind,

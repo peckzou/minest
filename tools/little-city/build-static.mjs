@@ -17,7 +17,7 @@
 // little-city/node_modules/.bin/esbuild (npm install there).
 //
 // Usage: node tools/little-city/build-static.mjs [--modules] [--out <dir>] [--src <dir>] [--base <url-prefix>]
-//   --modules  the unbundled modules (pass --out too; school-city/ is only ever the bundle)
+//   --modules  the unbundled modules alone (pass --out too); school-city/ gets the bundle, and the modules beside it for the tests
 //   --out   default: <repo>/school-city
 //   --src   default: <repo>/little-city
 //   --base  value of import.meta.env.BASE_URL, default './'
@@ -266,7 +266,7 @@ write(
 const stamp = createHash('sha256');
 for (const f of walk(WORK)) stamp.update(`${f}\0`).update(fs.readFileSync(path.join(WORK, f))).update('\0');
 for (const f of ['index.html', 'LICENSE']) stamp.update(`${f}\0`).update(fs.readFileSync(path.join(SRC, f))).update('\0');
-if (MODULES) {
+function linkCss() {
   // a browser (or Node) cannot import a stylesheet: a <link> added when the module runs
   for (const f of walk(WORK)) {
     if (!f.endsWith('.js') || f.startsWith('vendor/')) continue;
@@ -275,6 +275,7 @@ if (MODULES) {
     if (linked !== code) write(f, linked);
   }
 }
+if (MODULES) linkCss();
 let entry = { js: './src/app/main.js', css: ['./src/ui/ui.css'] };
 if (!MODULES) {
   const local = path.join(SRC, 'node_modules', '.bin', 'esbuild');
@@ -291,6 +292,10 @@ if (!MODULES) {
   fs.rmSync(OUT, { recursive: true, force: true });
   for (const f of walk(made)) write(`assets/${f}`, fs.readFileSync(path.join(made, f)), OUT);
   fs.rmSync(made, { recursive: true, force: true });
+  // The modules go along too (src/, scenarios/, vendor/), unbundled: the tests in tests/school-city import them in Node.
+  // The page never loads them.
+  linkCss();
+  for (const f of walk(WORK)) if (/^(src|scenarios|vendor)\//.test(f)) write(f, fs.readFileSync(path.join(WORK, f)), OUT);
   // main.js and the styles keep their names, so a page cached with old chunk names cannot pair with new ones: ?v= says which build
   const v = stamp.copy().digest('hex').slice(0, 10);
   entry = { js: `./assets/main.js?v=${v}`, css: [`./assets/ui.css?v=${v}`, `./assets/main.css?v=${v}`] };

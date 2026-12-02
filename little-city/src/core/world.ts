@@ -47,7 +47,7 @@ export interface World {
   terrainGen?: 1 | 2;
   /**
    * Shaping the land (design section 6): the columns whose terrain height the
-   * player changed, column index (x + z * 48) → height 0–10, laid over the
+   * player changed, column index (x + z * SIZE_X) → height 0–10, laid over the
    * island the seed and generator make. Absent when the island is as
    * generated. (Added 2026-11-19, docs/swarm/requests/landshaping.md.)
    */
@@ -86,7 +86,7 @@ export type Edit =
   | { type: 'repair'; cell: CellKey }
   /**
    * Shaping the land (added 2026-11-19, docs/swarm/requests/landshaping.md):
-   * the columns (column index x + z * 48) in `up` rise one level and those in
+   * the columns (column index x + z * SIZE_X) in `up` rise one level and those in
    * `down` drop one, carrying what stands on them. Columns that cannot move
    * are skipped; the edit is refused only if none can.
    */
@@ -98,7 +98,7 @@ export type EditResult = { ok: true } | { ok: false; reason: string };
 export const MAT = { water: 0, sand: 1, grass: 2, rock: 3 } as const;
 export type TerrainMaterial = (typeof MAT)[keyof typeof MAT];
 
-/** Generated from the seed; never saved, never edited. Arrays are indexed x + z * 48 (columnIndex). */
+/** Generated from the seed; never saved, never edited. Arrays are indexed x + z * SIZE_X (columnIndex). */
 export interface Terrain {
   seed: number;
   /** Column height 0–6. 0 is open water; terrain fills cells y < height. */

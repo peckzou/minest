@@ -3,12 +3,12 @@
 //
 //   npm run shots -- land-moat-castle
 
-import { columnIndex } from '@/core/grid';
+import { columnIndex, SIZE_X } from '@/core/grid';
 import { scenario } from '@/scenario';
 import { MAT_POND } from '@/terrain/land';
 import { digToWater, heightOf, quarters, rect, SEED, shape, stack } from './land';
 
-const ring = (cx: number, cz: number, r: number): number[] => rect(cx - r, cz - r, cx + r, cz + r).filter((i) => Math.max(Math.abs((i % 48) - cx), Math.abs(Math.floor(i / 48) - cz)) === r);
+const ring = (cx: number, cz: number, r: number): number[] => rect(cx - r, cz - r, cx + r, cz + r).filter((i) => Math.max(Math.abs((i % SIZE_X) - cx), Math.abs(Math.floor(i / SIZE_X) - cz)) === r);
 
 export default scenario({
   name: 'land-moat-castle',
@@ -24,7 +24,7 @@ export default scenario({
     // A plot on the slope to the north: the high columns dug down to the level of its middle.
     const plot = rect(9, 14, 12, 16);
     const to = heightOf(b, 10, 15);
-    b.edit({ type: 'land', up: plot.filter((i) => heightOf(b, i % 48, Math.floor(i / 48)) < to), down: plot.filter((i) => heightOf(b, i % 48, Math.floor(i / 48)) > to) }, 'level');
+    b.edit({ type: 'land', up: plot.filter((i) => heightOf(b, i % SIZE_X, Math.floor(i / SIZE_X)) < to), down: plot.filter((i) => heightOf(b, i % SIZE_X, Math.floor(i / SIZE_X)) > to) }, 'level');
     stack(b, 'house', 10, 15, 1, 4);
     stack(b, 'house', 11, 15, 1, 4);
     void shape;
@@ -32,7 +32,7 @@ export default scenario({
   cameras: quarters([12, 2, 22], 2.6),
   expect(plan, _dressing, check) {
     const t = plan.terrain;
-    for (const i of ring(12, 25, 2)) check.equal(t.height[i], 0, `moat at ${i % 48}, ${Math.floor(i / 48)}`);
+    for (const i of ring(12, 25, 2)) check.equal(t.height[i], 0, `moat at ${i % SIZE_X}, ${Math.floor(i / SIZE_X)}`);
     check.equal(t.material[columnIndex(12, 23)], MAT_POND, 'a moat shut in by land is a pond');
     check.kind(11, 2, 24, 'tower');
   },

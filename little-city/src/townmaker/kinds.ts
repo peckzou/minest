@@ -15,6 +15,7 @@
 // and on which the planner grows it; the plan comes back with the seed, so
 // growing it is instant.
 
+import { SIZE_X, SIZE_Z } from '@/core/grid';
 import type { Terrain } from '@/core/world';
 import { candidate, island2 } from '@/terrain/kinds';
 import { rollCharacter, type Island2, type IslandCharacter } from '@/terrain/terrain2';
@@ -46,7 +47,7 @@ export function planKind(terrain: Terrain, seed: number, kind: Character, weight
 }
 
 /** The best weight each kind can have (characterWeights on an island that offers everything). */
-const BEST = characterWeights({ flat: 48, maxH: 10, river: 2304, land: 2304, coast: 2304 });
+const BEST = characterWeights({ flat: SIZE_X, maxH: 10, river: SIZE_X * SIZE_Z, land: SIZE_X * SIZE_Z, coast: SIZE_X * SIZE_Z });
 
 /** An island gives a kind its best weight: the ground the kind likes most. */
 export function suits(weights: Record<Character, number>, kind: Character): boolean {

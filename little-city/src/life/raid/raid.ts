@@ -39,7 +39,7 @@
 // town opened, or growing one ends it with nothing left drawn or pending.
 // Nothing of it is saved: its fires are ordinary saved damage that mends.
 
-import { DIR4, key, keyX, keyY, keyZ, SEA_Y, type CellKey } from '@/core/grid';
+import { DIR4, key, keyX, keyY, keyZ, SEA_Y, type CellKey, SIZE_X, SIZE_Z } from '@/core/grid';
 import { rand } from '@/core/rand';
 import type { Barbarian } from '@/parts/people/barbarian';
 import { restingMesh, type Load } from '@/parts/people/loads';
@@ -756,7 +756,7 @@ export class Raid {
             p.armR = 2.4 - 0.9 * k;
             p.outL = p.outR = 0.25;
           } });
-          fig.setCut(x < 0.5 || z < 0.5 || x > 47.5 || z > 47.5 || u > 0.97);
+          fig.setCut(x < 0.5 || z < 0.5 || x > SIZE_X - 0.5 || z > SIZE_Z - 0.5 || u > 0.97);
           if (u >= 1) {
             r.where = 'lost';
             fig.setVisible(false);
@@ -847,14 +847,14 @@ export class Raid {
     for (const [dx, dz] of dirs) {
       for (let t = 0.5; t < 70; t += 0.5) {
         const px = x + dx * t, pz = z + dz * t;
-        if (px < -1 || pz < -1 || px > 49 || pz > 49) {
+        if (px < -1 || pz < -1 || px > SIZE_X + 1 || pz > SIZE_Z + 1) {
           if (!best || t < best.d) best = { x: px, z: pz, d: t };
           break;
         }
         if (field && field(px, pz) < 0.15) break;
       }
     }
-    return best ?? { x: x < 24 ? -1.5 : 49.5, z };
+    return best ?? { x: x < SIZE_X / 2 ? -1.5 : SIZE_X + 1.5, z };
   }
 
   /** The clear water (distance to anything solid) at a point: set by the system from the site's field. */

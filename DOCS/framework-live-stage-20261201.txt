@@ -1,0 +1,29 @@
+Frameworks and world templates as live, hand-worked pictures
+2026-12-01 · branch feat/framework-stage
+
+What changed
+- New tools/knowledge/fxstage.js (window.MinestFxStage): one canvas engine with a scene per structure type
+  (hierarchy, network, matrix, nested, cycle, timeline, levels, dimensions) and a 'world' scene for templates.
+  All 37 frameworks and all 28 world templates are drawn by it; none is special-cased except the periodic table's atom.
+- tools/knowledge/frameworks.js mounts the stage at the top of the Overview and Structure tabs. The still pictures it
+  replaces (network, rings, wheel, level bars, element grid) are hidden when the stage is there; search, the tree list,
+  link panels, sessions and check-ins are unchanged under it. Selection goes both ways.
+- My World's template preview shows the template as a 'world' stage in place of the drawn cover; switching areas,
+  categories, lists or the depth updates the picture.
+- tools/knowledge/apply_fx.py puts this into the nine app pages. tools/web31/build.py lists fxstage.js.
+
+Found on the way
+- The pages' inlined My World is ahead of tools/knowledge/myworld.js (previewCard, inbox back, first-home marker were
+  added in the pages by other patches). Replacing it whole from the source would have removed those. apply_fx.py
+  therefore only inserts the stage's lines. tools/knowledge/myworld.js itself is still behind the pages.
+
+Checked
+- node --test tests/knowledge-fxstage/*.cjs (layout, atom facts, wheel, template tree, pages in step).
+- Headless Chrome: the lab page for every structure type, dark and light, phone width, reduced motion; in iphone.html
+  the Frameworks detail (six frameworks) and My World's template preview with an area switched off. No console errors.
+- Not checked on a real phone: touch drag and pinch were only driven with a mouse in headless Chrome.
+
+Not done
+- The framework cards on the library home and the template gallery covers are still the small drawn pictures.
+- Ratings cannot be set by dragging a facet; the check-in form is as before.
+- Not deployed. tools/* is outside the Vercel upload, but the pages carry the code inline, so a deploy of main would ship it.

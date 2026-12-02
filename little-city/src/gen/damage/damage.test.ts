@@ -37,7 +37,7 @@ function damaged(kind: PlacedKind, ruin: number, floors = 2) {
   b.house(12, 10, { color: 4 });
   for (const [c] of b.world.blocks) if (b.world.blocks.get(c)!.kind === kind && (kind !== 'house' || c % 64 < 12)) b.edit({ type: 'setRuin', cell: c, ruin });
   const shape = resolveShape(b.world, terrain);
-  const s = [...shape.structures.values()].find((x) => x.kind === kind && x.cells.some((c) => (c & 63) === 10))!;
+  const s = [...shape.structures.values()].find((x) => x.kind === kind && x.cells.some((c) => (c & 127) === 10))!;
   return { shape, s };
 }
 

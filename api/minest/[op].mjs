@@ -2,6 +2,7 @@
 // ai-diagnose, ai-board, ai-judge (44.7 voice quiz), ai-image (53.4: cartoon pictures, limited per instance), lk-extract (Living Knowledge: a source piece → a checked proposal),
 // lk-ask (Living Knowledge: a question answered from the user's pages, every point cited), lk-compose (a page body drafted from its accepted claims), lk-link (pairs of pages → suggested links, each with its reason),
 // lk-synthesize (the nodes the user picked → an Insight Card; a point with no citation is returned as a hypothesis),
+// lk-terms (key terms of nodes, used on the device to pick the pairs worth judging),
 // ai-imagineer (Dream Workshop: one sentence → an editable plan of an experience), ai-imagineer-edit (edits to the open work). Same logic as the Mac server (api/_minest/core.mjs).
 // Every request must carry X-Minest-Token = MINEST_AI_TOKEN (the app), or a Google sign-in on the allowed list
 // (X-Minest-Id-Token, see api/_minest/auth.mjs), so the API key behind it cannot be used by anyone else.
@@ -10,6 +11,9 @@ import { authorize } from '../_minest/auth.mjs';
 
 export const config = { runtime: 'nodejs' };
 const imageLimits = new Map();
+// Living Knowledge can now look for links by itself while its page is open (Slow Lane), so its calls are counted here too,
+// whatever the app's own budget says: at most LK_LIMIT lk-* calls per caller in LK_WINDOW (per instance, like the pictures).
+const lkLimits = new Map(), LK_LIMIT = Math.max(1, Number(process.env.MINEST_LK_CALLS_PER_10MIN || 60)), LK_WINDOW = 600000;
 
 const send = (res, status, body) => {
   res.statusCode = status;
@@ -29,6 +33,12 @@ export default async function handler(req, res) {
     const b = imageLimits.get(who) || { at: now, n: 0 }; if (now - b.at > 60000) { b.at = now; b.n = 0; }
     if (b.n >= 12) { res.setHeader('Retry-After', '60'); return send(res, 429, { error: 'Too many pictures at once — please wait a minute.' }); }
     b.n++; imageLimits.set(who, b); if (imageLimits.size > 500) imageLimits.clear();
+  }
+  if (/^lk-/.test(op)) {
+    const who = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'x').split(',')[0].trim(), now = Date.now();
+    const b = lkLimits.get(who) || { at: now, n: 0 }; if (now - b.at > LK_WINDOW) { b.at = now; b.n = 0; }
+    if (b.n >= LK_LIMIT) { res.setHeader('Retry-After', String(Math.ceil((b.at + LK_WINDOW - now) / 1000))); return send(res, 429, { error: 'Living Knowledge: too many AI calls in a short time — please wait a few minutes.' }); }
+    b.n++; lkLimits.set(who, b); if (lkLimits.size > 2000) lkLimits.clear();
   }
   const input = req.body && typeof req.body === 'object' ? req.body : {};
   if (op === 'ai-chat-stream') {

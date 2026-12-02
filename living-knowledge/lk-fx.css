@@ -1,0 +1,140 @@
+/* Minest 个人知识库 5.1 · the layer of light and motion over every page. Loaded last; only transform, opacity and
+   colour move, so nothing here costs layout. Everything that moves by itself stops under prefers-reduced-motion. */
+@property --fx-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+/* ---------------------------------------------------------------- a new place rises in once */
+@keyframes fx-rise { from { opacity: 0; transform: translateY(10px) scale(.992); } to { opacity: 1; transform: none; } }
+.lk-main.lk-enter > * { animation: fx-rise 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.lk-main.lk-enter > *:nth-child(2) { animation-delay: 40ms; }
+.lk-main.lk-enter > *:nth-child(3) { animation-delay: 80ms; }
+
+/* ---------------------------------------------------------------- the nav: a lit rail for where you are */
+.nav { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--panel)), var(--panel) 38%); }
+.nav .lk-tabs button { position: relative; overflow: hidden; }
+.nav .lk-tabs button::before {
+  content: ''; position: absolute; left: 0; top: 50%; width: 3px; height: 62%; border-radius: 0 3px 3px 0;
+  background: var(--cc, var(--accent)); box-shadow: 0 0 12px var(--cc, var(--accent));
+  transform: translateY(-50%) scaleY(0); transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.nav .lk-tabs button[aria-selected="true"]::before { transform: translateY(-50%) scaleY(1); }
+.nav .lk-tabs button[aria-selected="true"] { background: linear-gradient(90deg, color-mix(in srgb, var(--cc, var(--accent)) 20%, transparent), transparent 85%); }
+.nav .lk-tabs button svg { transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms ease; }
+.nav .lk-tabs button[aria-selected="true"] svg { color: var(--cc, var(--accent)); transform: scale(1.12); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cc, var(--accent)) 60%, transparent)); }
+.nav .lk-tabs button:active { transform: scale(.98); }
+.nav-brand h1 { background: linear-gradient(100deg, var(--ink) 30%, var(--accent) 75%, #ff6ec7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nav-brand h1 small { -webkit-text-fill-color: var(--accent); }
+
+/* ---------------------------------------------------------------- 首页: an aurora behind the greeting, a living ring, cards that answer the hand */
+.td { position: relative; isolation: isolate; }
+.td::before {
+  content: ''; position: absolute; z-index: -1; inset: -40px -30px auto -30px; height: 340px; pointer-events: none;
+  background:
+    radial-gradient(38% 60% at 18% 30%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%),
+    radial-gradient(34% 55% at 78% 18%, rgba(255,110,199,.24), transparent 70%),
+    radial-gradient(40% 60% at 55% 70%, rgba(56,189,248,.2), transparent 72%);
+  filter: blur(26px); opacity: .85; animation: fx-aurora 16s ease-in-out infinite alternate;
+}
+@keyframes fx-aurora { from { transform: translate3d(-2%, 0, 0) scale(1); } to { transform: translate3d(3%, 4%, 0) scale(1.08); } }
+.td-hero h2 { background: linear-gradient(95deg, var(--ink) 20%, color-mix(in srgb, var(--accent) 80%, #ff6ec7) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.td-ring { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--hc, var(--ok)) 45%, transparent)); transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.td-ring:active { transform: scale(.96); }
+.td-ring::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--hc, var(--ok)) 55%, transparent); animation: fx-spin 22s linear infinite; }
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+.td-cap { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--panel) 82%, transparent); }
+.td-cap:focus-within { border-color: transparent; background-image: linear-gradient(color-mix(in srgb, var(--panel) 94%, transparent), color-mix(in srgb, var(--panel) 94%, transparent)), conic-gradient(from var(--fx-a), var(--accent), #ff6ec7, #38bdf8, var(--accent)); background-origin: border-box; background-clip: padding-box, border-box; animation: fx-turn 5s linear infinite; box-shadow: 0 14px 44px color-mix(in srgb, var(--accent) 22%, transparent); }
+@keyframes fx-turn { to { --fx-a: 360deg; } }
+.td-go > * { position: relative; overflow: hidden; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease, border-color 200ms ease; }
+.td-go > *::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.14) 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .td-go > *:hover { transform: translateY(-3px); box-shadow: 0 16px 36px color-mix(in srgb, var(--cc, var(--accent)) 28%, transparent); border-color: color-mix(in srgb, var(--cc, var(--accent)) 60%, transparent); }
+  .td-go > *:hover::after { transform: translateX(120%); transition: transform 620ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .td-q:hover { transform: translateX(3px); }
+}
+.td-go > *:active { transform: scale(.98); }
+.lk-btn { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease, border-color 140ms ease, box-shadow 160ms ease; }
+.lk-btn:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .lk-btn:not(.ghost):hover { box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent); } }
+
+/* ---------------------------------------------------------------- 智能整理台: glass chrome, a beam round the stage while it works */
+.br4 { box-shadow: 0 30px 80px rgba(6, 4, 30, .5), 0 0 0 1px rgba(169,139,255,.14) inset; }
+.br4-top { background: linear-gradient(90deg, rgba(169,139,255,.12), rgba(255,110,199,.06) 50%, transparent); }
+.br-tag { box-shadow: 0 0 18px rgba(255,110,199,.55); }
+.br4-step { position: relative; overflow: hidden; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, box-shadow 200ms ease; }
+.br4-step::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.16) 50%, transparent 62%); transform: translateX(-130%); pointer-events: none; }
+.br4-step.pri { box-shadow: 0 0 0 1px rgba(255,110,199,.25), 0 8px 26px rgba(255,110,199,.22); }
+.br4-step.pri::after { animation: fx-sheen 4.2s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+@keyframes fx-sheen { 0%, 62% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+@media (hover: hover) and (pointer: fine) { .br4-step:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(169,139,255,.28); } }
+.br4-lens { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 200ms ease; }
+.br4-lens:active { transform: scale(.96); }
+.br4-lens[aria-pressed="true"] { box-shadow: 0 0 0 1px rgba(169,139,255,.5), 0 0 22px rgba(169,139,255,.45); background: linear-gradient(135deg, rgba(169,139,255,.34), rgba(255,110,199,.2)); }
+.br4-lens[aria-pressed="true"] i { animation: fx-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes fx-pop { from { transform: scale(.6) rotate(-20deg); } to { transform: none; } }
+.br4-lens.running { animation: fx-throb 900ms ease-in-out infinite; }
+@keyframes fx-throb { 50% { box-shadow: 0 0 30px rgba(255,110,199,.8); } }
+.br4-lens.done em { animation: fx-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.br4-stage::before {   /* vignette */
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(3, 4, 14, .72) 100%);
+}
+.br4-stage::after {    /* the working beam: a light that runs round the edge of the stage */
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; padding: 2px; opacity: 0; transition: opacity 300ms ease;
+  background: conic-gradient(from var(--fx-a), transparent 0 62%, #a98bff 76%, #ff6ec7 88%, #60d7ff 96%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: fx-turn 2.6s linear infinite;
+}
+.br4:has(.br-status.run) .br4-stage::after, .br4.touring .br4-stage::after { opacity: 1; }
+.br4-hud-top, .br4-zoom, .br4-timebar, .br-drop { z-index: 3; }
+.br4-zoom button, .br4-timebar { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.br4-side { background: linear-gradient(180deg, rgba(169,139,255,.07), transparent 30%); }
+.br4-side > .br4-card { animation: fx-rise 280ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.br4-cta { position: relative; overflow: hidden; box-shadow: 0 8px 24px rgba(255,110,199,.35); transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 180ms ease; }
+.br4-cta:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .br4-cta:hover { box-shadow: 0 12px 32px rgba(255,110,199,.55); transform: translateY(-1px); } }
+.br-status.run { animation: fx-blink 1s steps(2) infinite; } @keyframes fx-blink { 50% { opacity: .55; } }
+.br-status.done { text-shadow: 0 0 12px currentColor; }
+.br-p { transition: border-color 180ms ease, transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (hover: hover) and (pointer: fine) { .br-p:hover { transform: translateY(-2px); border-color: rgba(169,139,255,.55); } }
+
+/* ---------------------------------------------------------------- 概念工具箱: a machined bench */
+.fg { box-shadow: 0 30px 80px rgba(4, 7, 20, .55), 0 0 0 1px rgba(226,180,98,.16) inset; }
+.fg-eco { position: relative; overflow: hidden; }
+.fg-eco::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, #e2b462, #38bdf8, transparent); background-size: 200% 100%; animation: fx-flow 6s linear infinite; }
+@keyframes fx-flow { to { background-position: -200% 0; } }
+.fg-badge { box-shadow: 0 0 16px rgba(226,180,98,.6); }
+.fg-tool { position: relative; overflow: hidden; }
+.fg-tool::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120px 60px at 0% 50%, color-mix(in srgb, var(--tc) 30%, transparent), transparent 70%); opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
+.fg-tool[aria-pressed="true"]::after { opacity: 1; }
+.fg-tool[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--tc), 0 8px 26px color-mix(in srgb, var(--tc) 30%, transparent); transform: translateX(3px); }
+.fg-tool[aria-pressed="true"] .dot { animation: fx-ping 1.8s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+@keyframes fx-ping { 0% { box-shadow: 0 0 0 0 var(--tc); } 100% { box-shadow: 0 0 0 9px transparent; } }
+@media (hover: hover) and (pointer: fine) { .fg-tool:not([aria-pressed="true"]):hover { transform: translateX(2px); border-color: color-mix(in srgb, var(--tc) 60%, transparent); } }
+.fg-lens-chip { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 140ms ease, background-color 140ms ease; }
+.fg-lens-chip:active { transform: scale(.95); }
+.fg-lens-chip.on { box-shadow: 0 0 16px rgba(56,189,248,.5); }
+.fg-bench { box-shadow: inset 0 0 0 1px rgba(226,180,98,.22), inset 0 0 90px rgba(0,0,0,.65); }
+.fg-bench::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(110% 85% at 50% 45%, transparent 58%, rgba(2,4,10,.7) 100%), repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px); }
+.fg-controls { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: rgba(16,22,37,.74); box-shadow: 0 12px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+.fg-controls input[type="range"] { height: 22px; cursor: grab; } .fg-controls input[type="range"]:active { cursor: grabbing; }
+.fg-mini-btn, .fg-sec, .fg-eco-btns button { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 140ms ease, background-color 140ms ease, box-shadow 160ms ease; }
+.fg-mini-btn:active, .fg-sec:active, .fg-eco-btns button:active, .fg-cta:active { transform: scale(.97); }
+.fg-out.fresh .fg-verdict { animation: fx-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.fg-out.fresh .fg-conc { animation: fx-rise 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.fg-verdict.ok { box-shadow: 0 0 18px rgba(52,211,153,.4); } .fg-verdict.warn { box-shadow: 0 0 18px rgba(245,158,11,.35); }
+.fg-metrics dd { text-shadow: 0 0 10px rgba(226,180,98,.35); font-variant-numeric: tabular-nums; }
+.fg-cta { position: relative; overflow: hidden; box-shadow: 0 10px 28px rgba(226,180,98,.35); transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 180ms ease; }
+.fg-cta::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.45) 50%, transparent 62%); transform: translateX(-130%); animation: fx-sheen 3.6s cubic-bezier(0.23, 1, 0.32, 1) infinite; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .fg-cta:hover { box-shadow: 0 14px 36px rgba(226,180,98,.55); transform: translateY(-1px); } }
+
+/* ---------------------------------------------------------------- toast and ⌘K */
+.lk-toast:not([hidden]) { animation: fx-toast 280ms cubic-bezier(0.23, 1, 0.32, 1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+@keyframes fx-toast { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } }
+.fd:not([hidden]) .fd-box { animation: fx-fd 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes fx-fd { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-main.lk-enter > *, .td::before, .td-ring::after, .td-cap:focus-within, .br4-step.pri::after, .br4-lens.running, .br4-lens[aria-pressed="true"] i, .br4-lens.done em,
+  .br4-stage::after, .br4-side > .br4-card, .br-status.run, .fg-eco::after, .fg-tool[aria-pressed="true"] .dot, .fg-out.fresh .fg-verdict, .fg-out.fresh .fg-conc, .fg-cta::after,
+  .lk-toast:not([hidden]), .fd:not([hidden]) .fd-box { animation: none; }
+  .td-go > *, .td-go > *::after, .br4-step, .br4-lens, .fg-tool, .nav .lk-tabs button::before, .nav .lk-tabs button svg, .lk-btn, .br-p { transition: none; }
+}

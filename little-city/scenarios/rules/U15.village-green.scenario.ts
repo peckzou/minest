@@ -35,7 +35,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const rule = 'U15.village-green';
-    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 63, (p.at.cell >> 6) & 63] : [-1, -1]);
+    const xz = (p: (typeof dressing.props)[number]): [number, number] => ('cell' in p.at ? [p.at.cell & 127, (p.at.cell >> 7) & 127] : [-1, -1]);
     const sward = check.props({ rule, type: 'sward' });
     check.ok(sward.length >= 20, `the green is mown (${sward.length} cells)`);
     check.ok(sward.every((p) => xz(p)[0] >= 9 && xz(p)[0] <= 17 && xz(p)[1] >= 11 && xz(p)[1] <= 18), 'only between the rows');

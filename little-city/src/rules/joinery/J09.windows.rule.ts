@@ -67,7 +67,7 @@ export default defineRule<{ s: Structure }>({
     }
     // Columns (and sides) of this house that stand over an alley.
     const alleySides = new Set<number>();
-    for (const f of all.byStructure.get(s.id) ?? []) if (f.alley) alleySides.add((f.cell & 4095) * 4 + f.dir);
+    for (const f of all.byStructure.get(s.id) ?? []) if (f.alley) alleySides.add((f.cell & 16383) * 4 + f.dir);
     for (const f of all.byStructure.get(s.id) ?? []) {
       if (doors.has(f.cell * 4 + f.dir) || taken.has(f.cell * 4 + f.dir)) continue;
       if (f.touching || (f.faces === 'structure' && f.dist === 1)) continue;
@@ -75,7 +75,7 @@ export default defineRule<{ s: Structure }>({
       if (what === 'bridge') continue; // J26 puts a door here
       if (what === 'roof' && !isTerraceTop(ctx, below(neighbor(f.cell, f.dir)))) continue;
       // An alley side is the whole wall over the alley, not just its ground storey.
-      const alley = f.alley || alleySides.has((f.cell & 4095) * 4 + f.dir);
+      const alley = f.alley || alleySides.has((f.cell & 16383) * 4 + f.dir);
       if (alley && ctx.rand('alley', f.cell, f.dir) >= 0.5) continue;
       // R-H18: a barn has few windows, small and shuttered: one wall cell in three.
       if (role === 'barn' && ctx.rand('barn', f.cell, f.dir) >= 0.34) continue;

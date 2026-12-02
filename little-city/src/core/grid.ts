@@ -4,8 +4,9 @@
 //   [x, x + 1] × [y * CELL_H, (y + 1) * CELL_H] × [z, z + 1].
 // A terrain column of height h fills cells y < h, so its top is at h * CELL_H.
 
-export const SIZE_X = 48;
-export const SIZE_Z = 48;
+// The map grew from 48 × 48 to 84 × 84 columns (about three times the area) for the School City.
+export const SIZE_X = 84;
+export const SIZE_Z = 84;
 export const SIZE_Y = 64;
 /** World height of one cell (one storey). */
 export const CELL_H = 0.8;
@@ -20,25 +21,36 @@ export interface Cell {
   z: number;
 }
 
-/** x | z << 6 | y << 12. Sorting keys ascending sorts by y, then z, then x. */
+/**
+ * x | z << 7 | y << 14 (7 bits an axis, so a column index up to 127). Sorting keys ascending
+ * sorts by y, then z, then x. The same shifts and masks are written out as 7, 14, 127 and 16383
+ * in the rest of the source (for a level, `1 << 14`); change them all together.
+ */
 export type CellKey = number;
+/** Bits of one axis in a cell key, the mask of an axis, and the shift of a level (y). */
+export const KEY_AXIS_BITS = 7;
+export const KEY_AXIS_MASK = 127;
+export const KEY_LEVEL_SHIFT = 14;
+/** The cell key step of one level up, and the mask of a key's column part. */
+export const KEY_LEVEL = 1 << KEY_LEVEL_SHIFT;
+export const KEY_COLUMN_MASK = KEY_LEVEL - 1;
 /** Returned by neighbour helpers when the neighbour is outside the grid. */
 export const NO_CELL: CellKey = -1;
 
 export function key(x: number, y: number, z: number): CellKey {
-  return x | (z << 6) | (y << 12);
+  return x | (z << KEY_AXIS_BITS) | (y << KEY_LEVEL_SHIFT);
 }
 export function unkey(k: CellKey): Cell {
-  return { x: k & 63, y: k >> 12, z: (k >> 6) & 63 };
+  return { x: k & KEY_AXIS_MASK, y: k >> KEY_LEVEL_SHIFT, z: (k >> KEY_AXIS_BITS) & KEY_AXIS_MASK };
 }
 export function keyX(k: CellKey): number {
-  return k & 63;
+  return k & KEY_AXIS_MASK;
 }
 export function keyY(k: CellKey): number {
-  return k >> 12;
+  return k >> KEY_LEVEL_SHIFT;
 }
 export function keyZ(k: CellKey): number {
-  return (k >> 6) & 63;
+  return (k >> KEY_AXIS_BITS) & KEY_AXIS_MASK;
 }
 export function inBounds(x: number, y: number, z: number): boolean {
   return x >= 0 && x < SIZE_X && z >= 0 && z < SIZE_Z && y >= 0 && y < SIZE_Y;
@@ -74,18 +86,18 @@ export function turn(d: Dir4, quarterTurns: number): Dir4 {
 
 /** The side neighbour of a cell at the same level, or NO_CELL outside the grid. */
 export function neighbor(k: CellKey, d: Dir4): CellKey {
-  const x = (k & 63) + DIR4[d]![0];
-  const z = ((k >> 6) & 63) + DIR4[d]![1];
+  const x = (k & KEY_AXIS_MASK) + DIR4[d]![0];
+  const z = ((k >> KEY_AXIS_BITS) & KEY_AXIS_MASK) + DIR4[d]![1];
   if (x < 0 || x >= SIZE_X || z < 0 || z >= SIZE_Z) return NO_CELL;
-  return key(x, k >> 12, z);
+  return key(x, k >> KEY_LEVEL_SHIFT, z);
 }
 /** The cell above, or NO_CELL at the top of the grid. */
 export function above(k: CellKey): CellKey {
-  return k >> 12 >= SIZE_Y - 1 ? NO_CELL : k + (1 << 12);
+  return k >> KEY_LEVEL_SHIFT >= SIZE_Y - 1 ? NO_CELL : k + KEY_LEVEL;
 }
 /** The cell below, or NO_CELL at y = 0. */
 export function below(k: CellKey): CellKey {
-  return k >> 12 <= 0 ? NO_CELL : k - (1 << 12);
+  return k >> KEY_LEVEL_SHIFT <= 0 ? NO_CELL : k - KEY_LEVEL;
 }
 
 /**
@@ -119,11 +131,11 @@ export function edgeCells(e: EdgeKey): readonly [CellKey, CellKey] {
 
 /** World-space position of a cell's minimum corner. */
 export function cellOrigin(k: CellKey): [number, number, number] {
-  return [k & 63, (k >> 12) * CELL_H, (k >> 6) & 63];
+  return [k & KEY_AXIS_MASK, (k >> KEY_LEVEL_SHIFT) * CELL_H, (k >> KEY_AXIS_BITS) & KEY_AXIS_MASK];
 }
 /** World-space centre of a cell's floor (bottom face). */
 export function cellFloorCenter(k: CellKey): [number, number, number] {
-  return [(k & 63) + 0.5, (k >> 12) * CELL_H, ((k >> 6) & 63) + 0.5];
+  return [(k & KEY_AXIS_MASK) + 0.5, (k >> KEY_LEVEL_SHIFT) * CELL_H, ((k >> KEY_AXIS_BITS) & KEY_AXIS_MASK) + 0.5];
 }
 
 export interface Chunk {

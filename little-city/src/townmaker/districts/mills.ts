@@ -24,7 +24,7 @@
 // L51, sends its errand to the mill nearest the bakery that a walker can
 // reach). Heights vary (two to four), and so does the cap's facing.
 
-import { columnIndex, key, keyX, keyY, keyZ, type CellKey } from '@/core/grid';
+import { columnIndex, key, keyX, keyY, keyZ, type CellKey, SIZE_X, SIZE_Z } from '@/core/grid';
 import { CLAIM, type Grower } from '../grower';
 import { search, type Frame } from '../frame';
 import { fromSquare, rectFlat, rectFree, startDistrict, type Town, Local } from '../town';
@@ -38,9 +38,9 @@ function mills(g: Grower): [number, number][] {
   const out: [number, number][] = [];
   const seen = new Set<number>();
   for (const [c, b] of g.world.blocks) {
-    if (b.kind !== 'windmill' || seen.has(c & 4095)) continue;
-    seen.add(c & 4095);
-    out.push([c & 63, (c >> 6) & 63]);
+    if (b.kind !== 'windmill' || seen.has(c & 16383)) continue;
+    seen.add(c & 16383);
+    out.push([c & 127, (c >> 7) & 127]);
   }
   return out;
 }
@@ -89,11 +89,11 @@ function spareGardens(town: Town, x: number, z: number): boolean {
  */
 function streetSteps(town: Town): Int32Array {
   const { g } = town;
-  const dist = new Int32Array(48 * 48).fill(1 << 20);
+  const dist = new Int32Array(SIZE_X * SIZE_Z).fill(1 << 20);
   const sq = town.districts.find((d) => d.name === 'square') ?? town.districts.find((d) => g.streetOf.includes(d.id));
   if (!sq) return dist;
   const roots: CellKey[] = [];
-  for (let i = 0; i < g.streetOf.length; i++) if (g.streetOf[i] === sq.id) roots.push(key(i % 48, g.h(i % 48, Math.floor(i / 48)), Math.floor(i / 48)));
+  for (let i = 0; i < g.streetOf.length; i++) if (g.streetOf[i] === sq.id) roots.push(key(i % SIZE_X, g.h(i % SIZE_X, Math.floor(i / SIZE_X)), Math.floor(i / SIZE_X)));
   const queue: number[] = [];
   for (const c of joinedStreets(g, roots)) {
     const i = columnIndex(keyX(c), keyZ(c));
@@ -102,7 +102,7 @@ function streetSteps(town: Town): Int32Array {
     queue.push(i);
   }
   for (let q = 0; q < queue.length; q++) {
-    const i = queue[q]!, x = i % 48, z = Math.floor(i / 48);
+    const i = queue[q]!, x = i % SIZE_X, z = Math.floor(i / SIZE_X);
     for (const [dx, dz] of D4) {
       const nx = x + dx, nz = z + dz;
       if (!g.inMap(nx, nz) || g.h(nx, nz) === 0 || Math.abs(g.h(nx, nz) - g.h(x, z)) > 1) continue;
@@ -142,8 +142,8 @@ export function buildWindmill(town: Town, form: MillForm, n: number, anywhere = 
   if (form === 'town') {
     // A tower of two with the mill on top, in the built-up town, on a free column with a street beside.
     let best: [number, number, number] | null = null;
-    for (let z = 2; z < 46; z++) {
-      for (let x = 2; x < 46; x++) {
+    for (let z = 2; z < SIZE_Z - 2; z++) {
+      for (let x = 2; x < SIZE_X - 2; x++) {
         if (!spaced(x, z) || !g.free(x, z) || g.groundTaken(x, z) || g.h(x, z) === 0) continue;
         if (g.world.floors.has(key(x, g.h(x, z), z))) continue;
         const d = fromSquare(town, x, z);

@@ -1012,7 +1012,7 @@ export function terrainChunkMesh(chunk: Chunk, plan: ShapePlan): MeshData {
 /**
  * The ground of a few columns on their own (shaping the land): their terrace tops and banks, no sea and
  * no slab, as the chunk draws them. The view moves this for the bounce of a raised or dug column and
- * draws it for the ghost. Columns are column indices (x + z * 48).
+ * draws it for the ghost. Columns are column indices (x + z * SIZE_X).
  */
 export function buildTerrainColumns(cols: Iterable<number>, plan: ShapePlan, ink = 'terrain'): MeshBuilder {
   const g = groundOf(plan);
@@ -1034,7 +1034,7 @@ export function buildTerrainColumns(cols: Iterable<number>, plan: ShapePlan, ink
  * The top of the ground under some columns, as the island draws it: each column's own terrace top (its
  * rounded corners and wandering outline) and the fillets that level grows into the lower cells beside
  * it. For things laid on the ground that must follow its shape (a scorch), not sit on it as squares.
- * Triangles, wound facing up; `col` is the column the piece belongs to (column index, x + z * 48).
+ * Triangles, wound facing up; `col` is the column the piece belongs to (column index, x + z * SIZE_X).
  */
 export function terraceTops(cols: Iterable<number>, plan: ShapePlan): { col: number; tri: [Vec3, Vec3, Vec3] }[] {
   const g = groundOf(plan);

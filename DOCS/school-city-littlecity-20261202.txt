@@ -82,6 +82,75 @@ NOT VERIFIED
   - touch on phones, and the first camera framing on phones
   - upstream browser tests (tests/e2e) that expect a random island on a first visit
 
+GRID 84 x 84 (FEAT-001)
+  SIZE_X = SIZE_Z = 84 (was 48). Cell keys: x | z << 7 | y << 14. Old share codes ("LC") are refused, new ones begin "SC".
+  Island generator 2 scales its blobs by SIZE_X / 48 (40 seeds checked: no fallbacks, no problems).
+  Checked: build-static, node --test tests/school-city/*.cjs (15 pass), page loads in headless Chrome with no page errors.
+  Not run: vitest / tsc (unavailable); the .test.ts files with 48 were edited by search and replace only.
+
+SCHOOLS 40 + 30 + 3 (FEAT-002)
+  little-city/src/school/: schools.ts (types re-exported, the first 7 universities and the 3 extras), schools-uni.ts
+  (33 more universities), schools-k12.ts (15 high schools, 15 primary schools), schools-kit.ts (types, ask/skill/school
+  builders; the right answer goes to place 0,1,2,3,0,... in turn). 73 schools. (First version: 156 text skills with 2 multiple-choice
+  questions each. They were removed on 2026-12-03 and replaced by interactive activities, see
+  school-city-interactive-20261203.txt.)
+  The generic "中学" and "小学" of the first version were replaced by the 30 real schools below.
+  Panel (src/ui/school/school-panel.ts/css): the list is grouped into 大学 / 中学 / 小学 / 其他, each with its count and
+  progress; the body scrolls.
+
+  UNIVERSITIES (40). Basis: the top of QS World University Rankings, THE World University Rankings and ARWU
+  (Shanghai Ranking) of 2024-2025, the three lists read together (no exact rank is quoted: the sandbox was offline and
+  the lists change every year). Universities near the top of at least one list were taken, keeping the first seven
+  (MIT, Harvard, Oxford, Cambridge, Stanford, Tsinghua, PKU), and adding a spread over regions and the strong
+  Chinese universities (mainland, Hong Kong).
+    North America (15): MIT, Harvard, Stanford, Caltech, Princeton, Yale, Chicago, Columbia, UC Berkeley,
+      Johns Hopkins, Cornell, Toronto, McGill, Michigan, Penn
+    Europe (9): Oxford, Cambridge, Imperial, ETH Zurich, UCL, Edinburgh, EPFL, TU Munich, PSL Paris
+    Greater China (9): Tsinghua, Peking, Fudan, Zhejiang, Shanghai Jiao Tong, USTC, HKU, CUHK, HKUST
+    Asia (5): NUS, NTU Singapore, Tokyo, Kyoto, Seoul National
+    Australia (2): Melbourne, Sydney
+  Exact list (id): mit, harvard, oxford, cambridge, stanford, tsinghua, pku, imperial, eth, nus, ucl, caltech,
+  princeton, yale, chicago, columbia, berkeley, jhu, cornell, edinburgh, toronto, tokyo, fudan, zju, sjtu, hku, cuhk,
+  ntu, melbourne, mcgill, kyoto, snu, epfl, tum, umich, upenn, psl, ustc, hkust, sydney.
+
+  HIGH SCHOOLS (15), famous real schools, China and abroad. Basis: wide reputation (top university entry,
+  history). Only established facts are used for founding year or motto; where unsure, only the place is given.
+    China (8): 人大附中 (1950), 北京四中 (1907), 清华附中 (1915), 上海中学 (1865), 天津南开中学 (1904, 允公允能 日新月异),
+      长沙雅礼中学 (1906, 公勇勤仁), 成都七中 (1905), 深圳中学 (1947)
+    Abroad (7): Eton College (1440), Phillips Exeter Academy (1781, Harkness table), Stuyvesant High School (1904),
+      Lycée Louis-le-Grand (1563), Raffles Institution (1823), Kaisei Academy (1871), Harrow School (1572)
+  PRIMARY SCHOOLS (15)
+    China (7): 清华大学附属小学, 北京大学附属小学, 中国人民大学附属小学, 北京师范大学实验小学, 北京史家小学,
+      北京景山学校 (1960), 南京师范大学附属小学 (only the place is given for these)
+    Abroad (8): Tomoe Gakuen (1937, 窗边的小豆豆), The Dragon School Oxford (1877), Free Waldorf School Stuttgart (1919),
+      University of Chicago Laboratory Schools (1896, Dewey), Gakushuin Elementary (1877), Summerhill (1921),
+      École alsacienne (1874), The Dalton School (1919)
+  EXTRAS (3, as before): 幼儿园 (kindergarten), 音乐学院, 灯塔航海学堂.
+
+  Content: lessons are about what the school or its people are known for (e.g. Fleming and penicillin at Imperial,
+  Fermi's reactor at Chicago, Dolly at Edinburgh) or a standard topic at the level of the school (primary: arithmetic,
+  poems, measures; high: functions, chemistry, history). Written from memory; each fact kept to well-known ones.
+  Checked here: node check of ids (all unique), 4 different options per question, answer positions 78 each of 0..3.
+  Not run: vitest (schools.test.ts was written, and checked by an equivalent node script), a browser view of the panel.
+
+TOWN ON THE 84 x 84 ISLAND (every school has its own building)
+  Request: "小城面积扩大3倍". Read literally: 3 times the AREA. 48 x 48 = 2304 columns; 84 x 84 = 7056 = 3.06 times the area,
+  1.75 times the side (3 times the area is 1.73 times the side). The map is 84 x 84 (FEAT-001); the town fills its island.
+  Scenario: little-city/scenarios/school-city/school-city.scenario.ts, slots in little-city/src/school/school-town.ts
+  (the panel reads the same slots). The island of seed 100 is levelled to height 1 where the town stands.
+  Buildings (resolved roles, checked by tests/school-city/rules.test.cjs): university 40 (3 x 3 houses, 3-4 storeys, four
+  rows of ten, a column between them), high-school 15 (3 x 2, 2 storeys, fenced yard), primary-school 15 (2 x 2, 1 storey,
+  fenced yard), kindergarten 1 (with 2 trees), chapel 1 (music school), lighthouse 1 (sea school). Plus plaza and fountain,
+  avenue, north street, main street, arch, 7 homes, trees.
+  Mapping school -> building: by order. The n-th school of a kind in SCHOOLS gets the n-th slot of that kind (universities
+  row by row from the north-west, so the first seven, MIT ... PKU, are in the first row; high and primary schools row by row,
+  left to right, south side of a street first). The school's page in the 学校 panel shows "In the town at (x, z)" (the
+  north-west column of its building) and a "Show on map" button that closes the panel and glides the camera there.
+  Credit link ("Little City by Derek Yao") moved up to clear the keyboard-hint bar at the bottom left.
+  Checked: node tests (16 pass); browser (Playwright, no CJK fonts, so Chinese shows as boxes): town renders, panel groups
+  Universities 40 / High schools 15 / Primary schools 15 / Others 3, 73 cards, MIT page shows (17, 28), the button moves the camera.
+  Note: a town saved in the browser (autosave) keeps the old layout; a new island or cleared storage shows the new town.
+
 2026-12-01: LICENCE FILE, BUNDLE, LANGUAGES
   - school-city/LICENSE.txt (Little City's MIT licence unchanged, and three.js's) is written by the build; the skills panel links to it.
   - The build is bundled with esbuild into school-city/assets/ (it was over 1200 separate modules). --modules --out <dir> gives the
@@ -90,3 +159,7 @@ NOT VERIFIED
   - English unless the player chose or ?lang= says otherwise; the browser's languages are not asked. The 中文 / EN button beside the
     schools button switches. src/school/schools.en.ts has the schools, lessons and questions in English.
   Upstream files edited more: src/app/main.ts (language, scenario import), index.html (the loading line's language).
+2026-12-01 (merge with main's 84 x 84 town, skills and learner): src/school/schools.en.ts is gone, main's i18n-en.ts gives the
+  English words. The panel keeps the licence notice and the 中文 / EN key (fifth argument of mountSchoolPanel, chooseLanguage);
+  in City mode its store is Minest's (consoleAnswers). school-city/ has the bundle (assets/) and the modules (src/, scenarios/,
+  vendor/) beside it: the page loads the bundle, the tests import the modules.

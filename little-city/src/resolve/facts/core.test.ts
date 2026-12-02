@@ -169,8 +169,8 @@ describe('regions', () => {
     const s = streets(f).byCell.get(k(6, 1, 10))!;
     expect(s.junctions).toHaveLength(1);
     const j = s.junctions[0]!;
-    expect([18, 19]).toContain(j & 63);
-    expect([10, 11]).toContain((j >> 6) & 63);
+    expect([18, 19]).toContain(j & 127);
+    expect([10, 11]).toContain((j >> 7) & 127);
     expect(s.branches.get(j)).toEqual([1, 2, 3]); // E, S, W
     // A one-wide crossroads is still one junction, with four branches.
     const g = facts((b) => b.path(10, 20, 20, 20).path(15, 15, 15, 19).path(15, 21, 15, 25));

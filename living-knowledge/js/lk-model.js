@@ -8,6 +8,11 @@
                 · a page the user locked is never changed by an agent
                 · a write made against an older revision is a conflict, never a silent overwrite
                 · a document over 900 KB is refused (Firestore keeps at most 1 MiB per document)
+                · a knowledge page may carry a state (Proposed … Disputed, like a decision); only the user sets it, and a
+                  page the user Confirmed is, like a locked one, never changed by an agent
+     hist       every document carries a short index of its own history — [{ rev, at, by, state }], written by the gate
+                with each revision — so another device knows when a thing was created, changed, confirmed or replaced
+                without reading every version. It is not content: it is left out of comparisons and of the snapshots.
      Markdown   one .md per page / decision / source with YAML front matter and [[wiki links]] (Obsidian can open it,
                 nothing depends on Obsidian), an index.md and a log.md, packed in a plain .zip (stored, no compression). */
 (function (root, factory) {
@@ -36,6 +41,12 @@
   function relationStatus(r) { return r && (r.status === 'suggested' || r.status === 'rejected') ? r.status : 'confirmed'; }
   var ORIGINS = ['verified', 'ai_inferred', 'user'];
   var DECISION_STATES = ['Proposed', 'Confirmed', 'Superseded', 'Rejected', 'Disputed'];
+  /* a knowledge page may carry one of the same states (none = an ordinary page, in force). Only the user sets it. */
+  var PAGE_STATES = DECISION_STATES;
+  /* documents in lk_meta that are only a memory of work done (pairs already judged, key terms already asked for): when two
+     devices wrote one at the same time, the cloud's copy is taken and nothing is asked of the user */
+  var CACHE_META = { 'link-memo': 1, 'key-terms': 1 };
+  var HIST_MAX = 120;
   /* an insight is what a synthesis of several pages and decisions concluded. It is its own kind of document, apart from the
      pages: it starts as a Draft (written by AI or by the device), and only the user can make it Reviewed or Confirmed, or
      reject it. A point of an insight is "supported" (it cites claims that were given) or a "hypothesis" (it cites nothing). */
@@ -43,7 +54,7 @@
   var INSIGHT_MODES = ['synthesize', 'themes', 'compare', 'connections', 'insight'];
   var POINT_KINDS = ['supported', 'hypothesis'];
   var MODULES = ['living-knowledge', 'journal', 'study', 'myworld', 'routine', 'agents', 'decisions'];
-  var META_FIELDS = ['rev', 'updatedAt', 'updatedBy', 'createdAt', 'createdBy', 'baseRev'];
+  var META_FIELDS = ['rev', 'updatedAt', 'updatedBy', 'createdAt', 'createdBy', 'baseRev', 'hist'];
 
   // ------------------------------------------------------------------ small helpers
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
@@ -101,6 +112,28 @@
   function insightId(nodeIds, mode) { return 'ins_' + hash((mode || 'synthesize') + '|' + (nodeIds || []).slice().sort().join('|')); }
   function runId(now) { return 'run_' + (now || Date.now()).toString(36) + hash(Math.random()).slice(0, 4); }
 
+  // the state a thing is in, as the time slider and the timelines read it
+  function stateOf(kind, doc) {
+    if (!doc) return undefined;
+    return kind === 'decision' ? doc.state : kind === 'relation' ? relationStatus(doc) : kind === 'insight' ? doc.status : kind === 'page' ? doc.state || undefined : undefined;
+  }
+  function kindOfId(id) { id = String(id || ''); return /^pg_/.test(id) ? 'page' : /^dc_/.test(id) ? 'decision' : /^ins_/.test(id) ? 'insight' : /^rl_/.test(id) ? 'relation' : /^src_/.test(id) ? 'source' : null; }
+  /* the history index of a document after one more revision. A document written before the index existed starts with
+     what it records about itself: when it was created, and its last change — nothing in between is made up. */
+  function nextHist(kind, current, doc, by, now) {
+    var ev = function (rev, at, who, d) { var e = { rev: rev, at: at, by: who }, s = stateOf(kind, d); if (s) e.state = s; return e; };
+    var h = [];
+    if (current) {
+      if (Array.isArray(current.hist) && current.hist.length) h = clone(current.hist);
+      else {
+        if (current.rev > 1 && current.createdAt) h.push({ rev: 1, at: current.createdAt, by: current.createdBy || '' });
+        h.push(ev(current.rev, current.rev > 1 ? current.updatedAt : current.createdAt || current.updatedAt, current.rev > 1 ? current.updatedBy : current.createdBy || current.updatedBy, current));
+      }
+    }
+    h.push(ev(doc.rev, now, by, doc));
+    return h.length > HIST_MAX ? [h[0]].concat(h.slice(h.length - HIST_MAX + 1)) : h;
+  }
+
   // [[target]] and [[target|label]] → [{ target, label, id }]
   function parseLinks(md) {
     var out = [], seen = {}, re = /\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g, m;
@@ -118,7 +151,8 @@
     var modules = {};
     MODULES.forEach(function (m) { modules[m] = { read: m === 'living-knowledge', write: m === 'living-knowledge' }; });
     // allowAI: may the text of a source be sent to Minest AI (the model provider configured for Minest) to be organised
-    return { id: 'permissions', kind: 'meta', modules: modules, agentAutoApply: false, allowAI: false, maxCallsPerRun: 12, maxTokensPerCall: 3000, shareExternal: false };
+    // autoLink: may links be looked for by themselves while the page is open and idle (they only ever become suggestions)
+    return { id: 'permissions', kind: 'meta', modules: modules, agentAutoApply: false, allowAI: false, autoLink: true, maxCallsPerRun: 12, maxTokensPerCall: 3000, shareExternal: false };
   }
   function can(perms, module, action) {
     var p = perms && perms.modules && perms.modules[module];
@@ -153,6 +187,7 @@
     if (kind === 'page') {
       if (!doc.title || !String(doc.title).trim()) errs.push('页面需要标题');
       if (doc.type != null) enumErr(errs, 'type', doc.type, PAGE_TYPES);
+      if (doc.state != null) enumErr(errs, 'state', doc.state, PAGE_STATES);
       if (doc.markdown != null && typeof doc.markdown !== 'string') errs.push('markdown 必须是文本');
       if (doc.sourceIds != null && !(Array.isArray(doc.sourceIds) && doc.sourceIds.every(function (s) { return typeof s === 'string' && /^src_/.test(s); }))) errs.push('sourceIds 必须是来源 id 列表');
       (doc.claims || []).forEach(function (c, i) {
@@ -182,7 +217,7 @@
       if (!doc.title || !String(doc.title).trim()) errs.push('洞察需要标题');
       enumErr(errs, 'status', doc.status, INSIGHT_STATUS);
       if (doc.mode != null) enumErr(errs, 'mode', doc.mode, INSIGHT_MODES);
-      if (!(Array.isArray(doc.supportingNodeIds) && doc.supportingNodeIds.length && doc.supportingNodeIds.every(function (x) { return typeof x === 'string' && /^(pg_|dc_)/.test(x); }))) errs.push('洞察需要它所依据的知识页或决策');
+      if (!(Array.isArray(doc.supportingNodeIds) && doc.supportingNodeIds.length && doc.supportingNodeIds.every(function (x) { return typeof x === 'string' && /^(pg_|dc_|ins_)/.test(x) && x !== doc.id; }))) errs.push('洞察需要它所依据的知识页、决策或洞察');
       (doc.points || []).forEach(function (pt, i) {
         if (!pt || !pt.text) errs.push('points[' + i + '] 缺少 text');
         else if (POINT_KINDS.indexOf(pt.kind) < 0) errs.push('points[' + i + '].kind 必须是 ' + POINT_KINDS.join(' / '));
@@ -242,6 +277,9 @@
     if (kind === 'page') {
       if (current && current.lockedBy === 'user' && actor.type !== 'user') return fail('page-locked', '这一页被你锁定了，AI 只能提建议');
       if (actor.type !== 'user' && (doc.lockedBy || null) !== ((current && current.lockedBy) || null)) return fail('page-locked', 'AI 不能改锁定状态');
+      // the state of a page is the user's to give: an agent may start a page as Proposed, and nothing more
+      if (current && current.state === 'Confirmed' && actor.type !== 'user') return fail('confirmed-locked', '这一页你已经确认，AI 只能提建议');
+      if (actor.type !== 'user' && (doc.state || null) !== ((current && current.state) || null) && !(!current && doc.state === 'Proposed')) return fail('agent-proposes-only', 'AI 不能改知识页的状态');
     }
 
     var by = (actor.type === 'agent' ? 'agent:' : 'user:') + (actor.id || 'me');
@@ -254,6 +292,7 @@
     // where the change came from (an import run, a synthesis, another part of Minest); the previous state is the version before
     if (opts.source) version.source = String(opts.source).slice(0, 120);
     if (byteSize(version) > MAX_DOC_BYTES + 2000) return fail('invalid', '内容超过 900 KB（Firestore 单个文档上限 1 MiB）');
+    doc.hist = nextHist(kind, current, doc, by, now);
     return { ok: true, doc: doc, version: version };
   }
 
@@ -283,7 +322,7 @@
     ctx = ctx || {};
     var titles = ctx.titles || {};
     var srcName = function (id) { var src = (ctx.sources || {})[id]; return (ctx.sourceFiles || {})[id] || (src ? fileName(src.title, src.id) : null); };
-    var fm = frontMatter({ id: page.id, title: page.title, type: page.type || 'note', aliases: page.aliases || [], tags: page.tags || [],
+    var fm = frontMatter({ id: page.id, title: page.title, type: page.type || 'note', state: page.state || undefined, aliases: page.aliases || [], tags: page.tags || [],
       sources: (page.sourceIds || []).length ? page.sourceIds : undefined,
       rev: page.rev, created: iso(page.createdAt), updated: iso(page.updatedAt), locked: page.lockedBy === 'user' ? true : undefined });
     // [[pg_x|label]] → [[File Name|label]] so the links work between the exported files
@@ -396,6 +435,7 @@
     (data.sources || []).forEach(function (s) { files.push({ name: 'sources/' + sourceFile[s.id] + '.md', data: sourceToMarkdown(s) }); });
     var nodeTitles = {}; Object.keys(titles).forEach(function (id) { nodeTitles[id] = titles[id]; });
     (data.decisions || []).forEach(function (d) { nodeTitles[d.id] = nodeTitles[d.id] || fileName(d.title, d.id); });
+    (data.insights || []).forEach(function (n) { nodeTitles[n.id] = nodeTitles[n.id] || fileName(n.title, n.id); });
     (data.insights || []).forEach(function (n) { files.push({ name: 'insights/' + unique('insights/', n.title, n.id) + '.md', data: insightToMarkdown(n, { titles: nodeTitles }) }); });
     var index = '# Minest Living Knowledge\n\n导出时间 ' + new Date(when || Date.now()).toISOString() + '\n\n## 知识页 Pages (' + pages.length + ')\n\n' +
       (pages.map(function (p) { return '- [[' + pageFile[p.id] + ']] · ' + (p.type || 'note'); }).join('\n') || '-') +
@@ -412,6 +452,7 @@
   return {
     SCHEMA_VERSION: SCHEMA_VERSION, MAX_DOC_BYTES: MAX_DOC_BYTES, KINDS: KINDS, PAGE_TYPES: PAGE_TYPES, SOURCE_KINDS: SOURCE_KINDS,
     RELATION_TYPES: RELATION_TYPES, RELATION_STATUS: RELATION_STATUS, relationStatus: relationStatus, ORIGINS: ORIGINS, DECISION_STATES: DECISION_STATES, MODULES: MODULES,
+    PAGE_STATES: PAGE_STATES, CACHE_META: CACHE_META, HIST_MAX: HIST_MAX, stateOf: stateOf, kindOfId: kindOfId,
     INSIGHT_STATUS: INSIGHT_STATUS, INSIGHT_MODES: INSIGHT_MODES, POINT_KINDS: POINT_KINDS, insightId: insightId, insightToMarkdown: insightToMarkdown,
     clone: clone, stable: stable, sameContent: sameContent, hash: hash, sha256Hex: sha256Hex, normalizeText: normalizeText, slug: slug,
     pageId: pageId, decisionId: decisionId, relationId: relationId, sourceId: sourceId, runId: runId, parseLinks: parseLinks,

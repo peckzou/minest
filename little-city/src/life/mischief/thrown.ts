@@ -26,7 +26,7 @@
 // stands upright (`upright`). Nothing here knows what the body is: a person,
 // a dog, a sheep, a boat. Its owner (thrower.ts) draws it and decides.
 
-import { SEA_Y } from '@/core/grid';
+import { SEA_Y, SIZE_X } from '@/core/grid';
 import { rand } from '@/core/rand';
 import type { Ground, Surface } from './ground';
 
@@ -251,7 +251,7 @@ function flyStep(b: Body, h: number, ground: Ground): BodyEvent {
     ev = 'wall';
   }
   // The sea stops anything flying off the map, a little way out.
-  const lo = -THROWN.margin, hi = 48 + THROWN.margin;
+  const lo = -THROWN.margin, hi = SIZE_X + THROWN.margin;
   if (nx < lo || nx > hi) {
     nx = Math.max(lo, Math.min(hi, nx));
     b.vx = 0;

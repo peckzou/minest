@@ -6,7 +6,8 @@
 // Semantic Linking: every relation keeps its type, its status and its reason. A confirmed one is a solid line, a
 // suggested one a dashed line; a rejected one is not drawn.
 // Time travel: toGraph(d, { at, from }) rebuilds the graph as it was at a moment, only from what was saved — when each
-// thing was created, and the versions kept on this device (a decision's state, a link's status, an insight's status).
+// thing was created, and its recorded history (a page's or a decision's state, a link's status, an insight's status):
+// the short index every document carries — the same on every device — together with the versions kept on this one.
 // Nothing is guessed: a [[link]] is read from the page as it is now, because the text of older versions is not sent.
 import { KnowledgeNode, KnowledgeEdge, KnowledgeType, GraphGroupRule, RelationshipType } from '../types/graph';
 
@@ -96,15 +97,18 @@ export function toGraph(d: LKData, w?: TimeWindow | null): { nodes: KnowledgeNod
   };
   (d.pages || []).filter(born).forEach((p) => {
     have.add(p.id); titles[p.id] = p.title;
+    // a page's state (none for most pages): now, or the last one recorded by the moment shown
+    const pev = h.page && h.page[p.id], pstate: string | undefined = w ? stateAt(pev, at) : p.state || undefined;
     const refs: any[] = []; const seen = new Set<string>();
     (p.claims || []).forEach((c: any) => (c.sources || []).forEach((s: any) => { if (!seen.has(s.sourceId + s.quote)) { seen.add(s.sourceId + s.quote); refs.push(ref(s.sourceId, s.quote)); } }));
     (p.sourceIds || []).forEach((id: string) => { if (!refs.some((r) => r.docId === id)) refs.push(ref(id)); });
     const claims = (p.claims || []).map((c: any) => '- ' + c.text + (c.origin === 'ai_inferred' ? '（AI 推断）' : '')).join('\n');
     const content = '# ' + p.title + '\n\n' + (p.markdown || '') + (claims ? '\n\n## 关键说法\n\n' + claims : '');
-    nodes.push({ id: p.id, title: p.title, type: (p.type === 'concept' ? 'concept' : 'page') as KnowledgeType, tags: (p.tags || []).map((t: string) => '#' + String(t).replace(/^#/, '')),
-      group: p.type || 'note', size: 5 + Math.min(6, (p.claims || []).length), resolved: true, createdAt: p.createdAt, mark: mark(p, h.page && h.page[p.id]),
+    nodes.push({ id: p.id, title: p.title, type: (p.type === 'concept' ? 'concept' : 'page') as KnowledgeType, tags: (p.tags || []).map((t: string) => '#' + String(t).replace(/^#/, '')).concat(pstate ? ['#' + pstate] : []),
+      group: p.type || 'note', size: 5 + Math.min(6, (p.claims || []).length), resolved: true, createdAt: p.createdAt, mark: mark(p, pev),
+      faded: pstate === 'Superseded' || pstate === 'Rejected', stateLabel: pstate,
       metadata: { summary: String(p.markdown || '').replace(/[#*`>\[\]]/g, '').trim().slice(0, 160), content, author: p.updatedBy || '', updatedAt: iso(p.updatedAt), folder: '知识页',
-        wordCount: words(p.markdown), status: (p.claims || []).some((c: any) => c.origin === 'verified') ? 'verified' : 'draft' },
+        wordCount: words(p.markdown), status: pstate === 'Confirmed' || (p.claims || []).some((c: any) => c.origin === 'verified') ? 'verified' : 'draft' },
       sourceReferences: refs });
   });
   (d.decisions || []).filter(born).forEach((x) => {
@@ -192,10 +196,20 @@ function idbAll(name: string): Promise<LKData | null> {
         qv.onsuccess = () => {
           const c = qv.result; if (!c) return;
           const k = String(c.key).split('|')[1], v = c.value, s = v && v.snapshot, m = (out.history as any)[k];
-          if (m && s && s.id) (m[s.id] = m[s.id] || []).push({ rev: v.rev, at: v.at, by: v.by, state: k === 'decision' ? s.state : k === 'relation' ? relStatus(s) : k === 'insight' ? s.status : undefined });
+          if (m && s && s.id) (m[s.id] = m[s.id] || []).push({ rev: v.rev, at: v.at, by: v.by, state: k === 'decision' || k === 'page' ? s.state : k === 'relation' ? relStatus(s) : k === 'insight' ? s.status : undefined });
           c.continue();
         };
-        t.oncomplete = () => { db.close(); ok(out); };
+        t.oncomplete = () => {
+          db.close();
+          // the history index each document carries fills in what was written on other devices
+          const merge = (kind: 'page' | 'decision' | 'relation' | 'insight', list: any[]) => (list || []).forEach((x) => {
+            const m = (out.history as any)[kind], have = new Set((m[x.id] || []).map((e: LKEvent) => e.rev));
+            (Array.isArray(x.hist) ? x.hist : []).forEach((e: LKEvent) => { if (e && e.rev > 0 && e.at > 0 && !have.has(e.rev)) (m[x.id] = m[x.id] || []).push({ rev: e.rev, at: e.at, by: e.by, state: e.state }); });
+            if (m[x.id]) m[x.id].sort((a: LKEvent, b: LKEvent) => a.rev - b.rev);
+          });
+          merge('page', out.pages); merge('decision', out.decisions); merge('relation', out.relations); merge('insight', out.insights || []);
+          ok(out);
+        };
         t.onerror = () => { db.close(); ok(null); };
       } catch (e) { db.close(); ok(null); }
     };

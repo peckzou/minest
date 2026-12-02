@@ -13,7 +13,7 @@
 //   v=6     .  .  M  .  .  .  .        M plinth with a statue
 //        u=-2 0  1  2  3  4  5  6
 
-import { key } from '@/core/grid';
+import { key, SIZE_X } from '@/core/grid';
 import { CLAIM } from '../grower';
 import { search } from '../frame';
 import { fits, rectFlat, startDistrict, type Town, Local } from '../town';
@@ -31,12 +31,12 @@ export function buildSquare(town: Town): boolean {
       const h = rectFlat(g, f, -2, top, k + 1, k + 1);
       if (h < 0) return null;
       const [cx, cz] = [f.x((k + 1) / 2, (k + 1) / 2), f.z((k + 1) / 2, (k + 1) / 2)];
-      const water = site.waterDist[Math.round(cx) + Math.round(cz) * 48]!;
+      const water = site.waterDist[Math.round(cx) + Math.round(cz) * SIZE_X]!;
       if (water < shore) return null;
       const d = Math.abs(cx - site.centre[0]) + Math.abs(cz - site.centre[1]);
       // Facing the default camera (from the south-east) with its open side: the hall to the north, the inn west.
       // Near a river (a crossing, a waterfront) is the best place for a square.
-      const rd = site.riverDist[Math.round(cx) + Math.round(cz) * 48]!;
+      const rd = site.riverDist[Math.round(cx) + Math.round(cz) * SIZE_X]!;
       const river = rd >= 4 && rd <= 8 ? -6 : 0;
       return { score: d + (h > 2 ? 4 : 0) + (f.r === 0 ? 0 : 4) + river, data: h };
     });
@@ -123,7 +123,7 @@ export function buildSmallSquare(town: Town): boolean {
     if (h < 0) return null;
     const cx = f.x(2, 2), cz = f.z(2, 2);
     const d = Math.abs(cx - site.centre[0]) + Math.abs(cz - site.centre[1]);
-    const rd = site.riverDist[cx + cz * 48]!;
+    const rd = site.riverDist[cx + cz * SIZE_X]!;
     return { score: d + (h > 2 ? 4 : 0) + (f.r === 0 ? 0 : 3) + (rd >= 3 && rd <= 7 ? -6 : 0), data: h };
   });
   if (!found) return false;

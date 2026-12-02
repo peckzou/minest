@@ -7,7 +7,7 @@
 // mirrors applyEdit's side effects for the edits the generator makes, and
 // the tests replay every list through the real applyEdit to prove it.
 //
-// Beside the world it keeps a claim map over the 48 × 48 columns, so the
+// Beside the world it keeps a claim map over the 84 × 84 columns, so the
 // districts do not build over each other and the street router knows where
 // it may go.
 

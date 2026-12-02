@@ -138,7 +138,7 @@ export function topOf(shape: ShapePlan, id: StructureId): { at: Vec3; size: numb
   const n = s.cells.length;
   // A floor region (a field, a lawn) lies in its cells; a building stands up through them.
   const y = id >= FLOOR_ID_BASE && id < EDGE_ID_BASE ? low * CELL_H + 0.15 : (top + 1) * CELL_H;
-  const columns = new Set(s.cells.map((c) => keyX(c) + keyZ(c) * 64)).size;
+  const columns = new Set(s.cells.map((c) => keyX(c) + keyZ(c) * 128)).size;
   return { at: [x / n, y, z / n], size: columns };
 }
 

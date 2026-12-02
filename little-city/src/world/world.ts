@@ -19,6 +19,7 @@ import {
   keyZ,
   neighbor,
   NO_CELL,
+  KEY_LEVEL_SHIFT,
   SIZE_Y,
   type CellKey,
   type Dir4,
@@ -42,13 +43,13 @@ export function emptyWorld(seed: number, terrainGen: 1 | 2 = 1): World {
 
 // ───────────────────────────────────────────────────────── questions ──
 
-/** A valid cell key inside the 48 × 64 × 48 grid (SIZE_X × SIZE_Y × SIZE_Z). */
+/** A valid cell key inside the SIZE_X × SIZE_Y × SIZE_Z grid. */
 export function cellInGrid(cell: unknown): cell is CellKey {
   return (
     typeof cell === 'number' &&
     Number.isInteger(cell) &&
     cell >= 0 &&
-    cell < SIZE_Y << 12 &&
+    cell < SIZE_Y << KEY_LEVEL_SHIFT &&
     inBounds(keyX(cell), keyY(cell), keyZ(cell))
   );
 }

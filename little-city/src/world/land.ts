@@ -30,7 +30,7 @@ import { baseOf, editsWith, islandOf, LAND_MAX, landEditable } from '@/terrain/l
 type LandEdit = Extract<Edit, { type: 'land' }>;
 
 const N = SIZE_X * SIZE_Z;
-const STEP = 1 << 12; // one level in a cell key
+const STEP = 1 << 14; // one level in a cell key
 const yes = { ok: true } as const;
 
 interface Column {

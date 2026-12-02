@@ -38,7 +38,7 @@ export default scenario({
       // The taller part opens onto it: one door at the terrace's level, facing east.
       check.equal(check.hasFeature({ type: 'door', variant: 'deck', on: [x, 1, z], dir: 1 }).length, 1, 'doors onto the terrace');
       // And no chimney stands on a terrace.
-      for (const c of check.features({ type: 'chimney', on: [x, 1, z] })) check.ok((c.cell! & 63) === x, 'chimneys stay on the pitched part');
+      for (const c of check.features({ type: 'chimney', on: [x, 1, z] })) check.ok((c.cell! & 127) === x, 'chimneys stay on the pitched part');
     }
     check.ok(terraces >= 2 && terraces <= 6, `${terraces} of 10 wings are terraces (p = 0.35)`);
     check.equal(check.applied('J05.roof-terrace'), terraces, 'terraces');
