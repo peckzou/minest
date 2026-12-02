@@ -579,7 +579,7 @@
       cannon.rotation.z = face.minute.rotation.z = -tau * timeOfDay/3600;
       intermediate.rotation.z = -cannon.rotation.z/3;
       sleeve.rotation.z = face.hour.rotation.z = -tau * timeOfDay/(12*3600);
-      face.seconds.rotation.z = escape.rotation.z;
+      face.seconds.rotation.z = escape.rotation.z - tau*(startClock%60)/60;
       face.moon.rotation = .14 - tau * timeOfDay / (59 * 86400);
       face.date.offset.y = (30-Math.floor(timeOfDay/86400)%31)/31;
       pendulum.rotation.z = .037 * Math.sin(Math.PI*time);
