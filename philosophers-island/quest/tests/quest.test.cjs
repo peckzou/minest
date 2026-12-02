@@ -115,3 +115,25 @@ t('the open world: every blueprint is a toolbox tool with a reason for each part
   n++; console.log('ok ' + n + ' direct sync into Personal Knowledge Base 5.0 (MinestLKStore) passes planWrite');
   console.log('\n' + n + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// ---- the tools' pictures (quest-figures.js): one for every tool, a beacon for every step, and the island's own copy of the stage
+(() => {
+  const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), dir = path.join(__dirname, '..');
+  const made = []; const win = { MinestFxStage: { model: (id) => made.push(id) }, MinestFxModels: { figure: Object.assign(() => ({}), { sky() {}, person() {}, star() {}, gear() {}, lerp() {} }) } };
+  new Function('window', fs.readFileSync(path.join(dir, 'quest-figures.js'), 'utf8').replace("typeof window !== 'undefined' ? window : this", 'window'))(win);
+  const src = fs.readFileSync(path.join(dir, 'quest-figures.js'), 'utf8');
+  t('every tool of the toolbox has a picture, with a beacon for each of its steps', () => {
+    Data.TOOLS.forEach((tool) => {
+      assert.ok(win.PIQuestFigures.has(tool.id), 'no picture for ' + tool.id);
+      const head = src.split("tool('" + tool.id + "'")[1].split('draw:')[0].split('spots:')[1];
+      assert.deepStrictEqual([...head.matchAll(/id: '([^']+)'/g)].map((x) => x[1]).sort(), tool.steps.map((s) => s.id).sort(), tool.id);
+    });
+    assert.deepStrictEqual(made, Data.TOOLS.map((x) => 'q:' + x.id));
+  });
+  t('the island carries its own copy of the stage, in step with the source', () => {
+    const out = execFileSync('/usr/bin/python3', [path.join(dir, 'build_stage.py'), '--check'], { encoding: 'utf8' });
+    assert.ok(/up to date/.test(out));
+    const page = fs.readFileSync(path.join(dir, '..', 'philosophers.html'), 'utf8');
+    assert.ok(page.indexOf('quest/quest-stage.js') < page.indexOf('quest/quest-figures.js') && page.indexOf('quest/quest-figures.js') < page.indexOf('quest/quest-ui.js'), 'stage, then figures, then the UI');
+  });
+})();

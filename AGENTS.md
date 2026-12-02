@@ -26,6 +26,10 @@
 - After editing `fxstage.js`, `fxmodels.js` or `frameworks.js` run `python3 tools/knowledge/apply_fx.py` (`--check` to verify). The pages' inlined My World is newer than `tools/knowledge/myworld.js`: never replace it whole from the source; `apply_fx.py` only adds the stage's lines.
 - Tests: `node --test tests/knowledge-fxstage/*.cjs`. Preview alone: `/tools/knowledge/fxstage-lab.html`.
 
+## Thinking models and the island's Thought Toolbox: pictures
+- `tools/toolkit/model-figures.js` gives each of the 106 thinking models (`tools/toolkit/data/models.json`) a picture on the live stage, with a beacon per step, drawn from what has been entered (counts and choices only). `cards/models.js` mounts it above the steps. After editing run `python3 tools/toolkit/build.py` (writes `toolkit.html`) and `node tests/toolkit/model-figures.test.cjs`. Preview one alone: `/tools/toolkit/figures-lab.html?m=<id>&fill=1`.
+- `philosophers-island/quest/quest-figures.js` does the same for the island's 10 tools (`quest-data.js` TOOLS); `quest-ui.js` shows it in the toolbox and in `runTool`. The island cannot load `tools/` when deployed, so it has its own generated copy of the stage: `philosophers-island/quest/quest-stage.js`. Never edit that file; after changing `tools/knowledge/fxstage.js` or the head of `fxmodels.js` run `python3 philosophers-island/quest/build_stage.py` (`--check`). Tests: `node philosophers-island/quest/tests/quest.test.cjs`. Preview: `/philosophers-island/quest/figures-lab.html?t=<id>&fill=1`.
+
 ## Knowledge hub in the app pages
 - `tools/knowledge/hub.js` is inlined into the big app pages. After editing it run `python3 tools/knowledge/apply_hub.py` (`--check` to verify). Versioned snapshots such as `iPhoneDuo-v2.1.html` are not patched by it.
 

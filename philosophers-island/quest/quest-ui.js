@@ -24,12 +24,12 @@
 
   // ------------------------------------------------------------------ the panel
   function open(v, side) { if (v) view = v; sideMode = !!side; ui.root.classList.add('on'); ui.root.classList.toggle('side', sideMode); if (V) { V.S.ui = true; if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } ui.key.classList.remove('new'); render(); }
-  function close() { ui.root.classList.remove('on'); api.closedAt = Date.now(); stopReplay(); if (V && !otherOpen()) V.S.ui = false; if (api.onClose) { var f = api.onClose; api.onClose = null; f(); } }
+  function close() { dropFig(); ui.root.classList.remove('on'); api.closedAt = Date.now(); stopReplay(); if (V && !otherOpen()) V.S.ui = false; if (api.onClose) { var f = api.onClose; api.onClose = null; f(); } }
   function isOpen() { return ui.root.classList.contains('on'); }
   var NAV = [['modes', '四种模式'], ['story', '· 故事'], ['challenge', '· 挑战'], ['explore', '· 自由探索'], ['builder', '· 知识构建'], null, ['pack', '知识背包'], ['tools', '思想工具箱'], ['cards', '五张卡片'], ['pkb', '个人知识库 5.0'], ['replay', '成长回放'], ['ability', '思考能力']];
   function render() {
     ui.nav.innerHTML = ''; NAV.forEach(function (n) { if (!n) { ui.nav.appendChild(el('hr')); return; } var b = el('button', view === n[0] ? 'on' : '', n[1]); b.onclick = function () { go(n[0]); }; ui.nav.appendChild(b); });
-    ui.body.innerHTML = ''; ui.body.scrollTop = 0; stopReplay(); ui.root.classList.toggle('game', !!api.game[view]);
+    dropFig(); ui.body.innerHTML = ''; ui.body.scrollTop = 0; stopReplay(); ui.root.classList.toggle('game', !!api.game[view]);
     var T = { modes: ['思想之旅', '从一无所知开始：发现问题，学会概念，用工具解决问题'], story: ['故事模式', '沿着岛上已有的地方，一关一关地学（共七关）'], challenge: ['哲学挑战', '用已经解锁的工具，解决独立的问题'], explore: ['自由探索', '岛上的每个地方都藏着一个问题'], builder: ['知识构建', '整理、连接、扩展你自己的知识体系'], pack: ['知识背包', '你的个人知识库：不看收了多少，看懂了多少'], tools: ['思想工具箱', '十件哲学与行动工具，解锁之后可以反复用、自由组合'], cards: ['五张卡片', 'Minest 的五张卡片，在岛上当工具用'], pkb: ['个人知识库 5.0', '三步大脑 · 概念工具箱 · 知识页与决策直通'], replay: ['知识成长回放', '你的知识网络是怎样从空白长出来的'], ability: ['思考能力', '只看你在任务里实际做了什么'] }[view] || api.titles[view] || ['', ''];
     ui.title.textContent = T[0]; ui.sub.textContent = T[1];
     (VIEWS[view] || VIEWS.modes)(ui.body);
@@ -54,20 +54,32 @@
   };
 
   // ------------------------------------------------------------------ the toolbox and the tool runner
+  /* each tool has a picture of its own (quest-figures.js on the live stage, quest-stage.js). One stage at a time:
+     in the toolbox it shows the tool whose card was last touched; in a tool it follows what is being written. */
+  var fig = null;
+  function dropFig() { if (fig) { try { fig.destroy(); } catch (e) {} fig = null; } }
+  function showFig(host, t, vals) { dropFig(); var PF = root.PIQuestFigures; host.innerHTML = ''; if (!PF || !PF.has(t.id)) return null; fig = PF.mount(host, t, vals); return fig; }
   VIEWS.tools = function (b) {
     add(b, el('p', 'dim', '工具在完成对应的任务后解锁。每个工具都写明了什么时候用、到哪里就不管用了。'));
+    var stageHost = el('div', 'piq-fig'), cap = el('p', 'dim piq-figcap'), firstOpen = D.TOOLS.filter(function (t) { return Q.tools()[t.id]; })[0] || D.TOOLS[0];
+    function preview(t, card) { showFig(stageHost, t); cap.textContent = t.name + ' · ' + t.en + '　点画面上的光点，看这一步问的是什么'; [].forEach.call(b.querySelectorAll('.piq-card.at'), function (x) { x.classList.remove('at'); }); if (card) card.classList.add('at'); }
+    if (root.PIQuestFigures && root.PIQuestFigures.has(firstOpen.id)) add(b, stageHost, cap);
     D.TOOLS.forEach(function (t) { var o = Q.tools()[t.id], q = D.QUESTS.filter(function (x) { return x.id === t.by; })[0];
-      var c = el('div', 'piq-card' + (o ? '' : ' lock')); add(c, el('b', '', t.name), el('span', 'dim', '　' + t.en + (o ? '　用过 ' + o.uses + ' 次' : '　完成第 ' + q.no + ' 关「' + q.title + '」后解锁')), el('p', '', '什么时候用：' + t.when), el('p', 'dim', '边界：' + t.limits));
+      var c = el('div', 'piq-card' + (o ? '' : ' lock')); c.addEventListener('click', function (e) { if (!e.target.closest('button')) preview(t, c); }); if (t === firstOpen) setTimeout(function () { if (view === 'tools' && stageHost.isConnected) preview(t, c); }, 0);
+      add(c, el('b', '', t.name), el('span', 'dim', '　' + t.en + (o ? '　用过 ' + o.uses + ' 次' : '　完成第 ' + q.no + ' 关「' + q.title + '」后解锁')), el('p', '', '什么时候用：' + t.when), el('p', 'dim', '边界：' + t.limits));
       if (o) add(c, btn('用它想一个问题', function () { runTool(t.id, { context: Q.mode() === 'story' ? 'free' : Q.mode() }); }, 'gold'), t.card ? btn(t.card.label, function () { openCard(t.card.card, t.card); }) : null);
       b.appendChild(c); });
   };
   /** the tool's own steps as a form; the tool's check answers what was actually entered */
   function runTool(id, o) {
-    o = o || {}; var t = D.tool(id), b = ui.body, vals = Object.assign({}, o.seed || {}); view = 'tools'; b.innerHTML = ''; ui.title.textContent = t.name; ui.sub.textContent = t.when;
+    o = o || {}; var t = D.tool(id), b = ui.body, vals = Object.assign({}, o.seed || {}); view = 'tools'; dropFig(); b.innerHTML = ''; ui.title.textContent = t.name; ui.sub.textContent = t.when;
     if (o.text) add(b, say(o.text));
-    var inputs = {}; t.steps.forEach(function (s) { var lab = el('label', '', s.label + (s.optional ? '（可以不填）' : '')); b.appendChild(lab);
-      if (s.type === 'choice') { var row = el('div'); s.options.forEach(function (op) { var x = btn(op[1], function () { vals[s.id] = op[0]; [].forEach.call(row.children, function (y) { y.classList.toggle('picked', y === x); }); }); if (vals[s.id] === op[0]) x.classList.add('picked'); row.appendChild(x); }); b.appendChild(row); }
-      else { var i = el(s.type === 'list' ? 'textarea' : 'input', 'piq-in'); if (s.hint) i.placeholder = s.hint; if (vals[s.id]) i.value = Array.isArray(vals[s.id]) ? vals[s.id].join('\n') : vals[s.id]; i.addEventListener('keydown', function (e) { e.stopPropagation(); }); inputs[s.id] = [i, s.type]; b.appendChild(i); } });
+    var figHost = el('div', 'piq-fig'), inputs = {};
+    function live() { var v = Object.assign({}, vals); Object.keys(inputs).forEach(function (k) { v[k] = inputs[k][1] === 'list' ? inputs[k][0].value.split('\n') : inputs[k][0].value; }); return v; }
+    b.appendChild(figHost); showFig(figHost, t, live);
+    function at(sid) { if (fig) { fig.select(sid); fig.wake(); } } t.steps.forEach(function (s) { var lab = el('label', '', s.label + (s.optional ? '（可以不填）' : '')); b.appendChild(lab);
+      if (s.type === 'choice') { var row = el('div'); s.options.forEach(function (op) { var x = btn(op[1], function () { vals[s.id] = op[0]; at(s.id); [].forEach.call(row.children, function (y) { y.classList.toggle('picked', y === x); }); }); if (vals[s.id] === op[0]) x.classList.add('picked'); row.appendChild(x); }); b.appendChild(row); }
+      else { var i = el(s.type === 'list' ? 'textarea' : 'input', 'piq-in'); if (s.hint) i.placeholder = s.hint; if (vals[s.id]) i.value = Array.isArray(vals[s.id]) ? vals[s.id].join('\n') : vals[s.id]; i.addEventListener('keydown', function (e) { e.stopPropagation(); }); i.addEventListener('focus', function () { at(s.id); }); i.addEventListener('input', function () { if (fig) fig.wake(); }); inputs[s.id] = [i, s.type]; b.appendChild(i); } });
     var out = el('div'); add(b, btn('检查我的推理', function () {
       Object.keys(inputs).forEach(function (k) { vals[k] = inputs[k][1] === 'list' ? inputs[k][0].value.split('\n') : inputs[k][0].value; });
       var r = t.check(vals); r.inputs = vals; out.innerHTML = '';
