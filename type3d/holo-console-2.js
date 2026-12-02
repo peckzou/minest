@@ -407,7 +407,7 @@ export function installHoloConsole(ctx) {
       lastStep = step;
     }
     // the page forms the real piece in the core: the layered Item steps aside until the next Item is started
-    const choice = [st.mode, s.step, s.material, s.font, st.colorHex].join('|');
+    const choice = [st.mode, st.word, s.step, s.material, s.font, st.colorHex].join('|');
     if (st.fab) hideItem = made = true; else if (lastFab) shown = choice; else if (hideItem && choice !== shown) hideItem = false;
     hideK += ((hideItem ? 1 : 0) - hideK) * ease(dt * 6); liftK += ((made ? 1 : 0) - liftK) * ease(dt * 6);   // the finished piece keeps the centre; the next Item is laid out above it
     if (!!st.fab !== lastFab) { lastFab = !!st.fab; if (st.fab) { fire(GR); setExplode(0); } else { doneT = 0; fire(0xffffff); } }
