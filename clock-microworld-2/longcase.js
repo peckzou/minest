@@ -525,20 +525,24 @@
     const clamp = n => Math.max(0,Math.min(1,n));
     const ease = n => n*n*(3-2*n);
     let nextHour=Math.floor(startClock/3600)+1;
-    let event, strikes=0, delivered=0, lockTime=0;
-    function release(time,count) {
-      event={time,count};
+    let event, queuedDemo, strikes=0, delivered=0, lockTime=0;
+    function release(time,count,automatic=false) {
+      event={time,count,automatic};
       delivered=0;
     }
     function updateStrike(time, onBlow) {
       for (;;) {
         const scheduled=nextHour*3600-startClock-warningTime;
-        if (!event && time>=scheduled) release(Math.max(scheduled,lockTime),hourCount(nextHour++));
+        if (!event && time>=scheduled) release(Math.max(scheduled,lockTime),hourCount(nextHour++),true);
         if (!event || time<event.time+warningTime+event.count*strikePeriod) break;
         for (;delivered<event.count;delivered++) onBlow?.(delivered+1,event.count);
         strikes+=event.count;
         lockTime=event.time+warningTime+event.count*strikePeriod;
         event=null;
+        if (queuedDemo !== undefined) {
+          release(lockTime,queuedDemo);
+          queuedDemo=undefined;
+        }
       }
       const age=event ? Math.max(0,time-event.time) : 0;
       const warningProgress=event ? clamp(age/warningTime) : 0;
@@ -593,7 +597,9 @@
       return strikeState;
     }
     return { frame, face, movement: m, update, demo(time) {
-      if (!event) release(time,hourCount(Math.floor((startClock+time)/3600)));
+      const count=hourCount(Math.floor((startClock+time)/3600));
+      if (!event) release(time,count);
+      else if (event.automatic) queuedDemo ??= count;
     } };
   }
   root.ClockLongcase = { createLongcase, material, mesh, box };
