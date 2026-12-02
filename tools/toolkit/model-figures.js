@@ -912,6 +912,182 @@
     }
   });
 
+  /* Moral dilemma — a fork where both ways cost something that matters. Look for a third way; and whichever is
+     taken, what was given up is still carried. */
+  tk('moral-dilemma', {
+    hint: 'Both roads cost something. Is there a third — and what will you still carry?', sky: [[0, '#181626'], [0.62, '#2c2840'], [0.62, '#2a2c26'], [1, '#181a16']],
+    spots: [{ id: 'options', x: 0, y: 60, ly: 132 }, { id: 'values', x: 0, y: -130, below: false }, { id: 'grid', x: -190, y: -20, ly: -70 }, { id: 'third', x: 0, y: -20, ly: -64 }, { id: 'decision', x: 190, y: -20, ly: -70 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, th = I.has('third') ? 1 : A.third, nv = I.n('values', 4, 2), dec = I.has('decision');
+      ctx.lineCap = 'round'; [[-1, '#8fd0ff'], [1, '#ffb38a']].forEach(function (s) { ctx.strokeStyle = K.rgba(s[1], 0.7); ctx.lineWidth = 26; ctx.beginPath(); ctx.moveTo(0, 150); ctx.quadraticCurveTo(0, 60, s[0] * 220, -10); ctx.stroke();
+        var x = s[0] * 190, y = -24; ctx.fillStyle = '#e8566c'; ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.bezierCurveTo(x - 20, y - 4, x - 8, y - 20, x, y - 8); ctx.bezierCurveTo(x + 8, y - 20, x + 20, y - 4, x, y + 12); ctx.fill(); ctx.strokeStyle = '#181626'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - 2, y - 10); ctx.lineTo(x + 3, y - 2); ctx.lineTo(x - 3, y + 4); ctx.lineTo(x + 1, y + 12); ctx.stroke(); });
+      ctx.strokeStyle = K.rgba('#9bffb4', 0.2 + th * 0.8); ctx.lineWidth = 12; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(0, 60); ctx.lineTo(0, -40); ctx.stroke(); ctx.setLineDash([]);
+      for (k = 0; k < nv; k++) { ctx.globalAlpha = k < I.n('values', 4) ? 1 : 0.3; star(ctx, -45 + k * 30, -130, 6, K.PAL[k + 1], 0.3); } ctx.globalAlpha = 1;
+      person(ctx, 0, 120, 56, '#fff3dc', { arms: 0.25 }); if (dec) { ctx.fillStyle = '#8a8f9c'; ctx.beginPath(); ctx.arc(14, 86, 9, 0, TAU); ctx.fill(); d.text('what remains', 44, 96, 9.5, 'rgba(255,255,255,.6)', 500, 'left'); }
+    }
+  });
+
+  /* Fair distribution — one loaf, several hands, and a knife that cuts differently for each principle: equal slices,
+     more for need, more for work, the last-fed first. */
+  tk('distributive-justice', {
+    hint: 'One loaf. The knife cuts differently for each idea of fair', sky: [[0, '#1a1720'], [1, '#2c2632']],
+    spots: [{ id: 'good', x: 0, y: 10, ly: 108 }, { id: 'claimants', x: 0, y: -140, below: false }, { id: 'principles', x: -250, y: 0, ly: 96 }, { id: 'grid', x: 250, y: 0, ly: 96 }, { id: 'decision', x: 0, y: 140, ly: 160 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('claimants', 6, 3), P = (st.by.principles.options || []).map(function (o) { return I.on('principles', o[0]); }), pi = P.indexOf(true), mode = pi < 0 ? (K.reduce ? 0 : Math.floor(t * 0.35) % 3) : pi % 3;
+      var W = [[1, 1, 1, 1, 1, 1], [3, 1, 2, 1, 1, 2], [1, 3, 1, 2, 2, 1]][mode].slice(0, n), tot = W.reduce(function (a, b) { return a + b; }, 0), a0 = -Math.PI / 2;
+      st.glow(0, 10, 120, '#ffcf8a', 0.2 + A.good * 0.2);
+      for (k = 0; k < n; k++) { var w = W[k] / tot * TAU, mid = a0 + w / 2, off = 5; ctx.fillStyle = K.mix('#d9a05a', K.PAL[k], 0.35); ctx.beginPath(); ctx.moveTo(Math.cos(mid) * off, 10 + Math.sin(mid) * off); ctx.arc(Math.cos(mid) * off, 10 + Math.sin(mid) * off, 76, a0, a0 + w); ctx.fill(); ctx.strokeStyle = '#7a4a1a'; ctx.lineWidth = 2; ctx.stroke();
+        var px = Math.cos(mid) * 150, py = 10 + Math.sin(mid) * 110; ctx.globalAlpha = k < Math.max(3, I.n('claimants', 6)) ? 1 : 0.3; person(ctx, px, py + 20, 40, K.PAL[k], { arms: 0.6 }); ctx.globalAlpha = 1; a0 += w; }
+      d.text(['equal shares', 'by need', 'by contribution'][mode], 0, 104, 11, '#ffe9a8', 700);
+      P.forEach(function (on, i) { ctx.fillStyle = on ? '#ffd166' : 'rgba(255,255,255,.18)'; st.rr(-276, -40 + i * 14, 52, 9, 3); ctx.fill(); });
+      for (k = 0; k < 3; k++) { ctx.fillStyle = I.has('grid') ? '#8fd0ff' : 'rgba(255,255,255,.2)'; ctx.fillRect(232 + k * 14, 20 - (k + 1) * 12, 10, (k + 1) * 12); }
+      ctx.save(); ctx.translate(96, -64); ctx.rotate(0.8 + (K.reduce ? 0 : Math.sin(t * 2) * 0.1)); ctx.fillStyle = '#cfd6e6'; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(48, 0); ctx.lineTo(0, 6); ctx.fill(); ctx.fillStyle = '#5a3a26'; ctx.fillRect(-22, -4, 22, 9); ctx.restore();
+    }
+  });
+
+  /* Role reversal — change places. The act is the same; only who stands at which end of it has changed. */
+  tk('role-reversal', {
+    hint: 'Change places. Same act — now you are the one it is done to', sky: [[0, '#151a2a'], [0.8, '#252c46'], [0.8, '#2a2a30'], [1, '#18181c']],
+    spots: [{ id: 'action', x: 0, y: -10, ly: -130 }, { id: 'other', x: 170, y: 40, ly: 132 }, { id: 'swap', x: 0, y: 110, ly: 150 }, { id: 'accept', x: -250, y: -100, below: false }, { id: 'adjust', x: 250, y: -100, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, sw = I.has('swap') ? 1 : A.swap, u = K.reduce ? sw : K.clamp(sw * (0.5 + 0.5 * Math.sin(t * 0.8 - 1.2)) * 1.6, 0, 1), ai = I.idx('accept');
+      var xa = lerp(-170, 170, u), xb = lerp(170, -170, u), arc = Math.sin(u * Math.PI) * 30;
+      d.arrow(-110, -10, 110, -10, '#ffd166', 5 + A.action * 3); d.text('the act', 0, -32, 11, '#ffe9a8', 700);
+      person(ctx, xa, 104 - arc, 96, '#8fd0ff', { arms: 0.3, stride: u > 0.05 && u < 0.95 ? Math.sin(t * 8) : 0 }); person(ctx, xb, 104 + arc * 0.3, 96, '#ffb38a', { arms: 0.3, stride: u > 0.05 && u < 0.95 ? Math.sin(t * 8 + 2) : 0 });
+      d.text('me', xa, 124, 11, '#8fd0ff', 800); d.text('them', xb, 124, 11, '#ffb38a', 800);
+      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.ellipse(0, 104, 170, 26, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = ai < 0 ? 'rgba(255,255,255,.2)' : ['#9bffb4', '#ffd166', '#ff7a6a'][ai]; ctx.beginPath(); ctx.arc(-250, -100, 14, 0, TAU); ctx.fill(); ctx.strokeStyle = I.has('adjust') ? '#9bffb4' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(250, -100, 13, 0.6, TAU - 0.3); ctx.stroke();
+    }
+  });
+
+  /* Payoff matrix — a two-by-two board between two players. Each square holds what both get. A move that is best
+     whatever the other does is dominant; a square neither wants to leave alone is stable. */
+  tk('payoff-matrix', {
+    hint: 'Four squares between two players. Which square would neither leave alone?', sky: [[0, '#121826'], [1, '#1c2840']],
+    spots: [{ id: 'players', x: -230, y: 20, ly: 110 }, { id: 'my-options', x: -130, y: 20, lx: -130, ly: -110 }, { id: 'grid', x: 0, y: 20, ly: 130 }, { id: 'dominant', x: 230, y: -90, below: false }, { id: 'stable', x: 230, y: 96 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, r, c, V = [[3, 3], [0, 5], [5, 0], [1, 1]], g = I.has('grid'), di = I.idx('dominant'), sb = I.has('stable');
+      person(ctx, -230, 70, 70, '#8fd0ff', { arms: 0.3 }); person(ctx, 0, -110, 50, '#ffb38a', { arms: 0.3 });
+      for (r = 0; r < 2; r++) for (c = 0; c < 2; c++) { var x = -100 + c * 100, y = -70 + r * 90, v = V[r * 2 + c], st2 = sb && r === 1 && c === 1; ctx.fillStyle = st2 ? 'rgba(155,255,180,.22)' : '#17203a'; st.rr(x, y, 94, 84, 8); ctx.fill(); ctx.strokeStyle = st2 ? '#9bffb4' : 'rgba(255,255,255,.25)'; ctx.lineWidth = st2 ? 2.4 : 1; ctx.stroke();
+        [0, 1].forEach(function (p) { for (var k = 0; k < 5; k++) { ctx.fillStyle = g && k < v[p] ? (p ? '#ffb38a' : '#8fd0ff') : 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(x + 15 + k * 16, y + 28 + p * 28, 6, 0, TAU); ctx.fill(); } }); }
+      if (di === 0 || A.dominant > 0.3) d.arrow(-124, -26, -124, 60, '#8fd0ff', 3);
+      [0, 1].forEach(function (r) { ctx.fillStyle = r < I.n('my-options', 2) ? '#8fd0ff' : 'rgba(143,208,255,.3)'; st.rr(-150, -40 + r * 90, 40, 22, 5); ctx.fill(); });
+      d.text(di < 0 ? 'a best move either way?' : di === 0 ? 'yes' : 'no', 230, -66, 10.5, 'rgba(255,255,255,.7)'); star(ctx, 230, 84, sb ? 7 : 4, sb ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Framing — one wide scene, and several picture frames laid over it. Each frame shows something true and leaves the
+     rest outside its edge. A fair frame is a wider one. */
+  tk('framing-analysis', {
+    hint: 'One scene, several frames. What is left outside each edge?', sky: [[0, '#8fc8e8'], [0.6, '#dcefe6'], [0.6, '#6a9a5a'], [1, '#3a6a3a']], light: true,
+    spots: [{ id: 'issue', x: 0, y: -150, below: false }, { id: 'frames', x: -150, y: -10, ly: 76 }, { id: 'grid', x: 120, y: 30, ly: 110 }, { id: 'clues', x: -250, y: 130 }, { id: 'reframe', x: 250, y: 130 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('frames', 4, 2), rf = I.has('reframe') ? 1 : A.reframe, cl = (I.v('clues') || []).length;
+      ctx.fillStyle = '#7a8a9a'; ctx.fillRect(-230, -60, 60, 80); ctx.fillStyle = '#5a5a66'; ctx.fillRect(-200, -100, 14, 44); for (k = 0; k < 4; k++) { ctx.fillStyle = 'rgba(120,120,130,.5)'; ctx.beginPath(); ctx.arc(-190 + k * 16, -112 - k * 12, 10 + k * 4, 0, TAU); ctx.fill(); }
+      for (k = 0; k < 4; k++) person(ctx, -110 + k * 26, 30, 30, '#3a4a6a', { arms: 0.5 }); ctx.fillStyle = '#e8566c'; ctx.fillRect(-116, -30, 80, 16);
+      ctx.fillStyle = '#5fb8e6'; ctx.beginPath(); ctx.moveTo(40, 60); ctx.quadraticCurveTo(120, 20, 280, 50); ctx.lineTo(280, 90); ctx.quadraticCurveTo(140, 60, 40, 90); ctx.fill(); for (k = 0; k < 3; k++) { ctx.fillStyle = '#2f6a3a'; ctx.beginPath(); ctx.arc(180 + k * 34, -10 - (k % 2) * 10, 24, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a3a26'; ctx.fillRect(177 + k * 34, 8, 6, 22); }
+      var F = [[-240, -130, 110, 160, '#c9783a'], [-126, -50, 110, 100, '#7d63d6'], [130, -50, 150, 150, '#2a8fa0'], [20, 20, 120, 90, '#b0406a']];
+      for (k = 0; k < n; k++) { var f = F[k], wob = K.reduce ? 0 : Math.sin(t + k) * 3; ctx.globalAlpha = (k < I.n('frames', 4) ? 1 : 0.4) * (1 - rf * 0.6); ctx.strokeStyle = f[4]; ctx.lineWidth = 7; ctx.strokeRect(f[0] + wob, f[1], f[2], f[3]); ctx.strokeStyle = '#f3e6c8'; ctx.lineWidth = 2; ctx.strokeRect(f[0] + wob + 5, f[1] + 5, f[2] - 10, f[3] - 10); } ctx.globalAlpha = 1;
+      if (rf > 0.05) { ctx.globalAlpha = rf; ctx.strokeStyle = '#1b2036'; ctx.lineWidth = 8; ctx.strokeRect(-262, -140, 544, 250); ctx.globalAlpha = 1; }
+      for (k = 0; k < 5; k++) { ctx.fillStyle = k < cl ? '#1b2036' : 'rgba(27,32,54,.2)'; ctx.beginPath(); ctx.arc(-274 + k * 12, 110, 4, 0, TAU); ctx.fill(); }
+    }
+  });
+
+  /* Conflict lens — a tug of war on a slope. One side has more hands and the higher ground; stakes driven in behind
+     it keep the rope from moving; and still, somewhere, the rope is fraying. */
+  tk('conflict-lens', {
+    hint: 'A tug of war on a slope. Who has the high ground — and where is the rope fraying?', sky: [[0, '#1a1622'], [1, '#2e2434']],
+    spots: [{ id: 'situation', x: 0, y: -140, below: false }, { id: 'groups', x: 0, y: 20, ly: 110 }, { id: 'grid', x: -220, y: -80, below: false }, { id: 'maintain', x: -270, y: 10, lx: -250, ly: 96 }, { id: 'change', x: 60, y: 30, lx: 180, ly: 110 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, mt = (I.v('maintain') || []).length, ch = I.has('change') || A.change > 0.3, sh = K.reduce ? 0 : Math.sin(t * 3) * 4 - (ch ? Math.sin(t * 0.7) * 10 : 0);
+      function gy(x) { return 40 + x * 0.12; }
+      ctx.fillStyle = '#3a3044'; ctx.beginPath(); ctx.moveTo(-320, 176); ctx.lineTo(-320, gy(-320)); ctx.lineTo(320, gy(320)); ctx.lineTo(320, 176); ctx.fill();
+      ctx.strokeStyle = '#d9c4a3'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-250 + sh, gy(-250) - 44); ctx.lineTo(230 + sh, gy(230) - 44); ctx.stroke();
+      for (k = 0; k < 6; k++) { var x = -230 + k * 30 + sh; person(ctx, x, gy(x), 56, '#ffd166', { lean: -0.3, arms: 0.3 }); } for (k = 0; k < 2; k++) { var x2 = 170 + k * 34 + sh; person(ctx, x2, gy(x2), 50, '#8fd0ff', { lean: 0.35, arms: 0.3 }); }
+      for (k = 0; k < Math.max(mt, 1); k++) { ctx.globalAlpha = k < mt ? 1 : 0.3; ctx.fillStyle = '#8a6a4a'; ctx.fillRect(-296 + k * 10, gy(-290) - 30, 6, 34); } ctx.globalAlpha = 1;
+      ctx.fillStyle = '#e8566c'; ctx.fillRect(sh - 3, gy(0) - 58, 6, 28);
+      if (ch) { ctx.strokeStyle = '#ff9f6b'; ctx.lineWidth = 2; for (k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(60 + sh, gy(60) - 44); ctx.lineTo(60 + sh + Math.cos(k * 1.6) * 12, gy(60) - 44 + Math.sin(k * 1.6) * 12); ctx.stroke(); } }
+      for (k = 0; k < 2; k++) { ctx.fillStyle = I.has('grid') ? ['#ffd166', '#8fd0ff'][k] : 'rgba(255,255,255,.2)'; ctx.fillRect(-240 + k * 22, -70 - (k ? 14 : 40), 16, k ? 14 : 40); }
+    }
+  });
+
+  /* Voting rules — the same pile of ballots goes through three counting machines, and three different flags come out.
+     The count is not only counting. */
+  tk('social-choice', {
+    hint: 'The same ballots through three machines. Do the same flags come out?', sky: [[0, '#141826'], [1, '#222a42']],
+    spots: [{ id: 'options', x: -250, y: -100, below: false }, { id: 'prefs', x: -230, y: 30, ly: 96 }, { id: 'grid', x: 0, y: 30, ly: 130 }, { id: 'agree', x: 230, y: 30, ly: 130 }, { id: 'rule', x: 230, y: -120, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, no = I.n('options', 4, 3), ai = I.idx('agree'), cols = ['#ff8a6b', '#8fd0ff', '#9bffb4', '#ffd166'], win = ai === 0 ? [0, 0, 0] : [0, 1, 2];
+      for (k = 0; k < no; k++) { ctx.fillStyle = K.rgba(cols[k], k < Math.max(3, I.n('options', 4)) ? 1 : 0.3); ctx.beginPath(); ctx.arc(-280 + k * 22, -100, 8, 0, TAU); ctx.fill(); }
+      for (k = 0; k < 7; k++) { ctx.fillStyle = '#f3efe4'; st.rr(-256 + k * 3, 44 - k * 6, 50, 8, 2); ctx.fill(); [0, 1, 2].forEach(function (j) { ctx.fillStyle = cols[(k + j) % 3]; ctx.fillRect(-250 + k * 3 + j * 13, 46 - k * 6, 9, 4); }); }
+      ['most first choices', 'two rounds', 'points for rank'].forEach(function (nm, i) { var y = -70 + i * 80; d.arrow(-190, 30, -76, y, 'rgba(255,255,255,.3)', 1.6, [4, 5]); ctx.fillStyle = '#2a3250'; st.rr(-70, y - 26, 140, 52, 8); ctx.fill(); ctx.strokeStyle = K.rgba('#c4a6ff', 0.5 + A.grid * 0.5); ctx.lineWidth = 1.6; ctx.stroke(); gear(ctx, -40, y, 13, 8, t * (i % 2 ? -1 : 1), '#c4a6ff'); d.text(nm, 20, y, 10, '#e6dcff', 600);
+        d.arrow(74, y, 190, y, 'rgba(255,255,255,.3)', 1.6); ctx.strokeStyle = '#e9e4d8'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(206, y + 20); ctx.lineTo(206, y - 22); ctx.stroke(); ctx.fillStyle = I.has('grid') ? cols[win[i]] : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.moveTo(206, y - 22); ctx.lineTo(236 + (K.reduce ? 0 : Math.sin(t * 3 + i) * 2), y - 14); ctx.lineTo(206, y - 6); ctx.fill(); });
+      star(ctx, 264, -120, I.has('rule') ? 7 : 4, I.has('rule') ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Zone of proximal development — three rings: what I can do alone, what I can reach with a hand held out, and what
+     is beyond reach for now. Teaching lives in the middle ring; the scaffold comes down as the inner ring grows. */
+  tk('zpd-plan', {
+    hint: 'Alone, with a hand held out, out of reach — work in the middle ring', sky: [[0, '#131a28'], [1, '#1e2c40']],
+    spots: [{ id: 'skill', x: 0, y: -160, below: false }, { id: 'alone', x: 0, y: 20, ly: 50 }, { id: 'withhelp', x: 0, y: -76, ly: -100 }, { id: 'outofreach', x: 0, y: 146, ly: 168 }, { id: 'support', x: 150, y: -30, lx: 200, ly: -110, al: 'left' }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, na = I.n('alone', 6), nh = I.n('withhelp', 6), no = I.n('outofreach', 6), sp = (I.v('support') || []).length, gr = K.reduce ? 0 : Math.sin(t * 0.8) * 4;
+      ctx.fillStyle = K.rgba('#5a6278', 0.35 + A.outofreach * 0.2); ctx.beginPath(); ctx.arc(0, 10, 150, 0, TAU); ctx.fill(); ctx.fillStyle = K.rgba('#ffd166', 0.35 + A.withhelp * 0.25); ctx.beginPath(); ctx.arc(0, 10, 104, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -t * 8; ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = K.rgba('#5fd08a', 0.75 + A.alone * 0.25); ctx.beginPath(); ctx.arc(0, 10, 52 + gr, 0, TAU); ctx.fill();
+      function dots(n, r, col) { for (k = 0; k < n; k++) { var a = k * 1.05 - 1.2; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(Math.cos(a) * r, 10 + Math.sin(a) * r, 5, 0, TAU); ctx.fill(); } }
+      dots(na, 30, '#0e2a1a'); dots(nh, 80, '#5a3a0a'); dots(no, 128, '#c0c6d4');
+      person(ctx, -8, 34, 40, '#fff3dc', { arms: 0.2, armR: 0.8 }); person(ctx, 60, 10, 50, '#8fd0ff', { arms: 0.8, armR: 0.2 }); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, 4); ctx.lineTo(48, -16); ctx.stroke();
+      for (k = 0; k < 5; k++) { var on = k < sp; ctx.strokeStyle = on ? '#d9b38a' : 'rgba(217,179,138,.2)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(110 + k * 12, 80); ctx.lineTo(110 + k * 12, -70); ctx.stroke(); if (k < 4) { ctx.beginPath(); ctx.moveTo(110 + k * 12, -40 + k * 28); ctx.lineTo(122 + k * 12, -40 + k * 28); ctx.stroke(); } }
+    }
+  });
+
+  /* Weighted decision — each option is a tower built of blocks, one block for each thing that matters, as tall as it
+     counts. Then the heart points at one of them, and if it is not the tallest, something is missing from the list. */
+  tk('weighted-decision', {
+    hint: 'Towers of what matters. Does the heart point at the tallest?', sky: [[0, '#151a2a'], [0.86, '#252c46'], [0.86, '#2c2a26'], [1, '#1a1816']],
+    spots: [{ id: 'options', x: 0, y: 130, ly: 156 }, { id: 'criteria', x: -250, y: -40, below: false }, { id: 'grid', x: 0, y: -20, ly: -150 }, { id: 'gut', x: 250, y: -90, below: false }, { id: 'check', x: 250, y: 100 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, j, nc = I.n('criteria', 5, 3), gi = I.idx('gut'), H = [[30, 20, 34, 14, 22], [22, 38, 16, 26, 12], [36, 12, 20, 30, 18]], g = I.has('grid');
+      for (k = 0; k < 3; k++) { var x = -110 + k * 110, y = 116; for (j = 0; j < nc; j++) { var h = (g ? H[k][j] : 16) * e.intro; ctx.fillStyle = K.rgba(K.PAL[j], j < I.n('criteria', 5) || j < 3 ? 0.95 : 0.3); st.rr(x - 30, y - h, 60, h - 2, 3); ctx.fill(); y -= h; } d.text(String.fromCharCode(65 + k), x, 130, 13, '#fff', 800);
+        if (g && k === 2) star(ctx, x, y - 14, 5, '#ffd166', 0.3); }
+      for (j = 0; j < nc; j++) { ctx.fillStyle = K.PAL[j]; st.rr(-280, -20 + j * 16, 16 + (5 - j) * 9, 10, 3); ctx.fill(); }
+      var hx = gi < 0 ? 250 : -110 + (gi === 0 ? 1 : gi === 1 ? 2 : 0) * 110, hb = 1 + (K.reduce ? 0 : Math.sin(t * 4) * 0.08); ctx.save(); ctx.translate(250, -90); ctx.scale(hb * 1.5, hb * 1.5); ctx.fillStyle = '#ff6b8a'; ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(-14, -3, -6, -13, 0, -5); ctx.bezierCurveTo(6, -13, 14, -3, 0, 9); ctx.fill(); ctx.restore(); if (gi >= 0) d.arrow(232, -76, hx + 20, -70, '#ff6b8a', 2.4, [5, 5]);
+      d.text(I.has('check') ? 'compared' : 'compare', 250, 88, 11, I.has('check') ? '#9bffb4' : 'rgba(255,255,255,.5)', 700);
+    }
+  });
+
+  /* Gain and loss — one glass, two labels. "Half full" and "half empty" are the same water; the plain mark on the
+     side says how much. */
+  tk('gain-loss-framing', {
+    hint: 'The same water, two labels. Read the mark on the glass', sky: [[0, '#151c2c'], [0.82, '#25304a'], [0.82, '#3a3028'], [1, '#221c16']],
+    spots: [{ id: 'original', x: -180, y: -60, lx: -180, ly: -110 }, { id: 'frame', x: -250, y: 60 }, { id: 'reframe', x: 180, y: -60, lx: 180, ly: -110 }, { id: 'numbers', x: 0, y: 30, ly: 132 }, { id: 'changed', x: 250, y: 60 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, fi = I.idx('frame'), ci = I.idx('changed'), nm = I.has('numbers') || A.numbers > 0.3, wv = K.reduce ? 0 : Math.sin(t * 2) * 2;
+      st.glow(0, 20, 110, '#8fd0ff', 0.18); ctx.save(); ctx.beginPath(); ctx.moveTo(-46, -80); ctx.lineTo(46, -80); ctx.lineTo(36, 100); ctx.lineTo(-36, 100); ctx.closePath(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(-50, -90, 100, 200); ctx.fillStyle = '#4fa8e0'; ctx.beginPath(); ctx.moveTo(-50, 10 + wv); ctx.quadraticCurveTo(0, 10 - wv * 2, 50, 10 + wv); ctx.lineTo(50, 110); ctx.lineTo(-50, 110); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = '#e6f0ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-46, -80); ctx.lineTo(-36, 100); ctx.lineTo(36, 100); ctx.lineTo(46, -80); ctx.stroke();
+      if (nm) { for (k = 0; k <= 4; k++) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(40 - k * 0.6, 100 - k * 45); ctx.lineTo(54, 100 - k * 45); ctx.stroke(); } d.text('50%', 74, 10, 12, '#fff', 800); }
+      [[-180, '“half full”', '#9bffb4', fi === 0 || fi < 0], [180, '“half empty”', '#ff9f9f', fi === 1 || I.has('reframe')]].forEach(function (b) { ctx.globalAlpha = b[3] ? 1 : 0.35; ctx.fillStyle = '#12182a'; st.rr(b[0] - 62, -80, 124, 40, 20); ctx.fill(); ctx.strokeStyle = b[2]; ctx.lineWidth = 1.8; ctx.stroke(); d.text(b[1], b[0], -60, 13, b[2], 700); d.arrow(b[0] + (b[0] < 0 ? 64 : -64), -50, b[0] < 0 ? -52 : 52, -10, b[2], 1.6, [3, 4]); }); ctx.globalAlpha = 1;
+      ctx.fillStyle = fi < 0 ? 'rgba(255,255,255,.2)' : '#ffd166'; ctx.beginPath(); ctx.arc(-250, 46, 10, 0, TAU); ctx.fill(); d.text(ci < 0 ? '?' : ci === 0 ? '≠' : '=', 250, 44, 20, ci < 0 ? 'rgba(255,255,255,.4)' : '#ffd166', 800);
+    }
+  });
+
+  /* Satisficing — set the bar at "good enough" and take the first that clears it. Higher stakes, higher bar; but
+     there is always a point where looking further costs more than it finds. */
+  tk('satisficing', {
+    hint: 'Set the bar at good enough. Take the first that clears it', sky: [[0, '#151a28'], [0.84, '#243048'], [0.84, '#2e3a2c'], [1, '#1a2218']],
+    spots: [{ id: 'decision', x: -250, y: -110, below: false }, { id: 'musts', x: 0, y: -30, lx: 0, ly: -150 }, { id: 'stakes', x: -110, y: 30, lx: -200, ly: 30, al: 'right' }, { id: 'stop', x: 250, y: -110, below: false }, { id: 'chosen', x: 190, y: 100, ly: 140 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, nm = I.n('musts', 5), si = I.idx('stakes'), by = 30 - nm * 12 - (si === 1 ? 26 : 0), ch = I.has('chosen');
+      ctx.strokeStyle = '#e9e4d8'; ctx.lineWidth = 5; [-110, 110].forEach(function (x) { ctx.beginPath(); ctx.moveTo(x, 110); ctx.lineTo(x, -110); ctx.stroke(); }); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-110, by); ctx.lineTo(110, by); ctx.stroke(); d.text('good enough', 0, by - 16, 10.5, '#ffd166', 700);
+      for (k = 0; k < Math.max(nm, 1); k++) { ctx.fillStyle = k < nm ? '#ffd166' : 'rgba(255,209,102,.25)'; ctx.fillRect(-126, 24 - k * 12, 12, 9); }
+      var u = K.reduce ? 0.5 : (t * 0.22) % 1, tr = Math.floor(K.reduce ? 2 : t * 0.22) % 3, ok = tr === 2, apex = ok ? by - 34 : by + 20; var jx = lerp(-200, 190, u), jy = 110 - Math.sin(u * Math.PI) * (110 - apex);
+      person(ctx, ok || u < 0.5 ? jx : Math.min(jx, -20), ok || u < 0.5 ? jy : 110, 44, ok ? '#9bffb4' : '#b9c2d6', { arms: 0.8, stride: 0.8 });
+      [-260, -230].forEach(function (x, i) { person(ctx, x, 110, 40, 'rgba(185,194,214,.5)', {}); });
+      if (ch) { st.glow(190, 80, 50, '#9bffb4', 0.5); star(ctx, 190, 60, 7, '#9bffb4', 0.3); }
+      var pi = I.idx('stop'); ctx.strokeStyle = pi < 0 ? 'rgba(255,255,255,.3)' : '#ff9f6b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(250, -110, 14, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(250, -110); ctx.lineTo(250, -120); ctx.moveTo(250, -110); ctx.lineTo(258, -106); ctx.stroke();
+    }
+  });
+
   // END FIGURES
   root.MinestModelFigures = { ids: ids, has: function (id) { return ids.indexOf(id) >= 0; } };
 })(typeof window !== 'undefined' ? window : this);
