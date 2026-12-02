@@ -14,8 +14,17 @@ const BASE = {
   print: [['white-resin','白色合成肌理',0xf2f5f4],['carbon','碳纤维',0x26323a],['titanium','钛合金粉',0xa8b4bd],['ceramic','陶瓷浆料',0xd9d4c7],['amber-polymer','琥珀聚合物',0xd28730]],
   carve: [['walnut','黑胡桃',0x493123],['oak','白橡木',0xb89264],['aluminium','航空铝',0xaeb9c1],['brass','黄铜',0xb98435],['obsidian','黑曜石',0x1a2027]],
   card: [['silk','丝带织锦',0xb62558],['brass','锻金金属',0xc8992f],['ivory','象牙纸',0xe8ddc5],['carbon','碳纤维',0x242d35],['holo','全息薄膜',0x5ecbe8]],
-};
-const FALLBACK = [['alloy','拉丝合金',0x9eaab4],['glass','光学玻璃',0x6cc7dc],['ceramic','工程陶瓷',0xdad8cc],['carbon','碳纤维',0x26323a],['crystal','人造晶体',0x8ad9ce]];
+  install: [['copper-wire','紫铜导线',0xb5673a],['brass','黄铜灯座',0xb98435],['steel','不锈钢架',0xaab4bc],['acrylic','亚克力罩',0xbfe8f2],['blackened','发黑钢',0x23292e]],
+  jelly: [['gelatin','明胶',0xf2c9d0],['agar','琼脂',0xdff0d2],['silicone','食品硅胶',0xcfe6f5],['pectin','果胶',0xf5c86a],['konjac','魔芋胶',0xe9e4da]],
+  blocks: [['abs','ABS 塑料',0xd83a34],['maple','枫木',0xd9b98a],['aluminium','阳极铝',0x9fb6c9],['rubber','软胶',0x2f6fb5],['glow','夜光树脂',0xa8f0b0]],
+  build: [['red-brick','红砖',0xa8492f],['concrete','清水混凝土',0xa9aaa6],['steel-beam','工字钢',0x5c6670],['glass-block','玻璃砖',0xa7dce8],['sandstone','砂岩',0xcfb184]],
+  ice: [['clear-ice','透明冰',0xd6f1fb],['frost','霜冰',0xeef7fa],['glacier','冰川蓝冰',0x7fc4e6],['dry-ice','干冰',0xe9edf0],['black-ice','黑冰',0x2a3a48]],
+  stone: [['marble','大理石',0xe9e6df],['granite','花岗岩',0x8a8a88],['basalt','玄武岩',0x33373b],['jade','青玉',0x7fb59a],['travertine','洞石',0xd6c4a4]],
+  rune: [['slate','板岩',0x3d444b],['bone','兽骨',0xe5dcc6],['bronze','青铜',0x7d6a3d],['obsidian','黑曜石',0x1a2027],['moonstone','月光石',0xc9d7ee]],
+  grow: [['moss','苔藓',0x5c8a3e],['ivy','常春藤',0x2f6b3a],['bamboo','竹',0xa9b96a],['coral','珊瑚',0xe8826b],['mycelium','菌丝',0xe9e2d0]],
+  orb: [['crystal','水晶',0xdff4fa],['amber','琥珀',0xd28730],['plasma','等离子玻璃',0x9a7cf0],['pearl','珍珠',0xf1ece2],['smoke','烟晶',0x5a6068]],
+  trophy: [['gold','镀金',0xd4a83a],['silver','纯银',0xc9cfd4],['bronze','青铜',0x9a6a3a],['crystal','水晶',0xdff4fa],['ebony','乌木底座',0x221a16]],
+};const FALLBACK = [['alloy','拉丝合金',0x9eaab4],['glass','光学玻璃',0x6cc7dc],['ceramic','工程陶瓷',0xdad8cc],['carbon','碳纤维',0x26323a],['crystal','人造晶体',0x8ad9ce]];
 export function materialsFor(mode) { return (BASE[mode] || FALLBACK).map(([id, zh, color]) => ({ id, zh, color })); }
 export function clampIndex(i, n) { return Math.max(0, Math.min(n - 1, i)); }
 export function newSetup(mode = 'neon') { return { mode, step: 0, material: materialsFor(mode)[0].id, font: FONT_FACES[0].id, color: null, ready: false }; }
