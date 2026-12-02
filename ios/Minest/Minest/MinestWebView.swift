@@ -335,7 +335,11 @@ public struct MinestWebView: UIViewRepresentable {
         configuration.userContentController.add(bridge, name: MinestBridge.primaryHandlerName)
         configuration.userContentController.add(bridge, name: MinestBridge.legacyHandlerName)
         
+        // offline V1: the page and everything it loads come from minest://app (MinestOffline.swift)
+        configuration.setURLSchemeHandler(MinestSchemeHandler.shared, forURLScheme: MinestOffline.scheme)
+
         let webView = CustomWKWebView(frame: .zero, configuration: configuration)
+        context.coordinator.webView = webView
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         
@@ -387,9 +391,15 @@ public struct MinestWebView: UIViewRepresentable {
     public final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         var parent: MinestWebView
         private var hasLoadedOnce = false
-        
+        weak var webView: WKWebView?
+
         init(_ parent: MinestWebView) {
             self.parent = parent
+            super.init()
+        }
+
+        static func bundledPage() -> URL? {
+            (UIDevice.current.userInterfaceIdiom == .pad ? Bundle.main.url(forResource: "ipad", withExtension: "html") : nil) ?? Bundle.main.url(forResource: "iphone18.0", withExtension: "html") ?? Bundle.main.url(forResource: "iphone13.9", withExtension: "html") ?? Bundle.main.url(forResource: "iphone13.2", withExtension: "html") ?? Bundle.main.url(forResource: "iphone", withExtension: "html") ?? Bundle.main.url(forResource: "iphone18.0.html", withExtension: nil)
         }
         
         public func load(url: URL, in webView: WKWebView) {
@@ -471,6 +481,9 @@ public struct MinestWebView: UIViewRepresentable {
         
         public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             print("❌ [MinestWebView] Provisional navigation error: \(error.localizedDescription)")
+            // a navigation another one replaced (the migration page opening the app's page, a page redirecting) is no failure
+            let ns = error as NSError
+            if ns.code == NSURLErrorCancelled || (ns.domain == "WebKitErrorDomain" && ns.code == 102) { return }
             fallback(in: webView)
             parent.onFinishLoading?()
         }

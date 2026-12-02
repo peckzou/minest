@@ -38,10 +38,10 @@ struct ContentView: View {
     private var targetURL: URL {
         if let bundlePath = (UIDevice.current.userInterfaceIdiom == .pad ? Bundle.main.url(forResource: "ipad", withExtension: "html") : nil) ?? Bundle.main.url(forResource: "iphone18.0", withExtension: "html") ?? Bundle.main.url(forResource: "iphone13.9", withExtension: "html") ?? Bundle.main.url(forResource: "iphone13.2", withExtension: "html") ?? Bundle.main.url(forResource: "iphone", withExtension: "html") ?? Bundle.main.url(forResource: "iphone18.0.html", withExtension: nil) {
             print("📱 [ContentView] Found local bundle URL: \(bundlePath)")
-            return bundlePath
+            return MinestOffline.startURL(forBundledPage: bundlePath)   // offline V1: served on minest://app
         }
         if let indexPath = Bundle.main.url(forResource: "index", withExtension: "html") {
-            return indexPath
+            return MinestOffline.startURL(forBundledPage: indexPath)
         }
         print("⚠️ [ContentView] No local bundle found, falling back to remote URL")
         return URL(string: "https://minest-app.vercel.app/iphone.html")!

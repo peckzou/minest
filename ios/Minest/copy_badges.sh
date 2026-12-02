@@ -9,3 +9,6 @@ if [ -d "${PROJECT_DIR}/BadgeResources" ]; then
 else
     echo "⚠️ [copy_badges.sh] BadgeResources directory not found at ${PROJECT_DIR}/BadgeResources"
 fi
+
+# Minest offline: the core pack (DOCS/offline-v1.md)
+if [ -f "${PROJECT_DIR}/copy_offline_core.sh" ]; then sh "${PROJECT_DIR}/copy_offline_core.sh"; fi
