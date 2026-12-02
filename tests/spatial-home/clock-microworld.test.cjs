@@ -112,6 +112,14 @@ update(3612);
 assert.deepEqual(blows.slice(9),[[1,4],[2,4],[3,4],[4,4]]);
 assert.equal(update(9*3600+6.4).count,12,'noon strikes twelve, not zero');
 
+const beforeHour = window.ClockLongcase.createLongcase(new T.Scene());
+const warningDemo = [];
+assert.equal(beforeHour.update(5.5).phase,'warning');
+beforeHour.demo(5.5);
+beforeHour.update(15,(...blow)=>warningDemo.push(blow));
+assert.deepEqual(warningDemo,[[1,3],[2,3],[3,3],[1,3],[2,3],[3,3]],
+  'a demo queued before the hour chimes the displayed hour when it starts');
+
 const snail = node('12-step hour snail');
 const shoe = node('Rack tail contact shoe');
 const probe = new T.Raycaster();

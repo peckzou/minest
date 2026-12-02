@@ -550,9 +550,9 @@
         strikes+=event.count;
         lockTime=event.time+warningTime+event.count*strikePeriod;
         event=null;
-        if (queuedDemo !== undefined) {
-          release(lockTime,queuedDemo);
-          queuedDemo=undefined;
+        if (queuedDemo) {
+          release(lockTime,hourCount(Math.floor((startClock+lockTime)/3600)));
+          queuedDemo=false;
         }
       }
       const age=event ? Math.max(0,time-event.time) : 0;
@@ -610,7 +610,7 @@
     return { frame, face, movement: m, update, demo(time) {
       const count=hourCount(Math.floor((startClock+time)/3600));
       if (!event) release(time,count);
-      else if (event.automatic) queuedDemo ??= count;
+      else if (event.automatic) queuedDemo=true;
     } };
   }
   root.ClockLongcase = { createLongcase, material, mesh, box };
