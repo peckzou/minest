@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Concept pictures · lab</title>
+<!-- One concept tool's picture at a time. Not linked from the app, not deployed. ?c=<concept id> -->
+<style>html,body{margin:0;height:100%;background:#0a0d18;color:#e9ecff;font:14px/1.4 -apple-system,"PingFang SC",system-ui,sans-serif}.lab{display:grid;grid-template-columns:220px minmax(0,1fr);height:100%}nav{overflow:auto;padding:10px;border-right:1px solid rgba(128,140,190,.25)}nav button{display:block;width:100%;text-align:left;padding:4px 8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}nav button.on{background:rgba(120,140,255,.22)}nav button.no{opacity:.4}main{padding:14px;overflow:auto}#host .fxs{height:min(74vh,620px)}</style></head>
+<body><div class="lab"><nav id="nav"></nav><main><h2 id="ttl" style="margin:0 0 2px"></h2><p id="sub" style="margin:0 0 10px;opacity:.7"></p><div id="host"></div></main></div>
+<script src="../knowledge/fxstage.js"></script><script src="../knowledge/fxmodels.js"></script><script src="concept-figures.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), cs = [], stage = null, nav = document.getElementById('nav'), P = [['definition', '定义'], ['example', '例子'], ['use', '用它来问'], ['misuse', '别这样用']];
+  fetch('data/models.json').then(function (r) { return r.json(); }).then(function (d) { cs = d.concepts;
+    nav.innerHTML = cs.map(function (c) { return '<button data-c="' + c.id + '" class="' + (MinestConceptFigures.has(c.id) ? '' : 'no') + '">' + c.title.zh + '</button>'; }).join(''); open(q.get('c') || MinestConceptFigures.ids[0]); window.__labReady = true; });
+  function open(id) { var c = cs.filter(function (x) { return x.id === id; })[0]; if (!c) return; if (stage) stage.destroy(); stage = null; [].forEach.call(nav.children, function (b) { b.classList.toggle('on', b.dataset.c === id); });
+    document.getElementById('ttl').textContent = c.title.zh + ' · ' + c.title.en; document.getElementById('sub').textContent = c.definition.zh; document.getElementById('host').textContent = '';
+    if (!MinestConceptFigures.has(id)) { document.getElementById('host').textContent = 'No picture yet.'; return; }
+    stage = MinestFxStage.mount(document.getElementById('host'), { model: 'cc:' + id, type: 'cycle', color: '#8fd0ff', title: c.title.zh, dark: true, concepts: P.map(function (p, i) { return { id: p[0], name: p[1], summary: c[p[0]].zh, order: i }; }) }); window.__stage = stage; }
+  nav.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) open(b.dataset.c); }); window.__open = function (k, id) { open(id); };
+})();
+</script></body></html>
