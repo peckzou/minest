@@ -53,6 +53,10 @@
       "destination": "/material-world/index.html"
     },
     {
+      "source": "/material2",
+      "destination": "/material-world-2/index.html"
+    },
+    {
       "source": "/expo",
       "destination": "/material-world/index.html"
     },

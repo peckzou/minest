@@ -1,0 +1,29 @@
+2026-12-02 — 我的物质世界博览会 2.0 (material-world-2/, /material2 once deployed)
+
+The request: a new version of the expo, strictly in the Marble look. "Marble" is the kids' learning world of
+withmarble.com (Lionel Mora), the same reference the 1.0 notes name. The look was taken from the site's own videos:
+a deep blue sea that turns turquoise at the shore, flat white clouds, a smooth grey spire with a nest on top, lime
+grass, round yellow-green trees, a red and white lighthouse, thatched huts, a child seen from behind who runs, climbs
+and swims, and the screen furniture: a notebook with the quest on a white chip, a pause disc, a white joystick, a
+backpack, a magnifier, a red walkie-talkie, black blocks with white capitals, white cards on a wooden table, navy
+blueprints, red pill buttons.
+
+2.0 is a separate page. It loads material-world/mw/data.js and material-world/models/*.glb as they are; nothing in
+material-world/ was changed.
+
+What is in it
+- mw2/world.js: the island (one height function for the ground, the sea's depth and where you can walk), the 44
+  places on two rings either side of a sand path (a thatched hut for each of the 20 houses, a market stall for each
+  of the 24 racks, in order of the six stages of life), trees, grass, lighthouse, kayak, the child and the camera.
+- mw2/ui.js: models load once per .glb and are put on a stall only while you are near it. E / the white prompt opens
+  a place: every thing in it as a white tile with a picture drawn from its model. A thing's card turns the model,
+  says what it is, and shows three blueprints of what it teaches; a blueprint lists every thing that teaches the same.
+  "放进背包" keeps it (localStorage minest.mw2.v1). The notebook gives 38 quests, one per idea: find three things that
+  teach it. The walkie-talkie answers with choices and walks you there along the path. Magnifier: search all 500.
+  Pause: bird's-eye view, back to the beach, a link to 1.0 and to the 9¾ platform.
+- Keys: W A S D / arrows, drag to look, wheel, E, B backpack, F search, M bird's-eye, Esc.
+
+Checked in headless Chrome (software GL) at 1180 × 820 and 390 × 780: the page opens without errors, the guide walks
+to a place and opens it, three things kept complete a quest, backpack, search and the pause menu work.
+node --test tests/material-world-2/*.cjs (5). Not checked: a real phone or tablet, frame rate on real hardware.
+The interface is Chinese only; it is not yet in tools/i18n. Nothing links to 2.0 from My World yet.
