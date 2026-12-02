@@ -75,3 +75,11 @@ test('each of the twenty has its clip of being built, in both forms', async () =
   const { ENTRIES } = await M('guide/entries.js'); const own = ENTRIES.filter((e) => e.group === 'my-world' || e.group === 'schools'); assert.strictEqual(own.length, 20);
   for (const e of own) for (const x of ['webm', 'mp4']) { const f = path.join(repo, 'school-city/guide/clips', e.id + '.' + x); assert.ok(fs.existsSync(f) && fs.statSync(f).size > 20000, e.id + '.' + x); }
 });
+test('the School City ink survives setCoat; without it a coat leaves the defaults', async () => {
+  const { COATS, setCoat, setBaseLook } = await M('style/coats.js'), { LOOK } = await M('style/look.js');
+  for (const c of COATS) assert.ok(!('inkOverview' in c.look) && !('inkOverviewStrength' in c.look), c.id);
+  setCoat(null); assert.strictEqual(LOOK.inkOverview, 1); assert.strictEqual(LOOK.inkOverviewStrength, 1);
+  setBaseLook('inkOverview', 0.55); setBaseLook('inkOverviewStrength', 0.7);
+  for (const id of [null, 'pocket', 'ink', 'original']) { setCoat(id); assert.strictEqual(LOOK.inkOverview, 0.55, String(id)); assert.strictEqual(LOOK.inkOverviewStrength, 0.7, String(id)); }
+  setBaseLook('inkOverview', 1); setBaseLook('inkOverviewStrength', 1); setCoat(null);
+});

@@ -31,7 +31,7 @@ import { createMusic } from './music.js';
 import { browserLibrary } from './library.js';
 import { createKeeper, ID_KEY } from './towns.js';
 import { dismissLoader } from './loader.js';
-import { setCoat } from '../style/coats.js';
+import { setBaseLook, setCoat } from '../style/coats.js';
 import { setStyle } from '../core/style.js';
 import { consoleAnswers, consoleHello, consoleLang, consoleMode, rest, sendConsole } from './console.js';
 import { connectConsole } from '../ui/console-keys.js';
@@ -112,6 +112,8 @@ if (shared?.ok) {
     start = freshIsland(seedParam !== null ? Number(seedParam) | 0 : newSeed());
 }
 if (schoolLook) {
+    setBaseLook('inkOverview', 0.55);
+    setBaseLook('inkOverviewStrength', 0.7);
     setStyle('look', 'inkOverview', 0.55);
     setStyle('look', 'inkOverviewStrength', 0.7);
 }

@@ -152,6 +152,10 @@ const first = {
     ...LOOK
 };
 let now = COATS[0];
+export function setBaseLook(key, value) {
+    first[key] = value;
+    LOOK[key] = value;
+}
 export const coat = ()=>now;
 export function setCoat(id) {
     now = COATS.find((c)=>c.id === id) ?? COATS[0];

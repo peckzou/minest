@@ -62,7 +62,7 @@ import { createMusic } from './music';
 import { browserLibrary } from './library';
 import { createKeeper, ID_KEY } from './towns';
 import { dismissLoader } from './loader';
-import { setCoat } from '@/style/coats'; // minest
+import { setBaseLook, setCoat } from '@/style/coats'; // minest
 import { setStyle } from '@/core/style'; // minest
 import type { Decor } from '@/minest/decor'; // minest
 import { consoleAnswers, consoleHello, consoleLang, consoleMode, rest, sendConsole } from './console'; // minest: My World's console
@@ -157,6 +157,9 @@ if (shared?.ok) {
   start = freshIsland(seedParam !== null ? Number(seedParam) | 0 : newSeed());
 }
 if (schoolLook) {
+  // setBaseLook, not setStyle alone: setCoat (below, and from the console) rebuilds LOOK and would reset these to 1.
+  setBaseLook('inkOverview', 0.55);
+  setBaseLook('inkOverviewStrength', 0.7);
   setStyle('look', 'inkOverview', 0.55);
   setStyle('look', 'inkOverviewStrength', 0.7);
 }

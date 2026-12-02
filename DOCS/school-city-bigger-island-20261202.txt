@@ -248,3 +248,9 @@ FEAT-003 (finish pass 2)
 - Observatory lawn: its 7 x 7 square touched the sea on the west, so R-G01 made it a reed bed (reeds, lily pads, puddles). The lawn is now 5 x 7 (x +-2), a park lawn.
 - Rose garden and botanical garden: the walks' west ends stopped in wild grass and frayed into dirt trails (U06). A three-cell lawn now lies past each end, so no trail forms.
 - Rough-level ink (FEAT-004): at rough quality levels (pixelRatio 0.75 / 0.5) the overview showed near-black specks. Cause: the silhouette (depth-jump) ink term; depthEdgeAt clamps its sample offset to at least 1 depth texel, so a thinner line width cannot thin it. Fix: in little-city/src/render/index.ts the silhouette weight alone is multiplied by roughSil (about x0.3 at the far end, back to 1 at playing zoom), only when a look sets inkOverview* (School City). Seams and creases are unchanged. Rough levels are only used on software-rendered or very slow devices (src/render/quality.ts deviceLevel / GOVERNOR.roughAt).
+
+Correction (school-city-finish, FEAT-005)
+The earlier ink rounds had no effect. setCoat rebuilt LOOK from a copy taken when the module loaded, so the School City values
+(inkOverview 0.55, inkOverviewStrength 0.7) were reset to 1 right after main.ts set them, and again at every coat change from the
+console. This round adds setBaseLook (style/coats.ts): a base value every coat keeps unless it sets that key itself. The constants
+are unchanged; they still need tuning by eye now that they take effect.
