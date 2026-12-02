@@ -101,6 +101,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .stageTabs button.on { background: #111; color: #fff; }
 
 @media (max-width: 640px) {
+  #quest b { white-space: normal; font-size: 13px; line-height: 1.25; }
   #langBtn { height: 40px; min-width: 40px; padding: 0 10px; font-size: 12.5px; right: calc(max(14px, env(safe-area-inset-right)) + 52px); top: max(17px, env(safe-area-inset-top)); }
   #pad { width: 104px; height: 104px; left: 22px; bottom: 30px; } #knob { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
   #tools { grid-template-columns: 52px 86px; grid-template-rows: 38px 58px; } #talkie { width: 86px; } #pack { width: 48px; } #lens { width: 30px; }

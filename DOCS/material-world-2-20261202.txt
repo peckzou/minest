@@ -45,4 +45,4 @@ Second pass, the same day (the user's calls after the first pictures)
   thing teaches instead (en.js THINGS takes real translations by id when they are written).
 - From the review: /material2 is a redirect, not a rewrite (relative paths); the backpack is read again before each
   change and on the storage event, so two tabs do not overwrite each other; the guide's choices scroll on short screens.
-node --test tests/material-world-2/*.cjs (8). Checked again in headless Chrome at both sizes, in English.
+node --test tests/material-world-2/*.cjs (7). Checked again in headless Chrome at both sizes, in English.
