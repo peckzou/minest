@@ -25,6 +25,19 @@ public struct MinestWebView: UIViewRepresentable {
         }
     }
     
+    /// The site-owner AI token for this build, as a JavaScript string literal ("" when there is none).
+    /// It comes from MINEST_AI_TOKEN in the git-ignored ios/Minest/Secrets.xcconfig, through the Info.plist
+    /// key MinestAIToken. Only the Debug configuration reads that file, so archives (TestFlight, App Store)
+    /// carry no token, and the value is never written in the source.
+    static var localAITokenLiteral: String {
+        let raw = (Bundle.main.object(forInfoDictionaryKey: "MinestAIToken") as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let token = raw.hasPrefix("$(") ? "" : raw
+        guard let data = try? JSONEncoder().encode(token),
+              let literal = String(data: data, encoding: .utf8) else { return "\"\"" }
+        return literal
+    }
+    
     public init(url: URL, bridge: MinestBridge = MinestBridge(), onFinishLoading: (() -> Void)? = nil) {
         self.url = url
         self.bridge = bridge
@@ -51,8 +64,41 @@ public struct MinestWebView: UIViewRepresentable {
         window.__isFocusboardNative = true;
         window.__minestAppVersion = '18.0';
         try {
-            if (!localStorage.getItem('minest_ai_token')) {
-                localStorage.setItem('minest_ai_token', '20RhO5zgYapOWCyaL2pm_o1z');
+            // minest_ai_token is what the pages send as X-Minest-Token. It can come from this build
+            // (MINEST_AI_TOKEN in the git-ignored Secrets.xcconfig, Debug builds only) or be typed in
+            // by hand (the Voice token form). minest_ai_token_injected remembers what the build wrote,
+            // so a value typed by hand is never overwritten, and a build value goes away with the build.
+            var minestBuildToken = \(Self.localAITokenLiteral);
+            var minestStored = localStorage.getItem('minest_ai_token');
+            var minestInjected = localStorage.getItem('minest_ai_token_injected');
+            if (minestBuildToken) {
+                if (!minestStored || minestStored === minestInjected) {
+                    localStorage.setItem('minest_ai_token', minestBuildToken);
+                    localStorage.setItem('minest_ai_token_injected', minestBuildToken);
+                }
+            } else if (minestInjected) {
+                if (minestStored === minestInjected) localStorage.removeItem('minest_ai_token');
+                localStorage.removeItem('minest_ai_token_injected');
+            }
+            // Builds before December 2026 wrote a token that was public in the repo and is now retired.
+            // Once, drop it if it is still stored, recognised by its SHA-256 only. Other values stay.
+            if (!localStorage.getItem('minest_ai_token_retired_2026_12') && window.crypto && crypto.subtle && window.TextEncoder) {
+                var minestCheck = localStorage.getItem('minest_ai_token');
+                var minestDone = function() { localStorage.setItem('minest_ai_token_retired_2026_12', '1'); };
+                if (!minestCheck) { minestDone(); } else {
+                    crypto.subtle.digest('SHA-256', new TextEncoder().encode(minestCheck)).then(function(buf) {
+                        var hex = Array.prototype.map.call(new Uint8Array(buf), function(b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+                        if (hex === 'be6f06c049965209380eb3be8420b5fe0db4827c32bbd8284f0962f264b62a1e'
+                            && localStorage.getItem('minest_ai_token') === minestCheck) {
+                            localStorage.removeItem('minest_ai_token');
+                            if (minestBuildToken) {
+                                localStorage.setItem('minest_ai_token', minestBuildToken);
+                                localStorage.setItem('minest_ai_token_injected', minestBuildToken);
+                            }
+                        }
+                        minestDone();
+                    }).catch(function() {});
+                }
             }
         } catch(e) {}
         
