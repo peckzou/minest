@@ -20,7 +20,16 @@
       <button id="enter" type="button">穿过表盘</button>
       <button id="pause" type="button" hidden>暂停</button>
       <button id="strike" type="button" hidden>演示报时</button>
-      <button id="sound" type="button" aria-pressed="false" hidden>开启钟声</button>
+      <button id="hood" type="button" aria-expanded="false">打开钟门上弦</button>
+      <button id="sound" type="button" aria-pressed="false">开启钟声</button>
+    </div>
+    <div id="winding" hidden>
+      <button class="crank" id="going-key" type="button" aria-label="走时上弦，顺时针拖转或按回车"></button>
+      <button class="crank" id="strike-key" type="button" aria-label="报时上弦，顺时针拖转或按回车"></button>
+      <div class="reserves">
+        <label>走时 <meter id="going-level" min="0" max="100" value="0"></meter></label>
+        <label>报时 <meter id="strike-level" min="0" max="100" value="0"></meter></label>
+      </div>
     </div>
   </main>
   <script src="../vendor/three.min.js" defer></script>

@@ -31,7 +31,7 @@ const node = name => {
 };
 for (const name of ['Figured mahogany longcase','Solid rear movement plate','Cutaway front plate bearings',
   'Cable pulley and driving weight','Winding square','Engraved maker’s plate','Recoil anchor and crutch',
-  '12-step hour snail','Pivoted rack hook','Warning and locking lever','Gathering pallet','Cast brass strike bell',
+  '12-step hour snail','Pivoted rack hook','Warning and locking lever','Gathering pallet','Cast bronze strike bell',
   'Miniature houses on the seatboard']) node(name);
 const escape = node('Going • escape wheel');
 const third = node('Going • third wheel');
@@ -120,6 +120,45 @@ beforeHour.update(15,(...blow)=>warningDemo.push(blow));
 assert.deepEqual(warningDemo,[[1,3],[2,3],[3,3],[1,3],[2,3],[3,3]],
   'a demo queued before the hour chimes the displayed hour when it starts');
 
+const windingScene = new T.Scene();
+const windingClock = window.ClockLongcase.createLongcase(windingScene);
+const weights = [];
+windingScene.traverse(item => { if (item.name==='Cable pulley and driving weight') weights.push(item); });
+windingClock.update(0);
+const initial = windingClock.levels();
+const low = weights.map(weight=>weight.position.y);
+assert.equal(windingClock.wind(0,-Math.PI),0,'reversing the crank does not wind the ratchet');
+assert.equal(windingClock.wind(0,2*Math.PI),24);
+near(windingClock.levels()[0],initial[0]+1/24);
+near(windingClock.levels()[1],initial[1]);
+assert.equal(windingClock.wind(1,Math.PI),12);
+windingClock.update(0);
+assert.ok(weights.every((weight,i)=>weight.position.y>low[i]),'winding each train raises its own weight');
+const exhausted=9*8*3600;
+const lastBlows=[];
+assert.equal(windingClock.update(exhausted,(...blow)=>lastBlows.push(blow)).phase,'stalled');
+near(windingClock.levels()[0],0);
+near(windingClock.levels()[1],0);
+const hand=phase(windingClock.face.minute);
+const wornPendulum=windingScene.getObjectByName('Seconds pendulum and suspension spring');
+const stalledPin=windingScene.getObjectByName('Strike • pin wheel');
+const stoppedPin=phase(stalledPin), delivered=lastBlows.length;
+windingClock.update(exhausted+.5,(...blow)=>lastBlows.push(blow));
+const residual=Math.abs(phase(wornPendulum));
+assert.ok(residual>0);
+windingClock.update(exhausted+8.5,(...blow)=>lastBlows.push(blow));
+assert.ok(Math.abs(phase(wornPendulum))<residual*.04,'unpowered pendulum coasts to rest');
+near(phase(windingClock.face.minute),hand);
+near(phase(stalledPin),stoppedPin);
+assert.equal(lastBlows.length,delivered);
+windingClock.wind(1,2*Math.PI);
+assert.notEqual(windingClock.update(exhausted+9).phase,'stalled');
+near(phase(windingClock.face.minute),hand);
+windingClock.wind(0,2*Math.PI*40);
+near(windingClock.levels()[0],1);
+windingClock.update(exhausted+10);
+assert.notEqual(phase(windingClock.face.minute),hand);
+
 const snail = node('12-step hour snail');
 const shoe = node('Rack tail contact shoe');
 const probe = new T.Raycaster();
@@ -193,7 +232,8 @@ const browser = {
   window: { THREE: browserThree, matchMedia: () => reducedMotion, addEventListener() {} },
   document: { createElement: () => ({ getContext: () => ctx }), addEventListener() {},
     querySelector(id) {
-      if (!controls.has(id)) controls.set(id,{ style: {}, addEventListener(type, handler) { this[type] = handler; } });
+      if (!controls.has(id)) controls.set(id,{ style: {}, addEventListener(type, handler) { this[type] = handler; },
+        setAttribute() {}, setPointerCapture(id) { this.captured=id; } });
       return controls.get(id);
     }
   },
@@ -204,6 +244,27 @@ vm.createContext(browser);
 vm.runInContext(source('longcase.js'), browser);
 vm.runInContext(source('scene.js'), browser);
 frame(1000);
+controls.get('#hood').click();
+frame(1050);
+assert.equal(controls.get('#winding').hidden,false);
+assert.ok(renderedScene.getObjectByName('Hinged glazed hood door').rotation.y<-1.5);
+for (const [i,train] of ['going','strike'].entries()) {
+  const crank=controls.get('#'+train+'-key'), meter=controls.get('#'+train+'-level');
+  const x=parseFloat(crank.style.left), y=parseFloat(crank.style.top), r=parseFloat(crank.style.width)*.39;
+  const before=meter.value;
+  assert.ok(x-r>0 && x+r<browser.innerWidth && y-r>0 && y+r<browser.innerHeight);
+  const event=(a,id=i+1)=>({pointerId:id,button:0,clientX:x+r*Math.sin(a),clientY:y-r*Math.cos(a)});
+  crank.pointerdown(event(0));
+  assert.equal(crank.captured,i+1);
+  for(let j=1;j<=16;j++) crank.pointermove(event(j*Math.PI/8));
+  crank.pointercancel(event(0));
+  for(let j=1;j<=16;j++) crank.pointermove(event(j*Math.PI/8));
+  frame(1060+i*10);
+  assert.equal(meter.value,Math.round((9-i)/24*100),'only the active, captured drag winds the train');
+  assert.ok(meter.value>before);
+}
+controls.get('#hood').click();
+assert.equal(controls.get('#winding').hidden,true);
 controls.get('#enter').click();
 frame(1150);
 assert.equal(controls.get('#pause').textContent,'继续','reduced motion starts paused');

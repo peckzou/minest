@@ -2,20 +2,30 @@
 
 Open /clock-microworld-2/index.html on a static server. 穿过表盘 reveals the
 movement and 演示报时 shows the strike train and repeats the displayed hour.
-Sound is off unless 开启钟声 is selected. Reduced motion skips the camera
-dive and starts the movement paused. The original study clock is untouched.
+打开钟门上弦 opens the glazed hood. Drag either crank clockwise by mouse or
+touch (or focus it and press Enter). The left crank raises the going weight;
+the right raises the strike weight. The meters show independent reserves.
+Sound is off unless 开启钟声 is selected; it enables both the ratchet ticks
+and the old bell's layered decay. Reduced motion skips the camera dive and
+starts the movement paused, but still permits winding and striking on
+request. The original study clock is untouched.
 
 The figured mahogany case has a broken-arch pediment, a glazed trunk, bracket
-feet, a silvered chapter ring, subsidiary seconds, a calendar aperture and
+feet, profiled gilt mouldings, a raised plinth, chased mounts, hood fretwork,
+brass door furniture, a silvered chapter ring, subsidiary seconds, a calendar aperture and
 a two-moon dial turning once in 59 simulated days. The two weights run on
 pulleys. The going train uses 96:12, 64:8 and 60:8 reductions in reverse order
 from the escape arbor: one turn per minute at that arbor and one per hour at
 the centre. The 2:1 pulley halves the travel from cable payout. The motion
-work reduces the minute arbor speed 12:1 for the hour hand.
+work reduces the minute arbor speed 12:1 for the hour hand. Fully wound, the
+going reserve lasts eight simulated days. When it runs out, the hands freeze
+and the pendulum coasts to a stop. The strike reserve pays for each sequence;
+if it runs out mid-sequence the train stops, and winding it restarts it.
 
 Before each hour the strike train runs to warning. The snail sets the rack
 drop, each pin lifts and releases the hammer, and the gathering pallet returns
-one tooth per blow before the train locks. The model uses driven kinematics,
+one tooth per blow before the train locks. The rack and snail show file marks;
+the forged-iron hammer strikes a textured cast-bronze bell. The model uses driven kinematics,
 not a contact or force solver. The tiny buildings remain on the seatboard so
 they do not obscure the trains.
 

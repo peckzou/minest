@@ -37,6 +37,31 @@ button {
 button:hover { background: #403625; }
 button:focus-visible { outline: 2px solid #f9dca6; outline-offset: 4px; }
 button:disabled { cursor: wait; }
+.crank {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 0;
+  min-width: 44px;
+  border-radius: 50%;
+  border-color: #e5c994a6;
+  background: transparent;
+  touch-action: none;
+  cursor: grab;
+}
+.crank:hover, .crank:active { background: #d6ab5114; }
+.crank:active { cursor: grabbing; }
+.reserves {
+  position: absolute;
+  bottom: max(126px, calc(env(safe-area-inset-bottom) + 112px));
+  left: max(14px, env(safe-area-inset-left));
+  display: grid;
+  gap: 3px;
+  padding: 7px 12px;
+  background: #1d211be8;
+  border-inline-start: 1px solid #bd995e;
+  font-size: .9rem;
+}
+meter { width: 6em; accent-color: #d2a660; }
 [hidden] { display: none; }
 @media (max-width: 600px) {
   header, .controls { left: max(14px, env(safe-area-inset-left)); }

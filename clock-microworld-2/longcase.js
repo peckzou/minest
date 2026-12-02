@@ -56,6 +56,24 @@
       bevelSegments: 2, curveSegments: 36
     }), mat, x, y, z);
   }
+  function panel(w,h,corner) {
+    const s=new T.Shape(), x=w/2, y=h/2;
+    s.moveTo(-x+corner,-y); s.lineTo(x-corner,-y); s.lineTo(x,-y+corner);
+    s.lineTo(x,y-corner); s.lineTo(x-corner,y); s.lineTo(-x+corner,y);
+    s.lineTo(-x,y-corner); s.lineTo(-x,-y+corner); s.closePath();
+    return s;
+  }
+  function surround(outer, inner) {
+    outer.holes.push(new T.Path(inner.getPoints().reverse()));
+    return outer;
+  }
+  function hoodOutline(w, bottom, spring, rise) {
+    const shape=new T.Shape();
+    shape.moveTo(-w/2,bottom); shape.lineTo(w/2,bottom); shape.lineTo(w/2,spring);
+    shape.absellipse(0,spring,w/2,rise,0,Math.PI,false);
+    shape.closePath();
+    return shape;
+  }
   function painted(w, h, draw, options) {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
@@ -75,30 +93,58 @@
         const ribbon=Math.cos(flame*27)+.45*Math.cos(flame*76);
         const grain=Math.sin(345*flame+Math.sin(v*36)*.85);
         const shine=8*Math.sin(v*74 + 18*Math.abs(u)**1.8)*Math.cos(2.9*u);
-        const g=13*ribbon+6*grain+shine+3*Math.sin(x*59+y*113);
+        const g=8*ribbon+3*grain+shine*.65+1.4*Math.sin(x*59+y*113);
         const i=(y*384+x)*4;
         pixels.data.set([72+g*1.5,31+g*.91,19+g*.63,255],i);
       }
       c.putImageData(pixels,0,0);
     }, { metalness: 0, roughness: .39, clearcoat: .34, clearcoatRoughness: .28 });
     mahogany.bumpMap = mahogany.map;
-    mahogany.bumpScale = .0022;
+    mahogany.bumpScale = .00085;
     const band = mahogany.clone();
     band.map = mahogany.map.clone();
     band.map.center.set(.5,.5); band.map.rotation = Math.PI/2;
     band.map.needsUpdate = true;
     band.bumpMap = band.map;
-    const edge = material(0x4d2416, .03, .40, { clearcoat: .42 });
-    const inlay = material(0xad7744, .07, .43);
-    const glass = material(0xbcdadc, .15, .12, { transparent: true, opacity: .085, depthWrite: false });
+    const edge = material(0x4d2416, .03, .36, { clearcoat: .42, clearcoatRoughness:.26 });
+    const inlay = material(0xc39657, .54, .33);
+    const glass = material(0xbcdadc, .71, .17, {
+      transparent:true, opacity:.17, depthWrite:false, side:T.DoubleSide, envMapIntensity:1.7
+    });
+    const hinge = (parent,x,y,z) => {
+      for(const side of [-1,1]) {
+        profile(parent,brass,panel(.026,.044,.008),x+side*.017,y,z,.004,.0015);
+        cylinder(parent,dark,x+side*.018,y,z+.006,.003,.003);
+      }
+      mesh(parent,new T.CylinderGeometry(.007,.007,.059,16),bright,x,y,z+.009);
+      for(const end of [-1,1])
+        mesh(parent,new T.SphereGeometry(.008,16,8),brass,x,y+end*.029,z+.009);
+    };
+    const ormolu = (x,y,z,side) => {
+      const mount=turn(group,'Chased ormolu leaf mount',x,y,z);
+      for(let i=0;i<4;i++) {
+        const leaf=new T.Shape(), dy=i*.022;
+        leaf.moveTo(0,dy);
+        leaf.quadraticCurveTo(.021,dy+.028,.045,dy+.014);
+        leaf.quadraticCurveTo(.026,dy+.008,.012,dy-.005);
+        leaf.closePath();
+        profile(mount,brass,leaf,0,0,0,.003,.001);
+      }
+      mount.scale.x=side;
+      cylinder(mount,bright,0,.069,.002,.008,.005);
+    };
     const trim = (y, w, h, d) => {
       box(group, band, 0, y, -.005, w, h, d);
       box(group, edge, 0, y + h * .38, 0, w + .018, h * .18, d + .026);
+      if (w>.73) box(group,inlay,0,y+h*.22,d/2+.013,w-.023,.004,.006);
     };
     box(group, mahogany, 0, 1.29, -.232, .69, 2.47, .115);
     for (const side of [-1, 1]) {
       box(group, mahogany, side * .294, 1.01, -.018, .068, 1.32, .36);
       box(group, band, side * .252, 1.03, .192, .075, 1.27, .042);
+      ormolu(side*.237,1.414,.244,side);
+      ormolu(side*.237,.514,.244,side);
+      ormolu(side*.224,.216,.283,side);
       const foot = new T.Shape();
       foot.moveTo(0,0); foot.lineTo(.095,0);
       foot.bezierCurveTo(.076,.019,.112,.045,.195,.067);
@@ -126,30 +172,60 @@
       scroll.bezierCurveTo(.110,.025,.183,.092,.210,.111);
       scroll.bezierCurveTo(.26,.067,.337,.068,.366,0); scroll.closePath();
       profile(group,edge,scroll,0,2.339,.178,.073,.009).scale.x=side;
+      const carve=new T.Shape();
+      carve.moveTo(.383,.021);
+      carve.bezierCurveTo(.307,.081,.207,.072,.171,.151);
+      carve.bezierCurveTo(.152,.191,.107,.198,.082,.164);
+      carve.bezierCurveTo(.105,.213,.161,.201,.189,.149);
+      carve.bezierCurveTo(.223,.088,.321,.092,.383,.021);
+      profile(group,inlay,carve,0,2.339,.254,.003,.0015).scale.x=side;
       mesh(group,new T.LatheGeometry([[0,0],[.026,0],[.026,.015],[.012,.023],[.021,.047],
         [.023,.067],[.016,.085],[.008,.096],[0,.111]].map(([x,y])=>new T.Vector2(x,y)),32),
         bright,side*.325,2.439,.202);
     }
     for (const [y,w,h,d] of [[.103,.80,.046,.54],[.157,.755,.071,.495],[.274,.706,.24,.444],
       [.397,.74,.054,.49],[1.633,.662,.065,.45],[1.719,.82,.062,.49],[2.316,.825,.061,.49]]) trim(y,w,h,d);
-    box(group, edge, 0,.263,.235,.526,.164,.033);
-    box(group, mahogany, 0,.268,.257,.462,.118,.028);
-    moldingFrame(group,inlay,0,.268,.274,.475,.126,.004,.004);
+    profile(group,edge,panel(.561,.188,.022),0,.264,.213,.027,.009);
+    profile(group,inlay,surround(panel(.511,.149,.016),panel(.495,.133,.013)),0,.264,.250,.003,.001);
+    profile(group,band,panel(.477,.120,.014),0,.264,.249,.016,.009);
+    profile(group,mahogany,panel(.445,.089,.011),0,.264,.268,.006,.004);
     profile(group, edge, arch(.806,.432),0,2.315,-.217,.387,.012);
     profile(group, edge, arch(.700,.382),0,2.309,.205,.033,.007);
     profile(group, edge, arch(.668,.366),0,2.306,.245,.011,.003);
     mesh(group,new T.LatheGeometry([[0,0],[.032,0],[.032,.014],[.015,.022],[.024,.067],
       [.037,.096],[.022,.13],[.011,.153],[0,.168]].map(([x,y])=>new T.Vector2(x,y)),40),
       brass,0,2.442,.158);
-    for (const y of [.457,1.557]) box(group, edge,0,y,.192,.478,.080,.043);
-    mesh(group, new T.PlaneGeometry(.426,1.055),glass,0,1.007,.207,false);
-    moldingFrame(group,edge,0,1.01,.225,.493,1.123,.023,.024);
-    moldingFrame(group,inlay,0,1.01,.234,.459,1.091,.004,.005);
-    for (const x of [-.219,.219]) box(group, bright,x,1.010,.214,.005,1.024,.004);
-    for (const y of [.498,1.523]) box(group, bright,0,y,.214,.442,.005,.004);
-    cylinder(group, brass,.246,1.01,.219,.018,.011);
-    cylinder(group, dark,.246,1.007,.225,.005,.004);
-    return group;
+    const trunk=turn(group,'Raised-panel glazed trunk door',0,1.014,.219);
+    profile(trunk,edge,surround(panel(.516,1.157,.024),panel(.389,.896,.018)),0,0,0,.021,.008);
+    profile(trunk,band,surround(panel(.493,1.134,.020),panel(.424,1.045,.017)),0,0,.022,.008,.004);
+    profile(trunk,inlay,surround(panel(.437,.928,.023),panel(.426,.917,.019)),0,.048,.022,.004,.001);
+    mesh(trunk,new T.ShapeGeometry(panel(.410,.918,.015)),glass,0,.048,.016,false);
+    profile(trunk,mahogany,panel(.369,.064,.013),0,-.516,.023,.011,.006);
+    for (const y of [-.414,.450]) hinge(trunk,-.246,y,.036);
+    profile(trunk,brass,panel(.031,.056,.010),.229,0,.037,.005,.002);
+    cylinder(trunk,dark,.229,.005,.044,.004,.003);
+    box(trunk,dark,.229,-.001,.047,.004,.011,.002);
+    const hoodDoor=turn(group,'Hinged glazed hood door',-.321,0,.366);
+    const hood=turn(hoodDoor,'Bevelled arched glazing and pierced apron',.321,2.048,0);
+    profile(hood,edge,surround(hoodOutline(.674,-.363,.251,.205),hoodOutline(.604,-.308,.25,.184)),
+      0,0,0,.012,.006);
+    profile(hood,band,surround(hoodOutline(.650,-.351,.251,.198),hoodOutline(.621,-.326,.25,.187)),
+      0,0,.016,.006,.003);
+    profile(hood,inlay,surround(hoodOutline(.622,-.324,.25,.186),hoodOutline(.613,-.316,.25,.183)),
+      0,0,.018,.004,.001);
+    mesh(hood,new T.ShapeGeometry(hoodOutline(.615,-.317,.25,.184)),glass,0,0,.012,false);
+    const apron=panel(.392,.035,.012);
+    for(let i=-5;i<=5;i++) {
+      const cut=new T.Path(), x=i*.031;
+      cut.moveTo(x-.011,0); cut.lineTo(x,.011); cut.lineTo(x+.011,0);
+      cut.lineTo(x,-.011); cut.closePath();
+      apron.holes.push(cut);
+    }
+    profile(hood,brass,apron,0,-.333,.024,.004,.0015);
+    for(const y of [1.799,2.274]) hinge(hoodDoor,.003,y,.025);
+    profile(hoodDoor,brass,panel(.026,.047,.009),.641,2.054,.027,.006,.002);
+    mesh(hoodDoor,new T.SphereGeometry(.011,20,12),bright,.641,2.054,.044);
+    return { group, hoodDoor };
   }
   function createDial(parent, brass, bright, steel) {
     const dial = turn(parent, 'Silvered dial and moon aperture', 0, 2.048, .307);
@@ -196,17 +272,29 @@
         c.fillText(i?i*15:60,384+41*Math.sin(a),264-41*Math.cos(a));
       }
       for (const [x,y] of [[54,54],[714,54],[54,714],[714,714]]) {
-        c.strokeStyle = '#614625';
-        for (let i=0;i<8;i++) {
-          c.beginPath(); c.ellipse(x,y,39,13,i*tau/8,0,tau); c.stroke();
+        for (let i=0;i<7;i++) {
+          const a=i*tau/7, dx=15*Math.cos(a), dy=15*Math.sin(a);
+          c.fillStyle=i%2?'#d7ac61':'#bd8b43';
+          c.strokeStyle='#69451f'; c.lineWidth=2;
+          c.beginPath(); c.ellipse(x+dx,y+dy,24,8,a,0,tau); c.fill(); c.stroke();
         }
+        c.fillStyle='#f0cf82'; c.beginPath(); c.arc(x,y,8,0,tau); c.fill();
       }
     });
     box(dial,brass,0,0,-.008,.605,.605,.016);
     mesh(dial,new T.PlaneGeometry(.579,.579),face,0,0,.002,false);
+    const keys=[];
     for (const x of [-.12,.186]) {
       cylinder(dial,bright,x,-.083,.006,.013,.008);
-      cylinder(dial,steel,x,-.083,.012,.006,.004);
+      box(dial,steel,x,-.083,.012,.009,.009,.008);
+      const key=turn(dial,'Removable winding crank',x,-.083,.019);
+      cylinder(key,steel,0,0,.024,.007,.049);
+      const arm=box(key,brass,0,.027,.048,.011,.062,.013);
+      arm.name='Forged key crank';
+      cylinder(key,brass,0,.054,.068,.009,.043);
+      cylinder(key,steel,0,.054,.089,.012,.018);
+      key.visible=false;
+      keys.push(key);
     }
     const date = painted(256,512,c => {
       c.fillStyle='#d4c29e'; c.fillRect(0,0,256,512);
@@ -218,7 +306,9 @@
     mesh(dial,new T.PlaneGeometry(.054,.030),date,0,-.115,.005,false);
     moldingFrame(dial,brass,0,-.115,.010,.064,.041,.006,.009);
     const moon = painted(512,512,c => {
-      c.fillStyle='#101e39'; c.fillRect(0,0,512,512);
+      const sky=c.createRadialGradient(265,262,38,256,256,310);
+      sky.addColorStop(0,'#385165'); sky.addColorStop(1,'#0e1726');
+      c.fillStyle=sky; c.fillRect(0,0,512,512);
       c.fillStyle='#d8b572';
       for(let i=0;i<100;i++) {
         const x=(i*197)%510, y=(i*89+43)%509;
@@ -232,6 +322,8 @@
         for(const [dx,dy,r] of [[-22,-16,12],[18,-26,8],[24,18,18],[-13,23,7]]) {
           c.beginPath(); c.arc(256+dx,y+dy,r,0,tau); c.fill();
         }
+        c.strokeStyle='rgba(255,230,171,.54)'; c.lineWidth=2;
+        c.beginPath(); c.arc(256,y,55,.65,4.4); c.stroke();
       }
     },{ metalness:.42, roughness:.52 });
     moon.map.center.set(.5,.5);
@@ -242,6 +334,8 @@
     const uv = geometry.getAttribute('uv'), pos = geometry.getAttribute('position');
     for(let i=0;i<uv.count;i++) uv.setXY(i,.5+pos.getX(i)/.56,.60+(pos.getY(i)-.288)/.46);
     mesh(dial,geometry,moon,0,0,.015,false);
+    profile(dial,bright,surround(hoodOutline(.555,.286,.288,.147),hoodOutline(.529,.292,.293,.136)),
+      0,0,.014,.004,.0015);
     for(const x of [-.159,.159]){
       const s = new T.Shape();
       s.moveTo(-.101,0); s.absellipse(0,0,.101,.038,0,Math.PI,false); s.closePath();
@@ -260,7 +354,7 @@
       profile(hand,steel,s,0,0,0,.004,.001);
     }
     cylinder(dial,bright,0,0,.036,.014,.010);
-    return { dial, hour, minute, seconds, moon: moon.map, date: date.map };
+    return { dial, hour, minute, seconds, moon: moon.map, date: date.map, keys };
   }
 
   function wheelShape(teeth, module, open, rake) {
@@ -304,8 +398,34 @@
     const steel = material(0x253b57,.84,.27);
     const nickel = material(0xabb1ac,.93,.31);
     const dark = material(0x3f2517,.78,.52);
+    const forgedIron = material(0x323842,.78,.55);
+    const castBronze = material(0xad6431,.93,.40);
+    const fileMarks = painted(256,256,c => {
+      c.fillStyle='#736d65'; c.fillRect(0,0,256,256);
+      for(let i=0;i<340;i++) {
+        const y=i*47%256;
+        c.strokeStyle=i%3?'rgba(219,199,166,.23)':'rgba(41,38,36,.37)';
+        c.lineWidth=.5+i%3*.43;
+        c.beginPath(); c.moveTo(0,y); c.lineTo(256,y+(i%11)-5); c.stroke();
+      }
+    }).map;
+    const castTexture=painted(128,128,c=>{
+      const image=c.createImageData(128,128);
+      for(let i=0;i<128*128;i++){
+        const v=128+Math.round(21*Math.sin(i*17.23)+14*Math.cos(i*i*.016));
+        image.data.set([v,v,v,255],i*4);
+      }
+      c.putImageData(image,0,0);
+    }).map;
+    castBronze.bumpMap=castTexture;
+    castBronze.bumpScale=.0016;
+    const filed = brass.clone();
+    for(const mat of [filed,forgedIron]){
+      mat.bumpMap=fileMarks;
+      mat.bumpScale=.0018;
+    }
     const cord = material(0xa18b65,.1,.8);
-    const frame = createCase(parent,brass,bright,dark);
+    const {group:frame,hoodDoor} = createCase(parent,brass,bright,dark);
     const face = createDial(parent,brass,bright,steel);
     const m = turn(parent,'Eight-day movement',0,2.048,0);
     m.scale.setScalar(.15);
@@ -356,14 +476,17 @@
       return follower;
     }
     function drum(g) {
-      cylinder(g,brass,0,0,-.59,.105,.37);
-      for(let i=0;i<20;i++) molding(g,cord,0,0,-.753+i*.017,.107,.010);
-      for(const z of [-.77,-.40]) cylinder(g,bright,0,0,z,.162,.034);
-      cylinder(g,steel,0,0,-.359,.15,.03);
+      const barrel=turn(g,'Winding drum',0,0,0);
+      cylinder(barrel,brass,0,0,-.59,.105,.37);
+      for(let i=0;i<20;i++) molding(barrel,cord,0,0,-.753+i*.017,.107,.010);
+      for(const z of [-.77,-.40]) cylinder(barrel,bright,0,0,z,.162,.034);
+      gear(barrel,24,-.366,false,.012).name='24-tooth winding ratchet';
+      rod(g,forgedIron,[.17,.13,-.30],[.125,.041,-.30],.020);
+      return barrel;
     }
     const center = arbor('Going • centre wheel',0,0);
     const great = arbor('Going • great wheel and cable drum',-.80,-Math.sqrt(.972**2-.8**2));
-    drum(great);
+    const goingDrum=drum(great);
     const greatLine=Math.atan2(-great.position.y,-great.position.x);
     gear(great,96,-.31,true,module,greatLine);
     gear(center,12,-.334,false,module,greatLine+Math.PI/12);
@@ -372,7 +495,7 @@
     gear(escape,30,.56,true,.017,0,.032);
 
     const strikeGreat = arbor('Strike • great wheel and cable drum',1.24,-.55);
-    drum(strikeGreat);
+    const strikeDrum=drum(strikeGreat);
     const pin = link(strikeGreat,72,12,1.69,'Strike • pin wheel',-.30);
     const pallet = link(pin,48,6,2.43,'Strike • pallet wheel',.0);
     const warning = link(pallet,44,8,.03,'Strike • warning wheel',.30);
@@ -483,7 +606,9 @@
       snailShape.absarc(0,0,radius,(before+angle)/2,(angle+after)/2,false);
     }
     snailShape.closePath();
-    profile(snail,dark,snailShape,0,0,0,.072,0);
+    const snailMetal=filed.clone();
+    snailMetal.color.copy(dark.color);
+    profile(snail,snailMetal,snailShape,0,0,0,.072,0);
     const rackShape=new T.Shape();
     rackShape.moveTo(0,0);
     rackShape.quadraticCurveTo(.38,.28,.87,.11);
@@ -496,7 +621,7 @@
     const rackOpening=new T.Path();
     rackOpening.absellipse(.48,-.045,.24,.104,-.04,Math.PI*2-.04,true,-.06);
     rackShape.holes.push(rackOpening);
-    profile(rack,brass,rackShape,0,0,0,.061,.008);
+    profile(rack,filed,rackShape,0,0,0,.061,.008);
     rod(rack,nickel,[0,-.037,0],[foot.x,foot.y,0],.023);
     mesh(rack,new T.SphereGeometry(footRadius,20,12),nickel,foot.x,foot.y,0).name='Rack tail contact shoe';
     const gathering=turn(pallet,'Gathering pallet',0,0,1.53);
@@ -510,14 +635,14 @@
     rod(lever,steel,[0,0,0],[-.34,-.36,0],.032);
     rod(lever,nickel,[-.34,-.36,0],[-.47,-.33,0],.024);
     const hammer=turn(m,'Hammer and pin-lift tail',1.662,.60,.59);
-    rod(hammer,nickel,[0,0,0],[-.065,-.401,-.034],.028);
-    rod(hammer,nickel,[0,0,0],[.323,.469,-.25],.036);
-    cylinder(hammer,steel,.323,.469,-.25,.086,.111);
+    rod(hammer,forgedIron,[0,0,0],[-.065,-.401,-.034],.028);
+    rod(hammer,forgedIron,[0,0,0],[.323,.469,-.25],.036);
+    cylinder(hammer,forgedIron,.323,.469,-.25,.086,.111);
     const bell=mesh(m,new T.LatheGeometry([
       [0,.39],[.09,.39],[.135,.33],[.19,.30],[.28,.25],[.36,.14],[.415,0],
       [.429,0],[.428,.063],[.375,.195],[.295,.29],[.18,.355],[.12,.42],[0,.42]
-    ].map(([x,y])=>new T.Vector2(x,y)),64),bright,1.66,1.069,-.02);
-    bell.name='Cast brass strike bell';
+    ].map(([x,y])=>new T.Vector2(x,y)),64),castBronze,1.66,1.069,-.02);
+    bell.name='Cast bronze strike bell';
     rod(m,nickel,[1.66,1.07,-.02],[1.66,1.54,-.02],.040);
     molding(m,brass,1.66,1.085,-.02,.415,.020).rotation.x=Math.PI/2;
     const city = turn(m,'Miniature houses on the seatboard',0,-1.46,.29);
@@ -535,27 +660,42 @@
     const hourCount = hour => hour % 12 || 12;
     const clamp = n => Math.max(0,Math.min(1,n));
     const ease = n => n*n*(3-2*n);
+    const goingSecondsPerTurn=8*3600, strikeBlowsPerTurn=48, full=24;
+    const reserve=[8,7], winding=[0,0];
+    let lastTime=0, clockTime=0, stoppedAt=0;
     let nextHour=Math.floor(startClock/3600)+1;
     let event, queuedDemo, strikes=0, delivered=0, lockTime=0;
     function release(time,count,automatic=false) {
-      event={time,count,automatic};
+      event={last:time,age:0,count,automatic};
       delivered=0;
     }
-    function updateStrike(time, onBlow) {
+    function updateStrike(time, before, onBlow) {
       for (;;) {
-        const scheduled=nextHour*3600-startClock-warningTime;
-        if (!event && time>=scheduled) release(Math.max(scheduled,lockTime),hourCount(nextHour++),true);
-        if (!event || time<event.time+warningTime+event.count*strikePeriod) break;
+        const due=nextHour*3600-startClock-warningTime;
+        if (!event && clockTime>=due) {
+          release(Math.max(lastTime+Math.max(0,due-before),lockTime),hourCount(nextHour++),true);
+        }
+        if (!event || event.last>time) break;
+        const end=warningTime+event.count*strikePeriod;
+        const cost=event.count/(strikeBlowsPerTurn*end);
+        const elapsed=Math.min(time-event.last,end-event.age,reserve[1]/cost);
+        reserve[1]=Math.max(0,reserve[1]-elapsed*cost);
+        event.age+=elapsed;
+        if (end-event.age>1e-9) {
+          event.last=time;
+          break;
+        }
         for (;delivered<event.count;delivered++) onBlow?.(delivered+1,event.count);
         strikes+=event.count;
-        lockTime=event.time+warningTime+event.count*strikePeriod;
+        lockTime=event.last+elapsed;
         event=null;
         if (queuedDemo) {
-          release(lockTime,hourCount(Math.floor((startClock+lockTime)/3600)));
+          const atPlayback=Math.min(clockTime,before+Math.max(0,lockTime-lastTime));
+          release(lockTime,hourCount(Math.floor((startClock+atPlayback)/3600)));
           queuedDemo=false;
         }
       }
-      const age=event ? Math.max(0,time-event.time) : 0;
+      const age=event?.age ?? 0;
       const warningProgress=event ? clamp(age/warningTime) : 0;
       const progress=Math.max(0,(age-warningTime)/strikePeriod);
       const cycle=progress%1;
@@ -576,29 +716,36 @@
       hook.rotation.z=event ? .21*(1-clamp((warningProgress-.84)/.16))*ease(warningProgress) : 0;
       lever.rotation.z=event ? -.23*ease(warningProgress)*(1-ease(clamp((progress-count+.24)/.24))) : 0;
       return { active: Boolean(event), count, blows: event ? delivered : 0,
-        phase: !event ? 'locked' : age<warningTime ? 'warning' : 'striking' };
+        phase: !event ? 'locked' : reserve[1]<=0 ? 'stalled' : age<warningTime ? 'warning' : 'striking' };
     }
     function update(time, onBlow) {
-      const beat = Math.floor(time), f = time-beat;
+      const before=clockTime;
+      const running=Math.min(time-lastTime,reserve[0]*goingSecondsPerTurn);
+      clockTime+=running;
+      reserve[0]=Math.max(0,reserve[0]-running/goingSecondsPerTurn);
+      if (reserve[0]>0 || running>0) stoppedAt=lastTime+running;
+      const beat = Math.floor(clockTime), f = clockTime-beat;
       const step = Math.min(f/.105,1);
       const escapeTurns = (beat+step*step*(3-2*step))/60 - .0018*Math.sin(f*Math.PI);
       escape.rotation.z = -tau*escapeTurns;
       third.rotation.z = -escape.rotation.z * 8/60;
       center.rotation.z = -third.rotation.z * 8/64;
       great.rotation.z = -center.rotation.z * 12/96;
-      const timeOfDay = startClock + time;
+      const timeOfDay = startClock + clockTime;
       cannon.rotation.z = face.minute.rotation.z = -tau * timeOfDay/3600;
       intermediate.rotation.z = -cannon.rotation.z/3;
       sleeve.rotation.z = face.hour.rotation.z = -tau * timeOfDay/(12*3600);
       face.seconds.rotation.z = escape.rotation.z - tau*(startClock%60)/60;
       face.moon.rotation = .14 - tau * timeOfDay / (59 * 86400);
       face.date.offset.y = (30-Math.floor(timeOfDay/86400)%31)/31;
-      pendulum.rotation.z = .037 * Math.sin(Math.PI*time);
-      anchor.rotation.z = -.135 * Math.sin(Math.PI*time);
-      const strikeState=updateStrike(time,onBlow);
+      const coasting=Math.max(0,time-stoppedAt);
+      const swing=Math.sin(Math.PI*(clockTime+coasting))*Math.exp(-coasting/2.2);
+      pendulum.rotation.z = .037*swing;
+      anchor.rotation.z = -.135*swing;
+      const strikeState=updateStrike(time,before,onBlow);
+      lastTime=time;
       for(const [i,{g,pulley,lines}] of weights.entries()){
-        const ratio=Math.abs(g.rotation.z)*.112*.5;
-        pulley.position.y = (i ? -3.59 : -4.14) - ratio;
+        pulley.position.y=-6.28+reserve[i]/full*4.24;
         lines.forEach(line => {
           const high=g.position.y;
           line.scale.y = high-pulley.position.y;
@@ -607,11 +754,23 @@
       }
       return strikeState;
     }
-    return { frame, face, movement: m, update, demo(time) {
-      const count=hourCount(Math.floor((startClock+time)/3600));
-      if (!event) release(time,count);
-      else if (event.automatic) queuedDemo=true;
-    } };
+    return {
+      frame, face, hoodDoor, movement: m, update,
+      levels: () => reserve.map(turns=>turns/full),
+      wind(train, radians) {
+        const turns=Math.min(Math.max(0,radians)/tau,full-reserve[train]);
+        reserve[train]+=turns;
+        const previous=winding[train];
+        winding[train]+=turns;
+        (train ? strikeDrum : goingDrum).rotation.z = -tau*winding[train];
+        return Math.floor(winding[train]*24)-Math.floor(previous*24);
+      },
+      demo(time) {
+        const count=hourCount(Math.floor((startClock+clockTime)/3600));
+        if (!event) release(time,count);
+        else if (event.automatic) queuedDemo=true;
+      }
+    };
   }
   root.ClockLongcase = { createLongcase, material, mesh, box };
 })(window);
