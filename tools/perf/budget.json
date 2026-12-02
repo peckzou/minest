@@ -11,7 +11,7 @@
       "index.html": {
         "bytes": 15916905,
         "docObservers": 65,
-        "fastTimers": 71,
+        "fastTimers": 72,
         "blockingHead": 0
       },
       "ipad.html": {
@@ -23,7 +23,7 @@
       "iphone.html": {
         "bytes": 15786077,
         "docObservers": 65,
-        "fastTimers": 71,
+        "fastTimers": 72,
         "blockingHead": 0
       },
       "ios/Minest/Minest/ipad.html": {

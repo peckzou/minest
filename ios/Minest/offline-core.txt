@@ -1,3 +1,5 @@
+air-force-one/af/build.js	air-force-one/af/build.js
+air-force-one/af/plan.js	air-force-one/af/plan.js
 assets/aistudio/IMG_0082_d878e0b5.png	assets/aistudio/IMG_0082_d878e0b5.png
 assets/aistudio/______Lauterbrunnen_a4d27c29.webp	assets/aistudio/______Lauterbrunnen_a4d27c29.webp
 assets/aistudio/holland-amsterdam-giethoorn-shutterstock_625075865_a9452655.webp	assets/aistudio/holland-amsterdam-giethoorn-shutterstock_625075865_a9452655.webp
@@ -444,6 +446,7 @@ spatial-home/js/backpack.js	spatial-home/js/backpack.js
 spatial-home/js/board-ec6.js	spatial-home/js/board-ec6.js
 spatial-home/js/bridge.js	spatial-home/js/bridge.js
 spatial-home/js/entries.js	spatial-home/js/entries.js
+spatial-home/js/env-af1.js	spatial-home/js/env-af1.js
 spatial-home/js/env-alpine.js	spatial-home/js/env-alpine.js
 spatial-home/js/env-glb.js	spatial-home/js/env-glb.js
 spatial-home/js/env-manhattan.js	spatial-home/js/env-manhattan.js
