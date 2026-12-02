@@ -1,6 +1,6 @@
 // The School City (minest): the town the page opens with, on the 150 x 150 island of seed 100. Every school of
 // src/school/schools.ts has a building of its own, placed by src/school/school-town.ts (the same slots the skills
-// panel reads to say which building is which school). The town has room: 6 columns between neighbouring buildings,
+// panel reads to say which building is which school). The town has room: 6 columns between neighbouring buildings (4 across the school malls),
 // 157 columns of town block for each school (3.2 times the 84 x 84 town's). From north to south:
 //   - the gate (an arch) on the avenue, homes and trees along the north street, a chapel (the music school) west of
 //     the avenue and a kindergarten (R-S04) in a small park east of it;

@@ -17,7 +17,7 @@ THE TOWN (little-city/src/school/school-town.ts, scenarios/school-city/school-ci
   Before (84 x 84): block x 14-70, z 8-70 = 57 x 63 = 3591 columns for 73 schools = 49 a school; 1 column between
   universities, 2 to 3 between schools.
   After (150 x 150): block TOWN_AREA x 14-142, z 36-124 = 129 x 89 = 11481 columns = 157 a school (3.2 times);
-  6 columns between neighbouring buildings (the tests require at least 4), including across the school malls.
+  6 columns between neighbouring buildings inside a campus or along a street; 4 columns across the 4-wide school malls, where a high school or primary school faces one on the other side (the tests require at least 4 everywhere).
   From north to south (avenue at x 76, main street z 57):
     north street z 42 with homes and trees, gate arch on the avenue, chapel (music school) west of it,
     kindergarten in a small park east of it; plaza with fountain z 47-56; main street z 57;

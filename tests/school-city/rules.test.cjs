@@ -106,17 +106,23 @@ test('every school has its own building: slots are on the island, apart, and mat
   assert.strictEqual(matched, 73, 'every school slot holds a building with that school kind role');
 });
 
-test('the town has room: 6-column gaps (at least 4), slots inside the block and the island, 3 times the room a school had', async () => {
+test('the town has room: 6-column gaps, 4 across the malls (at least 4), slots inside the block and the island, 3 times the room a school had', async () => {
   const { SCHOOLS } = await built('src/school/schools.js');
   const town = await built('src/school/school-town.js');
   const slots = SCHOOLS.map((s) => ({ s, slot: town.slotOf(s) }));
   const gap = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.z - (a.z + a.d), a.z - (b.z + b.d));
+  const k12 = (s) => ['high-school', 'primary-school'].includes(s.kind);
   let least = Infinity;
   for (let i = 0; i < slots.length; i++) {
     const a = slots[i].slot;
     const A = town.TOWN_AREA;
     assert.ok(a.x >= A.x0 && a.x + a.w - 1 <= A.x1 && a.z >= A.z0 && a.z + a.d - 1 <= A.z1, slots[i].s.id + ' is inside the town block');
-    for (let j = i + 1; j < slots.length; j++) least = Math.min(least, gap(a, slots[j].slot));
+    for (let j = i + 1; j < slots.length; j++) {
+      const g = gap(a, slots[j].slot);
+      least = Math.min(least, g);
+      // 6 columns is the promise; only a high school or primary school facing another across a mall has 4
+      if (g < 6) assert.ok(k12(slots[i].s) && k12(slots[j].s) && g === 4, `${slots[i].s.id} and ${slots[j].s.id} are ${g} apart`);
+    }
   }
   assert.ok(least >= town.MIN_GAP, `the least gap between two buildings is ${least}`);
   // the chapel's tower is part of the chapel's building: it keeps the gap to every other school too
