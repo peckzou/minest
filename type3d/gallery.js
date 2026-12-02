@@ -10,6 +10,8 @@
    with use 'displayed' and pack 'open' — so the displays are read back from the items, on this device and (inside
    Minest) on the others the items are synced to. A workshop without this file leaves such items alone. */
 
+import { cardStudioLook, normalizeCardSpec } from './card-workshop.js';
+
 export const DISPLAY_KINDS = [
   { id: 'holo', label: 'Holo wall', cap: 12, cols: 4, rows: 3, slotW: 0.25, studio: 'holo-wall' },
   { id: 'shelf', label: 'Modular shelf', cap: 10, cols: 5, rows: 2, slotW: 0.2, studio: 'modular-shelf' },
@@ -96,8 +98,18 @@ export function studioScenes(lists, items) {
     s.updated = Math.max(s.updated, d.updated);
     s.displays.push({ id: d.id, type: kindOf(d.type).studio, title: kindOf(d.type).label, itemIds: d.items.map(it => it.id) });
     for (const it of d.items) {
-      const look = craftLook(it.mode);
-      s.items.push({ id: it.id, text: it.word, subtitle: '', category: titles.get(it.listId) || 'Free typing', complete: true, carrier: look });
+      const cSpec = it.cardSpec ? normalizeCardSpec(it.cardSpec) : null;
+      const look = cSpec ? cardStudioLook(cSpec) : craftLook(it.mode);
+      const itemRec = {
+        id: it.id,
+        text: it.word,
+        subtitle: cSpec && cSpec.subtitle ? cSpec.subtitle : '',
+        category: titles.get(it.listId) || 'Free typing',
+        complete: true,
+        carrier: look
+      };
+      if (cSpec && cSpec.tag) itemRec.tags = [cSpec.tag];
+      s.items.push(itemRec);
       s.appearances[it.id] = look;
     }
   }

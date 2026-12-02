@@ -100,7 +100,75 @@ const read = f => fs.readFileSync(f, 'utf8'), plain = x => JSON.parse(JSON.strin
   assert.equal(new Set(Object.values(TK.KITS).map(k => k.slice().sort().join())).size, 14);
   const tkSrc = read('type3d/toolkits.js'); for (const t of TK.TOOL_NAMES) assert(new RegExp('\\n    ' + t + ': g =>').test(tkSrc), 'a drawing for ' + t);
   for (const k of ["import { installToolkits } from './toolkits.js'", 'toolkits.update(dt)', 'id="hudKey"', 'id="hintKey"', 'const HALL = {', 'wallSeg(DL, DR, GDOOR.h, 3.6)', 'function walkTo(', 'function navPath(', 'panel.rotation.x = 0.6;']) assert(page.includes(k), 'workshop.html: ' + k);
-  for (const f of ['type3d/gallery.js', 'type3d/gallery-bay.js', 'type3d/toolkits.js']) assert(!/https?:\/\//.test(read(f)), f + ': nothing from another site');
+  for (const f of ['type3d/gallery.js', 'type3d/gallery-bay.js', 'type3d/toolkits.js', 'type3d/diorama-sfx.js', 'type3d/diorama-machines.js', 'type3d/card-workshop.js']) assert(!/https?:\/\//.test(read(f)), f + ': nothing from another site');
   assert(!read('.vercelignore').split('\n').some(l => /^\/?type3d/.test(l)), 'type3d/ is deployed');
-  console.log('PASS: type workshop gallery — 14 crafts as studio looks, slots, mount / roll out / bring back as data, scenes the studio imports, the tool sets, hooks in place');
+
+  /* Pop-Up Diorama mechanical spring dynamics & rig mapping */
+  const DM = await import('../../type3d/diorama-machines.js');
+  for (const c of crafts) assert(DM.RIG_SPECS[DM.rigKindForMode(c)], 'every craft maps to a 3D fabrication rig: ' + c);
+  assert.equal(DM.rigKindForMode('print'), 'print');
+  assert.equal(DM.rigKindForMode('carve'), 'carve');
+  assert.equal(DM.rigKindForMode('card'), 'card');
+  assert.equal(DM.rigKindForMode('trophy'), 'laser');
+  {
+    let x = -1.76, v = 0, maxOvershoot = -99;
+    for (let i = 0; i < 120; i++) {
+      [x, v] = DM.stepSpring(x, v, 0, 138, 12.6, 1 / 60);
+      if (x > maxOvershoot) maxOvershoot = x;
+    }
+    assert(maxOvershoot > 0.04, 'underdamped spring exhibits weighty mechanical inertia overshoot');
+    assert(Math.abs(x) < 0.005 && Math.abs(v) < 0.05, 'spring settles cleanly into locked detent');
+  }
+
+  /* Integrated Gallery Card & Artifact Forge: 14 styles × 6 carriers + 4-step pipeline round-trip cleanly into Display V2 studioScenes */
+  const CW = await import('../../type3d/card-workshop.js');
+  assert.equal(CW.GALLERY_CARD_STYLES.length, 14);
+  assert.equal(CW.GALLERY_CARD_CARRIERS.length, 6);
+  assert.equal(CW.CRAFT_STEPS.length, 4);
+  for (const st of CW.GALLERY_CARD_STYLES) {
+    for (const cr of CW.GALLERY_CARD_CARRIERS) {
+      const look = CW.cardStudioLook({ style: st.id, carrier: cr.id });
+      assert(S.CARRIER_TYPES.includes(look.type), `card carrier ${cr.id} -> ${look.type}`);
+      assert(mats.has(look.material), `card style ${st.id} -> ${look.material}`);
+      assert(fx.has(look.textEffect), `card effect ${st.id} -> ${look.textEffect}`);
+    }
+  }
+  {
+    const ribbonItem = Object.assign(
+      W.makeItem({ word: 'AURORA', listId: 'L', entryId: 'e0', mode: 'card', cardSpec: { style: 'silk-ribbon', carrier: 'ribbon', subtitle: '极光 · 丝带锦缎横幅', tag: 'SILK', depth: 1.4 }, now: 8000 }),
+      { id: 'card_1' }
+    );
+    const metalItem = Object.assign(
+      W.makeItem({ word: 'FORGE', listId: 'L', entryId: 'e1', mode: 'card', cardSpec: { style: 'brass-metal', carrier: 'card', subtitle: '锻造 · 巴洛克黄铜卡', tag: 'METAL', depth: 1.6 }, now: 8010 }),
+      { id: 'card_2' }
+    );
+    G.applyMount(ribbonItem, 'dc1', 'holo', 0, 8100);
+    G.applyMount(metalItem, 'dc1', 'holo', 1, 8110);
+    G.applyShip(ribbonItem, true, 8200);
+    G.applyShip(metalItem, true, 8210);
+    const sc = G.studioScenes([list], [ribbonItem, metalItem]);
+    assert.equal(sc.length, 1);
+    const imp = S.importV2Config(plain(sc[0]), []);
+    assert.equal(imp.list.items[0].subtitle, '极光 · 丝带锦缎横幅');
+    assert.equal(imp.state.appearances.card_1.type, 'ribbon');
+    assert.equal(imp.state.appearances.card_1.material, 'crimson-lacquer');
+    assert.equal(imp.state.appearances.card_2.type, 'material-card');
+    assert.equal(imp.state.appearances.card_2.material, 'brushed-brass');
+
+    /* 3D Geneva Mode Console, Sub-Option Pipe Sync, 3D Sample Swatch Fan & Interactive Card Bench invariants */
+    assert(!page.includes('id="rigStrip"'), '2D floating emoji rigStrip removed in favor of 3D console');
+    for (const k of ['const modeConsole = (() => {', 'const deskPalette = (() => {', 'function applyPaletteColor(', 'PALETTE_SWATCHES', 'subValves', 'diorama.triggerSubOptionSwitch(', 'cardWorkshop.bench3D'])
+      assert(page.includes(k), 'workshop.html 3D console, sub-options & sample bench: ' + k);
+    const dmSrc = read('type3d/diorama-machines.js'), cwSrc = read('type3d/card-workshop.js');
+    for (const k of ['function triggerSubOptionSwitch(', 'sightGlassMat', 'purgeRing', 'billetCarriage', 'filterWheel'])
+      assert(dmSrc.includes(k), 'diorama-machines.js sub-option FX: ' + k);
+    for (const k of ['const bench3D = (() => {', 'SAMPLE ARCHIVE', 'dieCutHead', 'airbrushRig', 'typeRoller', 'advanceToStage'])
+      assert(cwSrc.includes(k), 'card-workshop.js 3D sample fan & physical stages: ' + k);
+    const tinted = W.makeItem({ word: 'PRISM', mode: 'neon', customColor: '#38BDF8', cardSpec: CW.normalizeCardSpec({ style: 'silk-ribbon', carrier: 'ribbon', customColor: '#38BDF8' }), now: 9000 });
+    assert.equal(tinted.look.customColor, '#38bdf8');
+    assert.equal(tinted.cardSpec.customColor, '#38bdf8');
+    assert.equal(W.sanitizeItem({ id: 'bad', word: 'BAD', look: { gas: 'neon', scale: 1, customColor: 'not-a-hex' } }).look.customColor, undefined);
+  }
+
+  console.log('PASS: type workshop gallery + diorama spring physics + integrated gallery card workshop');
 })().catch(e => { console.error(e); process.exit(1); });

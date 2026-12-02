@@ -20,7 +20,7 @@ export function installGallery(ctx) {
   /* K: the displays are built a third larger than gallery.js's unit sizes — the words on them read from across the room */
   const { GDOOR, HALL } = ctx;
   /* the bay is left of the door, so the doorway is free to walk through; a display is wheeled over to the door (FRONT), then through it */
-  const K = 1.35, DOOR = { x: GDOOR.x, w: GDOOR.w, h: GDOOR.h, z: -1.35 }, BAY = V(DOOR.x - 1.95, 0, 0.12), FRONT = V(DOOR.x, 0, 0.12), OUT = V(DOOR.x, 0, -3.0), STAND = { x: 4.6, z: 1.3 };
+  const K = 1.35, DOOR = { x: GDOOR.x, w: GDOOR.w, h: GDOOR.h, z: -1.35 }, BAY = V(DOOR.x - 1.95, 0, 0.12), FRONT = V(DOOR.x, 0, 0.12), OUT = V(DOOR.x, 0, -3.0), STAND = { x: DOOR.x - 2.85, z: 1.3 };
   const cyan = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.1, 1.5) }), glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
   const state = { open: 0, openTo: 0, turn: 0, group: null, type: null, displayId: null, moving: false, mounted: new Map(), panel: { listId: undefined } };
 
@@ -88,7 +88,7 @@ export function installGallery(ctx) {
   /* ---- the words standing on the display ---- */
   const scaleOf = (it, type, slot) => Math.min(0.07 * K, slotPose(type, slot).w * K / Math.max(0.4, wordUnits(it.word)));
   function stand(it) {
-    const S = modeOf(it).build(it.word, it.look), s = scaleOf(it, it.loc.type, it.loc.slot);
+    const S = modeOf(it).build(it.word, it.look, it), s = scaleOf(it, it.loc.type, it.loc.slot);
     const m = { S, s, k: 1, slot: it.loc.slot }; state.mounted.set(it.id, m); return m;
   }
   function unstand(id) { const m = state.mounted.get(id); if (m) { m.S.dispose(); state.mounted.delete(id); } }
@@ -173,7 +173,7 @@ export function installGallery(ctx) {
       let sh = hall.shown.get(id);
       if (!sh) { const g = buildDisplay(d.type); g.userData.galleryCam = false; g.position.copy(hallSpot(i)); scene.add(g);
         sh = { g, type: d.type, key: d.items.map(it => it.id + ':' + it.loc.slot).join(), words: [], turn: 0 }; hall.shown.set(id, sh);
-        for (const it of d.items) { if (standing >= HALL_CAP) break; const S = modeOf(it).build(it.word, it.look); sh.words.push({ S, s: scaleOf(it, d.type, it.loc.slot), slot: it.loc.slot }); standing++; } }
+        for (const it of d.items) { if (standing >= HALL_CAP) break; const S = modeOf(it).build(it.word, it.look, it); sh.words.push({ S, s: scaleOf(it, d.type, it.loc.slot), slot: it.loc.slot }); standing++; } }
       sh.g.position.copy(hallSpot(i));
     }
     for (let i = 0; i < HALL_SPOTS; i++) { const taken = i < out.length, e = hall.empty.get(i);

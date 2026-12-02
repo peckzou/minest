@@ -96,8 +96,8 @@ export function installToolkits(ctx) {
   const trays = ids.map((id, i) => { const c = i % 7, r = Math.floor(i / 7), pos = V(WX, 2.05 - r * 0.66, ZC + (c - 3) * 0.62);
     const o = mesh(new THREE.PlaneGeometry(TW - 0.04, TH - 0.04), outMat, scene, WX + 0.012, pos.y, pos.z); o.quaternion.copy(wallQ);
     const g = buildTray(id); g.position.copy(pos); g.quaternion.copy(wallQ); scene.add(g); home.set(id, pos); return { id, g, t: 0 }; });
-  /* the cart beside the station: a slanted rest the tray in use lies on */
-  const CART = V(-1.62, 0, 0.98), restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.0, 0.35, 0, 'YXZ')), rest = V(CART.x, 0.98, CART.z);
+  /* the cart beside the left command wing: a slanted rest the tray in use lies on */
+  const CART = V(-2.45, 0, 1.48), restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.0, 0.42, 0, 'YXZ')), rest = V(CART.x, 0.98, CART.z);
   { const g = new THREE.Group(); g.position.copy(CART); g.rotation.y = 0.35; scene.add(g);
     mesh(B(0.62, 0.03, 0.42), M.walnut, g, 0, 0.74, 0); mesh(B(0.56, 0.02, 0.36), M.oak, g, 0, 0.3, 0);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { mesh(B(0.03, 0.7, 0.03), M.iron, g, sx * 0.28, 0.39, sz * 0.18); mesh(C(0.03, 0.025, 10).rotateZ(Math.PI / 2), M.iron, g, sx * 0.28, 0.03, sz * 0.18); }
