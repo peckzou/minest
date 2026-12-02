@@ -478,3 +478,22 @@
   0% { opacity: 0; }
   100% { opacity: 1; }
 }
+
+/* The Discoveries list of the sheet */
+.lc-hero-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+.lc-hero-place {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1.5px solid rgba(58, 47, 42, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.lc-hero-place[data-found='0'] { opacity: 0.7; }
+.lc-hero-place[data-found='1'] { border-color: #3b78c4; }
+.lc-hero-place-name { font-weight: 700; }

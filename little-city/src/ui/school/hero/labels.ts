@@ -38,6 +38,11 @@ const WORDS = {
   learnedOf: { zh: '已学', en: 'learned' },
   arrived: { zh: '到学校了，开始学习！', en: 'At school. Time to study!' },
   cannot: { zh: '走不到那里', en: 'Cannot walk there' },
+  found: { zh: '发现', en: 'Found' },
+  places: { zh: '探索发现', en: 'Discoveries' },
+  placesHint: { zh: '在城里走一走，靠近这些地方就能发现它们。点已发现的地方，镜头会飞过去。', en: 'Walk around town. Get close to a place to find it. Tap one you have found to fly the camera there.' },
+  locate: { zh: '定位', en: 'Show on map' },
+  hiddenNook: { zh: '一个隐藏的角落', en: 'A hidden nook' },
   hello: { zh: '你好！', en: 'Hi!' },
 } as const satisfies Record<string, Label>;
 export type Word = keyof typeof WORDS;

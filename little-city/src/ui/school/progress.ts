@@ -79,8 +79,8 @@ export function totalProgress(progress: Progress): { done: number; total: number
 // 'lc:school:v2'.
 
 /** The gear, level, stats, set bonuses and strand mastery of a progress record. */
-export function learnerOfProgress(progress: Progress): Learner {
-  return learnerOf(progress);
+export function learnerOfProgress(progress: Progress, bonusXp = 0): Learner {
+  return learnerOf(progress, undefined, bonusXp);
 }
 
 /** The piece of gear that learning `skill` gives. */
@@ -103,12 +103,12 @@ export interface LearnOutcome {
 }
 
 /** Level before and after a skill is marked done, and the set bonuses it newly completes: for the level-up effect. */
-export function learnOutcome(progress: Progress, skill: Skill): LearnOutcome {
+export function learnOutcome(progress: Progress, skill: Skill, bonusXp = 0): LearnOutcome {
   const was = progress[skill.id]?.done === true;
-  const before = learnerOf(progress);
+  const before = learnerOf(progress, undefined, bonusXp);
   const setsBefore = new Set(before.bonuses.map((b) => b.strand));
   const trial: Progress = { ...progress, [skill.id]: { done: true, tries: progress[skill.id]?.tries ?? 0 } };
-  const after = learnerOf(trial);
+  const after = learnerOf(trial, undefined, bonusXp);
   return {
     gear: deriveGear(skill),
     before: before.level,

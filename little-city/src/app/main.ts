@@ -51,6 +51,7 @@ import { mountSchoolPanel, type SchoolPanel } from '@/ui/school/school-panel'; /
 import { createHero } from '@/ui/school/hero/hero'; // minest: the School City's learner character
 import { mountHeroPanel } from '@/ui/school/hero/hero-panel';
 import { learnerOfProgress, readProgress } from '@/ui/school/progress';
+import { placesXp, readPlaces } from '@/school/places'; // minest: Places found
 import { decodeTown, encodeTown, isTall, loadTown } from '@/world/save';
 import type { PostTown } from '@/ui/forum-button';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics';
@@ -573,12 +574,14 @@ ui = createInterface({
 });
 // minest: the School City's learner (a figure in the town that wears what is learned) and its sheet.
 let schoolPanel: SchoolPanel | null = null;
-const schoolLearner = () => learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()));
+const placesFound = readPlaces(storage());
+const schoolLearner = () => learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()), placesXp(placesFound));
 const hero = createHero({
   view,
   ui,
   storage: storage(),
   learner: schoolLearner,
+  found: placesFound,
   reducedMotion: () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
 schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answers ?? null) : undefined, (x, y, z) => ui.glideTo([x, y, z], 5), {
@@ -590,9 +593,11 @@ schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answer
     });
   },
   goToSchool: (s) => hero.goToSchool(s),
+  bonusXp: () => placesXp(placesFound),
 }, chooseLanguage); // minest: the 中文 / EN key, and in My World the answers are Minest's
-const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner);
+const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z) => ui.glideTo([x, y, z], 5));
 hero.onTap = () => heroPanel.open();
+hero.onDiscover = () => heroPanel.refresh(true);
 const schools = schoolPanel;
 if (consoleMode) {
   decorNow = connectConsole({ ui, game, view, schools, flush: () => autosave.flush(), chooseLanguage, look: asked?.look ?? {}, decor: asked?.decor, air: { wind: (x, z) => signals.wind(x, z), night: () => signals.time.isNight }, sky: {

@@ -61,11 +61,11 @@ const LAKE_Z0 = TOWN_AREA.z0 - 8;
 const LAKE_Z1 = TOWN_AREA.z0 - 1;
 /** The shore, one level lot: the sea inside it (and 3 columns round it) is raised to land, the ponds are dug back. */
 export const LAKESIDE_LOT: Rect = R(AX - 29, LAKE_Z0, AX + 9, LAKE_Z1);
-const LAKE_CX = AX - 17;
-const LAKE_CZ = LAKE_Z0 + 3;
-const COVE_X0 = AX - 5;
-const LAGOON_X0 = AX + 5;
-const PROM_Z = LAKE_Z1;
+export const LAKE_CX = AX - 17;
+export const LAKE_CZ = LAKE_Z0 + 3;
+export const COVE_X0 = AX - 5;
+export const LAGOON_X0 = AX + 5;
+export const PROM_Z = LAKE_Z1;
 const lakeWater: Pt[] = cells(R(LAKE_CX - 8, LAKE_CZ - 3, LAKE_CX + 8, LAKE_CZ + 3), (x, z) => ((x - LAKE_CX) / 7.5) ** 2 + ((z - LAKE_CZ) / 2.7) ** 2 > 1);
 const coveWater: Pt[] = cells(R(COVE_X0, LAKE_Z0, COVE_X0 + 2, PROM_Z - 1));
 const lagoonWater: Pt[] = cells(R(LAGOON_X0, LAKE_Z0, LAGOON_X0 + 2, PROM_Z));
@@ -78,16 +78,16 @@ export const SUMMIT: Pt = [35, NORTH_STREET_Z];
 export const SUMMIT_LOT: Rect = R(SUMMIT[0], SUMMIT[1], SUMMIT[0], SUMMIT[1]);
 
 // ── the rest, on the free ground between the campuses ───────────────────────────────────────────────────────────
-const PARK = R(PX + 5, PZ + 7, PX + 22, PZ + 10); // east of the avenue, south of the plaza
-const ROSE = R(PX - 19, PZ + 5, PX - 5, PZ + 9);
-const BOTANIC = R(PX - 16, MAIN_STREET_Z + 4, PX - 4, MAIN_STREET_Z + 8);
-const SPORTS = R(PX + 4, TOWN_AREA.z1 - 26, PX + 16, TOWN_AREA.z1 - 17);
-const ORCHARD_S = R(PX - 38, TOWN_AREA.z1 - 26, PX - 28, TOWN_AREA.z1 - 23);
-const MEADOW = R(PX + 24, MAIN_STREET_Z + 4, PX + 55, MAIN_STREET_Z + 9);
-const LIBRARY = R(PX + 2, TOWN_AREA.z0 + 52, PX + 20, TOWN_AREA.z0 + 56);
-const HARBOUR = R(PX - 16, TOWN_AREA.z1 - 24, PX - 2, TOWN_AREA.z1 - 21);
-const POCKET_W = R(TOWN_AREA.x0 - 1, TOWN_AREA.z0 + 37, TOWN_AREA.x0 + 10, TOWN_AREA.z0 + 41);
-const POCKET_S = R(PX - 57, TOWN_AREA.z1 - 24, PX - 35, TOWN_AREA.z1 - 21);
+export const PARK = R(PX + 5, PZ + 7, PX + 22, PZ + 10); // east of the avenue, south of the plaza
+export const ROSE = R(PX - 19, PZ + 5, PX - 5, PZ + 9);
+export const BOTANIC = R(PX - 16, MAIN_STREET_Z + 4, PX - 4, MAIN_STREET_Z + 8);
+export const SPORTS = R(PX + 4, TOWN_AREA.z1 - 26, PX + 16, TOWN_AREA.z1 - 17);
+export const ORCHARD_S = R(PX - 38, TOWN_AREA.z1 - 26, PX - 28, TOWN_AREA.z1 - 23);
+export const MEADOW = R(PX + 24, MAIN_STREET_Z + 4, PX + 55, MAIN_STREET_Z + 9);
+export const LIBRARY = R(PX + 2, TOWN_AREA.z0 + 52, PX + 20, TOWN_AREA.z0 + 56);
+export const HARBOUR = R(PX - 16, TOWN_AREA.z1 - 24, PX - 2, TOWN_AREA.z1 - 21);
+export const POCKET_W = R(TOWN_AREA.x0 - 1, TOWN_AREA.z0 + 37, TOWN_AREA.x0 + 10, TOWN_AREA.z0 + 41);
+export const POCKET_S = R(PX - 57, TOWN_AREA.z1 - 24, PX - 35, TOWN_AREA.z1 - 21);
 
 export const DISTRICTS: readonly District[] = [
   { id: 'lakeside', zh: '湖畔', en: 'Lakeside', rect: LAKESIDE_LOT, facilities: ['pond', 'pier', 'boardwalk', 'bridge', 'garden'] },

@@ -62,6 +62,8 @@ export interface SchoolHooks {
   /** A skill was won. `from` is the middle of its card on screen; `onEnd` must be called when the sequence is over. */
   learned(outcome: LearnOutcome, from: { x: number; y: number } | null, onEnd: () => void): void;
   goToSchool(s: School): boolean;
+  /** XP from outside the skills (the Places found), so a level-up is worked out with it. */
+  bonusXp?(): number;
 }
 
 export interface SchoolPanel {
@@ -281,7 +283,7 @@ export function mountSchoolPanel(
             save();
           },
           onDone: () => {
-            const outcome = learnOutcome(answers, k);
+            const outcome = learnOutcome(answers, k, hooks?.bonusXp?.() ?? 0);
             markDone(answers, k);
             save();
             card.setAttribute('data-learned', '1');
