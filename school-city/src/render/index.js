@@ -1873,8 +1873,7 @@ export function createTownView(canvas, opts = {}) {
             cu.uThick.value = outline;
             cu.uInner.value = inner / Math.max(1e-3, outline);
             cu.uDepthT.value = LOOK.inkDepth;
-            const roughSil = roughShare > 0 ? 1 - 0.7 * (1 - closeness * closeness) : 1;
-            cu.uWeights.value.set(LOOK.inkSilhouette * strong * roughSil, LOOK.inkSeam * detail * strong, LOOK.inkCrease * detail * strong);
+            cu.uWeights.value.set(LOOK.inkSilhouette * strong, LOOK.inkSeam * detail * strong, LOOK.inkCrease * detail * strong);
             cu.uWobble.value = LOOK.wobble;
             cu.uBoil.value = LOOK.boil;
             cu.uPaperAmt.value = LOOK.paper;
