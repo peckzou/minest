@@ -290,6 +290,111 @@
     d.text('特别好', -48, -116, 11, C3); d.text('特别差', 144, 112, 11, C4); d.arrow(-40, -80, 0, -6, C2, 2, [4, 4]); d.arrow(152, 76, 190, 26, C2, 2, [4, 4]); if (A.m > 0.3) d.text('“批评真管用”？它本来就会回来', 0, 160, 11, C4);
   });
 
+  cc('survivorship-bias', SEA, function (e, d, A) {   // the planes that came back show where a plane can be hit and still come back
+    function plane(x, y, a, holes) { d.alpha(a, function () { d.ctx.fillStyle = '#b9c2d6'; d.ctx.beginPath(); d.ctx.ellipse(x, y, 70, 13, 0, 0, TAU); d.ctx.fill(); d.poly([x - 20, y, x + 10, y - 60, x + 26, y - 60, x + 14, y], '#b9c2d6'); d.poly([x - 20, y, x + 10, y + 60, x + 26, y + 60, x + 14, y], '#b9c2d6'); d.poly([x - 66, y, x - 56, y - 22, x - 46, y], '#b9c2d6'); holes.forEach(function (h) { d.dot(x + h[0], y + h[1], 4, C4); }); }); }
+    plane(-130, 0, 1, [[10, -40], [18, -30], [12, 44], [-54, -8], [20, 36], [4, -50]]); d.text('飞回来的', -130, 90, 11.5, INK); var a = 0.2 + Math.max(A.u, A.d) * 0.8; plane(150, 0, a * 0.7, [[40, 0], [50, -4], [30, 4], [-10, 0]]); d.text('没回来的 —— 看不见', 150, 90, 11.5, d.K.rgba(C4, a));
+    if (A.u > 0.3) d.text('该加固的，是没有弹孔的地方', 0, -110, 12, C2);
+  });
+  cc('selection-bias', NIGHT, function (e, d, A) {   // the net only reaches one corner of the pond
+    for (var k = 0; k < 70; k++) { var x = -280 + (k * 61 % 560), y = -90 + (k * 37 % 200), red = x > 100; d.dot(x, y, 5, red ? C4 : C1); }
+    d.ring(200, 10, 76, INK, 3); d.line([200, 86, 240, 170], INK, 4); d.text('样本：全是红的', 200, -86, 11.5, C4); d.text('总体：大多是蓝的', -130, -124, 11.5, C1); if (A.u > 0.3) d.text('谁没机会被选进来？', -90, 150, 11.5, C2);
+  });
+  cc('hawthorne-effect', WOOD, function (e, d, A) {   // the bench speeds up when the clipboard walks in
+    var watched = d.R ? 1 : (Math.sin(d.t * 0.6) > 0 ? 1 : 0), sp = watched ? 9 : 3; for (var k = 0; k < 3; k++) { d.box(-220 + k * 110, 50, 80, 8, '#6a4a30'); d.man(-180 + k * 110, 110, 56, C2, { arms: 0.5 + d.osc(sp, 0.25, k) }); }
+    d.alpha(watched ? 1 : 0.15, function () { d.man(210, 110, 70, C1, { arms: 0.2, armR: 0.5 }); d.box(222, 50, 22, 28, '#f3efe4', 2); d.ctx.fillStyle = C1; d.ctx.beginPath(); d.ctx.ellipse(210, -40, 30, 16, 0, 0, TAU); d.ctx.fill(); d.dot(210, -40, 8, '#12172a'); });
+    d.text(watched ? '有人在看：干得更快' : '没人看：平常的样子', -70, -80, 12.5, watched ? C1 : INK);
+  });
+  cc('operationalization', NIGHT, function (e, d, A) {   // a cloud of a word, poured into something with marks on it
+    d.ctx.fillStyle = 'rgba(196,166,255,.35)'; [[-190, -30, 60], [-150, -50, 50], [-120, -24, 54]].forEach(function (c) { d.ctx.beginPath(); d.ctx.arc(c[0], c[1] + d.osc(1, 3, c[0]), c[2] * 0.7, 0, TAU); d.ctx.fill(); }); d.text('“压力”', -156, -30, 15, '#e6dcff', 800);
+    d.arrow(-80, -20, 60, -20, INK, 3); d.box(110, -90, 30, 170, null, 6, INK); var h = 60 + d.osc(0.8, 30); d.box(113, 77 - h, 24, h, C3, 3); for (var k = 0; k <= 5; k++) { d.line([140, 76 - k * 32, 152, 76 - k * 32], INK, 1.6); d.text(String(k * 2), 166, 76 - k * 32, 10, INK); }
+    d.text('问卷得分', 126, 104, 11, C3); if (A.m > 0.3) d.text('量到的只是它的一面', -60, 130, 11.5, C4);
+  });
+  cc('validity-reliability', NIGHT, function (e, d, A) {   // tight but off-centre: steady, and wrong. Tight and on the mark: both
+    [[-150, [[30, -30], [34, -24], [26, -26], [32, -34], [28, -22]], '稳定，但打偏：有信度，没效度', C4], [150, [[2, -2], [-4, 3], [3, 4], [-2, -4], [0, 1]], '又稳又准：信度、效度都有', C3]].forEach(function (g) { [70, 48, 26].forEach(function (r, i) { d.dot(g[0], 0, r, i % 2 ? '#e9e4d8' : '#e8566c'); }); d.dot(g[0], 0, 8, C2); g[1].forEach(function (p, i) { var on = d.R || d.loop(0.25) * 6 > i; if (on) d.dot(g[0] + p[0], p[1], 5, '#12172a'); }); d.text(g[2], g[0], 104, 10.5, g[3]); });
+  });
+  cc('unfalsifiable-ad-hoc', DUSK, function (e, d, A) {   // every time the test fails, another patch goes on the claim
+    var n = d.R ? 4 : 1 + d.tick(0.7, 6); d.dot(0, 0, 60, '#3a4670'); d.text('主张', 0, 0, 14, INK, 800); for (var k = 0; k < n; k++) { var a = k * 1.1 - 1; d.at(Math.cos(a) * 52, Math.sin(a) * 52, a, function () { d.box(-20, -14, 40, 28, '#c9a85a', 3, '#5a4020'); }); }
+    d.arrow(-240, -60, -80, -20, C4, 3); d.text('检验没通过', -220, -84, 11, C4); d.text('又添一个借口 × ' + n, 0, 104, 12, '#e6c878'); if (A.u > 0.3) d.text('这样的话，什么结果会算它错？', 0, 140, 11.5, C2);
+  });
+  cc('goodharts-law', NIGHT, function (e, d, A) {   // the dial reads full; the thing it was meant to track has not moved
+    d.ctx.fillStyle = '#1a2238'; d.ctx.beginPath(); d.ctx.arc(-130, 30, 80, Math.PI, 0); d.ctx.fill(); d.ring(-130, 30, 80, C2, 3); var g = d.R ? 0.9 : 0.5 + Math.sin(d.t * 0.6) * 0.45, a = Math.PI + g * Math.PI; d.line([-130, 30, -130 + Math.cos(a) * 66, 30 + Math.sin(a) * 66], C2, 4); d.text('指标', -130, 60, 12, C2); d.star(-56, -50, 6, C2);
+    d.box(100, -70, 60, 150, null, 8, INK); d.box(104, 40, 52, 36, C1, 4); d.text('真正想要的', 130, 100, 11, C1); d.arrow(-40, 10, 86, 10, d.K.rgba(C4, 0.7), 2.4, [6, 6]); d.cross(24, 10, 8);
+    d.text('指标成了目标，就不再反映它了', 0, 150, 11.5, INK);
+  });
+  cc('social-construction', WOOD, function (e, d, A) {   // a slip of paper is money for as long as everyone goes on treating it so
+    var bel = d.R ? 1 : 0.5 + Math.sin(d.t * 0.5) * 0.5; d.glow(0, 0, 80 + bel * 40, C3, 0.15 + bel * 0.35); d.box(-60, -32, 120, 64, d.K.mix('#b9b2a4', '#7fc86a', bel), 6, '#2a5a2a'); d.text(bel > 0.5 ? '100' : '纸', 0, 0, 22, '#1a3a1a', 800);
+    for (var k = 0; k < 8; k++) { var a = k * TAU / 8, x = Math.cos(a) * 200, y = Math.sin(a) * 110 + 20; d.man(x, y + 20, 40, d.K.rgba(INK, 0.4 + bel * 0.6), { arms: 0.3 }); d.line([x * 0.82, y * 0.82, x * 0.4, y * 0.4], d.K.rgba(C3, bel * 0.7), 1.6, [3, 5]); }
+    d.text(bel > 0.5 ? '大家都当它是钱' : '没人认，它就是纸', 0, -130, 12, bel > 0.5 ? C3 : INK); if (A.m > 0.3) d.text('“建构的” ≠ “假的”', 0, 170, 11.5, C4);
+  });
+  cc('emic-etic', NIGHT, function (e, d, A) {   // the same dance, told from inside the circle and from the balcony
+    for (var k = 0; k < 7; k++) { var a = k * TAU / 7 + (d.R ? 0 : d.t * 0.4); d.man(-110 + Math.cos(a) * 70, 40 + Math.sin(a) * 34, 40, C2, { arms: 0.9 }); } d.bubble(-110, -70, 120, '“这是在祈雨”', C2);
+    d.box(100, -60, 160, 10, '#5a6278'); d.man(180, -60, 50, C1, { arms: 0.2, armR: 0.5 }); d.box(196, -110, 24, 30, '#f3efe4', 2); d.bubble(180, -140, 130, '“一种集体仪式”', C1); d.text('主位：局内人的话', -110, 110, 11, C2); d.text('客位：观察者的范畴', 180, 0, 11, C1);
+  });
+  cc('thick-description', DUSK, function (e, d, A) {   // the same closed eyelid: a twitch, or a wink — the difference is everything around it
+    var w = d.R ? 1 : (Math.sin(d.t * 2) > 0.6 ? 1 : 0); [[-150, '薄：眼皮动了一下', DIM, 0], [150, '厚：他在对朋友使眼色', C2, 1]].forEach(function (f) { d.dot(f[0], -10, 56, '#e8b796'); d.dot(f[0] - 20, -20, 6, '#12172a'); if (w) d.line([f[0] + 12, -20, f[0] + 28, -20], '#12172a', 4); else d.dot(f[0] + 20, -20, 6, '#12172a'); d.curve(f[0] - 18, 14, f[0], 26, f[0] + 18, 14, '#12172a', 3); d.text(f[1], f[0], 80, 11, f[2]);
+      if (f[3]) { d.man(f[0] + 110, 60, 40, C1, { arms: 0.6 }); d.line([f[0] + 40, -20, f[0] + 96, 10], C2, 1.6, [4, 4]); d.text('朋友 · 玩笑 · 约定', f[0], 100, 10, C2); } });
+  });
+  // ================================================================== ECONOMICS
+  cc('tragedy-of-commons', [[0, '#8fc8ea'], [0.4, '#dcefe6'], [0.4, '#7fb86a'], [1, '#4a8a44']], function (e, d, A) {   // one more sheep each, and the grass goes
+    var n = d.R ? 14 : 4 + d.tick(0.8, 14), g = 1 - n / 20; d.ctx.fillStyle = d.K.mix('#b0a060', '#5fb85a', g); d.ctx.beginPath(); d.ctx.ellipse(0, 50, 220, 90, 0, 0, TAU); d.ctx.fill();
+    for (var k = 0; k < n; k++) { var x = -170 + (k * 83 % 340), y = 0 + (k * 47 % 100); d.ctx.fillStyle = '#f7f7f2'; d.ctx.beginPath(); d.ctx.ellipse(x, y, 11, 8, 0, 0, TAU); d.ctx.fill(); d.dot(x + 10, y - 2, 4, '#2a2a2a'); }
+    d.text(n + ' 只羊', 0, -110, 14, '#2a3a2a', 800); d.text('每人多放一只：好处归自己，代价大家分', 0, 170, 11, '#fff'); if (A.m > 0.3) d.text('不是注定的：规则能守住它', 0, -140, 11, '#1f5a34');
+  });
+  cc('public-good', [[0, '#0e1830'], [0.7, '#1c3050'], [0.7, '#143a54'], [1, '#0a2034']], function (e, d, A) {   // a lighthouse: one more ship costs nothing, and no ship can be shut out
+    d.poly([-30, 60, -18, -70, 18, -70, 30, 60], '#e9e4d8'); d.box(-22, -96, 44, 26, '#2a2f55'); var a = d.R ? 0.4 : d.t * 0.8; d.poly([0, -84, Math.cos(a) * 320, -84 + Math.sin(a) * 110, Math.cos(a + 0.22) * 320, -84 + Math.sin(a + 0.22) * 110], 'rgba(255,243,196,.3)'); d.glow(0, -84, 30, '#fff3c4', 0.8);
+    [[-200, 90], [150, 110], [230, 70]].forEach(function (s, i) { d.poly([s[0] - 24, s[1], s[0] + 24, s[1], s[0] + 16, s[1] + 12, s[0] - 16, s[1] + 12], '#8a5a3a'); d.poly([s[0], s[1] - 2, s[0], s[1] - 30, s[0] + 18, s[1] - 2], INK); }); d.text('谁都能用，用了也不少', 0, 150, 11.5, INK); d.text('那谁来付钱？', 0, 172, 11, C4);
+  });
+  cc('free-rider-concept', SEA, function (e, d, A) {   // the boat moves on four oars; the fifth seat rides
+    var bx = d.R ? 0 : -60 + ((d.t * 18) % 120); d.poly([bx - 120, 10, bx + 130, 10, bx + 96, 46, bx - 90, 46], '#8a5a3a'); for (var k = 0; k < 5; k++) { var x = bx - 84 + k * 42, row = k !== 2, sw = row ? d.osc(4) : 0; d.man(x, 12, 32, row ? C3 : C4, { arms: row ? 0.5 : 0.1, lean: row ? sw * 0.2 : -0.3 }); if (row) d.line([x, 4, x - 8 + sw * 14, 64], INK, 2.4); }
+    d.text('搭便车', bx, -50, 11.5, C4); d.arrow(bx, -40, bx, -24, C4, 2); if (A.e > 0.3 || A.d > 0.3) d.text('人人都这样，船就不动了', 0, 130, 11.5, INK);
+  });
+  cc('externality', DUSK, function (e, d, A) {   // a deal between two; the smoke lands on a third who was not at the table
+    d.man(-210, 100, 56, C1, { arms: 0.2, armR: 0.6 }); d.man(-130, 100, 56, C2, { arms: 0.6, armR: 0.2 }); d.dot(-170, 68, 7, C3); d.box(-186, -10, 30, 70, '#5a5a66'); d.box(88, 20, 10, 90, '#5a4a3a');
+    for (var k = 0; k < 7; k++) { var u = d.loop(0.14, k / 7); d.dot(-170 + u * 380, -14 - Math.sin(u * Math.PI) * 60, 9 + u * 12, 'rgba(130,130,140,' + (1 - u) * 0.7 + ')'); } d.man(210, 100, 56, C4, { lean: 0.15 }); d.text('没参与，却在承担', 210, 126, 11, C4);
+  });
+  cc('rent-seeking', WOOD, function (e, d, A) {   // nobody is baking; everyone is elbowing for a bigger slice of the same pie
+    var a0 = -Math.PI / 2, W = [0.5, 0.2, 0.18, 0.12], sh = d.osc(1.2, 0.05); W = [W[0] + sh, W[1] - sh / 3, W[2] - sh / 3, W[3] - sh / 3]; W.forEach(function (w, i) { d.ctx.fillStyle = d.K.PAL[i + 1]; d.ctx.beginPath(); d.ctx.moveTo(0, 0); d.ctx.arc(0, 0, 80, a0, a0 + w * TAU); d.ctx.fill(); a0 += w * TAU; });
+    d.ring(0, 0, 80, INK, 3); for (var k = 0; k < 4; k++) { var a = k * TAU / 4 + 0.6; d.man(Math.cos(a) * 150, Math.sin(a) * 96 + 30, 44, d.K.PAL[k + 1], { arms: 0.8, lean: -Math.cos(a) * 0.3 }); } d.text('饼没有变大', 0, 120, 12, C4); d.box(196, -110, 50, 30, '#3a3a44', 4); d.text('没人在烤', 221, -70, 10.5, DIM);
+  });
+  cc('principal-agent-concept', NIGHT, function (e, d, A) {   // the job is done behind a wall; you see it through one small window
+    d.box(-14, -160, 28, 340, '#3a4058', 0); d.box(-12, -22, 24, 44, '#0c0e18', 4, C1); d.man(-200, 104, 86, C1, { arms: 0.3 }); d.text('委托人', -200, 126, 11, C1); d.poly([-180, 24, -12, -22, -12, 22], 'rgba(143,208,255,.3)');
+    d.man(130, 104, 86, C4, { arms: 0.5 + d.osc(4, 0.2) }); d.text('代理人', 130, 126, 11, C4); d.bubble(190, -70, 110, '我想要的是……', C4, -1); d.text('信息更多，利益不同', 150, -110, 10.5, DIM);
+  });
+  cc('moral-hazard', DUSK, function (e, d, A) {   // with a net under the wire that someone else pays for, the walker tries the somersault
+    d.line([-260, -40, 260, -40], INK, 3); var net = !(A.u > 0.3), x = d.R ? 0 : Math.sin(d.t * 0.8) * 150; d.at(x, -40, net ? d.osc(3, 0.5) : 0, function () { d.man(0, 0, 60, C2, { arms: 0.9 }); }); d.line([x - 60, -72, x + 60, -72], C2, 2);
+    if (net) { for (var k = 0; k < 12; k++) d.line([-240 + k * 40, 90, -220 + k * 40, 110, -200 + k * 40, 90], C1, 1.6); d.line([-240, 90, 240, 90], C1, 2.4); d.text('安全网（别人出钱）', 0, 136, 11.5, C1); d.text('于是冒更大的险', 0, -130, 12, C4); } else d.text('后果自己担：走得小心', 0, -130, 12, C3);
+  });
+  cc('adverse-selection', NIGHT, function (e, d, A) {   // the buyer cannot tell good from bad, pays the middle price, and the good ones leave
+    var gone = d.R ? 2 : d.tick(0.5, 4); for (var k = 0; k < 6; k++) { var good = k % 2 === 0, x = -220 + k * 76, away = good && k / 2 < gone; d.alpha(away ? 0.15 : 1, function () { d.box(x, 10 - (away ? 60 : 0), 60, 26, good ? C3 : C4, 8); d.dot(x + 14, 38 - (away ? 60 : 0), 8, '#111'); d.dot(x + 46, 38 - (away ? 60 : 0), 8, '#111'); }); }
+    d.man(0, 150, 50, INK, { arms: 0.5 }); d.text('分不清好坏 → 只肯出中间价', 0, -70, 12, INK); d.text('好车退出，剩下的越来越差', 0, -100, 11.5, C4); d.text('好', -260, -30, 10, C3); d.text('差', -230, -30, 10, C4);
+  });
+  cc('opportunity-cost-concept', DUSK, function (e, d, A) {   // the price tag is what you pay; the shadow is the best thing you gave up
+    d.glow(-200, -120, 80, '#fff3b0', 0.5); d.dot(-200, -120, 16, '#fff3b0'); d.poly([-70, 70, -10, 70, 150, 104, 60, 104], 'rgba(0,0,0,.45)'); d.at(96, 90, 0, function () { d.ctx.scale(1.6, 0.35); d.alpha(0.5 + Math.max(A.d, A.u) * 0.5, function () { d.dot(0, 0, 22, '#0a0a12'); }); });
+    d.box(-76, -50, 72, 120, '#e8566c', 6); d.box(-44, -50, 8, 120, C2, 0); d.box(-76, 4, 72, 8, C2, 0); d.at(0, -54, 0.3, function () { d.box(0, 0, 34, 20, '#f3efe4', 3); d.text('$', 17, 10, 12, '#2a2a3a', 800); }); d.text('放弃的最好那一个', 110, 130, 11.5, C1);
+  });
+  cc('sunk-cost', SEA, function (e, d, A) {   // the coins already at the bottom of the well do not come back by throwing in more
+    d.box(-70, -20, 140, 190, '#12202e', 0); d.box(-84, -30, 28, 200, '#8a8f9c', 0); d.box(56, -30, 28, 200, '#8a8f9c', 0); for (var k = 0; k < 9; k++) d.dot(-44 + (k % 5) * 22, 150 - Math.floor(k / 5) * 12, 8, 'rgba(255,209,102,.45)');
+    var more = !(A.u > 0.3), u = d.loop(0.5); if (more) d.dot(0, -60 + u * 180, 8, C2); d.man(-170, 20, 60, INK, { arms: 0.2, armR: more ? 0.8 : 0.2 }); d.bubble(-170, -80, 150, more ? '“都投这么多了……”' : '“从现在起，哪个更好？”', more ? C4 : C3);
+    d.arrow(120, 20, 240, 20, more ? DIM : C3, 3); d.text('往前看', 180, 44, 11, more ? DIM : C3);
+  });
+  cc('comparative-advantage', MOSS, function (e, d, A) {   // she is better at both; each still does what costs them least, and both end with more
+    [[-150, C2, '甲：两样都更快', [5, 4]], [150, C1, '乙：两样都慢', [2, 3]]].forEach(function (p, i) { d.man(p[0], 60, 60, p[1], { arms: 0.5 }); d.text(p[2], p[0], 86, 11, p[1]); var sp = Math.max(A.u, A.e) > 0.3; for (var k = 0; k < p[3][0] + (sp && !i ? 4 : sp ? -2 : 0); k++) d.box(p[0] - 46 + k * 11, -40, 9, 14, '#d9a05a', 2); for (var j = 0; j < p[3][1] + (sp && i ? 4 : sp ? -4 : 0); j++) d.dot(p[0] - 40 + j * 11, -70, 5, '#7fd4ff'); });
+    d.arrow(-80, -34, 80, -34, '#d9a05a', 2.4); d.arrow(80, -70, -80, -70, '#7fd4ff', 2.4); d.text('各做自己机会成本最低的，再交换', 0, 130, 11.5, C3);
+  });
+  cc('invisible-hand', WOOD, function (e, d, A) {   // each stall-keeper minds his own till; the square gets fed — under some conditions
+    for (var k = 0; k < 4; k++) { var x = -210 + k * 140; d.box(x - 40, 10, 80, 50, '#8a5a3a'); d.poly([x - 48, 10, x + 48, 10, x + 40, -16, x - 40, -16], d.K.PAL[k + 1]); d.man(x, 100, 40, INK, { arms: 0.4 }); var u = d.loop(0.3, k / 4); d.dot(lerp(x, x + 140 * (k < 3 ? 1 : -3), u), 80 - Math.sin(u * Math.PI) * 30, 4, C2); }
+    d.alpha(0.25 + A.d * 0.4, function () { d.ctx.fillStyle = '#fff'; d.ctx.beginPath(); d.ctx.ellipse(0, -100, 60, 22, 0, 0, TAU); d.ctx.fill(); for (var j = 0; j < 4; j++) d.box(-40 + j * 22, -90, 14, 40, '#fff', 7); }); if (A.m > 0.3) d.text('有外部性、垄断、信息不对称时，它会失灵', 0, 150, 11, C4);
+  });
+  cc('creative-destruction', DUSK, function (e, d, A) {   // the new shop's light goes on; the old one's goes out
+    var u = d.R ? 0.6 : Math.sin(d.t * 0.5) * 0.5 + 0.5; d.alpha(1 - u * 0.75, function () { d.box(-230, -30, 150, 120, '#6a5a4a'); d.poly([-244, -30, -155, -80, -66, -30], '#4a3a2e'); d.box(-200, 0, 30, 30, d.K.mix('#ffd98a', '#222', u)); d.text('马车行', -155, 110, 11, INK); });
+    d.alpha(0.25 + u * 0.75, function () { d.box(80, -50, 160, 140, '#3a4a6a'); d.box(100, -30, 40, 40, d.K.mix('#222', '#bfe3ff', u)); d.box(170, -30, 40, 40, d.K.mix('#222', '#bfe3ff', u)); d.text('汽车厂', 160, 110, 11, C1); d.glow(160, -10, 100, C1, u * 0.3); });
+    d.arrow(-50, 30, 60, 30, C2, 3); d.text('增长和冲击一起来', 0, 150, 11.5, INK);
+  });
+  cc('path-dependence-concept', [[0, '#1a2233'], [0.5, '#3a4a5c'], [0.5, '#4a3f2e'], [1, '#2a2218']], function (e, d, A) {   // the first cart chose by accident; every cart since has deepened the rut
+    d.curve(-250, 44, -50, -10, 320, -44, d.K.rgba(C3, 0.5 + A.u * 0.5), 20); d.curve(-250, 44, -70, 90, 320, 84, '#6a563c', 34); [-9, 9].forEach(function (o) { d.curve(-250, 44 + o, -70, 90 + o, 320, 84 + o, '#1e170e', 7); });
+    var cx = d.R ? 60 : -200 + ((d.t * 26) % 480), cy = 44 + (cx + 250) / 570 * 40 + 14; d.box(cx - 22, cy - 26, 44, 18, '#a0623a', 3); d.ring(cx - 12, cy - 6, 8, '#2a2218', 3); d.ring(cx + 12, cy - 6, 8, '#2a2218', 3); d.text('更好的路', 200, -60, 11, C3); d.text('走惯了的辙', 200, 110, 11, INK);
+  });
+
   // END CONCEPTS
   root.MinestConceptFigures = { ids: ids, has: function (id) { return ids.indexOf(id) >= 0; } };
 })(typeof window !== 'undefined' ? window : this);
