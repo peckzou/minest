@@ -34,12 +34,19 @@ try {
     copy(`${widget}/${name}`);
   }
   const source = "post('carFlashStart'); post('carFlashState');";
-  const html = `<!doctype html><script id="minest-carflash">${source}</script>`;
+  const nativeIdentity = '    <meta name="apple-mobile-web-app-title" content="Focusboard" />\n' +
+    '    <meta name="theme-color" content="#0b1117" />\n';
+  const html = `<!doctype html>\n${nativeIdentity}<script id="minest-carflash">${source}</script>`;
   write('tools/live-perf/carflash.js', source);
-  for (const name of ['iphone.html', 'ipad.html']) write(name, html);
+  for (const name of ['iphone.html', 'ipad.html']) {
+    const publicHead = fs.readFileSync(path.join(repo, name), 'utf8');
+    const webIdentity = publicHead.match(/^    <meta name="apple-mobile-web-app-title"[^\n]+\n(?:.*\n){4}    <link rel="manifest"[^\n]+\n/m)[0];
+    write(name, html.replace(nativeIdentity, webIdentity));
+  }
   for (const name of ['iphone.html', 'iphone18.0.html', 'ipad.html']) write(`${app}/${name}`, html);
   const fixture = run('--root', root);
   assert.equal(fixture.status, 0, fixture.stdout + fixture.stderr);
+  assert.match(fixture.stdout, /PASS  Bundled ipad\.html · ipad\.html \(web-only identity metadata excluded\)/);
 
   const widgetPlist = `${ios}/MinestWidget-Info.plist`;
   const plist = fs.readFileSync(path.join(root, widgetPlist), 'utf8');
