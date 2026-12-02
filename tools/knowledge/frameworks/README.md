@@ -49,12 +49,19 @@ Each structure type is also drawn as a moving picture that is worked by hand, ab
 | levels | slabs stacked from the base up | tap a level; a marker climbs to it |
 | dimensions | facets round a core | tap a facet; after a check-in each facet is as long as its rating |
 
+- **A picture of its own for each framework (`fxmodels.js`, `window.MinestFxModels`).** The table above is what the stage
+  draws for a structure type when a framework has nothing of its own. All 37 frameworks now have: 36 in `fxmodels.js`
+  (Aristotle's four causes are one jar on a potter's wheel; Plato's line is the climb out of the cave; leverage points
+  are a lever; the wheel of life is a wheel that has to roll…) and the periodic table's own scene in `fxstage.js`.
+  A model is registered by framework id (`MinestFxStage.model(id, make)`), `frameworks.js` mounts with `model: f.id`.
+  Most are a `figure`: an illustration with a beacon on each concept. A new framework without a model still gets the
+  scene of its structure type. Three (UNESCO, NAICS, ICF) use emoji as the signs on their stations.
 - The same stage draws a world template in My World's preview (`type: 'world'`): a sun with its areas as planets; what is
   switched off in the preview is drawn as a ghost.
 - Every stage has a Tour (plays through the concepts), a count of what has been seen, pinch / ctrl-wheel zoom, and the
   arrow keys. With `prefers-reduced-motion` it is drawn in place and only changes when touched.
 - The stage stores nothing. `frameworks.js` keeps one stage per framework while the pane under it is drawn again.
-- Pages: `python3 tools/knowledge/apply_fx.py` (`--check`). It replaces `fxstage.js` and `frameworks.js` whole, and puts
+- Pages: `python3 tools/knowledge/apply_fx.py` (`--check`). It replaces `fxstage.js`, `fxmodels.js` and `frameworks.js` whole, and puts
   only the stage's own lines into the pages' My World — the pages carry a later My World than `myworld.js` here.
 - Look at it alone: `/tools/knowledge/fxstage-lab.html` from a server at the repo root. Tests: `node --test tests/knowledge-fxstage/*.cjs`.
 

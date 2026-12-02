@@ -3,6 +3,7 @@
 
 Three things are brought up to date in each page:
   fxstage.js     put in whole, just before the Golden Framework Library (replaced whole if it is already there)
+  fxmodels.js    the same, between the stage and the library: the picture each framework has of its own
   frameworks.js  replaced whole (the pages carry it exactly as the source has it)
   myworld.js     NOT replaced: the pages carry a later My World than tools/knowledge/myworld.js (other patch scripts
                  have added to it), so only the stage's own lines are put in, each at a line that must be there.
@@ -20,6 +21,7 @@ APP = 'ios/Minest/Minest/'
 PAGES = ['iphone.html', 'index.html', 'ipad.html', 'iPhoneDuo.html', APP + 'iphone.html', APP + 'iphone18.0.html', APP + 'ipad.html',
          APP + 'index.html', APP + 'iPhoneDuo.html']
 FX = re.compile(r"/\* Minest · the live stage for frameworks and world templates \(window\.MinestFxStage.*?\n  return \{ mount: mount, types:[^\n]*\n\}\);", re.S)
+FM = re.compile(r"/\* Minest · a picture of its own for each framework \(window\.MinestFxModels.*?\n  // END MODELS\n  return \{ ids: ids, figure: figure \};\n\}\);", re.S)
 FW = re.compile(r"/\* Minest · Golden Framework Library \(window\.MinestFrameworks\).*?\n  window\.MinestFrameworks = \{[^\n]*\n[^\n]*\n\}\)\(\);", re.S)
 MW = re.compile(r"/\* Minest Knowledge · My World — UI V2 prototype \(window\.MinestMyWorld\).*?\n  window\.MinestMyWorld = \{[^\n]*\n\}\)\(\);", re.S)
 HELP = re.compile(r"  /\* fxstage:begin \*/\n.*?  /\* fxstage:end \*/\n", re.S)
@@ -66,12 +68,13 @@ def my_world(block, helper, rel):
 
 def main():
     fx = one(FX, (HERE / 'fxstage.js').read_text(encoding='utf-8'), 'the stage in fxstage.js')
+    fm = one(FM, (HERE / 'fxmodels.js').read_text(encoding='utf-8'), 'the pictures in fxmodels.js')
     fw = one(FW, (HERE / 'frameworks.js').read_text(encoding='utf-8'), 'the library in frameworks.js')
     src = (HERE / 'myworld.js').read_text(encoding='utf-8')
     helper = one(HELP, src, 'the stage lines in myworld.js')
     for _, new in LINES:
         assert new in src, new[:60]
-    assert '</script' not in fx + fw + helper
+    assert '</script' not in fx + fm + fw + helper
     bad = []
     for rel in PAGES:
         p = ROOT / rel
@@ -89,6 +92,13 @@ def main():
             t = t.replace(has[0], fx)
         else:
             t = t.replace(got_fw, fx + '\n' + got_fw)
+        has_m = FM.findall(t)
+        if len(has_m) > 1:
+            raise SystemExit('fx: %d copies of the pictures in %s' % (len(has_m), rel))
+        if has_m:
+            t = t.replace(has_m[0], fm)
+        else:
+            t = t.replace(got_fw, fm + '\n' + got_fw)
         t = t.replace(got_fw, fw)
         got_mw = one(MW, t, 'My World in ' + rel)
         t = t.replace(got_mw, my_world(got_mw, helper, rel))

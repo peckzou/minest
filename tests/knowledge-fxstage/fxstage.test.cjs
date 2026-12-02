@@ -17,6 +17,18 @@ test('every framework has a scene of its own type', () => {
   assert.ok(FX.types.includes('world'));
 });
 
+test('every framework has a picture of its own, drawn from concepts it really has', () => {
+  const M = require(path.join(K, 'fxmodels.js')), src = fs.readFileSync(path.join(K, 'fxmodels.js'), 'utf8');
+  for (const f of frameworks) assert.ok(M.ids.includes(f.id) || f.id === 'periodic-table', f.id + ' has no picture of its own');   // the table's own scene is in fxstage.js
+  assert.equal(new Set(M.ids).size, M.ids.length);
+  for (const id of M.ids) assert.ok(frameworks.some((f) => f.id === id), id + ' is not a framework');
+  // a concept id written into a picture must be one the framework has (a renamed concept would silently lose its beacon)
+  const all = new Set(); frameworks.forEach((f) => f.concepts.forEach((c) => all.add(c.id)));
+  const named = [...src.matchAll(/id: '([a-z0-9.\-]+)'/g)].map((m) => m[1]);
+  assert.ok(named.length > 50);
+  for (const id of named) assert.ok(all.has(id), 'fxmodels.js names a concept that no framework has: ' + id);
+});
+
 test('a tree: closed branches wait at their parent, open ones spread, nothing lands on another', () => {
   for (const f of frameworks.filter((x) => x.structureType === 'hierarchy')) {
     const tree = T.buildTree(f.concepts), open = { [tree.rootId]: 1 };

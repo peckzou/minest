@@ -1,0 +1,38 @@
+A picture of its own for each framework
+2026-12-02 · branch feat/framework-figures
+
+Why
+- The first live stage drew every framework by its structure type only: trees, wheels, slabs, petals. They moved, but
+  they said nothing about the idea. Each framework now has a picture made for what it means.
+
+What
+- tools/knowledge/fxmodels.js: 36 models registered by framework id; the periodic table keeps its scene in fxstage.js.
+  Philosophy: Aristotle (one jar, four causes) · Kant (lenses of space and time, four gears, three stars past the edge
+  of experience) · Spinoza (one sea and its waves) · Hegel (a spiral stair) · Heidegger (a clearing) · Plato (the cave
+  and the sun) · Schopenhauer (the veil over the will) · Nietzsche (camel, lion and dragon, child and wheel) · Bacon
+  (a tree) · Stoicism (the inner citadel in a storm) · Great Learning (roots, person, rings) · Existential (a
+  crossroads without a signpost) · Tao (water round a rock).
+  Knowledge: Encyclopédie (a plate from the book) · Dewey (a shelf of ten spines) · Propædia (the circle of learning) ·
+  Syntopicon (a night sky). Nature: tree of life · a cliff of strata · a bench of instruments and the units built on them.
+  Psychology: Erikson (a life walked, with a see-saw per stage) · Maslow (a mountain of camps) · Bloom (seed to flower) ·
+  Bronfenbrenner (rings of places). Society: UNESCO (a feast-day square) · NAICS (a town) · ICF (the round of a day) ·
+  OECD (the flower and its roots). Systems: a living system diagram · a lever · open/close/open/close · a pilot's loop.
+  Life: GTD (a desk) · PARA (four drawers) · bullet journal (the open notebook) · wheel of life (a wheel that rolls).
+- fxstage.js: models, a scene's own backdrop, and pictures that keep a dark or a light dress whatever the app's look.
+
+Kept honest
+- Wheel of life shows example values, and says so, until there is a check-in; OECD petals are equal until then.
+- Geologic layers are drawn equal and labelled "not to scale".
+- The atom (periodic table) and the unit formulas (SI) only state what is certain; see the tests.
+
+Checked
+- node --test tests/knowledge-fxstage/*.cjs (now also: every framework has a picture; every concept id named in a
+  picture exists). Headless Chrome: each of the 36 opened in the lab page with one concept chosen, no console errors;
+  six opened inside iphone.html.
+- Looked at one screenshot of each except: unesco-fcs, naics, who-icf, biological-taxonomy (opened without errors,
+  pictures not looked at). Light look, phone width and reduced motion were not re-checked for the new pictures.
+- Not checked on a real phone.
+
+Not done
+- World templates still use the sun-and-planets scene; they have no pictures of their own yet.
+- Library cards and template covers are still the small still drawings.

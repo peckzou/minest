@@ -22,7 +22,8 @@
 
 ## Frameworks and world templates: the live stage
 - `tools/knowledge/fxstage.js` (`MinestFxStage`) draws every framework structure and every world template as an interactive canvas scene; `frameworks.js` and My World's template preview mount it. Notes: `tools/knowledge/frameworks/README.md`, `DOCS/framework-live-stage-20261201.txt`.
-- After editing `fxstage.js` or `frameworks.js` run `python3 tools/knowledge/apply_fx.py` (`--check` to verify). The pages' inlined My World is newer than `tools/knowledge/myworld.js`: never replace it whole from the source; `apply_fx.py` only adds the stage's lines.
+- `tools/knowledge/fxmodels.js` gives each framework a picture of its own (by framework id; concept ids are written into it, and a test fails if one no longer exists). A framework without one falls back to the scene of its structure type.
+- After editing `fxstage.js`, `fxmodels.js` or `frameworks.js` run `python3 tools/knowledge/apply_fx.py` (`--check` to verify). The pages' inlined My World is newer than `tools/knowledge/myworld.js`: never replace it whole from the source; `apply_fx.py` only adds the stage's lines.
 - Tests: `node --test tests/knowledge-fxstage/*.cjs`. Preview alone: `/tools/knowledge/fxstage-lab.html`.
 
 ## Knowledge hub in the app pages
