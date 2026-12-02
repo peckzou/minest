@@ -1,19 +1,27 @@
-// The School City (minest): the town the page opens with, on the 84 x 84 island of seed 100. Every school of
+// The School City (minest): the town the page opens with, on the 150 x 150 island of seed 100. Every school of
 // src/school/schools.ts has a building of its own, placed by src/school/school-town.ts (the same slots the skills
-// panel reads to say which building is which school):
-//   - 40 university buildings (R-S01: 3 x 3 houses of 3-4 storeys) in four rows of ten, a walk between row pairs;
+// panel reads to say which building is which school). The town has room: 6 columns between neighbouring buildings,
+// 157 columns of town block for each school (3.2 times the 84 x 84 town's). From north to south:
+//   - the gate (an arch) on the avenue, homes and trees along the north street, a chapel (the music school) west of
+//     the avenue and a kindergarten (R-S04) in a small park east of it;
+//   - a plaza with a fountain where the avenue meets the main street;
+//   - 40 university buildings (R-S01: 3 x 3 houses of 3-4 storeys) as four campuses of ten: two rows of five round a
+//     green quad with a walk through it, trees and gardens, a street between the two bands of campuses;
 //   - 15 high schools (R-S02) and 15 primary schools (R-S03), each with a fenced yard, along two double-row streets;
-//   - a kindergarten (R-S04) with two trees, a chapel (the music school), a lighthouse (the sea school);
-//   - a plaza with a fountain where the avenue meets the main street, a gateway arch, homes, trees.
+//   - a lighthouse (the sea school) on the east shore, at the end of the campus street.
 // Everything here is plain Little City: the roles come from the rules R-S01 ... R-S04 (src/rules/roles) and the
-// older ones (chapel, lighthouse, ...). The island's ground is levelled flat where the town stands.
+// older ones (chapel, lighthouse, ...). The island's ground is levelled flat in the town's block (TOWN_AREA), and
+// where a lot or street reaches into the sea the shore is moved out to it.
 
 import { columnIndex } from '@/core/grid';
 import {
   AVENUE_X, CHAPEL_SLOT, CHAPEL_TOWER, HIGH_SLOTS, K12_STREETS, KINDER_SLOT, KINDER_TREES, LIGHTHOUSE_SLOT,
-  MAIN_STREET_Z, NORTH_STREET_Z, PRIMARY_SLOTS, UNI_SLOTS, UNI_WALKS, type Slot,
+  MAIN_STREET_Z, NORTH_STREET_Z, PLAZA_Z0, PRIMARY_SLOTS, TOWN_AREA, UNI_CAMPUS_X, UNI_SLOTS, UNI_STREETS, UNI_WALKS, type Slot,
 } from '@/school/school-town';
 import { scenario } from '@/scenario';
+
+/** A rectangle of columns, both ends included. */
+type Rect = readonly [x0: number, z0: number, x1: number, z1: number];
 
 export default scenario({
   name: 'school-city',
@@ -22,15 +30,31 @@ export default scenario({
   terrainGen: 2,
   about: 'The School City: 40 universities, 15 high schools, 15 primary schools, a kindergarten, a chapel and a lighthouse on one island.',
   build(b) {
-    // The town's footprint (x 14-70, z 8-70, laid out on the 84 x 84 map) stands on land: water in it rises to the shore level.
-    // The island of the 150 x 150 map is larger and lies differently; the town is laid out on it again later.
+    // The town's lots, streets and green, as rectangles. The shore moves out to them (water inside them rises to the
+    // shore level) so that every building stands on land; the hills of the island are levelled in the whole block.
+    const slots = [...UNI_SLOTS, ...HIGH_SLOTS, ...PRIMARY_SLOTS, KINDER_SLOT, CHAPEL_SLOT, LIGHTHOUSE_SLOT];
+    const west = UNI_CAMPUS_X[0] - 2, east = UNI_CAMPUS_X[1] + 4 * 9 + 5;   // the campuses' outer columns, walk to walk
+    const zones: Rect[] = [
+      ...slots.map((s): Rect => [s.x - 3, s.z - 5, s.x + s.w + 2, s.z + s.d + 5]),
+      [AVENUE_X - 1, 38, AVENUE_X + 1, K12_STREETS[1] + 8],
+      [west - 1, MAIN_STREET_Z - 1, east + 1, UNI_STREETS[1] + 1],
+      [AVENUE_X - 28, NORTH_STREET_Z - 1, AVENUE_X + 28, NORTH_STREET_Z + 1],
+      [west - 1, UNI_STREETS[0] - 1, LIGHTHOUSE_SLOT.x, UNI_STREETS[0] + 1],
+      [AVENUE_X - 50, K12_STREETS[0] - 1, AVENUE_X + 50, K12_STREETS[0] + 4],
+      [AVENUE_X - 50, K12_STREETS[1] - 1, AVENUE_X + 50, K12_STREETS[1] + 4],
+    ];
+    const inZone = (x: number, z: number): boolean => zones.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
     const water: number[] = [];
-    for (let z = 8; z <= 70; z++) for (let x = 14; x <= 70; x++) if (b.ground(x, z) < 1) water.push(columnIndex(x, z));
+    for (let z = TOWN_AREA.z0; z <= TOWN_AREA.z1; z++) {
+      for (let x = TOWN_AREA.x0; x <= TOWN_AREA.x1; x++) if (b.ground(x, z) < 1 && inZone(x, z)) water.push(columnIndex(x, z));
+    }
     if (water.length > 0) b.edit({ type: 'land', up: water, down: [] }, 'shore');
-    // The generated island has mounds and a hill under the town: level them to the flat ground, a step at a time.
+    // The generated island has mounds and hills under the town: level them to the flat ground, a step at a time.
     for (let pass = 0; pass < 4; pass++) {
       const high: number[] = [];
-      for (let z = 8; z <= 70; z++) for (let x = 14; x <= 70; x++) if (b.ground(x, z) > 1) high.push(columnIndex(x, z));
+      for (let z = TOWN_AREA.z0; z <= TOWN_AREA.z1; z++) {
+        for (let x = TOWN_AREA.x0; x <= TOWN_AREA.x1; x++) if (b.ground(x, z) > 1) high.push(columnIndex(x, z));
+      }
       if (high.length === 0) break;
       b.edit({ type: 'land', up: [], down: high }, 'level');
     }
@@ -52,15 +76,34 @@ export default scenario({
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) lay('path', x, z);
     };
 
-    // Plaza and fountain where the avenue meets the north street and the main street.
-    for (let z = 21; z <= 25; z++) for (let x = AVENUE_X - 3; x <= AVENUE_X + 3; x++) lay('plaza', x, z);
-    // Avenue, north street, main street, campus walks, school streets.
-    street(AVENUE_X, 9, AVENUE_X, 63);
-    street(22, NORTH_STREET_Z, 52, NORTH_STREET_Z);
-    street(20, MAIN_STREET_Z, 56, MAIN_STREET_Z);
-    for (const z of UNI_WALKS) street(17, z, 57, z);
-    for (const z of K12_STREETS) street(z === 51 ? 20 : 26, z, z === 51 ? 68 : 67, z);
-    b.put('fountain', AVENUE_X, 23);
+    // Plaza and fountain where the avenue meets the main street, below the north street.
+    for (let z = PLAZA_Z0; z < MAIN_STREET_Z; z++) for (let x = AVENUE_X - 4; x <= AVENUE_X + 4; x++) lay('plaza', x, z);
+    // Avenue, north street, main street, campus walks and streets, school streets.
+    street(AVENUE_X, 38, AVENUE_X, K12_STREETS[1] + 4);
+    street(AVENUE_X - 26, NORTH_STREET_Z, AVENUE_X + 26, NORTH_STREET_Z);
+    street(west, MAIN_STREET_Z, east, MAIN_STREET_Z);
+    for (const z of UNI_WALKS) street(west, z, east, z);
+    street(west, UNI_STREETS[0], LIGHTHOUSE_SLOT.x, UNI_STREETS[0]);
+    street(west, UNI_STREETS[1], east, UNI_STREETS[1]);
+    // The school streets are malls: a walk on each side, lawn and trees between.
+    for (const z of K12_STREETS) {
+      street(AVENUE_X - 46, z, AVENUE_X + 46, z);
+      street(AVENUE_X - 46, z + 3, AVENUE_X + 46, z + 3);
+      for (let x = AVENUE_X - 46; x <= AVENUE_X + 46; x++) for (const dz of [1, 2]) lay('garden', x, z + dz);
+      for (let x = AVENUE_X - 44; x <= AVENUE_X + 44; x += 6) if (Math.abs(x - AVENUE_X) > 3) b.put('tree', x, z + 1);
+    }
+    b.put('fountain', AVENUE_X, (PLAZA_Z0 + MAIN_STREET_Z) >> 1);
+
+    // Campus quads: grass and gardens either side of the walk, with a paved cross walk from each building of the
+    // north row to the one south of it, and trees.
+    for (const [bi, walkZ] of UNI_WALKS.entries()) {
+      for (const cx of UNI_CAMPUS_X) {
+        const qz0 = UNI_SLOTS[bi * 20]!.z + 3, qz1 = qz0 + 5;
+        for (let c = 0; c < 5; c++) street(cx + 1 + c * 9, qz0, cx + 1 + c * 9, qz1);
+        for (let z = qz0; z <= qz1; z++) for (let x = cx; x <= cx + 38; x++) if (z !== walkZ) lay('garden', x, z);
+        for (let x = cx + 5; x <= cx + 33; x += 9) b.put('tree', x, qz0 + 1).put('tree', x, qz1 - 1);
+      }
+    }
 
     const house = (s: Slot): void => void b.house(s.x, s.z, { w: s.w, d: s.d, floors: s.floors, color: s.color });
     // Fenced yard of a school: from the street's side of the house out to 3 rows beyond it.
@@ -76,14 +119,14 @@ export default scenario({
       for (let z = z0; z <= z1; z++) fenceSide(x0, z, 'W'), fenceSide(x1, z, 'E');
     };
 
-    // Campus (R-S01): a gap of a column between buildings keeps them separate.
+    // Campus (R-S01): 6 columns between buildings keep them separate.
     for (const s of UNI_SLOTS) house(s);
-    // Trees on the edges of the campus.
-    for (let x = 18; x <= 56; x += 4) {
-      if (Math.abs(x - AVENUE_X) > 4) b.put('tree', x, 27).put('tree', x, 44);
+    // Tree lines along the main street and the south street of the campuses, clear of the avenue.
+    for (let x = west + 2; x <= east - 2; x += 5) {
+      if (Math.abs(x - AVENUE_X) > 5) b.put('tree', x, MAIN_STREET_Z + 2).put('tree', x, UNI_STREETS[1] - 2);
     }
     // The gate to the town on the avenue (R-A04).
-    b.put('arch', AVENUE_X, 12);
+    b.put('arch', AVENUE_X, 39);
 
     // Schools with fenced yards (R-S02, R-S03).
     for (const s of [...HIGH_SLOTS, ...PRIMARY_SLOTS]) {
@@ -100,20 +143,20 @@ export default scenario({
     house(CHAPEL_SLOT);
     b.tower(CHAPEL_TOWER.x, CHAPEL_TOWER.z, { floors: CHAPEL_TOWER.floors });
     // The sea school: a lighthouse (R-L01). Placed as a lighthouse, not as Auto: Auto makes one only with the sea in
-    // reach, and the shore of the 150 x 150 island is not at this slot until the town is laid out on it again.
+    // reach, and the cove above is only a small pond.
     b.fill('lighthouse', LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z, LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z, { floors: LIGHTHOUSE_SLOT.floors });
 
     // Homes along the north street, north side, and a few trees.
-    for (const [x, z, c] of [[28, 16, 1], [31, 16, 3], [42, 16, 7], [45, 16, 4], [48, 16, 0], [31, 11, 2], [44, 11, 5]] as const) {
+    for (const [x, z, c] of [[50, 39, 1], [57, 39, 3], [64, 39, 5], [88, 39, 7], [95, 39, 4], [102, 39, 0], [60, 36, 2], [92, 36, 6]] as const) {
       b.house(x, z, { w: 2, d: 2, floors: 2, color: c });
     }
-    for (const [x, z] of [[34, 15], [40, 15], [35, 12], [40, 12], [50, 14], [29, 14]] as const) b.put('tree', x, z);
+    for (const [x, z] of [[54, 40], [61, 40], [68, 38], [84, 38], [92, 40], [99, 40], [66, 36], [86, 36], [98, 36]] as const) b.put('tree', x, z);
   },
   cameras: [
-    { name: 'town', yaw: 45, pitch: 40, zoom: 1.25, target: [40, 1, 42] },
-    { name: 'campus', yaw: 35, pitch: 32, zoom: 3.4, target: [37, 2, 36] },
-    { name: 'schools', yaw: 40, pitch: 34, zoom: 3.2, target: [42, 1, 52] },
-    { name: 'plaza', yaw: 40, pitch: 34, zoom: 3.6, target: [37, 1, 21] },
+    { name: 'town', yaw: 45, pitch: 40, zoom: 0.9, target: [76, 1, 80] },
+    { name: 'campus', yaw: 35, pitch: 32, zoom: 2.6, target: [51, 2, 70] },
+    { name: 'schools', yaw: 40, pitch: 34, zoom: 2.4, target: [76, 1, 106] },
+    { name: 'plaza', yaw: 40, pitch: 34, zoom: 3.2, target: [76, 1, 51] },
   ],
   expect(plan, _dressing, check) {
     const roles = (r: string): number => [...plan.roles.values()].filter((v) => v.role === r).length;

@@ -1,0 +1,45 @@
+2026-12-02 - 学校之城: a bigger island and a town with room
+
+Complaint: the island is too small and the buildings are too crowded; make it at least 3 times bigger.
+
+GRID
+  84 x 84 -> 150 x 150 columns = 22500 columns, 3.19 times the 84 x 84 area (7056). 150 is the smallest size whose
+  area is over 3 times the old one that still fits 8 bits an axis (max 255). Cell key: x | z << 8 | y << 16
+  (little-city/src/core/grid.ts, KEY_* constants). The island of seed 100 is one island, land x 5-144, z 23-133,
+  9827 columns; generating it takes 0.3 s (0.06 s at 84).
+
+SAVES
+  Share codes and autosaves begin "S3" now. Codes of the 84 map ("SC") and of the 48 map ("LC") are refused with a
+  message that says the town was made on a smaller map and cannot be opened; an old autosave is ignored and the
+  preset School City opens. Progress, learner and hero keys (lc:school:v2, lc:school:hero, ...) are untouched.
+
+THE TOWN (little-city/src/school/school-town.ts, scenarios/school-city/school-city.scenario.ts)
+  Before (84 x 84): block x 14-70, z 8-70 = 57 x 63 = 3591 columns for 73 schools = 49 a school; 1 column between
+  universities, 2 to 3 between schools.
+  After (150 x 150): block TOWN_AREA x 14-142, z 36-124 = 129 x 89 = 11481 columns = 157 a school (3.2 times);
+  6 columns between neighbouring buildings (the tests require at least 4), including across the school malls.
+  From north to south (avenue at x 76, main street z 57):
+    north street z 42 with homes and trees, gate arch on the avenue, chapel (music school) west of it,
+    kindergarten in a small park east of it; plaza with fountain z 47-56; main street z 57;
+    4 campuses of 10 universities (two rows of five 3 x 3 buildings round a green quad with garden floors, trees,
+    a walk and cross walks): north-west, north-east (rows z 61 and 70), south-west, south-east (rows z 79 and 88),
+    a campus street between the bands (z 75) that runs on to the lighthouse on the east shore (x 139) and one south
+    of them (z 93);
+    two school malls (z 99 and 114: a walk each side, lawn and trees between) with the 15 high schools (3 x 2)
+    and the 15 primary schools (2 x 2), fenced yards, 4 half rows west and east of the avenue.
+  The n-th school of a kind still takes the n-th slot (universities now campus by campus). Exported names unchanged;
+  new: TOWN_AREA, MIN_GAP, OLD_COLUMNS_PER_SCHOOL, UNI_CAMPUS_X, UNI_STREETS, PLAZA_Z0.
+  The scenario levels the island's hills in the block and raises the sea to shore level only inside the lots and
+  streets, so the island grows a little to the south and west where the town needs it.
+  Cameras: 'town' shows the whole island (zoom 0.9), 'campus', 'schools', 'plaza' are close-ups.
+  Hero starts at (AVENUE_X + 0.5, MAIN_STREET_Z + 0.5), on the avenue's path. The camera and the panel take their
+  limits from SIZE_X / SIZE_Z, with no 84 literals.
+
+TESTS
+  tests/school-city/rules.test.cjs: every school has a slot of its kind on land; slots do not overlap; least gap
+  between any two buildings (the chapel tower too) is at least 4; slots lie inside TOWN_AREA; columns a school are
+  at least 3 times the old 49.
+
+REBUILD
+  node tools/little-city/build-static.mjs        (esbuild on PATH, in little-city/node_modules, or ESBUILD=path)
+  node --test tests/school-city/*.cjs
