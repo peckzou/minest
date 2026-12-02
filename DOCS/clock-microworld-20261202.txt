@@ -10,13 +10,28 @@ and the old bell's layered decay. Reduced motion skips the camera dive and
 starts the movement paused, but still permits winding and striking on
 request. The original study clock is untouched.
 
-The figured mahogany case has a broken-arch pediment, a glazed trunk, bracket
-feet, profiled gilt mouldings, a raised plinth, chased mounts, hood fretwork,
-brass door furniture, a silvered chapter ring, subsidiary seconds, a calendar aperture and
-a two-moon dial turning once in 59 simulated days. The two weights run on
-pulleys. The going train uses 96:12, 64:8 and 60:8 reductions in reverse order
-from the escape arbor: one turn per minute at that arbor and one per hour at
-the centre. The 2:1 pulley halves the travel from cable payout. The motion
+Replica reference: Christie’s lot 5844353, John Ellicott, London, circa 1750:
+https://www.christies.com/en/lot/lot-5844353
+The catalogue gives 259 × 57 × 28 cm and a 12-inch dial. The frontal photo
+controls the profiles and relative heights of the hood, arched solid trunk
+door, stepped plinth and bracket feet. Its brass arch has a strike/silent
+selector, not a moon disc. The model matches the catalogue's five baluster
+pillars, recoil anchor, top bell, date aperture and seconds subdial. The lot
+does not publish measured plate/arbor drawings; the going and striking
+train geometry is a period interpretation, not measured from this specimen.
+For a contemporary London rack-striking comparison see Christie’s Thomas
+Mudge lot 5039726: https://www.christies.com/en/lot/lot-5039726
+Locally bundled CC0 Sapele Veneer, graded to approximate aged mahogany, has
+aligned diffuse and roughness grain with turned crossbanding. The silvered
+dial and patinated brass have softer reflections; desktop uses a local HDR
+studio environment, mobile uses generated studio lighting. See
+clock-microworld-2/assets/SOURCES.txt for asset sizes and sources.
+The going train uses 96:12, 64:8 and 60:8 wheel/pinion counts and a 30-tooth
+escape wheel with a seconds pendulum: one turn per minute at the escape
+arbor and one per hour at the centre. Both 2:1 pulleys halve the cable
+payout over the 24-turn drums. The strike great wheel drives the eight-pin
+lift wheel 84:12 (56 blows per drum turn, or 1,344 per full wind, enough
+for the 1,248 blows of eight days without additional demos). The motion
 work reduces the minute arbor speed 12:1 for the hour hand. Fully wound, the
 going reserve lasts eight simulated days. When it runs out, the hands freeze
 and the pendulum coasts to a stop. The strike reserve pays for each sequence;
@@ -25,7 +40,8 @@ if it runs out mid-sequence the train stops, and winding it restarts it.
 Before each hour the strike train runs to warning. The snail sets the rack
 drop, each pin lifts and releases the hammer, and the gathering pallet returns
 one tooth per blow before the train locks. The rack and snail show file marks;
-the forged-iron hammer strikes a textured cast-bronze bell. The model uses driven kinematics,
+the forged-iron hammer strikes a textured cast-bronze bell mounted on a
+standard fastened to the rear plate. The model uses driven kinematics,
 not a contact or force solver. The tiny buildings remain on the seatboard so
 they do not obscure the trains.
 

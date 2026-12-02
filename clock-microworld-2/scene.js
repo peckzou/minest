@@ -53,9 +53,21 @@
   const study = new T.Group();
   scene.add(study);
   scene.environment = lightPanels();
+  if (!compact.matches && T.RGBELoader) new T.RGBELoader().load('assets/studio.hdr', hdr => {
+    hdr.mapping=T.EquirectangularReflectionMapping;
+    const pmrem=new T.PMREMGenerator(renderer);
+    const indoor=pmrem.fromEquirectangular(hdr);
+    scene.environment.dispose();
+    scene.environment=indoor.texture;
+    pmrem.dispose();
+    hdr.dispose();
+  });
   const studyColor = new T.Color(0x211913);
   const cutawayColor = new T.Color(0x10171d);
   const clock = createLongcase(scene);
+  const dial=clock.face.dial.position;
+  const dialScale=clock.face.dial.scale.x;
+  const movementScale=clock.movement.scale.x/.15;
   const wall = material(0x26382d, .06, .8);
   const wood = material(0x492b1e, .12, .62);
   const woodEdge = material(0x67442b, .12, .54);
@@ -107,8 +119,12 @@
     scene.add(fill);
     return key;
   }
-  const keyLight=lamps(scene, 2.3, [-3,4.3,3.2], [0,1.45,0], 1.70, .28);
-  const dialFill=new T.DirectionalLight(0xffe4c5,.42);
+  const keyLight=lamps(scene, 2.3, [-3,4.3,3.2], [0,1.45,0], 1.25, .25);
+  const caseFill=new T.DirectionalLight(0xeed9c7,.42);
+  caseFill.position.set(1,.65,4);
+  caseFill.target.position.set(0,1.2,0);
+  scene.add(caseFill,caseFill.target);
+  const dialFill=new T.DirectionalLight(0xffe4c5,.24);
   dialFill.position.set(.5,2.8,3);
   dialFill.target.position.set(0,2.1,0);
   dialFill.visible=false;
@@ -116,6 +132,8 @@
   const camera = new T.PerspectiveCamera(39, 1, .01, 130);
   const target = new T.Vector3();
   const look = (x,y,z,a,b,c) => { camera.position.set(x,y,z); camera.lookAt(target.set(a,b,c)); };
+  const lookMovement=(x,y,z,a,b,c)=>look(x*movementScale,dial.y+(y-2.048)*movementScale,z*movementScale,
+    a*movementScale,dial.y+(b-2.048)*movementScale,c*movementScale);
   const ease = t => t*t*(3-2*t);
   const lerp = T.MathUtils.lerp;
   const optics = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')
@@ -161,8 +179,8 @@
     key.getWorldPosition(pivot);
     pointer.set(2*event.clientX/innerWidth-1,1-2*event.clientY/innerHeight);
     ray.setFromCamera(pointer,camera);
-    plane.constant=-pivot.z-.089;
-    if (!ray.ray.intersectPlane(plane,point) || Math.hypot(point.x-pivot.x,point.y-pivot.y)<.012) return;
+    plane.constant=-pivot.z-.089*dialScale;
+    if (!ray.ray.intersectPlane(plane,point) || Math.hypot(point.x-pivot.x,point.y-pivot.y)<.012*dialScale) return;
     return Math.atan2(point.y-pivot.y,point.x-pivot.x)-Math.PI/2;
   }
   keys.forEach((button,train) => {
@@ -265,8 +283,9 @@
     }
     const exterior = state === 'study' || state === 'wind' || (state === 'dive' && elapsed < 2.32);
     keyLight.castShadow=state!=='wind';
+    caseFill.visible=exterior && state!=='wind';
     dialFill.visible=state==='wind';
-    const door=state==='wind' ? -1.83 : 0;
+    const door=state==='wind' ? 1.83 : 0;
     const previousDoor=clock.hoodDoor.rotation.y;
     clock.hoodDoor.rotation.y=motion.matches ? door : lerp(previousDoor,door,Math.min(1,dt*10));
     scene.background = exterior ? studyColor : cutawayColor;
@@ -274,31 +293,33 @@
     if (!paused) mechanism += Math.min(dt, .15);
     clock.update(mechanism, bell);
     if (state==='wind') {
-      look(-.065,2.16,Math.max(1.55,.42+1.11/camera.aspect),-.065,2.16,.37);
+      const z=dial.z+Math.max(.61,.52/camera.aspect);
+      look(.033,dial.y+.055,z,.033,dial.y+.055,dial.z);
       camera.updateMatrixWorld();
       clock.levels().forEach((level,i) => {
         const percent=Math.round(level*100);
         if (meters[i].value!==percent) meters[i].value=percent;
         clock.face.keys[i].getWorldPosition(pivot);
-        pivot.z+=.089;
+        pivot.z+=.089*dialScale;
         point.copy(pivot).project(camera);
         const x=(1+point.x)*innerWidth/2;
         const y=(1-point.y)*innerHeight/2;
-        pivot.y+=.069;
+        pivot.y+=.069*dialScale;
         const diameter=Math.max(44,(pivot.project(camera).y-point.y)*innerHeight);
         Object.assign(keys[i].style,{left:x+'px',top:y+'px',width:diameter+'px',height:diameter+'px'});
       });
     } else if (exterior) {
       const q = state === 'study' ? 0 : ease(Math.min(1, elapsed / 2.32));
-      look(lerp(tall ? .60 : 1.43, 0, q), lerp(1.50,2.048,q), lerp(tall ? 4.47 : 4.22, .314, q),
-        lerp(tall ? 0 : -.26,0,q), lerp(1.31,2.048,q), .27);
+      look(lerp(tall ? .30 : .86, 0, q), lerp(1.43,dial.y,q), lerp(tall ? 4.37 : 3.91, dial.z+.025, q),
+        lerp(tall ? 0 : -.19,0,q), lerp(1.32,dial.y,q), dial.z);
       focus = Math.max(.018, camera.position.distanceTo(target));
       if (state === 'dive') shutter.style.opacity = ease(Math.max(0,(q-.88)/.12));
     } else {
       const q = state === 'dive' ? ease((elapsed-2.32)/(4.65-2.32)) : 1;
-      if (strikeView) look(.47,2.28,tall ? Math.max(1.11,.66/camera.aspect) : .81,tall ? .16 : .092,2.103,.065);
-      else look(lerp(.39,.47,q), lerp(2.28,1.80,q), lerp(.63,tall ? 2.41 : 1.75,q),
-        lerp(0,tall ? 0 : -.23,q),lerp(2.06,1.759,q),-.025);
+      if (strikeView) lookMovement(.47,2.28,tall ? Math.max(1.15,.69/camera.aspect) : .85,tall ? .16 : .092,2.103,.065);
+      else lookMovement(lerp(.39,.27,q), lerp(2.28,2.22,q),
+        lerp(.63,Math.max(.86,1.22/camera.aspect),q),
+        lerp(0,tall ? .016 : -.10,q),lerp(2.06,2.045,q),-.025);
       focus = camera.position.distanceTo(target);
       if (state === 'dive') shutter.style.opacity = Math.max(0,1-(elapsed-2.32)*2.5);
     }

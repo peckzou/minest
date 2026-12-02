@@ -37,6 +37,7 @@ const escape = node('Going • escape wheel');
 const third = node('Going • third wheel');
 const center = node('Going • centre wheel');
 const great = node('Going • great wheel and cable drum');
+const strikeGreat = node('Strike • great wheel and cable drum');
 const pin = node('Strike • pin wheel');
 const pallet = node('Strike • pallet wheel');
 const warning = node('Strike • warning wheel');
@@ -46,19 +47,30 @@ const rack = node('Falling rack and tail');
 const pendulum = node('Seconds pendulum and suspension spring');
 const phase = part => part.rotation.z;
 const near = (actual, expected) => assert.ok(Math.abs(actual-expected) < 1e-8, `${actual} ≈ ${expected}`);
-let teeth = 0, leaves = 0;
+let teeth = 0, leaves = 0, pillars = 0;
 clock.movement.traverse(item => {
   if (item.name.startsWith('Crossed wheel')) teeth++;
   if (item.name.startsWith('Hardened pinion')) leaves++;
+  if (item.name==='Turned baluster pillar') pillars++;
 });
 assert.equal(teeth, 10, 'crossed wheels across going, strike and motion work');
 assert.equal(leaves, 9, 'a visible pinion for each gear mesh');
+assert.equal(pillars,5);
+node('Bell standard fixed to the rear plate');
+for (const [wheel,pinion,teeth,leaves,module] of [
+  [great,center,96,12,.018], [center,third,64,8,.018], [third,escape,60,8,.018],
+  [strikeGreat,pin,84,12,.01575]
+]) {
+  assert.ok(wheel.getObjectByName('Crossed wheel • '+teeth+' teeth'));
+  assert.ok(pinion.getObjectByName('Hardened pinion • '+leaves+' leaves'));
+  near(wheel.position.distanceTo(pinion.position),(teeth+leaves)*module/2);
+}
 const blows = [];
 const update = time => clock.update(time, (blow, hour) => blows.push([blow, hour]));
 assert.equal(update(0).phase, 'locked');
 const startSecondsAngle = phase(clock.face.seconds);
 near(startSecondsAngle,-2*Math.PI*54/60);
-const moon = clock.face.moon.rotation;
+const startDate = clock.face.date.offset.y;
 update(.5);
 assert.ok(phase(pendulum)>0);
 update(1.5);
@@ -68,7 +80,6 @@ near(phase(center),-phase(third)*8/64);
 near(phase(great),-phase(center)*12/96);
 near(phase(clock.face.seconds)-startSecondsAngle,phase(escape));
 near(phase(clock.face.hour),phase(clock.face.minute)/12);
-assert.notEqual(clock.face.moon.rotation,moon);
 
 assert.equal(update(5.5).phase,'warning');
 assert.ok(phase(pin) < 0);
@@ -82,6 +93,7 @@ assert.ok(drop < 0);
 update(6+.53*1.18);
 assert.ok(phase(hammer)<-.3,'a pin lifts the tail before the blow');
 near(phase(rack),drop);
+near(phase(strikeGreat),-phase(pin)*12/84);
 near(phase(pallet),-phase(pin)*8);
 near(phase(warning),-phase(pallet)*44/8);
 near(phase(fly),-phase(warning)*36/8);
@@ -176,6 +188,7 @@ for (let hour = 13; hour <= 24; hour++) {
   const clearance=radial.length()-edge.distance/clock.movement.scale.x-shoe.geometry.parameters.radius;
   assert.ok(Math.abs(clearance)<.001,'rack shoe touches the snail at hour '+hour+': '+clearance);
 }
+assert.notEqual(clock.face.date.offset.y,startDate,'the calendar advances at midnight');
 
 vm.runInNewContext(source('optics.js'), { window });
 const draws = [];
@@ -247,7 +260,7 @@ frame(1000);
 controls.get('#hood').click();
 frame(1050);
 assert.equal(controls.get('#winding').hidden,false);
-assert.ok(renderedScene.getObjectByName('Hinged glazed hood door').rotation.y<-1.5);
+assert.ok(renderedScene.getObjectByName('Hinged glazed hood door').rotation.y>1.5);
 for (const [i,train] of ['going','strike'].entries()) {
   const crank=controls.get('#'+train+'-key'), meter=controls.get('#'+train+'-level');
   const x=parseFloat(crank.style.left), y=parseFloat(crank.style.top), r=parseFloat(crank.style.width)*.39;

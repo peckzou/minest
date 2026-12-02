@@ -83,162 +83,161 @@
     map.anisotropy = 8;
     return material(0xffffff, .12, .46, { map, ...options });
   }
+  const dialHeight=1.884, dialScale=.305/.605;
+  function texture(name, srgb=false, onLoad) {
+    if (!root.Image) return;
+    const map=new T.TextureLoader().load('assets/'+name,onLoad);
+    if (srgb) map.encoding=T.sRGBEncoding;
+    map.anisotropy=4;
+    return map;
+  }
   function createCase(parent, brass, bright, dark) {
-    const group = turn(parent, 'Figured mahogany longcase', 0, 0, 0);
-    const mahogany = painted(384, 768, c => {
-      const pixels = c.createImageData(384,768);
-      for (let y=0;y<768;y++) for (let x=0;x<384;x++) {
-        const v=y/768, u=(x-192)/192;
-        const flame = u + .13*Math.sin(12*v+u*3)+.052*Math.cos(v*29-u*8);
-        const ribbon=Math.cos(flame*27)+.45*Math.cos(flame*76);
-        const grain=Math.sin(345*flame+Math.sin(v*36)*.85);
-        const shine=8*Math.sin(v*74 + 18*Math.abs(u)**1.8)*Math.cos(2.9*u);
-        const g=8*ribbon+3*grain+shine*.65+1.4*Math.sin(x*59+y*113);
-        const i=(y*384+x)*4;
-        pixels.data.set([72+g*1.5,31+g*.91,19+g*.63,255],i);
-      }
-      c.putImageData(pixels,0,0);
-    }, { metalness: 0, roughness: .39, clearcoat: .34, clearcoatRoughness: .28 });
-    mahogany.bumpMap = mahogany.map;
-    mahogany.bumpScale = .00085;
-    const band = mahogany.clone();
-    band.map = mahogany.map.clone();
-    band.map.center.set(.5,.5); band.map.rotation = Math.PI/2;
-    band.map.needsUpdate = true;
-    band.bumpMap = band.map;
-    const edge = material(0x4d2416, .03, .36, { clearcoat: .42, clearcoatRoughness:.26 });
-    const inlay = material(0xc39657, .54, .33);
-    const glass = material(0xbcdadc, .71, .17, {
-      transparent:true, opacity:.17, depthWrite:false, side:T.DoubleSide, envMapIntensity:1.7
+    const group=turn(parent,'Figured mahogany longcase',0,0,0);
+    const mobile=root.matchMedia?.('(max-width: 760px), (pointer: coarse)').matches;
+    const veneer=material(0x673720,0,.72,{clearcoat:.34,clearcoatRoughness:.34,envMapIntensity:.57});
+    const cross=veneer.clone();
+    function applyVeneer(name,map) {
+      veneer[name]=map;
+      cross[name]=map.clone();
+      cross[name].rotation=Math.PI/2;
+      cross[name].center.set(.5,.5);
+      cross[name].needsUpdate=true;
+      veneer.needsUpdate=cross.needsUpdate=true;
+    }
+    texture(mobile?'veneer-mobile.jpg':'veneer.jpg',true,map=>{
+      applyVeneer('map',map);
+      veneer.color.setRGB(.34,.35,.36);
+      cross.color.copy(veneer.color);
     });
-    const hinge = (parent,x,y,z) => {
-      for(const side of [-1,1]) {
-        profile(parent,brass,panel(.026,.044,.008),x+side*.017,y,z,.004,.0015);
-        cylinder(parent,dark,x+side*.018,y,z+.006,.003,.003);
-      }
-      mesh(parent,new T.CylinderGeometry(.007,.007,.059,16),bright,x,y,z+.009);
-      for(const end of [-1,1])
-        mesh(parent,new T.SphereGeometry(.008,16,8),brass,x,y+end*.029,z+.009);
-    };
-    const ormolu = (x,y,z,side) => {
-      const mount=turn(group,'Chased ormolu leaf mount',x,y,z);
-      for(let i=0;i<4;i++) {
-        const leaf=new T.Shape(), dy=i*.022;
-        leaf.moveTo(0,dy);
-        leaf.quadraticCurveTo(.021,dy+.028,.045,dy+.014);
-        leaf.quadraticCurveTo(.026,dy+.008,.012,dy-.005);
-        leaf.closePath();
-        profile(mount,brass,leaf,0,0,0,.003,.001);
-      }
-      mount.scale.x=side;
-      cylinder(mount,bright,0,.069,.002,.008,.005);
-    };
-    const trim = (y, w, h, d) => {
-      box(group, band, 0, y, -.005, w, h, d);
-      box(group, edge, 0, y + h * .38, 0, w + .018, h * .18, d + .026);
-      if (w>.73) box(group,inlay,0,y+h*.22,d/2+.013,w-.023,.004,.006);
-    };
-    box(group, mahogany, 0, 1.29, -.232, .69, 2.47, .115);
-    for (const side of [-1, 1]) {
-      box(group, mahogany, side * .294, 1.01, -.018, .068, 1.32, .36);
-      box(group, band, side * .252, 1.03, .192, .075, 1.27, .042);
-      ormolu(side*.237,1.414,.244,side);
-      ormolu(side*.237,.514,.244,side);
-      ormolu(side*.224,.216,.283,side);
-      const foot = new T.Shape();
-      foot.moveTo(0,0); foot.lineTo(.095,0);
-      foot.bezierCurveTo(.076,.019,.112,.045,.195,.067);
-      foot.lineTo(.195,.091); foot.lineTo(0,.091); foot.closePath();
-      for (const z of [-.205,.197]) profile(group,edge,foot,side*.374,0,z,.052,.005).scale.x=-side;
-      const column = mesh(group, new T.CylinderGeometry(.030,.038,.51,36), mahogany, side*.349,2.029,.199);
-      for (let i = 0; i < 10; i++) {
-        const a = i * tau / 10;
-        const x = column.position.x + .035*Math.cos(a), z = .199 + .035*Math.sin(a);
-        rod(group, edge, [x,1.79,z],[x,2.27,z],.0037);
-      }
-      for (const y of [1.767,2.289]) {
-        mesh(group,new T.LatheGeometry([[0,-.025],[.047,-.025],[.047,-.015],[.035,-.011],
-          [.038,0],[.053,.013],[.053,.024],[0,.024]].map(([x,y])=>new T.Vector2(x,y)),32),
-          brass,side*.349,y,.199);
-      }
-      box(group, mahogany, side*.383,2.025,-.037,.07,.58,.39);
-      const scroll = new T.Shape();
-      scroll.moveTo(.403,0); scroll.bezierCurveTo(.390,.104,.233,.105,.183,.177);
-      scroll.bezierCurveTo(.147,.228,.049,.203,.059,.151);
-      scroll.bezierCurveTo(.068,.110,.135,.116,.128,.151);
-      scroll.bezierCurveTo(.124,.172,.085,.165,.089,.145);
-      scroll.bezierCurveTo(.063,.160,.089,.189,.126,.171);
-      scroll.bezierCurveTo(.163,.153,.111,.072,.048,.094);
-      scroll.bezierCurveTo(.110,.025,.183,.092,.210,.111);
-      scroll.bezierCurveTo(.26,.067,.337,.068,.366,0); scroll.closePath();
-      profile(group,edge,scroll,0,2.339,.178,.073,.009).scale.x=side;
-      const carve=new T.Shape();
-      carve.moveTo(.383,.021);
-      carve.bezierCurveTo(.307,.081,.207,.072,.171,.151);
-      carve.bezierCurveTo(.152,.191,.107,.198,.082,.164);
-      carve.bezierCurveTo(.105,.213,.161,.201,.189,.149);
-      carve.bezierCurveTo(.223,.088,.321,.092,.383,.021);
-      profile(group,inlay,carve,0,2.339,.254,.003,.0015).scale.x=side;
-      mesh(group,new T.LatheGeometry([[0,0],[.026,0],[.026,.015],[.012,.023],[.021,.047],
-        [.023,.067],[.016,.085],[.008,.096],[0,.111]].map(([x,y])=>new T.Vector2(x,y)),32),
-        bright,side*.325,2.439,.202);
+    texture('veneer-roughness.jpg',false,map=>applyVeneer('roughnessMap',map));
+    const edge=material(0x562e20,0,.56,{clearcoat:.26,clearcoatRoughness:.36});
+    const inlay=material(0x785039,.04,.53,{clearcoat:.27,clearcoatRoughness:.35});
+    const cloth=material(0x24120f,0,.96);
+    const glass=material(0xe7eef2,.10,.12,{
+      transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide,envMapIntensity:1.4
+    });
+    function facing(parent,mat,shape,x,y,z,depth,bevel) {
+      const item=profile(parent,mat,shape,x,y,z,depth,bevel);
+      if(mat!==veneer && mat!==cross) return item;
+      const g=item.geometry, uv=g.attributes.uv, pos=g.attributes.position;
+      g.computeBoundingBox();
+      const {min,max}=g.boundingBox;
+      for(let i=0;i<uv.count;i++) uv.setXY(i,(pos.getX(i)-min.x)/(max.x-min.x),
+        (pos.getY(i)-min.y)/(max.y-min.y));
+      return item;
     }
-    for (const [y,w,h,d] of [[.103,.80,.046,.54],[.157,.755,.071,.495],[.274,.706,.24,.444],
-      [.397,.74,.054,.49],[1.633,.662,.065,.45],[1.719,.82,.062,.49],[2.316,.825,.061,.49]]) trim(y,w,h,d);
-    profile(group,edge,panel(.561,.188,.022),0,.264,.213,.027,.009);
-    profile(group,inlay,surround(panel(.511,.149,.016),panel(.495,.133,.013)),0,.264,.250,.003,.001);
-    profile(group,band,panel(.477,.120,.014),0,.264,.249,.016,.009);
-    profile(group,mahogany,panel(.445,.089,.011),0,.264,.268,.006,.004);
-    profile(group, edge, arch(.806,.432),0,2.315,-.217,.387,.012);
-    profile(group, edge, arch(.700,.382),0,2.309,.205,.033,.007);
-    profile(group, edge, arch(.668,.366),0,2.306,.245,.011,.003);
-    mesh(group,new T.LatheGeometry([[0,0],[.032,0],[.032,.014],[.015,.022],[.024,.067],
-      [.037,.096],[.022,.13],[.011,.153],[0,.168]].map(([x,y])=>new T.Vector2(x,y)),40),
-      brass,0,2.442,.158);
-    const trunk=turn(group,'Raised-panel glazed trunk door',0,1.014,.219);
-    profile(trunk,edge,surround(panel(.516,1.157,.024),panel(.389,.896,.018)),0,0,0,.021,.008);
-    profile(trunk,band,surround(panel(.493,1.134,.020),panel(.424,1.045,.017)),0,0,.022,.008,.004);
-    profile(trunk,inlay,surround(panel(.437,.928,.023),panel(.426,.917,.019)),0,.048,.022,.004,.001);
-    mesh(trunk,new T.ShapeGeometry(panel(.410,.918,.015)),glass,0,.048,.016,false);
-    profile(trunk,mahogany,panel(.369,.064,.013),0,-.516,.023,.011,.006);
-    for (const y of [-.414,.450]) hinge(trunk,-.246,y,.036);
-    profile(trunk,brass,panel(.031,.056,.010),.229,0,.037,.005,.002);
-    cylinder(trunk,dark,.229,.005,.044,.004,.003);
-    box(trunk,dark,.229,-.001,.047,.004,.011,.002);
-    const hoodDoor=turn(group,'Hinged glazed hood door',-.321,0,.366);
-    const hood=turn(hoodDoor,'Bevelled arched glazing and pierced apron',.321,2.048,0);
-    profile(hood,edge,surround(hoodOutline(.674,-.363,.251,.205),hoodOutline(.604,-.308,.25,.184)),
-      0,0,0,.012,.006);
-    profile(hood,band,surround(hoodOutline(.650,-.351,.251,.198),hoodOutline(.621,-.326,.25,.187)),
-      0,0,.016,.006,.003);
-    profile(hood,inlay,surround(hoodOutline(.622,-.324,.25,.186),hoodOutline(.613,-.316,.25,.183)),
-      0,0,.018,.004,.001);
-    mesh(hood,new T.ShapeGeometry(hoodOutline(.615,-.317,.25,.184)),glass,0,0,.012,false);
-    const apron=panel(.392,.035,.012);
-    for(let i=-5;i<=5;i++) {
-      const cut=new T.Path(), x=i*.031;
-      cut.moveTo(x-.011,0); cut.lineTo(x,.011); cut.lineTo(x+.011,0);
-      cut.lineTo(x,-.011); cut.closePath();
-      apron.holes.push(cut);
+    function mould(y,w,d,h) {
+      for(const [height,width,depth,mat] of [[-.43,.92,.95,edge],[-.27,.97,.98,veneer],
+        [-.04,1,1,cross],[.20,.97,.98,edge],[.39,.91,.93,veneer]]) {
+        facing(group,mat,panel(w*width,d*depth,.019),0,y+h*height,.008,h*.19,.003).rotation.x=Math.PI/2;
+      }
     }
-    profile(hood,brass,apron,0,-.333,.024,.004,.0015);
-    for(const y of [1.799,2.274]) hinge(hoodDoor,.003,y,.025);
-    profile(hoodDoor,brass,panel(.026,.047,.009),.641,2.054,.027,.006,.002);
-    mesh(hoodDoor,new T.SphereGeometry(.011,20,12),bright,.641,2.054,.044);
-    return { group, hoodDoor };
+    function fret(parent,x,y,z,scale=1) {
+      const frame=panel(.102,.101,.022);
+      for (let i=0;i<5;i++) for (let j=0;j<5;j++) {
+        const px=(i-2)*.016,py=(j-2)*.016;
+        if (Math.abs(i-2)+Math.abs(j-2)>3) continue;
+        const cut=new T.Path();
+        cut.absellipse(px,py,.006,.007,0,tau,true,(i+j)*Math.PI/4);
+        frame.holes.push(cut);
+      }
+      const inset=turn(parent,'Pierced sound fret',x,y,z);
+      inset.scale.setScalar(scale);
+      facing(inset,cloth,panel(.101,.100,.022),0,0,-.006,.002,.001);
+      facing(inset,bright,frame,0,0,0,.003,.0013);
+    }
+    box(group,veneer,0,1.08,-.099,.344,1.25,.049);
+    for (const side of [-1,1]) {
+      box(group,veneer,side*.155,1.097,.007,.049,1.159,.215);
+      box(group,cross,side*.181,1.100,.116,.018,1.138,.024);
+      const foot=new T.Shape();
+      foot.moveTo(.286,0); foot.lineTo(.254,0); foot.quadraticCurveTo(.246,.059,.202,.058);
+      foot.lineTo(.161,.057); foot.lineTo(.161,.085); foot.lineTo(.275,.085); foot.closePath();
+      for(const z of [-.095,.099]) facing(group,edge,foot,0,0,z,.029,.004).scale.x=side;
+    }
+    box(group,veneer,0,.336,-.006,.467,.395,.234);
+    facing(group,edge,panel(.445,.364,.013),0,.341,.119,.009,.004);
+    facing(group,veneer,surround(panel(.431,.351,.016),panel(.402,.325,.015)),0,.341,.131,.007,.003);
+    facing(group,veneer,panel(.387,.308,.012),0,.341,.136,.006,.004);
+    for(const [y,w,d,h] of [[.082,.572,.281,.032],[.119,.548,.271,.045],[.171,.510,.252,.045],
+      [.546,.479,.241,.036],[.584,.438,.235,.057],[1.636,.439,.257,.062],[1.681,.505,.272,.031],
+      [2.136,.527,.268,.039]]) mould(y,w,d,h);
+    const door=turn(group,'Solid break-arch trunk door',0,.625,.118);
+    const trunkShape=(w,b,s,r)=>hoodOutline(w,b,s,r);
+    facing(door,edge,trunkShape(.359,0,.908,.116),0,0,0,.016,.005);
+    facing(door,cross,surround(trunkShape(.332,.014,.905,.103),trunkShape(.310,.028,.902,.095)),0,0,.018,.006,.002);
+    facing(door,inlay,surround(trunkShape(.310,.028,.902,.095),trunkShape(.302,.034,.901,.091)),0,0,.019,.004,.001);
+    facing(door,veneer,trunkShape(.298,.038,.899,.089),0,0,.019,.008,.004);
+    for(const y of [.18,.82]) {
+      box(door,dark,.175,y,.026,.013,.039,.006);
+      mesh(door,new T.CylinderGeometry(.0035,.0035,.045,16),bright,.178,y,.032);
+    }
+    facing(door,brass,panel(.021,.038,.008),-.142,.47,.031,.003,.001);
+    cylinder(door,dark,-.142,.475,.035,.003,.002);
+    box(door,dark,-.142,.471,.036,.003,.008,.001);
+    box(group,veneer,0,1.903,-.119,.455,.426,.036);
+    for(const side of [-1,1]) {
+      const x=side*.218;
+      box(group,edge,x,1.889,-.031,.040,.402,.160);
+      box(group,glass,x,1.899,.002,.041,.240,.144);
+      const panelGroup=turn(group,'Side sound fret',side*.244,1.927,-.009);
+      panelGroup.rotation.y=side*Math.PI/2;
+      fret(panelGroup,0,0,0,1.17);
+      mesh(group,new T.CylinderGeometry(.017,.022,.386,40),veneer,x,1.906,.136);
+      for(let i=0;i<16;i++) {
+        const a=i*tau/16, cx=x+.019*Math.cos(a), z=.136+.019*Math.sin(a);
+        rod(group,edge,[cx,1.722,z],[cx,2.092,z],.0019);
+        rod(group,brass,[cx,1.730,z],[cx,1.839,z],.0013);
+      }
+      for(const y of [1.718,2.104]) {
+        mesh(group,new T.LatheGeometry([[0,-.016],[.022,-.016],[.027,-.01],[.021,-.003],
+          [.027,.005],[.028,.011],[.02,.016],[0,.016]].map(([u,v])=>new T.Vector2(u,v)),32),brass,x,y,.136);
+      }
+    }
+    const crest=new T.Shape();
+    crest.moveTo(-.246,-.013); crest.lineTo(.246,-.013); crest.lineTo(.227,.032);
+    crest.bezierCurveTo(.144,.076,.097,.071,.077,.232);
+    crest.bezierCurveTo(.050,.274,-.050,.274,-.077,.232);
+    crest.bezierCurveTo(-.097,.071,-.144,.076,-.227,.032); crest.closePath();
+    facing(group,edge,crest,0,2.167,-.086,.218,.006);
+    facing(group,veneer,crest,0,2.167,.132,.005,.003);
+    const forehead=hoodOutline(.416,-.065,0,.138);
+    facing(group,cross,surround(forehead,hoodOutline(.382,-.060,0,.118)),0,2.052,.139,.012,.003);
+    fret(group,0,2.319,.144,.88);
+    for(const [x,y] of [[0,2.404],[-.203,2.168],[.203,2.168]]) {
+      mesh(group,new T.LatheGeometry([[0,0],[.027,0],[.028,.012],[.013,.021],[.011,.031],
+        [.022,.044],[.030,.060],[.026,.079],[.014,.089],[.006,.094],[.003,.164],[0,.185]]
+        .map(([u,v])=>new T.Vector2(u,v)),40),bright,x,y,.121);
+    }
+    const hoodDoor=turn(group,'Hinged glazed hood door',.194,0,.178);
+    const hood=turn(hoodDoor,'Bevelled arched glazing',-.194,dialHeight,0);
+    const outer=hoodOutline(.391,-.192,.147,.123), inner=hoodOutline(.322,-.161,.147,.083);
+    facing(hood,veneer,surround(outer,inner),0,0,0,.011,.004);
+    facing(hood,inlay,surround(hoodOutline(.346,-.171,.148,.095),hoodOutline(.332,-.164,.148,.087)),
+      0,0,.012,.002,.0015);
+    mesh(hood,new T.ShapeGeometry(hoodOutline(.328,-.164,.147,.087)),glass,0,0,.007,false);
+    for(const y of [dialHeight-.128,dialHeight+.113]) {
+      box(hoodDoor,brass,-.004,y,.013,.018,.025,.005);
+      mesh(hoodDoor,new T.CylinderGeometry(.004,.004,.030,16),bright,0,y,.017);
+    }
+    facing(hood,brass,panel(.012,.022,.004),-.179,-.017,.010,.003,.001);
+    cylinder(hood,dark,-.179,-.017,.016,.0025,.002);
+    return {group,hoodDoor};
   }
   function createDial(parent, brass, bright, steel) {
-    const dial = turn(parent, 'Silvered dial and moon aperture', 0, 2.048, .307);
+    const dial = turn(parent, 'Silvered Ellicott dial and strike/silent arch', 0, dialHeight, .160);
+    dial.scale.setScalar(dialScale);
     const face = painted(768,768,c => {
       const grad = c.createRadialGradient(342,257,50,384,384,465);
       grad.addColorStop(0,'#ad834f'); grad.addColorStop(.62,'#c4a175'); grad.addColorStop(1,'#8f6737');
       c.fillStyle = grad; c.fillRect(0,0,768,768);
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle='#d6cbbc'; c.beginPath(); c.arc(384,384,350,0,tau); c.fill();
-      c.fillStyle='#b29262'; c.beginPath(); c.arc(384,384,244,0,tau); c.fill();
-      for(let i=0;i<50;i++){
-        c.strokeStyle=i%2?'rgba(83,58,26,.10)':'rgba(251,226,181,.16)';
-        c.beginPath(); c.arc(384,384,140+i*2.04,0,tau); c.stroke();
+      c.fillStyle='#c7c2b3'; c.beginPath(); c.arc(384,384,350,0,tau); c.fill();
+      c.fillStyle='#b5a571'; c.beginPath(); c.arc(384,384,244,0,tau); c.fill();
+      for(let i=0;i<6000;i++){
+        const a=i*2.39996323,r=244*Math.sqrt((i+.5)/6000);
+        c.fillStyle=i%3?'rgba(72,52,23,.13)':'rgba(251,230,171,.43)';
+        c.fillRect(384+r*Math.cos(a),384+r*Math.sin(a),1.7,1.4);
       }
       for (const r of [350,334,316,252,244]) {
         c.lineWidth = r === 316 ? 1 : 3; c.strokeStyle = '#43311c';
@@ -255,8 +254,13 @@
         const a = i*tau/12;
         c.fillText(s,384+283*Math.sin(a),386-283*Math.cos(a));
       });
-      c.font='24px Georgia'; c.fillText('M I N E S T',384,431);
-      c.font='15px Georgia'; c.fillText('E I G H T   D A Y S',384,459);
+      c.font='italic 23px Georgia'; c.fillText('John Ellicott',384,430);
+      c.font='17px Georgia'; c.fillText('LONDON',384,456);
+      c.font='16px Georgia';
+      for(let i=1;i<=12;i++){
+        const a=i*tau/12;
+        c.fillText(i*5,384+361*Math.sin(a),384-361*Math.cos(a));
+      }
       c.fillStyle='#d8ccba'; c.beginPath(); c.arc(384,264,67,0,tau); c.fill();
       c.strokeStyle='#543c24'; c.lineWidth=2;
       for (const r of [66,57]) { c.beginPath(); c.arc(384,264,r,0,tau); c.stroke(); }
@@ -280,7 +284,7 @@
         }
         c.fillStyle='#f0cf82'; c.beginPath(); c.arc(x,y,8,0,tau); c.fill();
       }
-    });
+    },{metalness:.24,roughness:.67,envMapIntensity:.42});
     box(dial,brass,0,0,-.008,.605,.605,.016);
     mesh(dial,new T.PlaneGeometry(.579,.579),face,0,0,.002,false);
     const keys=[];
@@ -305,41 +309,35 @@
     date.map.offset.x = .39;
     mesh(dial,new T.PlaneGeometry(.054,.030),date,0,-.115,.005,false);
     moldingFrame(dial,brass,0,-.115,.010,.064,.041,.006,.009);
-    const moon = painted(512,512,c => {
-      const sky=c.createRadialGradient(265,262,38,256,256,310);
-      sky.addColorStop(0,'#385165'); sky.addColorStop(1,'#0e1726');
-      c.fillStyle=sky; c.fillRect(0,0,512,512);
-      c.fillStyle='#d8b572';
-      for(let i=0;i<100;i++) {
-        const x=(i*197)%510, y=(i*89+43)%509;
-        c.fillRect(x,y,i%3+1,i%3+1);
+    const crown=hoodOutline(.605,.296,.297,.147);
+    profile(dial,brass,crown,0,0,-.008,.017,.004);
+    const selector=painted(512,512,c=>{
+      c.fillStyle='#b9b5a3'; c.fillRect(0,0,512,512);
+      const halo=c.createRadialGradient(208,190,30,256,256,256);
+      halo.addColorStop(0,'#d4cfbf'); halo.addColorStop(1,'#92867a');
+      c.fillStyle=halo; c.fillRect(0,0,512,512);
+      c.strokeStyle='#4f493f'; c.lineWidth=3;
+      for(const rad of [218,228]) { c.beginPath(); c.arc(256,256,rad,0,tau); c.stroke(); }
+      c.fillStyle='#383027'; c.textAlign='center'; c.font='43px Georgia';
+      c.fillText('STRIKE',256,139); c.fillText('SILENT',256,397);
+      for(const y of [190,323]) { c.beginPath(); c.arc(256,y,4,0,tau); c.fill(); }
+    },{metalness:.39,roughness:.66,envMapIntensity:.42});
+    cylinder(dial,bright,0,.362,.012,.071,.014);
+    const selectorFace=new T.CircleGeometry(.068,72);
+    mesh(dial,selectorFace,selector,0,.362,.020,false);
+    box(dial,steel,0,.376,.024,.003,.028,.003);
+    cylinder(dial,bright,0,.362,.028,.006,.005);
+    for(const [x,y,scale] of [[-.232,-.233,1],[.232,-.233,1],[-.231,.224,1],[.231,.224,1],[-.114,.340,.64],[.114,.340,.64]]) {
+      const ornament=turn(dial,'Pierced gilt foliate spandrel',x,y,.008);
+      ornament.scale.setScalar(scale);
+      for(let i=0;i<6;i++){
+        const leaf=new T.Shape();
+        leaf.moveTo(0,0);
+        leaf.bezierCurveTo(.016,.012,.042,.027,.051,.009);
+        leaf.bezierCurveTo(.027,.009,.028,-.006,0,0);
+        profile(ornament,bright,leaf,0,0,0,.004,.0013).rotation.z=i*tau/6;
       }
-      for (const y of [86,426]) {
-        const gold=c.createRadialGradient(232,y-22,7,256,y,57);
-        gold.addColorStop(0,'#fbdda2'); gold.addColorStop(1,'#a57032');
-        c.fillStyle=gold; c.beginPath(); c.arc(256,y,57,0,tau); c.fill();
-        c.fillStyle='rgba(122,72,30,.40)';
-        for(const [dx,dy,r] of [[-22,-16,12],[18,-26,8],[24,18,18],[-13,23,7]]) {
-          c.beginPath(); c.arc(256+dx,y+dy,r,0,tau); c.fill();
-        }
-        c.strokeStyle='rgba(255,230,171,.54)'; c.lineWidth=2;
-        c.beginPath(); c.arc(256,y,55,.65,4.4); c.stroke();
-      }
-    },{ metalness:.42, roughness:.52 });
-    moon.map.center.set(.5,.5);
-    const lunette = new T.Shape();
-    lunette.moveTo(-.265,.288); lunette.lineTo(.265,.288);
-    lunette.absellipse(0,.288,.265,.138,0,Math.PI,false);
-    const geometry = new T.ShapeGeometry(lunette);
-    const uv = geometry.getAttribute('uv'), pos = geometry.getAttribute('position');
-    for(let i=0;i<uv.count;i++) uv.setXY(i,.5+pos.getX(i)/.56,.60+(pos.getY(i)-.288)/.46);
-    mesh(dial,geometry,moon,0,0,.015,false);
-    profile(dial,bright,surround(hoodOutline(.555,.286,.288,.147),hoodOutline(.529,.292,.293,.136)),
-      0,0,.014,.004,.0015);
-    for(const x of [-.159,.159]){
-      const s = new T.Shape();
-      s.moveTo(-.101,0); s.absellipse(0,0,.101,.038,0,Math.PI,false); s.closePath();
-      profile(dial,brass,s,x,.287,.016,.006,.0015);
+      cylinder(ornament,brass,0,0,.006,.009,.005);
     }
     const seconds = turn(dial,'Subsidiary seconds hand',0,.090,.024);
     box(seconds,steel,0,.014,0,.0036,.069,.004);
@@ -348,13 +346,19 @@
     const minute = turn(dial,'Minute hand',0,0,.027);
     for (const [hand, length, width] of [[hour,.162,.017],[minute,.219,.010]]) {
       const s = new T.Shape();
-      s.moveTo(-width,-.035); s.lineTo(width,-.035); s.lineTo(width,length*.7);
-      s.lineTo(width*1.6,length*.74); s.lineTo(0,length); s.lineTo(-width*1.6,length*.74);
-      s.lineTo(-width,length*.7); s.closePath();
+      s.moveTo(-width*.5,-.035); s.lineTo(width*.5,-.035);
+      s.bezierCurveTo(width*.48,length*.28,width*.33,length*.42,width*.74,length*.62);
+      s.bezierCurveTo(width*2.05,length*.74,width*.73,length*.82,0,length);
+      s.bezierCurveTo(-width*.73,length*.82,-width*2.05,length*.74,-width*.74,length*.62);
+      s.bezierCurveTo(-width*.33,length*.42,-width*.48,length*.28,-width*.5,-.035);
+      s.closePath();
+      const pierced=new T.Path();
+      pierced.absellipse(0,length*.70,width*.40,length*.043,0,tau,true);
+      s.holes.push(pierced);
       profile(hand,steel,s,0,0,0,.004,.001);
     }
     cylinder(dial,bright,0,0,.036,.014,.010);
-    return { dial, hour, minute, seconds, moon: moon.map, date: date.map, keys };
+    return { dial, hour, minute, seconds, date: date.map, keys };
   }
 
   function wheelShape(teeth, module, open, rake) {
@@ -393,13 +397,18 @@
   }
 
   function createLongcase(parent) {
-    const brass = material(0xa46c30,.96,.39);
-    const bright = material(0xddad60,.96,.28);
-    const steel = material(0x253b57,.84,.27);
-    const nickel = material(0xabb1ac,.93,.31);
+    const brass = material(0xa9854c,.83,.58,{envMapIntensity:.54});
+    const bright = material(0xc29d5b,.89,.48,{envMapIntensity:.62});
+    const steel = material(0x263445,.84,.38,{envMapIntensity:.61});
+    const nickel = material(0x9b9f9b,.86,.45,{envMapIntensity:.62});
     const dark = material(0x3f2517,.78,.52);
     const forgedIron = material(0x323842,.78,.55);
-    const castBronze = material(0xad6431,.93,.40);
+    const castBronze = material(0x916647,.88,.63,{envMapIntensity:.53});
+    const metalRoughness=texture('metal-roughness.jpg');
+    if (metalRoughness) for (const mat of [brass,bright,steel,nickel,castBronze]) {
+      mat.roughnessMap=metalRoughness;
+      mat.roughness=Math.min(1,mat.roughness*1.38);
+    }
     const fileMarks = painted(256,256,c => {
       c.fillStyle='#736d65'; c.fillRect(0,0,256,256);
       for(let i=0;i<340;i++) {
@@ -427,9 +436,9 @@
     const cord = material(0xa18b65,.1,.8);
     const {group:frame,hoodDoor} = createCase(parent,brass,bright,dark);
     const face = createDial(parent,brass,bright,steel);
-    const m = turn(parent,'Eight-day movement',0,2.048,0);
-    m.scale.setScalar(.15);
-    const structures = turn(m,'Plate and four turned pillars',0,0,0);
+    const m = turn(parent,'Eight-day movement',0,dialHeight,.008);
+    m.scale.setScalar(.075);
+    const structures = turn(m,'Plate and five knopped pillars',0,0,0);
     const plate = new T.Shape();
     for (const [i,[x,y]] of [[-1.95,-1.02],[1.95,-1.02],[2.05,-.92],[2.05,1.20],
       [1.95,1.32],[-1.95,1.32],[-2.05,1.22],[-2.05,-.92]].entries()) {
@@ -445,11 +454,16 @@
     },{metalness:.52});
     box(structures,brass,0,1.166,-.801,1.30,.279,.061);
     mesh(structures,new T.PlaneGeometry(1.26,.263),plaque,0,1.166,-.768,false).name='Engraved maker’s plate';
-    for (const x of [-1.89,1.89]) for (const y of [-.88,1.17]) {
-      cylinder(structures,brass,x,y,-.24,.083,1.25);
-      for(const z of [-.77,-.56,.12,.41]) cylinder(structures,bright,x,y,z,.124,.07);
+    for(const [x,y] of [[-1.89,-.88],[1.89,-.88],[-1.89,1.17],[1.89,1.17],[0,-.99]]) {
+      const pillar=mesh(structures,new T.LatheGeometry([[0,-.65],[.110,-.65],[.112,-.60],
+        [.075,-.54],[.064,-.47],[.088,-.40],[.108,-.33],[.080,-.28],[.059,-.16],
+        [.059,.17],[.086,.26],[.102,.30],[.082,.37],[.065,.46],[.079,.53],[.110,.59],[0,.65]]
+        .map(([a,b])=>new T.Vector2(a,b)),32),brass,x,y,-.21);
+      pillar.name='Turned baluster pillar';
+      pillar.rotation.x=Math.PI/2;
+      for(const z of [-.77,.39]) cylinder(structures,bright,x,y,z,.124,.053);
       cylinder(structures,steel,x,y,.48,.074,.06);
-      box(structures,nickel,x,y,.514,.082,.014,.006);
+      box(structures,dark,x,y,.512,.108,.016,.004).name='Slotted pillar screw';
     }
     const module = .018;
     const arbors = [];
@@ -467,18 +481,19 @@
       cylinder(g,brass,0,0,z+.064,teeth*mod*(open?.118:.20),.08);
       return item;
     }
-    function link(g,n,pin,dir,name,z) {
-      const x=g.position.x + (n+pin)*module/2*Math.cos(dir);
-      const y=g.position.y + (n+pin)*module/2*Math.sin(dir);
+    function link(g,n,pin,dir,name,z,mod=module) {
+      const x=g.position.x + (n+pin)*mod/2*Math.cos(dir);
+      const y=g.position.y + (n+pin)*mod/2*Math.sin(dir);
       const follower=arbor(name,x,y);
-      gear(g,n,z,true,module,dir);
-      gear(follower,pin,z-.024,false,module,dir+Math.PI/pin);
+      gear(g,n,z,true,mod,dir);
+      gear(follower,pin,z-.024,false,mod,dir+Math.PI/pin);
       return follower;
     }
+    const cableRadius=.1125;
     function drum(g) {
       const barrel=turn(g,'Winding drum',0,0,0);
-      cylinder(barrel,brass,0,0,-.59,.105,.37);
-      for(let i=0;i<20;i++) molding(barrel,cord,0,0,-.753+i*.017,.107,.010);
+      cylinder(barrel,brass,0,0,-.59,cableRadius-.006,.37);
+      for(let i=0;i<24;i++) molding(barrel,cord,0,0,-.755+i*.014,cableRadius,.006);
       for(const z of [-.77,-.40]) cylinder(barrel,bright,0,0,z,.162,.034);
       gear(barrel,24,-.366,false,.012).name='24-tooth winding ratchet';
       rod(g,forgedIron,[.17,.13,-.30],[.125,.041,-.30],.020);
@@ -496,14 +511,16 @@
 
     const strikeGreat = arbor('Strike • great wheel and cable drum',1.24,-.55);
     const strikeDrum=drum(strikeGreat);
-    const pin = link(strikeGreat,72,12,1.69,'Strike • pin wheel',-.30);
+    const strikeWheelTeeth=84, strikePinionLeaves=12, hammerPins=8;
+    const pin = link(strikeGreat,strikeWheelTeeth,strikePinionLeaves,1.69,'Strike • pin wheel',-.30,
+      module*84/(strikeWheelTeeth+strikePinionLeaves));
     const pallet = link(pin,48,6,2.43,'Strike • pallet wheel',.0);
     const warning = link(pallet,44,8,.03,'Strike • warning wheel',.30);
     const fly = link(warning,36,8,2.36,'Strike • fan fly',.59);
     cylinder(pin,brass,0,0,.43,.30,.046);
     molding(pin,bright,0,0,.47,.27,.014);
-    for(let i=0;i<8;i++){
-      const a=(i+.70)*tau/8;
+    for(let i=0;i<hammerPins;i++){
+      const a=(i+.70)*tau/hammerPins;
       cylinder(pin,nickel,.264*Math.cos(a),.264*Math.sin(a),.52,.026,.125);
     }
     box(fly,nickel,0,0,.50,.58,.042,.040);
@@ -520,7 +537,7 @@
       profile(bridge,brass,section,side===1?1.77:-1.77,0,.45,.07,.016).scale.x=side;
       for(const y of [-.88,1.17]){
         cylinder(bridge,steel,side*1.89,y,.539,.086,.036);
-        box(bridge,nickel,side*1.89,y,.559,.102,.014,.007);
+        box(bridge,dark,side*1.89,y,.558,.122,.016,.004);
       }
     }
     rod(bridge,brass,[-1.84,-.90,.45],[-1.20,-.90,.45],.05);
@@ -559,11 +576,13 @@
     rod(anchor,nickel,[-.084,-1.84,-.20],[.084,-1.84,-.20],.037);
     const pendulum=turn(m,'Seconds pendulum and suspension spring',ax,ay,-.52);
     box(structures,nickel,ax,ay+.14,-.53,.072,.28,.028);
-    rod(pendulum,nickel,[0,0,0],[0,-6.626,0],.033);
-    cylinder(pendulum,brass,0,-6.626,0,.596,.13,.54);
-    cylinder(pendulum,bright,0,-6.626,.075,.475,.043);
-    molding(pendulum,brass,0,-6.626,.104,.425,.022);
-    const rating=mesh(pendulum,new T.CylinderGeometry(.082,.082,.092,28),brass,0,-7.27,0);
+    const bobY=-.994/m.scale.y;
+    rod(pendulum,brass,[0,0,0],[0,bobY-.79,0],.033);
+    const bob=mesh(pendulum,new T.LatheGeometry([[0,-.14],[.32,-.112],[.62,-.064],
+      [.725,-.017],[.73,.014],[.63,.058],[.34,.11],[0,.139]].map(([a,b])=>new T.Vector2(a,b)),64),
+      bright,0,bobY,0);
+    bob.rotation.x=Math.PI/2;
+    const rating=mesh(pendulum,new T.CylinderGeometry(.082,.082,.092,28),brass,0,bobY-.79,0);
     rating.name='Pendulum regulator';
     const weights=[];
     for(const g of [great,strikeGreat]){
@@ -643,7 +662,13 @@
       [.429,0],[.428,.063],[.375,.195],[.295,.29],[.18,.355],[.12,.42],[0,.42]
     ].map(([x,y])=>new T.Vector2(x,y)),64),castBronze,1.66,1.069,-.02);
     bell.name='Cast bronze strike bell';
-    rod(m,nickel,[1.66,1.07,-.02],[1.66,1.54,-.02],.040);
+    const bellStand=turn(structures,'Bell standard fixed to the rear plate',1.66,1.10,-.85);
+    box(bellStand,forgedIron,0,.018,.044,.20,.29,.083);
+    rod(bellStand,forgedIron,[0,.05,.10],[0,.27,.42],.045);
+    rod(bellStand,forgedIron,[0,.27,.42],[0,.27,.83],.045);
+    rod(bellStand,nickel,[0,-.03,.83],[0,.44,.83],.040);
+    cylinder(bellStand,nickel,0,-.015,.096,.049,.022);
+    box(bellStand,dark,0,-.015,.109,.076,.012,.004);
     molding(m,brass,1.66,1.085,-.02,.415,.020).rotation.x=Math.PI/2;
     const city = turn(m,'Miniature houses on the seatboard',0,-1.46,.29);
     box(city,dark,0,-.035,-.10,4.12,.08,1.75);
@@ -660,7 +685,7 @@
     const hourCount = hour => hour % 12 || 12;
     const clamp = n => Math.max(0,Math.min(1,n));
     const ease = n => n*n*(3-2*n);
-    const goingSecondsPerTurn=8*3600, strikeBlowsPerTurn=48, full=24;
+    const goingSecondsPerTurn=8*3600, strikeBlowsPerTurn=hammerPins*strikeWheelTeeth/strikePinionLeaves, full=24;
     const reserve=[8,7], winding=[0,0];
     let lastTime=0, clockTime=0, stoppedAt=0;
     let nextHour=Math.floor(startClock/3600)+1;
@@ -703,8 +728,8 @@
       const blows=Math.min(count,Math.floor(progress+(1-impact)));
       for (;delivered<blows;delivered++) onBlow?.(delivered+1,count);
       const advance=progress + .10*warningProgress*(1-clamp(progress/.22));
-      pin.rotation.z=-tau*(strikes+advance)/8;
-      strikeGreat.rotation.z=-pin.rotation.z*12/72;
+      pin.rotation.z=-tau*(strikes+advance)/hammerPins;
+      strikeGreat.rotation.z=-pin.rotation.z*strikePinionLeaves/strikeWheelTeeth;
       pallet.rotation.z=-pin.rotation.z*48/6;
       warning.rotation.z=-pallet.rotation.z*44/8;
       fly.rotation.z=-warning.rotation.z*36/8;
@@ -736,7 +761,6 @@
       intermediate.rotation.z = -cannon.rotation.z/3;
       sleeve.rotation.z = face.hour.rotation.z = -tau * timeOfDay/(12*3600);
       face.seconds.rotation.z = escape.rotation.z - tau*(startClock%60)/60;
-      face.moon.rotation = .14 - tau * timeOfDay / (59 * 86400);
       face.date.offset.y = (30-Math.floor(timeOfDay/86400)%31)/31;
       const coasting=Math.max(0,time-stoppedAt);
       const swing=Math.sin(Math.PI*(clockTime+coasting))*Math.exp(-coasting/2.2);
@@ -745,7 +769,7 @@
       const strikeState=updateStrike(time,before,onBlow);
       lastTime=time;
       for(const [i,{g,pulley,lines}] of weights.entries()){
-        pulley.position.y=-6.28+reserve[i]/full*4.24;
+        pulley.position.y=-12.56+reserve[i]*tau*cableRadius/2;
         lines.forEach(line => {
           const high=g.position.y;
           line.scale.y = high-pulley.position.y;
