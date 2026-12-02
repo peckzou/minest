@@ -103,6 +103,24 @@
       return out;
     },
     exit: function (d) { var b = d.getElementById('back'); if (b) { b.click(); return true; } return false; }
+  }, {
+    // Magic Type Workshop (type3d/workshop.html): its top row (Lists · Inventory · Gallery, View, ?, ◐) — the mode and
+    // colour steppers stay in the scene, they are the workbench's own dials
+    id: 'mtw', host: '.mn-mtw',
+    hide: '#tabs, #hudKeys, #viewBtn',
+    keys: function (d) {
+      var out = [], add = function (id, el, label, icon, on) { if (el) out.push({ id: id, el: el, label: label, icon: icon, on: on === undefined ? el.classList.contains('on') : on }); };
+      add('lists', d.getElementById('tabLists'), '单词列表 · Lists', svgUse('<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'));
+      add('inv', d.getElementById('tabInv'), '物品栏 · Inventory', svgUse('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>'));
+      add('gal', d.getElementById('tabGal'), '作品廊 · Gallery', svgUse('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'));
+      var v = d.getElementById('viewBtn');
+      add('view', v, function () { return '视角 · ' + (v ? v.textContent.trim() : 'View'); }, svgUse('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'));
+      var h = d.getElementById('hintKey'); add('hints', h, '提示 · Hints', svgUse('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/>'), h && h.getAttribute('aria-pressed') === 'true');
+      var c = d.getElementById('hudKey'); add('hud', c, '隐藏 / 显示控件 · Controls', svgUse('<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'), c && c.getAttribute('aria-pressed') === 'true');
+      out.forEach(function (k) { if (typeof k.label === 'function') k.label = k.label(); });
+      return out;
+    },
+    exit: function () { var T = window.MinestTypeWorkshop; if (T && T.close) { T.close(); return true; } return false; }
   }];
   var sub = null, subG = null, subSig = '', subT = 0;
   function subOpen() {
@@ -140,19 +158,78 @@
         subG.appendChild(b);
       });
     }
-    ks.forEach(function (k) { var b = subG.querySelector('[data-du-sub="' + k.id + '"]'); if (b) { b.classList.toggle('on', !!k.on); b.setAttribute('aria-pressed', k.on ? 'true' : 'false'); } });
+    ks.forEach(function (k) {
+      var b = subG.querySelector('[data-du-sub="' + k.id + '"]'); if (!b) return;
+      b.classList.toggle('on', !!k.on); b.setAttribute('aria-pressed', k.on ? 'true' : 'false');
+      if (b.getAttribute('aria-label') !== k.label) { b.setAttribute('aria-label', k.label); b.title = k.label; }
+    });
     var d = dock();
     if (d) { var w = d.querySelector('.mn-sk-world'); if (subG.parentNode !== d) d.insertBefore(subG, w ? w.nextElementSibling : null); }
   }
-  // ✕ / ‹ in the Dock leave the sub-app the way its own 返回 did (before the Dock asks anything else)
+  /* every other full-screen layer (学习地图, 时间线, 技能, 发现, 框架, 无尽卡片, 3D Type …): its own small ✕ Close and
+     ‹ Back give way to the Dock's ✕ and ‹, which press them. Only the topmost layer, only plainly named close / back
+     keys, and never where there is no Dock to take over (student pages). */
+  var CLOSE_RE = /^(✕|×|✖|╳|close|关闭|close\s*·.*|关闭\s*·.*)$/i, BACK_RE = /^(‹|←|⟵|back|返回|back\s*·.*|返回\s*·.*|⟵\s*返回)$/i;
+  function nameOf(b) { return (b.getAttribute('aria-label') || b.title || b.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function topLayer() {
+    if (!document.body) return null;
+    var W = innerWidth, H = innerHeight, best = null, bz = -1;
+    [].forEach.call(document.body.children, function (e) {
+      if (e.matches('.mn-bdock, script, style, link, #root, #mn-clun-splash, #mn-sh, .uv, .mn-phil, #mn-holo-lab, .mn-mtw, .mo-root')) return;
+      var cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .1) return;
+      var r = e.getBoundingClientRect(); if (r.width < W * .85 || r.height < H * .85) return;
+      var z = parseInt(cs.zIndex, 10) || 0; if (z >= bz) { bz = z; best = e; }
+    });
+    return best;
+  }
+  var ovl = null;
+  function ovlKeys(layer) {
+    var c = null, b = null, roots = [layer];
+    [].forEach.call(layer.querySelectorAll('iframe'), function (f) { try { if (f.contentDocument && f.contentDocument.body) roots.push(f.contentDocument.body); } catch (e) {} });
+    roots.forEach(function (rt) {
+      [].forEach.call(rt.querySelectorAll('button, [role=button]'), function (x) {
+        var r = x.getBoundingClientRect(); if (!x.hasAttribute('data-mn-docked') && (!r.width || r.width > 120 || r.height > 70)) return;
+        var n = nameOf(x);
+        if (!c && CLOSE_RE.test(n)) c = x; else if (!b && BACK_RE.test(n)) b = x;
+      });
+    });
+    return { close: c, back: b };
+  }
+  function ovlSync() {
+    var student = R.classList.contains('student-mode'), L = student || !dock() ? null : topLayer();
+    if (ovl && ovl.layer !== L) { [ovl.close, ovl.back].forEach(function (x) { if (x) x.removeAttribute('data-mn-docked'); }); ovl = null; }
+    if (L) {
+      var k = ovlKeys(L);
+      if (k.close || k.back) {
+        [k.close, k.back].forEach(function (x) { if (x && !x.hasAttribute('data-mn-docked')) { x.setAttribute('data-mn-docked', ''); x.style.setProperty('display', 'none', 'important'); } });
+        ovl = { layer: L, close: k.close, back: k.back };
+      }
+    }
+    R.classList.toggle('mn-du-ovl', !!ovl);
+  }
+  // ✕ / ‹ in the Dock leave the sub-app / layer the way its own 返回 / ✕ did (before the Dock asks anything else)
   document.addEventListener('click', function (e) {
     var k = e.target && e.target.closest && e.target.closest('.mn-bdock .mn-sk-close, .mn-bdock .mn-sk-back');
-    if (!k) return; var o = subOpen();
-    if (o && o.s.exit(o.d)) { e.stopImmediatePropagation(); e.preventDefault(); setTimeout(subSync, 400); }
+    if (!k) return;
+    // the My World input (⌘K, tools/toolkit/omni.js): ‹ folds the open card away (then closes), ✕ closes
+    var O = window.MinestOmni, mo = document.querySelector('.mo-root');
+    if (O && O.isOpen && O.isOpen() && mo) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      var pc = mo.querySelector('.mo-pclose');
+      if (k.classList.contains('mn-sk-back') && mo.classList.contains('has-panel') && pc) pc.click(); else O.close();
+      return;
+    }
+    var o = subOpen();
+    if (o && o.s.exit(o.d)) { e.stopImmediatePropagation(); e.preventDefault(); setTimeout(subSync, 400); return; }
+    ovlSync();
+    if (ovl && ovl.layer.isConnected) {
+      var isBack = k.classList.contains('mn-sk-back'), t = isBack ? (ovl.back || ovl.close) : (ovl.close || ovl.back);
+      if (t) { e.stopImmediatePropagation(); e.preventDefault(); t.click(); setTimeout(ovlSync, 400); }
+    }
   }, true);
   var t = 0;
-  function tick() { if (t) return; t = setTimeout(function () { t = 0; refresh(); hookIn(); subSync(); }, 80); }
-  function start() { refresh(); hookIn(); if (window.MutationObserver) new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); setTimeout(hookIn, 1500); }
+  function tick() { if (t) return; t = setTimeout(function () { t = 0; refresh(); hookIn(); subSync(); ovlSync(); }, 80); }
+  function start() { refresh(); hookIn(); if (window.MutationObserver) new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); setTimeout(hookIn, 1500); setInterval(ovlSync, 1200); }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
   window.MinestDockUnify = { refresh: function () { refresh(); subSync(); } };
 })();

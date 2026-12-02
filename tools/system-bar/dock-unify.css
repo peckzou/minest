@@ -27,3 +27,9 @@ html.mn-du-subopen.mn-du-subopen body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.m
 /* like every page's keys: the folded Dock shows ✕ ‹ ⛶, the unfolded one the app's keys */
 html.mn-du-subopen.mn-du-subopen.mn-sys-tools-off body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey.mn-du-subkey { display: none !important; }
 html.mn-du-subopen body .mn-bdock.mn-bdock { z-index: 2147483647 !important; }
+/* a full-screen layer whose ✕ / ‹ are the Dock's now: the Dock stays above it */
+html.mn-du-ovl body .mn-bdock.mn-bdock { z-index: 2147483647 !important; }
+/* the My World input (⌘K): its card's ⌄ is the Dock's ‹; the esc hint only where there is a keyboard; the Dock above it */
+html.mn-sysbar body .mo-root .mo-pclose { display: none !important; }
+@media (pointer: coarse) { html.mn-sysbar body .mo-root .mo-bar kbd { display: none !important; } }
+html.mn-sysbar body:has(> .mo-root[style*="block"]) .mn-bdock.mn-bdock, html.mn-sysbar body:has(> .mo-root.on) .mn-bdock.mn-bdock { z-index: 2147483647 !important; }
