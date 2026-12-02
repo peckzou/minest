@@ -246,7 +246,7 @@ export function installHoloConsole(ctx) {
   hit(rail, 0.9, 0.34, 0.1, { type: 'explode' }, 0, 0, 0);
 
   /* ───────── the process dial: fourteen crafts on a ring ───────── */
-  const ring = add(root, new THREE.Group(), 0, 0.42, 0), RING_R = 2.52, N = HOLO_CRAFTS.length;
+  const ring = add(root, new THREE.Group(), 0, 0.42, 0), RING_R = 2.52, N = HOLO_CRAFTS.length, FOLD = 0.5;
   const ringS = { rot: 0, vel: 0, held: false };
   flat(new THREE.RingGeometry(RING_R - 0.33, RING_R - 0.325, 96), glow(CY, 0.5), ring, 0, -0.12, 0); flat(new THREE.RingGeometry(RING_R + 0.3, RING_R + 0.305, 96), glow(CY, 0.3), ring, 0, -0.12, 0);
   const craftKeys = HOLO_CRAFTS.map((id, i) => {
@@ -261,7 +261,7 @@ export function installHoloConsole(ctx) {
 
   /* ───────── what the page knows ───────── */
   const STEP = { material: 0, font: 1, color: 2 }, read = () => (getState ? getState() : null) || {};
-  let lastMode = null, lastStep = -1, lastFab = false, doneT = 9, bootT = 0, colorIdx = 0;
+  let shown = '', hideItem = false, hideK = 0, made = false, liftK = 0, lastMode = null, lastStep = -1, lastFab = false, doneT = 9, bootT = 0, colorIdx = 0;
   function indexOf(kind, st) {
     const s = st.setup || {};
     if (kind === 'material') return Math.max(0, materialsFor(st.mode).findIndex(m => m.id === s.material));
@@ -304,7 +304,7 @@ export function installHoloConsole(ctx) {
   function dragMove(G, e) {
     const u = G.u, dx = e.clientX - G.x0, k = unitPx();
     if (u.type === 'opt') { const D = decks[STEP[u.kind]], i = scrubIndex(G.start, dx, D.pitch * k, D.n); if (i !== G.at) { G.at = i; goTo(u.kind, i); } }
-    else if (u.type === 'craft') { const r = G.rot0 + dx / (k * RING_R); ringS.vel = (r - ringS.rot) * 60; ringS.rot = r; }
+    else if (u.type === 'craft') { const r = G.rot0 + dx / (k * RING_R * FOLD); ringS.vel = (r - ringS.rot) * 60; ringS.rot = r; }
     else if (u.type === 'explode') setExplode(G.e0 + dx / (k * RAIL_W));
     else if (u.type === 'item') { const y = G.yaw0 + dx / (k * 0.9); spin.vel = (y - spin.yaw) * 60; spin.yaw = y; }
   }
@@ -406,6 +406,10 @@ export function installHoloConsole(ctx) {
       if (step > lastStep && lastStep >= 0 && lastStep < 3) { const D = decks[lastStep]; pk.from.copy(D.g.position).add(leftG.position); pk.t = 0; fire(step === 3 ? GR : 0xffc47a); }
       lastStep = step;
     }
+    // the page forms the real piece in the core: the layered Item steps aside until the next Item is started
+    const choice = [st.mode, s.step, s.material, s.font, st.colorHex].join('|');
+    if (st.fab) hideItem = made = true; else if (lastFab) shown = choice; else if (hideItem && choice !== shown) hideItem = false;
+    hideK += ((hideItem ? 1 : 0) - hideK) * ease(dt * 6); liftK += ((made ? 1 : 0) - liftK) * ease(dt * 6);   // the finished piece keeps the centre; the next Item is laid out above it
     if (!!st.fab !== lastFab) { lastFab = !!st.fab; if (st.fab) { fire(GR); setExplode(0); } else { doneT = 0; fire(0xffffff); } }
     if (!st.fab && doneT < 1.4) p = 1;                                              // hold the full meter while the Item is filed
     const openDeck = decks[Math.min(2, step)]; if (lock.parent !== openDeck.g) openDeck.g.add(lock);
@@ -447,10 +451,10 @@ export function installHoloConsole(ctx) {
     if (!spin.held) { spin.yaw += spin.vel * dt; spin.vel *= Math.exp(-dt * 1.6); if (Math.abs(spin.vel) < 0.15) spin.yaw += (Math.round(spin.yaw / TAU) * TAU - spin.yaw) * ease(dt * 2.2); }
     const fabA = st.fab ? 1 : 0; update.fab = (update.fab || 0) + (fabA - (update.fab || 0)) * ease(dt * 5); const F = update.fab;
     item.rotation.y = spin.yaw + E * -0.72 + Math.sin(time * 0.5) * 0.12 * motion * (1 - E); item.rotation.x = E * 0.1;
-    item.scale.setScalar(boot(0.05) * (1 + state.pulse * 0.06) * (1 - F * 0.12)); item.position.z = -F * 0.35;
+    item.visible = hideK < 0.97; item.scale.setScalar(Math.max(0.001, boot(0.05) * (1 + state.pulse * 0.06) * (1 - hideK) * (1 - liftK * 0.2))); item.position.y = liftK * 0.62 - hideK * 0.5;
     layers.forEach((L, i) => {
       L.g.position.z = (i - 2) * (0.012 + E * 0.4) + Math.sin(time * 1.1 + i) * 0.012 * E * motion;
-      const k = (1 - F * 0.8) * (i === 3 && !(s.color || step >= 2) ? 0.25 : 1) * (i === 2 && step < 1 ? 0.75 : 1);
+      const k = (1 - hideK) * (i === 3 && !(s.color || step >= 2) ? 0.25 : 1) * (i === 2 && step < 1 ? 0.75 : 1);
       for (const m of L.mats) m.opacity = m.userData.base * k;
       L.tag.material.opacity = E * 0.95; L.lead.material.opacity = E * 0.8; L.tag.visible = E > 0.02;
       if (L.bolts) for (const b of L.bolts) { b.position.x = b.userData.dir[0] * (IW * 0.5 + E * 0.16); b.position.y = b.userData.dir[1] * (IH * 0.53 + E * 0.12); b.rotation.z = time * 2 * motion; }
@@ -474,8 +478,14 @@ export function installHoloConsole(ctx) {
         let d = (home - ringS.rot) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; ringS.rot += d * ease(dt * 6);
       }
     }
-    ring.rotation.y = ringS.rot; ring.scale.setScalar(0.6 + 0.4 * boot(0));
-    craftKeys.forEach((k, i) => { const on = i === sel ? 1 : 0; k.on += (on - k.on) * ease(dt * 9); k.g.position.y = k.on * 0.16; k.p.scale.setScalar(1 + k.on * 0.25); k.p.material.opacity = 0.4 + 0.6 * k.on; });
+    ring.scale.setScalar(0.6 + 0.4 * boot(0));
+    // every key stays readable: the ring is folded onto the front half, and a key crossing the back seam fades as it swaps sides
+    craftKeys.forEach((k, i) => {
+      let th = (k.a + ringS.rot) % TAU; if (th > Math.PI) th -= TAU; if (th < -Math.PI) th += TAU;
+      const ph = th * FOLD + 0.07 * Math.tanh(th / 0.2), seam = clamp((Math.PI - Math.abs(th)) / 0.25, 0, 1);
+      k.g.position.x = Math.sin(ph) * RING_R; k.g.position.z = Math.cos(ph) * RING_R; k.g.rotation.y = ph * 0.55;
+      const on = i === sel ? 1 : 0; k.on += (on - k.on) * ease(dt * 9); k.g.position.y = k.on * 0.16; k.g.scale.setScalar(Math.max(0.001, (0.84 + k.on * 0.41) * seam)); k.p.material.opacity = (0.55 + 0.45 * k.on) * seam;
+    });
     floor.scale.setScalar(0.5 + 0.5 * boot(0)); slate.scale.setScalar(boot(0.25));
   }
 
