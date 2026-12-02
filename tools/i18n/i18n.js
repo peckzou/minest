@@ -16,6 +16,8 @@
 (function () {
   if (window.MinestLang) return;
   var KEY = 'minest.lang';
+  // a module page opened on its own loads this as /minest-lang.js; data-mn-wide marks a My World world page
+  var ME = document.currentScript, WHOLE = !!(ME && ME.hasAttribute && ME.hasAttribute('data-mn-wide'));
   var UI = __UI__;              // [[zh, en]] interface wording in both languages, or [original, zh, en] for mixed labels
   var MW = __MW__;              // { zh: en } My World pieces (composed inside My World only)
   var PROTECT = __PROTECT__;    // wording the pages' code finds elements by: never replaced
@@ -24,8 +26,12 @@
   var CJK = /[㐀-鿿]/, LAT = /[A-Za-z]/;
 
   // ------------------------------------------------------------------ the setting
-  function store(v) { try { if (v == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {} }
-  function pref() { var v = null; try { v = localStorage.getItem(KEY); } catch (e) {} return v === 'zh' || v === 'en' ? v : 'system'; }
+  // the storage methods as they are now: some module pages later re-key every 'minest.*' item to keep their own copy,
+  // and the language is the one setting that must stay shared
+  var SP = typeof Storage !== 'undefined' && Storage.prototype, SG = SP && SP.getItem, SS = SP && SP.setItem, SR = SP && SP.removeItem;
+  function ls(f, a, b) { var o = localStorage; return f ? f.call(o, a, b) : (b === undefined ? o.getItem(a) : o.setItem(a, b)); }
+  function store(v) { try { if (v == null) { if (SR) SR.call(localStorage, KEY); else localStorage.removeItem(KEY); } else ls(SS, KEY, v); } catch (e) {} }
+  function pref() { var v = null; try { v = ls(SG, KEY); } catch (e) {} return v === 'zh' || v === 'en' ? v : 'system'; }
   function sys() {
     var l = [].concat(window.__minestSystemLangs || [], (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']));
     for (var i = 0; i < l.length; i++) { var s = String(l[i] || '').toLowerCase(); if (/^zh/.test(s)) return 'zh'; if (/^en/.test(s)) return 'en'; }
@@ -278,12 +284,15 @@
     '.mn-lang-seg button{min-height:34px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;opacity:.72;-webkit-tap-highlight-color:transparent}' +
     '.mn-lang-seg button.on{opacity:1;background:rgba(255,255,255,.92);color:#111;box-shadow:0 1px 3px rgba(0,0,0,.18)}' +
     '.mn-lang-seg button:focus-visible{outline:2px solid #34c759;outline-offset:1px}' +
-    '[data-mn-tr]{font-size:0!important}[data-mn-tr]::before{content:attr(data-mn-tr);font-size:var(--mn-tr-fs,14px)}';
+    '[data-mn-tr]{font-size:0!important}[data-mn-tr]::before{content:attr(data-mn-tr);font-size:var(--mn-tr-fs,14px)}' +
+    /* pages that print a name twice, once in each language (card styles, presentations, holo lab modes): show it once, in the chosen language */
+    '#cs-info>i,#v2-back .v2-b-en,.d2-card>small,.d2-what small,#d2-curtain small,#modes>button>small{display:none!important}';
 
   function css(doc) { if (doc.getElementById('mn-lang-css')) return; var s = doc.createElement('style'); s.id = 'mn-lang-css'; s.textContent = CSS; (doc.head || doc.documentElement).appendChild(s); }
   function start() {
     css(document); cur = lang();
     try { document.documentElement.lang = cur === 'zh' ? 'zh-CN' : 'en'; } catch (e) {}
+    if (WHOLE) wholeDoc.add(document);
     watch(document);
     paintPickers();
   }

@@ -66,7 +66,9 @@
   mixed label; `{n}` a number, `{x}` any text) and My World's pieces in `tools/i18n/myworld_zh_en.json`. Put it into
   every page with `python3 tools/i18n/patch_i18n.py`, test with `node --test tests/i18n/*.cjs`. In a page,
   `MinestLang.missing()` lists what is still shown untranslated. New interface wording goes into `ui.json`; text the
-  user writes is never translated (mark such an element `data-mn-user` or `.mn-i18n-keep`). Notes: `DOCS/i18n-20261201.txt`.
+  user writes is never translated (mark such an element `data-mn-user` or `.mn-i18n-keep`). Module pages opened
+  on their own load the generated `/minest-lang.js` (lists `WORLDS` / `MODULES` in patch_i18n.py); re-run the patch
+  script after a module rebuild (school-city included). Notes: `DOCS/i18n-20261201.txt`.
 - 学校之城 (Little City copy): edit the source in `little-city/` (school rules `src/rules/roles/R-S0*`, schools `src/school/schools.ts`). `school-city/` is generated, never edit it by hand. Rebuild with `node tools/little-city/build-static.mjs` (bundles with esbuild: on PATH, in `little-city/node_modules`, or `ESBUILD=/path`); it writes the bundle (`assets/`) and the unbundled modules beside it for the tests; English words in `src/school/i18n-en.ts`, test with `node --test tests/school-city/*.cjs`. Notes: `DOCS/school-city-littlecity-20261202.txt`.
 - City mode (`tools/city-mode/`, the school-city town inside My World's console): edit `city-mode.js`, then `python3 tools/city-mode/patch_city_mode.py`; `node --test tests/city-mode/*.cjs`; `PLAYWRIGHT=<path>/node_modules/playwright-core node tools/city-mode/walk.cjs` (and `walk-room.cjs` for the rooms, `city-room/`). Notes: `DOCS/city-mode-20261201.txt`.
 

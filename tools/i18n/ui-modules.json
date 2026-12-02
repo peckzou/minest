@@ -1,0 +1,3215 @@
+[
+[
+"选择卡片风格",
+"Choose a card style"
+],
+[
+"33 种材质 · 8 种新增 · 拖动旋转，轻点翻面",
+"33 materials · 8 new · drag to turn, tap to flip"
+],
+[
+"调校：颜色、厚度、舞台",
+"Tune: colour, thickness, stage"
+],
+[
+"调校",
+"Tune"
+],
+[
+"随机换色：给这种材质换一种颜色",
+"Random colour: give this material another colour"
+],
+[
+"随机换色",
+"Random colour"
+],
+[
+"经典",
+"Classic"
+],
+[
+"上一种材质",
+"Previous material"
+],
+[
+"下一种材质",
+"Next material"
+],
+[
+"舞台上怎么摆",
+"How the stage is laid out"
+],
+[
+"单卡",
+"Single"
+],
+[
+"卡组",
+"Deck"
+],
+[
+"对比",
+"Compare"
+],
+[
+"固定配色",
+"Fixed colours"
+],
+[
+"用到 Minest",
+"Use in Minest"
+],
+[
+"新材质 {n}",
+"New materials {n}"
+],
+[
+"新材质",
+"New material"
+],
+[
+"光影",
+"Light"
+],
+[
+"材质",
+"Material"
+],
+[
+"东方",
+"East Asian"
+],
+[
+"艺术",
+"Art"
+],
+[
+"经典默认",
+"Classic Default"
+],
+[
+"立体封面",
+"立体封面",
+"3D Cover"
+],
+[
+"卡通立体",
+"Cartoon Card"
+],
+[
+"厚卡纸",
+"Hard Paper Card"
+],
+[
+"液态玻璃",
+"Liquid Glass"
+],
+[
+"正念",
+"Mindful"
+],
+[
+"多层剪纸",
+"Paper Cut Card"
+],
+[
+"微缩立体盒",
+"Diorama Card"
+],
+[
+"皮革烫金",
+"Leather & Foil"
+],
+[
+"彩虹镭射",
+"Holographic Card"
+],
+[
+"水彩手绘",
+"Botanical Watercolor"
+],
+[
+"波普野兽派",
+"Neo-Brutalist Pop"
+],
+[
+"彩绘琉璃",
+"Stained Glass"
+],
+[
+"青花瓷韵",
+"Blue Porcelain"
+],
+[
+"丝绒鎏金",
+"Velvet & Brass"
+],
+[
+"珍珠母贝",
+"Mother of Pearl"
+],
+[
+"金缮青玉",
+"Kintsugi Celadon Jade"
+],
+[
+"全息蓝晶",
+"Holo Glass"
+],
+[
+"液态铬",
+"Liquid Chrome"
+],
+[
+"极光流体",
+"Aurora Flow"
+],
+[
+"黑金",
+"Noir & Gold"
+],
+[
+"瑞士网格",
+"Swiss Grid"
+],
+[
+"流光云锦",
+"Aurora Silk Brocade"
+],
+[
+"水墨山水",
+"Ink Wash Landscape"
+],
+[
+"朱漆描金",
+"Lacquer & Gold Line"
+],
+[
+"拉丝钛",
+"Brushed Titanium"
+],
+[
+"胡桃木镶嵌",
+"Walnut Inlay"
+],
+[
+"水磨石",
+"Terrazzo"
+],
+[
+"孔版印刷",
+"Risograph Print"
+],
+[
+"工程蓝图",
+"Blueprint"
+],
+[
+"侧光亚克力",
+"Edge-lit Acrylic"
+],
+[
+"新",
+"NEW"
+],
+[
+"Minest 原生卡片质感，清爽简洁。",
+"Minest’s own card feel, clean and simple."
+],
+[
+"多层烤漆与景深阴影，一道高光随角度扫过封面。",
+"Layers of baked lacquer and deep shadows; a highlight sweeps the cover as it tilts."
+],
+[
+"圆润造型、鲜明色彩、柔和阴影，适合收藏、学习与个人内容。",
+"Round shapes, bright colours and soft shadows, for collections, study and personal things."
+],
+[
+"厚卡纸、可见纸张切面、压印文字和真实纸张纹理，翻转时有实体卡片的重量感。",
+"Thick card stock with visible edges, pressed lettering and real paper grain; it flips with the weight of a real card."
+],
+[
+"厚玻璃的边缘折射与镜面高光，透出背后的画面。",
+"Thick glass that bends light at its edges, with a mirror highlight and the picture behind showing through."
+],
+[
+"饱和的发光渐变卡面，光从两侧溢出成光尾；中间一圈刻度表盘，一道流光缓缓扫过。",
+"A saturated glowing gradient with light spilling off both sides; a ring of ticks in the middle and a slow sweep of light."
+],
+[
+"近白卡面上一段雾面颗粒的柔光波浪，渐隐成白；细衬线标题，顶部小胶囊标签。主色和颜色范围可以自己调。",
+"A soft grainy wave of light on near-white that fades to white; thin serif title and a small pill label on top. You can set the main colour and its range."
+],
+[
+"多层剪纸构成的微型场景，层与层之间产生真实阴影。",
+"A tiny scene of layered paper cut-outs, with real shadows between the layers."
+],
+[
+"卡片内部是一座微缩立体世界，可旋转、缩放、观察。",
+"Inside the card is a tiny 3D world you can turn, zoom and look around."
+],
+[
+"皮革、烫金、压纹，适合经典收藏和个人知识档案。",
+"Leather, gold foil and embossing, for classic collections and personal knowledge files."
+],
+[
+"收藏闪卡的多层镭射色带与闪粉，倾斜手机时彩虹流动。",
+"The layered rainbow foil and glitter of a collector’s card; the rainbow moves as you tilt the phone."
+],
+[
+"切角机甲终端、双色霓虹扫描线与等宽科技字体，带高能聚焦锁定框。",
+"A cut-corner mech terminal with two-colour neon scan lines, monospace type and a focus lock frame."
+],
+[
+"冷压水彩纸晕染、手绘植物叶脉与优雅手写衬线，温润艺术画布感。",
+"Washes on cold-press watercolour paper, hand-drawn leaf veins and a graceful script serif."
+],
+[
+"粗黑几何描边、硬朗错位块面阴影、半调网点与张力波普大字。",
+"Thick black outlines, hard offset block shadows, halftone dots and loud pop lettering."
+],
+[
+"拱形哥特花窗、铅条镶嵌几何彩色玻璃与逆光神圣辉光。",
+"A Gothic arched window of leaded coloured glass, glowing with backlight."
+],
+[
+"温润白瓷釉面、钴蓝回纹缠枝角花、宋体墨韵与朱砂印章标签。",
+"Smooth white porcelain glaze, cobalt-blue scroll corners, Song-style type and a cinnabar seal label."
+],
+[
+"深邃剧院天鹅绒光泽、Art Deco 鎏金放射几何线框与聚光灯焦点。",
+"Deep theatre velvet sheen, Art Deco gilt sunburst lines and a spotlight."
+],
+[
+"天然鲍贝螺钿虹彩层纹、温润珠光干涉色泽与银边镶嵌工艺。",
+"Natural abalone nacre bands, soft pearly iridescence and silver-edged inlay."
+],
+[
+"宋代汝窑青玉温润冰裂釉面，以 24K 纯金修补裂纹的东方金缮美学。",
+"Song-dynasty Ru celadon with a crackled glaze, its cracks mended in 24K gold, kintsugi style."
+],
+[
+"深蓝玻璃卡、亮青描边与一圈随光流动的边缘辉光，白色粗标题与发光标签。",
+"Deep blue glass with a bright cyan outline and an edge glow that follows the light; bold white title and glowing label."
+],
+[
+"镜面镀铬，周围的光在金属上流动反射，压印深色字。",
+"Mirror chrome with the room’s light flowing across the metal, and dark pressed lettering."
+],
+[
+"深夜玻璃下缓慢流动的极光色团，柔和而有呼吸感。",
+"Slow-moving aurora colours under night glass, soft and breathing."
+],
+[
+"哑光黑卡、细金线框与 Didot 字，一道金箔光随角度掠过。",
+"Matte black card, a fine gold frame and Didot type; a glint of gold foil passes as it tilts."
+],
+[
+"国际主义平面设计：网格、色块与紧凑的粗体无衬线字。",
+"International Style graphic design: a grid, blocks of colour and tight bold sans-serif type."
+],
+[
+"细密斜纹真丝提花织物肌理、云纹暗花与随角度流动的丝绸光泽。",
+"Fine twill silk brocade with a hidden cloud pattern and a sheen that moves as it tilts."
+],
+[
+"宣纸上晕开的远山与一轮朱砂落日，一抹云雾随光在山腰游走；楷体墨字，朱砂印章标签。",
+"Distant hills bleeding into rice paper under a cinnabar sun, with mist drifting across the slopes; ink brush type and a cinnabar seal label."
+],
+[
+"层层髹涂的大漆镜面，描金回纹框与祥云；一道湿润的高光随角度滑过漆面。",
+"Layer on layer of mirror lacquer, a gold fret border and clouds; a wet highlight slides across as it tilts."
+],
+[
+"横向拉丝的钛合金板，倒角边缘与阳极氧化的淡彩；高光带跟着光横扫，文字像激光蚀刻。",
+"A brushed titanium plate with bevelled edges and a faint anodised tint; the highlight sweeps with the light and the text looks laser-etched."
+],
+[
+"深色胡桃木顺纹板，嵌一圈彩色树脂细线；雕刻凹字，黄铜铭牌标签，缎面清漆的柔光。",
+"Dark straight-grain walnut inlaid with a fine line of coloured resin; carved lettering, a brass name plate and a satin finish."
+],
+[
+"米白水泥底里嵌着赤陶、墨绿、沙黄的碎石，表面抛光；圆润粗体字，彩色胶囊标签。",
+"Off-white cement set with terracotta, deep green and sand chips, polished smooth; round bold type and colourful pill labels."
+],
+[
+"两色荧光油墨叠印出第三种颜色，套色微微错位，纸面留白边与油墨颗粒。",
+"Two fluorescent inks overprint into a third colour, slightly off-register, with white margins and ink grain."
+],
+[
+"晒图蓝底、粗细两级网格、白色制图线与尺寸标注；等宽字，虚线框标签。",
+"Blueprint blue with a two-level grid, white drafting lines and dimensions; monospace type and dashed labels."
+],
+[
+"磨砂亚克力板，底边一条灯带把光导进板里：边缘发亮，刻字自带辉光。",
+"Frosted acrylic lit by a strip along its bottom edge: the edges shine and the engraving glows."
+],
+[
+"已取消收藏",
+"Removed from favourites"
+],
+[
+"已收藏「{x}」· 在「收藏」标签里",
+"Saved “{x}” · in the Saved tab"
+],
+[
+"「{x}」是固定配色，不随颜色变化",
+"“{x}” has fixed colours and doesn’t change with colour"
+],
+[
+"已给「{x}」换了一种颜色 · 再点换下一种",
+"Gave “{x}” a new colour · tap again for the next"
+],
+[
+"你的看板现在是「{x}」",
+"Your board now uses “{x}”"
+],
+[
+"Minest 的卡片风格已设为「{x}」",
+"Minest’s card style is now “{x}”"
+],
+[
+"打开 Minest",
+"Open Minest"
+],
+[
+"学习循环",
+"Learning Loop"
+],
+[
+"学习地图",
+"Learning Map"
+],
+[
+"主动回忆",
+"Active Recall"
+],
+[
+"音位意识",
+"Phonemic Awareness"
+],
+[
+"双重编码",
+"Dual Coding"
+],
+[
+"提取网格",
+"Retrieval Grid"
+],
+[
+"图式引擎",
+"Schema Engine"
+],
+[
+"动态呈现",
+"Presentations"
+],
+[
+"动态呈现 2.0",
+"Presentations 2.0"
+],
+[
+"星空图鉴 · Cosmos",
+"星空图鉴",
+"Cosmos"
+],
+[
+"40 张卡片 · 示例",
+"40 cards · sample"
+],
+[
+"{n} 张卡片 · 示例",
+"{n} cards · sample"
+],
+[
+"体验过的呈现",
+"Presentations you’ve tried"
+],
+[
+"已体验",
+"Tried"
+],
+[
+"十一种动态呈现",
+"Eleven presentations"
+],
+[
+"知识公路",
+"Knowledge Drive"
+],
+[
+"🚗 知识公路",
+"🚗 Knowledge Drive"
+],
+[
+"清单成路 · 卡片成路牌",
+"Lists become roads · cards become road signs"
+],
+[
+"知识列车",
+"Knowledge Train"
+],
+[
+"🚆 知识列车",
+"🚆 Knowledge Train"
+],
+[
+"靠窗而坐 · 一条清单一条线",
+"A window seat · one line per list"
+],
+[
+"知识地铁",
+"Knowledge Metro"
+],
+[
+"🚇 知识地铁",
+"🚇 Knowledge Metro"
+],
+[
+"一张卡一站 · 换乘看全图",
+"One card per stop · change lines to see the whole map"
+],
+[
+"知识摩天楼",
+"Knowledge Skyscraper"
+],
+[
+"🏙 知识摩天楼",
+"🏙 Knowledge Skyscraper"
+],
+[
+"向上探索 · 一层一个清单",
+"Explore upward · one list per floor"
+],
+[
+"公路旅行",
+"Road Trip"
+],
+[
+"🛣 公路旅行",
+"🛣 Road Trip"
+],
+[
+"六条名路 · 自驾",
+"Six famous roads · self-drive"
+],
+[
+"旋转展架",
+"Rotating Rack"
+],
+[
+"🎠 旋转展架",
+"🎠 Rotating Rack"
+],
+[
+"转动 · 挑选 · 取出",
+"Spin · pick · take out"
+],
+[
+"图书馆长廊",
+"Library Corridor"
+],
+[
+"📚 图书馆长廊",
+"📚 Library Corridor"
+],
+[
+"漫步 · 浏览 · 抽书",
+"Stroll · browse · pull a book"
+],
+[
+"博物馆漫步",
+"Museum Walkthrough"
+],
+[
+"🏛 博物馆漫步",
+"🏛 Museum Walkthrough"
+],
+[
+"漫步 · 发现 · 阅读",
+"Stroll · discover · read"
+],
+[
+"知识都市",
+"Knowledge City"
+],
+[
+"🌆 知识都市",
+"🌆 Knowledge City"
+],
+[
+"逛街 · 看橱窗 · 阅读",
+"Wander the streets · window-shop · read"
+],
+[
+"知识星系",
+"Knowledge Galaxy"
+],
+[
+"🌌 知识星系",
+"🌌 Knowledge Galaxy"
+],
+[
+"飞行 · 降落 · 探索",
+"Fly · land · explore"
+],
+[
+"知识热气球",
+"Knowledge Balloon"
+],
+[
+"🎈 知识热气球",
+"🎈 Knowledge Balloon"
+],
+[
+"飞行 · 漂流 · 阅读",
+"Fly · drift · read"
+],
+[
+"{n} 条路 · {n2} 站",
+"{n} roads · {n2} stops"
+],
+[
+"{n} 条线 · {n2} 站",
+"{n} lines · {n2} stops"
+],
+[
+"{n} 层 · {n2} 件",
+"{n} floors · {n2} items"
+],
+[
+"{n} 个清单 · {n2} 件",
+"{n} lists · {n2} items"
+],
+[
+"{n} 个书区 · {n2} 本书",
+"{n} sections · {n2} books"
+],
+[
+"{n} 个展厅 · {n2} 件展品",
+"{n} halls · {n2} exhibits"
+],
+[
+"{n} 家店 · {n2} 张卡",
+"{n} shops · {n2} cards"
+],
+[
+"{n} 颗行星 · {n2} 张卡",
+"{n} planets · {n2} cards"
+],
+[
+"{n} 条航线 · {n2} 座岛",
+"{n} routes · {n2} islands"
+],
+[
+"这里没有可用的卡片",
+"No cards to show here"
+],
+[
+"清单变成公路，卡片是路边的广告牌。车自己开；点一块牌子看它，再点一下翻到背面。",
+"Lists become roads and cards are the billboards along them. The car drives itself; tap a sign to look at it, tap again to flip it."
+],
+[
+"风景",
+"风景",
+"Scene"
+],
+[
+"画风",
+"画风",
+"Look"
+],
+[
+"原片",
+"Original"
+],
+[
+"电影",
+"Cinema"
+],
+[
+"黄金时刻",
+"Golden Hour"
+],
+[
+"霓虹夜",
+"Neon Night"
+],
+[
+"梦境",
+"Dream"
+],
+[
+"复古胶片",
+"Retro Film"
+],
+[
+"漫画",
+"Comic"
+],
+[
+"黑白",
+"Noir"
+],
+[
+"氛围",
+"氛围",
+"Mood"
+],
+[
+"微尘",
+"Dust"
+],
+[
+"萤火",
+"Fireflies"
+],
+[
+"花瓣",
+"Petals"
+],
+[
+"雪",
+"Snow"
+],
+[
+"雨",
+"Rain"
+],
+[
+"田园",
+"Countryside"
+],
+[
+"🌾 田园",
+"🌾 Countryside"
+],
+[
+"海岸",
+"Coastal"
+],
+[
+"🌊 海岸",
+"🌊 Coastal"
+],
+[
+"森林",
+"Forest"
+],
+[
+"🌲 森林",
+"🌲 Forest"
+],
+[
+"城市",
+"City"
+],
+[
+"🏙 城市",
+"🏙 City"
+],
+[
+"出发",
+"Go"
+],
+[
+"巡演：把十一种呈现挨个走一遍",
+"Tour: go through all eleven presentations one by one"
+],
+[
+"换乘",
+"Change"
+],
+[
+"同一批卡片，换一种呈现 · [ ]",
+"Same cards, another presentation · [ ]"
+],
+[
+"Cover Flow",
+"3D 封面",
+"Cover Flow"
+],
+[
+"EC–6 391 · 考纲理解与学习工作台 · {n} cards",
+"EC–6 391 · 考纲理解与学习工作台 · {n} 张",
+"EC–6 391 · Exam guide and study workbench · {n} cards"
+],
+[
+"EC–6 391 · 考纲理解与学习工作台 · {n} 张",
+"EC–6 391 · Exam guide and study workbench · {n} cards"
+],
+[
+"这一周",
+"This week"
+],
+[
+"待学习",
+"To learn"
+],
+[
+"换一张",
+"Show another"
+],
+[
+"↻ 换",
+"↻ Swap"
+],
+[
+"已经掌握，划掉",
+"Got it, cross it off"
+],
+[
+"✓ 掌握",
+"✓ Got it"
+],
+[
+"先选择 Kanban 里的每日清单",
+"First choose a daily list in Kanban"
+],
+[
+"选择每日清单",
+"Choose a daily list"
+],
+[
+"还没有选单词清单",
+"No word list chosen yet"
+],
+[
+"选择 Word List",
+"选择单词清单",
+"Choose a word list"
+],
+[
+"便签…",
+"Note…"
+],
+[
+"布告栏工具 Board tools",
+"布告栏工具",
+"Board tools"
+],
+[
+"离开布告栏",
+"Leave the board"
+],
+[
+"全屏 · 只看布告栏",
+"Full screen · board only"
+],
+[
+"全屏",
+"Full screen"
+],
+[
+"排版：移动、缩放、旋转、裁剪、换纸张和图钉",
+"Layout: move, resize, rotate, crop, change paper and pins"
+],
+[
+"排版",
+"Layout"
+],
+[
+"聚光：点一张卡片，放大到中间阅读",
+"Spotlight: tap a card to bring it to the middle and read it"
+],
+[
+"聚光",
+"Spotlight"
+],
+[
+"今天的五张 Anchor Chart 换一批",
+"换一批今天的五张图解",
+"Swap today’s five anchor charts"
+],
+[
+"换一批",
+"Swap"
+],
+[
+"贴上 / 收起便签",
+"Add / hide a note"
+],
+[
+"便签",
+"Note"
+],
+[
+"专注计时",
+"Focus timer"
+],
+[
+"换布告栏的背景",
+"Change the board background"
+],
+[
+"背景",
+"Background"
+],
+[
+"打印今天的布告栏",
+"Print today’s board"
+],
+[
+"打印",
+"Print"
+],
+[
+"打开 Kanban",
+"打开看板",
+"Open Kanban"
+],
+[
+"怎么用",
+"How to use"
+],
+[
+"帮助",
+"Help"
+],
+[
+"返回",
+"Back"
+],
+[
+"EC–6 考试",
+"EC–6 Exam"
+],
+[
+"学习工作室 · {x}",
+"Study Studio · {x}"
+],
+[
+"三件大事",
+"Big Three"
+],
+[
+"今天的三件大事",
+"Today's Big Three"
+],
+[
+"图解",
+"Anchor Charts"
+],
+[
+"单词",
+"Words"
+],
+[
+"今天的单词",
+"Today's Words"
+],
+[
+"天后考试",
+"days to go"
+],
+[
+"≈ {n} 周",
+"≈ {n} weeks"
+],
+[
+"📚 语言艺术",
+"📚 Language Arts"
+],
+[
+"🔢 数学",
+"🔢 Math"
+],
+[
+"🔬 科学",
+"🔬 Science"
+],
+[
+"🗺️ 社会",
+"🗺️ Social Studies"
+],
+[
+"🎨 其他",
+"🎨 Other"
+],
+[
+"左右滑动切换清单，长按打开清单钱包",
+"Swipe horizontally to switch lists, hold to activate List Wallet"
+],
+[
+"点击重命名清单",
+"Click to rename list"
+],
+[
+"Spatial Home · 3D",
+"我的房间 · 3D",
+"Spatial Home · 3D"
+],
+[
+"深度",
+"Depth"
+],
+[
+"水温",
+"Water temp"
+],
+[
+"航向",
+"Heading"
+],
+[
+"北 {n}°",
+"N {n}°"
+],
+[
+"潜水时间",
+"Dive time"
+],
+[
+"潜水图鉴",
+"Dive log"
+],
+[
+"大堡礁",
+"大堡礁",
+"Great Barrier Reef"
+],
+[
+"GREAT BARRIER REEF · 潜水模拟",
+"大堡礁 · 潜水模拟",
+"GREAT BARRIER REEF · Dive simulator"
+],
+[
+"开始下潜",
+"Start diving"
+],
+[
+"左摇杆",
+"Left stick"
+],
+[
+"游动 / 平移（推到底加速）",
+"Swim / strafe (push all the way to speed up)"
+],
+[
+"右摇杆",
+"Right stick"
+],
+[
+"环视",
+"Look around"
+],
+[
+"上浮 · 下潜",
+"Rise · dive"
+],
+[
+"潜水灯 · 潜水图鉴（靠近生物即可记录）",
+"Dive light · dive log (swim close to a creature to record it)"
+],
+[
+"单文件 · 零模型 · 零外部贴图 · 零音频素材 —— 全部由 WebGL2 与 Web Audio 实时程序化生成",
+"One file · no models · no image files · no audio files: everything is generated live with WebGL2 and Web Audio"
+],
+[
+"全息文字操作台 3D 场景 · Holographic typography lab 3D scene",
+"全息文字操作台 3D 场景",
+"Holographic typography lab 3D scene"
+],
+[
+"⟵ 返回",
+"⟵ Back"
+],
+[
+"设置 Settings",
+"设置",
+"Settings"
+],
+[
+"全息操作台 2.0 · 知识星图",
+"Holo Lab 2.0 · Knowledge constellation"
+],
+[
+"示例内容 · 从 Spatial Home 或 My World 进入可显示你的数据",
+"示例内容 · 从我的房间或我的世界进入可显示你的数据",
+"Sample content · open from Spatial Home or My World to see your own"
+],
+[
+"↻ 重新布局",
+"↻ Re-layout"
+],
+[
+"◎ 回中心",
+"◎ Recentre"
+],
+[
+"卡片",
+"Cards"
+],
+[
+"分组",
+"Groups"
+],
+[
+"{n} 节点 · {n2} 连线",
+"{n} nodes · {n2} links"
+],
+[
+"显示到第 1 层 · Show levels up to 1",
+"显示到第 1 层",
+"Show levels up to 1"
+],
+[
+"显示到第 1 层",
+"Show levels up to 1"
+],
+[
+"显示到第 2 层 · Show levels up to 2",
+"显示到第 2 层",
+"Show levels up to 2"
+],
+[
+"显示到第 2 层",
+"Show levels up to 2"
+],
+[
+"显示到第 3 层 · Show levels up to 3",
+"显示到第 3 层",
+"Show levels up to 3"
+],
+[
+"显示到第 3 层",
+"Show levels up to 3"
+],
+[
+"显示到第 4 层 · Show levels up to 4",
+"显示到第 4 层",
+"Show levels up to 4"
+],
+[
+"显示到第 4 层",
+"Show levels up to 4"
+],
+[
+"L1 分组",
+"L1 groups"
+],
+[
+"L2 条目",
+"L2 items"
+],
+[
+"L3 下级",
+"L3 children"
+],
+[
+"L4 更下级",
+"L4 grandchildren"
+],
+[
+"显示关系光线 · Show links",
+"显示关系光线",
+"Show links"
+],
+[
+"连接",
+"Links"
+],
+[
+"追踪两颗星之间的路径 · Trace a path",
+"追踪两颗星之间的路径",
+"Trace a path between two stars"
+],
+[
+"路径",
+"Path"
+],
+[
+"拆解控制柄 · Explode handle",
+"拆解控制柄",
+"Explode handle"
+],
+[
+"拆解",
+"Explode"
+],
+[
+"只显示选中的层级 · Slice",
+"只显示选中的层级",
+"Slice: show only the chosen level"
+],
+[
+"切片",
+"Slice"
+],
+[
+"回到过去 · Time",
+"回到过去",
+"Time: go back"
+],
+[
+"时间",
+"Time"
+],
+[
+"视图后退 · View back",
+"视图后退",
+"View back"
+],
+[
+"视图前进 · View forward",
+"视图前进",
+"View forward"
+],
+[
+"撤销编辑 · Undo edit",
+"撤销编辑",
+"Undo edit"
+],
+[
+"⟲ 编辑",
+"⟲ Edit"
+],
+[
+"重做编辑 · Redo edit",
+"重做编辑",
+"Redo edit"
+],
+[
+"在星旁显示卡片 · Cards beside the stars",
+"在星旁显示卡片",
+"Cards beside the stars"
+],
+[
+"悬浮面板",
+"Panels"
+],
+[
+"构词拆解",
+"Word Parts"
+],
+[
+"知识星图",
+"Constellation"
+],
+[
+"单词光环",
+"Rings"
+],
+[
+"装甲拆解",
+"Armor Bay"
+],
+[
+"轻触启动全息台",
+"Tap to boot the holo lab"
+],
+[
+"TAP TO BOOT · 再次轻触可跳过",
+"轻触启动 · 再次轻触可跳过",
+"TAP TO BOOT · tap again to skip"
+],
+[
+"手势 Gestures",
+"手势",
+"Gestures"
+],
+[
+"节点",
+"NODES"
+],
+[
+"连线",
+"LINKS"
+],
+[
+"锚点",
+"Anchor"
+],
+[
+"3D 走动人物",
+"3D walking figure"
+],
+[
+"桌面传讯（在新窗口打开）",
+"Desk messenger (opens in a new window)"
+],
+[
+"桌面传讯 ↗",
+"Desk messenger ↗"
+],
+[
+"模式",
+"Mode"
+],
+[
+"全息",
+"Hologram"
+],
+[
+"透视",
+"Perspective"
+],
+[
+"切换走动人物 / GIF",
+"Switch walking figure / GIF"
+],
+[
+"漫步少女",
+"Walking girl"
+],
+[
+"上传自己的动态 GIF / 贴纸 / 视频",
+"Upload your own animated GIF / sticker / video"
+],
+[
+"＋ 传GIF",
+"＋ GIF"
+],
+[
+"MINEST · 全息传送门 2.0",
+"MINEST · HOLOGRAPHIC PORTAL 2.0"
+],
+[
+"个人知识库",
+"Personal knowledge base"
+],
+[
+"首页",
+"Home"
+],
+[
+"大脑",
+"Brain"
+],
+[
+"工具箱",
+"Toolbox"
+],
+[
+"引擎",
+"Engines"
+],
+[
+"图谱",
+"Graph"
+],
+[
+"洞察",
+"Insights"
+],
+[
+"审核",
+"Review"
+],
+[
+"冲突",
+"Conflicts"
+],
+[
+"开着：全部在这台设备上完成，不联网，不发送任何内容",
+"On: everything happens on this device, offline, and nothing is sent"
+],
+[
+"本地模式",
+"Local mode"
+],
+[
+"和云端核对",
+"Check against the cloud"
+],
+[
+"同步",
+"Sync"
+],
+[
+"每页一个 .md 文件，打包成 zip",
+"One .md file per page, packed into a zip"
+],
+[
+"导出",
+"Export"
+],
+[
+"下午好",
+"Good afternoon"
+],
+[
+"上午好",
+"Good morning"
+],
+[
+"晚上好",
+"Good evening"
+],
+[
+"这里还是空的。把第一份资料丢进下面的框里，它会自己整理成知识页。",
+"It’s empty here. Drop your first material into the box below and it will turn itself into knowledge pages."
+],
+[
+"体检：矛盾、过期、孤页、缺页",
+"Check-up: contradictions, stale pages, orphans, missing pages"
+],
+[
+"健康 {n} 分，点开看体检",
+"Health {n}, tap to see the check-up"
+],
+[
+"健康",
+"Health"
+],
+[
+"丢一段资料、写一个想法，或者问一个问题",
+"Drop in some material, write an idea, or ask a question"
+],
+[
+"也可以把文件拖进来 · 回车让它自己判断 · Shift + 回车换行",
+"You can also drag files in · Enter lets it decide · Shift + Enter for a new line"
+],
+[
+"选文件",
+"Choose file"
+],
+[
+"记成一页",
+"Save as a page"
+],
+[
+"问知识库",
+"Ask the knowledge base"
+],
+[
+"读进去",
+"Read it in"
+],
+[
+"先读一份现成的",
+"Start with a ready-made one"
+],
+[
+"看它怎么把一段文字拆成说法、写成页、连起来。",
+"See how it breaks text into claims, writes pages and links them."
+],
+[
+"间隔复习",
+"Spaced review"
+],
+[
+"独立宣言",
+"Declaration of Independence"
+],
+[
+"看一个做好的案例",
+"Look at a finished example"
+],
+[
+"决定是怎么来的、哲学怎么变成界面。随便点，不会进你的库。",
+"How decisions were made and how a philosophy became an interface. Tap around; nothing goes into your library."
+],
+[
+"打开大脑",
+"Open the brain"
+],
+[
+"跑一遍 EC-6",
+"Run through EC-6"
+],
+[
+"自己写第一页",
+"Write your first page"
+],
+[
+"用 [[双链]] 把页连起来，每次保存都留一版。",
+"Link pages with [[links]]; every save keeps a version."
+],
+[
+"写一页",
+"Write a page"
+],
+[
+"大脑 5.0",
+"Brain 5.0"
+],
+[
+"八引擎自动整理、动态星图与巡检自愈",
+"Eight engines that sort things out, a live star map and self-healing check-ups"
+],
+[
+"概念工具箱",
+"Concept toolbox"
+],
+[
+"拟物化哲学与社科仪器，打通 Search 5 卡",
+"Skeuomorphic philosophy and social science instruments, linked to Search 5 cards"
+],
+[
+"整个知识库的全貌",
+"The whole knowledge base at a glance"
+],
+[
+"哲学家体素小岛 · 主岛七大街区 + 社会科学附属岛 · 43 座展馆 · 柏拉图地下洞穴光影剧场 · 康德星空阁楼 · 休谟台球因果厅",
+"Philosophers’ voxel island · seven districts plus a social science island · 43 pavilions · Plato’s cave shadow theatre · Kant’s starry attic · Hume’s billiard hall of causes"
+],
+[
+"完成 · 哲学始于惊奇 (Thaumazein)",
+"Done · philosophy begins in wonder (Thaumazein)"
+],
+[
+"罗盘",
+"Compass"
+],
+[
+"🧭 罗盘",
+"🧭 Compass"
+],
+[
+"点击小地图上的金色标记可瞬间传送至该哲学家住宅",
+"Tap a gold marker on the mini map to jump to that philosopher’s house"
+],
+[
+"互动",
+"Interact"
+],
+[
+"✋ 互动",
+"✋ Interact"
+],
+[
+"序幕 · 登岛",
+"Prologue · landing"
+],
+[
+"跳过 ▸ (Esc)",
+"Skip ▸ (Esc)"
+],
+[
+"收起面板",
+"Hide panel"
+],
+[
+"收起 / 展开面板",
+"Hide / show panel"
+],
+[
+"旅程 {n} / {n2}",
+"Journey {n} / {n2}"
+],
+[
+"收起 / 展开",
+"Hide / show"
+],
+[
+"登岛",
+"Landing"
+],
+[
+"乘船抵达南岸的木栈桥",
+"Arrive by boat at the wooden pier on the south shore"
+],
+[
+"跳过引导",
+"Skip the guide"
+],
+[
+"任务板",
+"Quest board"
+],
+[
+"笔记本",
+"Notebook"
+],
+[
+"手册",
+"Handbook"
+],
+[
+"MINEST · 我的世界 · 空间认识论 V2.0",
+"MINEST · MY WORLD · SPATIAL EPISTEMOLOGY V2.0"
+],
+[
+"世界圣殿教堂小岛",
+"World Cathedrals Island"
+],
+[
+"正在营造 15 座天主教大教堂与 5 座现当代新式圣殿…",
+"Building 15 Catholic cathedrals and 5 modern churches…"
+],
+[
+"📚 建筑百科",
+"📚 Architecture guide"
+],
+[
+"🎵 管风琴",
+"🎵 Pipe organ"
+],
+[
+"向建筑大师提问（结构、彩窗光影、历史、管风琴…）",
+"Ask the master builder (structure, stained-glass light, history, organs…)"
+],
+[
+"跳 / 上升",
+"Jump / rise"
+],
+[
+"昼夜",
+"Day / night"
+],
+[
+"世界 20 座大教堂 · 15 座天主教 + 5 座现代",
+"TOP 20 WORLD CATHEDRALS · 15 CATHOLIC + 5 MODERN"
+],
+[
+"拜伯里 · 阿灵顿排屋 · 科恩河、拉克岛水草甸、磨坊、鳟鱼养殖场、天鹅酒店与圣玛丽教堂",
+"Bibury · Arlington Row · the River Coln, Rack Isle water meadow, the mill, the trout farm, the Swan Hotel and St Mary’s Church"
+],
+[
+"唐顿庄园 · 海克利尔城堡 · 中央大厅 / 主楼梯 / 图书馆 / 餐厅 / 起居室 / 书房 · 草坪、花园与林荫大道",
+"Downton Abbey · Highclere Castle · great hall / main staircase / library / dining room / drawing room / study · lawns, gardens and the avenue"
+],
+[
+"哈尔施塔特 · 阿尔卑斯湖畔小镇 · 彩色木屋 / 尖塔教堂 / 湖光山色 / 游船",
+"Hallstatt · an Alpine lakeside town · painted wooden houses / spired church / lake and mountains / boats"
+],
+[
+"新天鹅堡 · 方块世界 · 白色塔楼 / 王座厅 / 歌手大厅 / 珀拉特峡谷 / 玛丽恩桥 / 阿尔卑斯山",
+"Neuschwanstein · block world · white towers / throne hall / singers’ hall / Pöllat gorge / Marienbrücke / the Alps"
+],
+[
+"瑞士 · 劳特布龙嫩 (Lauterbrunnen)",
+"瑞士 · 劳特布龙嫩",
+"Switzerland · Lauterbrunnen"
+],
+[
+"英国 · 唐顿庄园 (Highclere Castle)",
+"英国 · 唐顿庄园",
+"England · Highclere Castle"
+],
+[
+"看整栋大楼",
+"See the whole building"
+],
+[
+"移动摇杆",
+"Move stick"
+],
+[
+"奇想迪士尼乐园 · 1:1 全境还原",
+"Wonder Disneyland · full 1:1 rebuild"
+],
+[
+"正在搭建小镇大街、童话城堡、加勒比海盗、卡通城与 12 大可乘坐设施…",
+"Building Main Street, the fairy-tale castle, Pirates of the Caribbean, Toontown and 12 rides…"
+],
+[
+"奇想乐园",
+"Wonder Park"
+],
+[
+"点击 / 任意键 跳过",
+"Tap / any key to skip"
+],
+[
+"MINEST 奇想乐园",
+"MINEST WONDER PARK"
+],
+[
+"环球房车旅行模拟器",
+"Round-the-world RV trip simulator"
+],
+[
+"🌍 地球仪",
+"🌍 Globe"
+],
+[
+"📖 绘本",
+"📖 Picture book"
+],
+[
+"📔 旅行日志",
+"📔 Travel log"
+],
+[
+"搜索国家、城市或旅游目的地…",
+"Search countries, cities or destinations…"
+],
+[
+"目的地",
+"Destination"
+],
+[
+"行程规划",
+"Trip planner"
+],
+[
+"开始你的环球房车之旅",
+"Start your round-the-world RV trip"
+],
+[
+"在上方搜索任意国家、城市或景点，或直接点击地图上的任意位置，查看当地真实的旅行攻略、景点、露营地与天气。",
+"Search any country, city or sight above, or tap anywhere on the map, to see real local travel guides, sights, campsites and weather."
+],
+[
+"🇨🇭 示范之旅：Lauterbrunnen → Grindelwald",
+"🇨🇭 示范之旅：劳特布龙嫩 → 格林德瓦",
+"🇨🇭 Sample trip: Lauterbrunnen → Grindelwald"
+],
+[
+"约 16.7 km 的真实山谷公路（Valhalla 实时规划）：瀑布之谷、Zweilütschinen 岔口、艾格峰脚下的 Grindelwald。可进入 3D 驾驶、观景停车并在营地露营。",
+"About 16.7 km of real valley road (planned live by Valhalla): the valley of waterfalls, the Zweilütschinen fork and Grindelwald below the Eiger. Drive it in 3D, stop at viewpoints and camp at a campsite."
+],
+[
+"载入示范路线",
+"Load the sample route"
+],
+[
+"所有地点数据均实时来自开放数据源（OpenStreetMap、Wikivoyage、Wikidata、Wikipedia、Open-Meteo），界面会标注每项数据的来源与获取时间。",
+"All place data comes live from open sources (OpenStreetMap, Wikivoyage, Wikidata, Wikipedia, Open-Meteo), and each item shows where and when it came from."
+],
+[
+"贡献者 (ODbL) · Wikivoyage/Wikipedia CC BY-SA · Wikidata CC0 ·",
+"contributors (ODbL) · Wikivoyage/Wikipedia CC BY-SA · Wikidata CC0 ·"
+],
+[
+"显示已旅行/已保存路线",
+"Show travelled / saved routes"
+],
+[
+"规划路线",
+"Plan route"
+],
+[
+"已驾驶",
+"Driven"
+],
+[
+"已保存",
+"Saved"
+],
+[
+"渡轮",
+"Ferry"
+],
+[
+"无法驾车",
+"Can’t drive"
+],
+[
+"交互式地图的 JavaScript 库",
+"A JavaScript library for interactive maps"
+],
+[
+"环境",
+"Setting"
+],
+[
+"沉浸",
+"Immersive"
+],
+[
+"声音",
+"声音",
+"Sound"
+],
+[
+"相机",
+"Camera"
+],
+[
+"定格",
+"Freeze"
+],
+[
+"照片：",
+"Photo:"
+],
+[
+"· 深度：Depth Anything V2 · 日落：同一张白天实拍，由 Minest 调色成秋日日落（不是日落实拍）",
+"· depth: Depth Anything V2 · sunset: the same daytime photo, graded by Minest into an autumn sunset (not a real sunset shot)"
+],
+[
+"· depth: Depth Anything V2 · 日落：同一张白天实拍，由 Minest 调色成秋日日落（不是日落实拍）",
+"· 深度：Depth Anything V2 · 日落：同一张白天实拍，由 Minest 调色成秋日日落（不是日落实拍）",
+"· depth: Depth Anything V2 · sunset: the same daytime photo, graded by Minest into an autumn sunset (not a real sunset shot)"
+],
+[
+"切换到中文",
+"Switch to Chinese"
+],
+[
+"中文",
+"Chinese"
+],
+[
+"Little City：用墨水和铅笔画出的小镇",
+"Little City: your town, drawn in ink and pencil"
+],
+[
+"Little City：在浏览器里玩的手绘城市搭建",
+"Little City: a hand-drawn city builder in your browser"
+],
+[
+"一个手绘的小镇模型搭建游戏，在浏览器里免费玩。放几块积木，看它们变成小镇，再看它热闹起来。",
+"A hand-drawn town diorama builder, free in your browser. Place a few blocks, watch them turn into a town, then watch it come to life."
+],
+[
+"高塔旁的房子会变成小教堂，海边叠起的四块积木会变成灯塔。然后居民搬进来：磨坊主把面粉送去面包房，渔船出海打鱼，有些日子广场上会有集市或婚礼。四季流转，黄昏时路灯亮起。",
+"A house beside a tall tower becomes a chapel. Four blocks stacked by the sea become a lighthouse. Then people move in: the miller carries flour to the bakery, boats go out for fish, and some days there's a market or a wedding on the square. The seasons turn and the lamps come on at dusk."
+],
+[
+"也可以在一座新岛上种出一整座小镇：港口小镇、城堡小镇或农庄，然后静静看着它。",
+"Or grow a whole town on a new island, a harbour town, a castle town or a farming village, and just watch it."
+],
+[
+"支持电脑、iPhone、iPad 和 Android。作者 Derek Yao。",
+"Works on computers, iPhone, iPad and Android. Made by Derek Yao."
+],
+[
+"关于 Little City",
+"About Little City"
+],
+[
+"年鉴：每种特殊建筑以及怎么得到它",
+"The almanac: every special building and how to get it"
+],
+[
+"Little City，作者 Derek Yao · littlecity.io",
+"Little City by Derek Yao · littlecity.io"
+],
+[
+"菜单",
+"Menu"
+],
+[
+"飞行",
+"Fly"
+],
+[
+"时间、季节和天气",
+"Time, season and weather"
+],
+[
+"积木和工具",
+"Pieces and tools"
+],
+[
+"抽屉",
+"Drawers"
+],
+[
+"建造",
+"Build"
+],
+[
+"地面",
+"Ground"
+],
+[
+"工具",
+"Tools"
+],
+[
+"捣蛋",
+"Mischief"
+],
+[
+"自己决定变成什么 (1)",
+"Decides for itself what to be (1)"
+],
+[
+"房子 (2)。悬停查看样式",
+"House (2). Hover for styles"
+],
+[
+"房子",
+"House"
+],
+[
+"塔 (3)",
+"Tower (3)"
+],
+[
+"塔",
+"Tower"
+],
+[
+"灯塔 (4)",
+"Lighthouse (4)"
+],
+[
+"拱门或桥 (5)",
+"Arch or bridge (5)"
+],
+[
+"拱",
+"Arch"
+],
+[
+"码头，建在水上 (6)",
+"Dock, on the water (6)"
+],
+[
+"大理石块 (7)",
+"Marble block (7)"
+],
+[
+"大理石",
+"Marble"
+],
+[
+"柱子 (8)",
+"Pillar (8)"
+],
+[
+"柱",
+"Pillar"
+],
+[
+"楼梯 (9)",
+"Stairs (9)"
+],
+[
+"楼梯",
+"Stairs"
+],
+[
+"风车 (0)",
+"Windmill (0)"
+],
+[
+"风车",
+"Mill"
+],
+[
+"颜色：自动（跟着下面的积木）",
+"Colour: auto (matches what you build on)"
+],
+[
+"颜色：自动",
+"Colour: auto"
+],
+[
+"颜色",
+"Colour"
+],
+[
+"🧒 第 {n} 级",
+"🧒 Level {n}"
+],
+[
+"学校之城",
+"School City"
+],
+[
+"小小学习者",
+"Little Learner"
+],
+[
+"镜头跟随",
+"Follow camera"
+],
+[
+"点地面，学习者就走过去",
+"Tap the ground and the learner walks there"
+],
+[
+"点地面行走",
+"Tap ground to walk"
+],
+[
+"Wokingham, Berkshire · 约 1908–09 · Edwardian Arts & Crafts",
+"伯克郡沃金厄姆 · 约 1908–09 · 爱德华时代工艺美术风格",
+"Wokingham, Berkshire · c. 1908–09 · Edwardian Arts & Crafts"
+],
+[
+"室内 2.0 · 墙面、家具、灯光升级 · 除书房外房门默认打开",
+"Interior 2.0 · new walls, furniture and lights · all doors open except the study"
+],
+[
+"场景",
+"Scene"
+],
+[
+"外景 · 劳特布龙嫩",
+"Outside · Lauterbrunnen"
+],
+[
+"🚶 进屋走走",
+"🚶 Walk inside"
+],
+[
+"视角",
+"视角",
+"View"
+],
+[
+"主视角",
+"Main view"
+],
+[
+"正面 · 东",
+"Front · east"
+],
+[
+"背面 · 西",
+"Back · west"
+],
+[
+"南侧",
+"South side"
+],
+[
+"北侧",
+"North side"
+],
+[
+"俯瞰",
+"From above"
+],
+[
+"屋顶",
+"Roof"
+],
+[
+"自动旋转",
+"Auto-rotate"
+],
+[
+"看白模",
+"Plain model"
+],
+[
+"参数表",
+"Specs"
+],
+[
+"开灯（傍晚）",
+"Lights on (evening)"
+],
+[
+"看室内",
+"See inside"
+],
+[
+"整栋",
+"Whole house"
+],
+[
+"掀屋顶",
+"Lift the roof"
+],
+[
+"阁楼",
+"Attic"
+],
+[
+"二层",
+"First floor"
+],
+[
+"一层",
+"Ground floor"
+],
+[
+"剖面",
+"Section"
+],
+[
+"楼梯剖面",
+"Stair section"
+],
+[
+"剖切",
+"Cut"
+],
+[
+"图层",
+"Layers"
+],
+[
+"烟囱",
+"Chimneys"
+],
+[
+"阁楼层",
+"Attic floor"
+],
+[
+"厨房扩建",
+"Kitchen extension"
+],
+[
+"阳光房",
+"Conservatory"
+],
+[
+"门廊",
+"Porch"
+],
+[
+"{n} 网格 · {n2} 三角面",
+"{n} meshes · {n2} triangles"
+],
+[
+"拖动旋转 · 滚轮/捏合缩放 · 右键或 Shift 拖动平移 · 红箭头指北",
+"Drag to turn · scroll or pinch to zoom · right-drag or Shift-drag to pan · the red arrow points north"
+],
+[
+"怀表",
+"Pocket watch"
+],
+[
+"书桌",
+"Desk"
+],
+[
+"时代广场 3D 场景 · Times Square 3D scene",
+"时代广场 3D 场景",
+"Times Square 3D scene"
+],
+[
+"时代广场 · Times Square",
+"时代广场",
+"Times Square"
+],
+[
+"示例内容 · 从 Spatial Home 进入可显示你的学习数据",
+"示例内容 · 从我的房间进入可显示你的学习数据",
+"Sample content · open from Spatial Home to see your own study data"
+],
+[
+"入口 Entrances",
+"入口",
+"Entrances"
+],
+[
+"朝向 {x}",
+"Face {x}"
+],
+[
+"语言艺术 Language Arts",
+"语言艺术",
+"Language Arts"
+],
+[
+"数学 Math",
+"数学",
+"Math"
+],
+[
+"科学 Science",
+"科学",
+"Science"
+],
+[
+"社会 Social Studies",
+"社会",
+"Social Studies"
+],
+[
+"单词塔 Words",
+"单词塔",
+"Word Tower"
+],
+[
+"作品馆 Workshop",
+"作品馆",
+"Workshop"
+],
+[
+"🏃 跑 Run",
+"🏃 跑",
+"🏃 Run"
+],
+[
+"语言艺术",
+"Language Arts"
+],
+[
+"数学",
+"Math"
+],
+[
+"科学",
+"Science"
+],
+[
+"社会",
+"Social Studies"
+],
+[
+"单词塔",
+"Word Tower"
+],
+[
+"作品馆",
+"Workshop"
+],
+[
+"点亮时代广场",
+"Lighting up Times Square"
+],
+[
+"立体打印 · Filament",
+"立体打印",
+"3D printing · Filament"
+],
+[
+"耗材",
+"FILAMENT"
+],
+[
+"第 {n} 行",
+"Line {n}"
+],
+[
+"绕线",
+"WINDING"
+],
+[
+"骨架",
+"SKELETON"
+],
+[
+"排队中",
+"QUEUED"
+],
+[
+"打字",
+"TYPE"
+],
+[
+"World",
+"世界",
+"World"
+],
+[
+"单词清单 ·",
+"Word List ·"
+],
+[
+"仅本地",
+"local only"
+],
+[
+"物品栏",
+"Inventory"
+],
+[
+"提示",
+"Hints"
+],
+[
+"隐藏提示",
+"Hide hints"
+],
+[
+"隐藏 / 显示控制栏",
+"Hide / show the controls"
+],
+[
+"隐藏控制栏",
+"Hide the controls"
+],
+[
+"视角 · 第三人称",
+"View · 3rd"
+],
+[
+"输入你清单里的单词",
+"Type the words of your list"
+],
+[
+"上一种模式",
+"Previous mode"
+],
+[
+"霓虹",
+"Neon"
+],
+[
+"下一种模式",
+"Next mode"
+],
+[
+"上一种颜色",
+"Previous colour"
+],
+[
+"下一种颜色",
+"Next colour"
+],
+[
+"果冻",
+"Jelly"
+],
+[
+"水晶",
+"Crystal"
+],
+[
+"玻璃",
+"Glass"
+],
+[
+"橡胶",
+"Rubber"
+],
+[
+"铬",
+"Chrome"
+],
+[
+"黏土",
+"Clay"
+],
+[
+"打开 Keyflow 律动词坊",
+"打开律动词坊",
+"Open Keyflow"
+],
+[
+"开关音效",
+"Sound on / off"
+],
+[
+"音效开",
+"Sound on"
+],
+[
+"输入：回车完成单词 · 退格删掉一个字母",
+"Type — Enter finishes the word · Backspace removes a letter"
+],
+[
+"磁力果冻 · Magnetic Jelly",
+"磁力果冻",
+"Magnetic Jelly"
+],
+[
+"体素铸造厂",
+"Voxel Foundry"
+],
+[
+"输入文字…",
+"Type text…"
+],
+[
+"制作工具包",
+"Craft kit"
+],
+[
+"批量：每行一件（自动放上货架）",
+"Bulk: one item per line (auto-placed on shelves)"
+],
+[
+"立即制作（跳过动画）",
+"Instant craft (skip animation)"
+],
+[
+"制作",
+"Craft"
+],
+[
+"自动放上货架",
+"Auto-place on shelf"
+],
+[
+"旋转 90°",
+"Rotate 90°"
+],
+[
+"翻转",
+"Flip"
+],
+[
+"打开",
+"Open"
+],
+[
+"删除",
+"Delete"
+],
+[
+"重置世界",
+"Reset world"
+],
+[
+"把方块拖到货架格子上 · 双击或“打开”来阅读 · 拖动空白处环绕",
+"Drag a block to a shelf slot · double-click / Open to read · drag empty space to orbit"
+],
+[
+"输入 DISCOVER 再按“制作”，然后把方块拖到货架上（试试第 2 级）。",
+"Type DISCOVER and press Craft, then drag the block onto the shelf (try level 2)."
+],
+[
+"退出宠物养成",
+"Exit Pet Raising"
+],
+[
+"已收集",
+"collected"
+],
+[
+"Lumen Flow",
+"流光",
+"Lumen Flow"
+],
+[
+"Cyber Neon HUD",
+"赛博霓虹",
+"Cyber Neon HUD"
+],
+[
+"Apple Fitness 三环 & 六边勋章工作室",
+"Apple Fitness 三环与六边勋章工作室",
+"Apple Fitness rings & hexagon badge studio"
+],
+[
+"watchOS 4 官方三环庆祝",
+"watchOS 4 official rings celebration"
+],
+[
+"接入包",
+"Integration kit"
+],
+[
+"报告",
+"Report"
+],
+[
+"Strike 里程碑动画",
+"连击里程碑动画",
+"Strike milestone animation"
+],
+[
+"累计天数奖励",
+"Total-days rewards"
+],
+[
+"GitHub 最新 3D 悬浮金章与里程碑火花",
+"Latest 3D floating gold badge and milestone sparks from GitHub"
+],
+[
+"Minest 勋章召唤",
+"Minest badge summoning"
+],
+[
+"召唤仪式",
+"Summoning ceremony"
+],
+[
+"粒子召唤与 3D 入场仪式",
+"Particle summoning and 3D entrance"
+],
+[
+"3D 勋章自由检视",
+"Inspect the 3D badge freely"
+],
+[
+"6DoF 检视",
+"6DoF 自由检视",
+"6DoF inspection"
+],
+[
+"旋转、翻面与材质细节检视",
+"Turn, flip and inspect material detail"
+],
+[
+"Apple 勋章 3 合 1 全流程连续仪式 (Unified)",
+"Apple 勋章 3 合 1 全流程连续仪式",
+"Apple badge 3-in-1 continuous ceremony (Unified)"
+],
+[
+"⭐ 3 合 1 全流程旗舰",
+"⭐ 3-in-1 full flagship"
+],
+[
+"待领取金胚 · 6 机械臂破茧装配 · 3D 赏玩与 180° 翻面 · 飞回勋章墙磁吸弹簧归位",
+"Unclaimed gold blank · 6 robot arms assemble it · 3D viewing with a 180° flip · flies back and snaps into the badge wall"
+],
+[
+"徽章墙与磁吸归位 (Return Wall)",
+"徽章墙与磁吸归位",
+"Badge wall and magnetic return (Return Wall)"
+],
+[
+"Overshoot 弹性归位",
+"弹性回弹归位",
+"Overshoot spring return"
+],
+[
+"Pokémon GO 空间归属感 · 3D 轨迹自转飞回 · Spring 弹性回弹 (Overshoot) 物理震动归位",
+"Pokémon GO 式空间归属感 · 3D 轨迹自转飞回 · 弹性回弹物理震动归位",
+"Pokémon GO sense of place · spins back along a 3D path · springy overshoot settles it into place"
+],
+[
+"待领取金勋章 (六边机械造型)",
+"Unclaimed gold badge (hexagon mechanical)"
+],
+[
+"六边机械造型 · 闪耀黄金",
+"Hexagon mechanical · shining gold"
+],
+[
+"六边机械专属造型 · 24K 镜面黄金 · 闪烁星芒 · 点击即触发 6 机械臂装配破茧",
+"Hexagon mechanical design · 24K mirror gold · twinkling stars · tap to start the 6-arm assembly"
+],
+[
+"六边形机械装配揭秘",
+"Hexagon mechanical assembly reveal"
+],
+[
+"3D 机械装配",
+"3D mechanical assembly"
+],
+[
+"7 阶段精密破茧机械装配 · 6 机械臂弧线合拢 · 0 掉帧破茧揭秘",
+"7-stage precision assembly · 6 arms close in arcs · reveal with zero dropped frames"
+],
+[
+"watchOS 4 & Fitness 最终融合版",
+"watchOS 4 与 Fitness 最终融合版",
+"watchOS 4 & Fitness final fusion"
+],
+[
+"三环庆祝融合版",
+"Rings celebration fusion"
+],
+[
+"三环闭合 · 烟花与 2,200+ 铁花齐鸣 · 纯净无表框视口 · 持续 3D 自转 · 点击三环即退出",
+"Rings close · fireworks and 2,200+ sparks · a clean frameless view · continuous 3D spin · tap the rings to exit"
+],
+[
+"Apple Fitness 三环 4.0",
+"Apple Fitness rings 4.0"
+],
+[
+"三环 4.0 旗舰版",
+"Rings 4.0 flagship"
+],
+[
+"切向动态运动模糊着色器 · 毫秒级粒子关键帧对齐 · 2,200+ 铁花地面弹跳 · Spring 阻尼回正",
+"切向动态运动模糊着色器 · 毫秒级粒子关键帧对齐 · 2,200+ 铁花地面弹跳 · 弹簧阻尼回正",
+"Tangential motion-blur shader · millisecond particle keyframes · 2,200+ sparks bouncing on the ground · damped spring return"
+],
+[
+"勋章全流程流转体验链路：",
+"The badge’s full journey:"
+],
+[
+"待领取金勋章",
+"Unclaimed gold badge"
+],
+[
+"六边机械装配破茧",
+"Hexagon mechanical assembly"
+],
+[
+"Badge Wall 磁吸归位",
+"勋章墙磁吸归位",
+"Badge wall magnetic return"
+],
+[
+"Badge Wall 磁吸归位 (Spring Overshoot)",
+"勋章墙磁吸弹性归位",
+"Badge wall magnetic return (Spring Overshoot)"
+],
+[
+"实时渲染性能",
+"Live rendering performance"
+],
+[
+"展开详细指标",
+"Show detailed metrics"
+],
+[
+"指标",
+"Metrics"
+],
+[
+"Apple 勋章全流程无缝仪式 (Unified Award Ceremony)",
+"Apple 勋章全流程无缝仪式",
+"Apple badge seamless ceremony (Unified Award Ceremony)"
+],
+[
+"点 Badge / 下一步 交互控制",
+"点勋章或“下一步”来控制",
+"Tap the badge or Next to control it"
+],
+[
+"待领取六边机械金胚 → 6 臂依次装配 → 金胚旋转揭晓 → 3D 检视 → 勋章墙磁吸归位",
+"Unclaimed hexagon gold blank → 6 arms assemble in turn → the blank spins and reveals → 3D inspection → snaps into the badge wall"
+],
+[
+"1. 待领取金胚",
+"1. Unclaimed gold blank"
+],
+[
+"24K 金胚悬浮星芒",
+"24K gold blank floating in starlight"
+],
+[
+"2. 六臂机械解锁",
+"2. Six-arm mechanical unlock"
+],
+[
+"依次锁入 · 旋转揭晓",
+"Lock in one by one · spin and reveal"
+],
+[
+"3. 3D 赏玩与翻面",
+"3. 3D viewing and flip"
+],
+[
+"背面镌刻 · 激光纹理",
+"Engraved back · laser texture"
+],
+[
+"4. 磁吸弹簧归位",
+"4. Magnetic spring return"
+],
+[
+"抛物线入槽 · Spring 震颤",
+"抛物线入槽 · 弹簧震颤",
+"Arcs into its slot · spring wobble"
+],
+[
+"领取六边机械金勋章",
+"Claim the hexagon gold badge"
+],
+[
+"切换展示的 Apple 官方成就勋章：",
+"Switch the Apple achievement badge shown:"
+],
+[
+"当前选择：",
+"Selected:"
+],
+[
+"槽位 #",
+"Slot #"
+],
+[
+"fitness动画 3.0 存档版",
+"Fitness 动画 3.0 存档版",
+"Fitness animation 3.0 archive"
+],
+[
+"待领取状态 3D 勋章",
+"3D badge waiting to be claimed"
+],
+[
+"120 FPS 零丢帧",
+"120 FPS, no dropped frames"
+],
+[
+"针对 GitHub 用户 peckzou 的勋章 2.0 分支渲染优化",
+"Badge 2.0 branch rendering tuned for GitHub user peckzou"
+],
+[
+"Streak 连击成就与勋章墙 (Streak)",
+"连击成就与勋章墙",
+"Streak achievements and badge wall"
+],
+[
+"🔥 10个阴影卡槽 · Streak 墙",
+"🔥 10 个阴影卡槽 · 连击墙",
+"🔥 10 shadow slots · Streak wall"
+],
+[
+"3天/7天自动解锁 · 悬浮待领取 · 10个 Streak 灰色阴影卡槽 · 抛物线磁吸入墙",
+"3 天 / 7 天自动解锁 · 悬浮待领取 · 10 个灰色连击卡槽 · 抛物线磁吸入墙",
+"Unlocks at 3 / 7 days · floats until claimed · 10 grey Streak slots · arcs into the wall"
+],
+[
+"筛选勋章",
+"Filter badges"
+],
+[
+"搜索勋章",
+"Search badges"
+],
+[
+"每周里程碑",
+"Weekly Milestones"
+],
+[
+"精通任务",
+"Mastery Quests"
+],
+[
+"限定挑战",
+"Limited Edition Challenges"
+],
+[
+"计算科学",
+"Computational Science"
+],
+[
+"完美一周：量子专注",
+"Perfect Week: Quantum Focus"
+],
+[
+"章鱼博学者勋章",
+"Octopus Polymath Distinction"
+],
+[
+"夜猫子夜读学者",
+"Night Owl Nocturnal Scholar"
+],
+[
+"深度专注冲刺",
+"Deep Focus Sprint"
+],
+[
+"达·芬奇博学挑战",
+"Da Vinci Polymath Challenge"
+],
+[
+"图灵密码马拉松",
+"Turing Cryptographic Marathon"
+],
+[
+"{n} 天连击",
+"{n} DAYS STRIKE"
+],
+[
+"{n} 天巅峰",
+"{n} DAYS APEX"
+],
+[
+"3-Day Spark Strike (累计3天)",
+"3 天星火连击（累计 3 天）",
+"3-Day Spark Strike (3 days in total)"
+],
+[
+"7-Day Aurora Strike (累计7天)",
+"7 天极光连击（累计 7 天）",
+"7-Day Aurora Strike (7 days in total)"
+],
+[
+"14-Day Emerald Blade Strike (累计14天)",
+"14 天翡翠之刃连击（累计 14 天）",
+"14-Day Emerald Blade Strike (14 days in total)"
+],
+[
+"30-Day Solar Flare Strike (累计30天)",
+"30 天太阳耀斑连击（累计 30 天）",
+"30-Day Solar Flare Strike (30 days in total)"
+],
+[
+"40-Day Crimson Plasma Strike (累计40天)",
+"40 天绯红等离子连击（累计 40 天）",
+"40-Day Crimson Plasma Strike (40 days in total)"
+],
+[
+"50-Day Quantum Amethyst Strike (累计50天)",
+"50 天量子紫晶连击（累计 50 天）",
+"50-Day Quantum Amethyst Strike (50 days in total)"
+],
+[
+"60-Day Hyper Frost Strike (累计60天)",
+"60 天极寒连击（累计 60 天）",
+"60-Day Hyper Frost Strike (60 days in total)"
+],
+[
+"80-Day Nebula Prism Strike (累计80天)",
+"80 天星云棱镜连击（累计 80 天）",
+"80-Day Nebula Prism Strike (80 days in total)"
+],
+[
+"90-Day Titanium Dragon Strike (累计90天)",
+"90 天钛龙连击（累计 90 天）",
+"90-Day Titanium Dragon Strike (90 days in total)"
+],
+[
+"100-Day Apex Mythic Crown Strike (累计100天)",
+"100 天巅峰神话王冠连击（累计 100 天）",
+"100-Day Apex Mythic Crown Strike (100 days in total)"
+],
+[
+"{n} 天连续",
+"{n}-Day Streak"
+],
+[
+"露西美西螈（白化粉）",
+"Lucy Axolotl (Leucistic Pink)"
+],
+[
+"青芒美西螈（稀有青金）",
+"Cyan Glint Axolotl (Rare Cyan & Gold)"
+],
+[
+"小黄人斯图尔特（单眼护目镜）",
+"Minion Stuart (Single Goggle)"
+],
+[
+"小黄人鲍勃（双眼护目镜和小熊蒂姆）",
+"Minion Bob (Dual Goggles & Tim Bear)"
+],
+[
+"布鲁伊（蓝色牧牛犬）",
+"Bluey Heeler (Blue Cattle Dog)"
+],
+[
+"宾果（红色牧牛犬）",
+"Bingo Heeler (Red Cattle Dog)"
+],
+[
+"尼莫小丑鱼（幸运鳍）",
+"Nemo Clownfish (Lucky Fin)"
+],
+[
+"多莉蓝唐王鱼（一直游下去）",
+"Dory Blue Tang (Just Keep Swimming)"
+],
+[
+"小砾（汪汪队立大功）",
+"Rubble (PAW Patrol on the Double)"
+],
+[
+"皮卡丘（电光冲刺与十万伏特）",
+"Pikachu (Electric Sprint & Thunderbolt)"
+],
+[
+"达斯·维达勋爵（西斯至尊）",
+"Lord Darth Vader (Sith Supreme)"
+],
+[
+"达斯·维达头盔（穆斯塔法之面）",
+"Darth Vader Helmet (The Mask of Mustafar)"
+],
+[
+"尤达宝宝格罗古（原力强大）",
+"Baby Yoda Grogu (The Force Is Strong)"
+],
+[
+"绝地翡翠光剑（卢克·天行者）",
+"Jedi Emerald Lightsaber (Luke Skywalker)"
+],
+[
+"西斯绯红光剑（达斯·维达）",
+"Sith Crimson Lightsaber (Darth Vader)"
+],
+[
+"完美一周（学习）",
+"Perfect Week (Study)"
+],
+[
+"完美一周（间隔复习）",
+"Perfect Week (Spaced Review)"
+],
+[
+"完美一周（深度专注）",
+"Perfect Week (Deep Focus)"
+],
+[
+"完美一周（全部目标）",
+"Perfect Week (All Goals)"
+],
+[
+"200% 每日学习目标",
+"200% Daily Learning Goal"
+],
+[
+"300% 学习冲刺",
+"300% Academic Surge"
+],
+[
+"完美一月（学习）",
+"Perfect Month (Study)"
+],
+[
+"完美一月（记忆保持）",
+"Perfect Month (Retention)"
+],
+[
+"完美一月（全部目标）",
+"Perfect Month (All Goals)"
+],
+[
+"周末学习冲刺",
+"Weekend Academic Sprint"
+],
+[
+"黎明学者（5 点俱乐部）",
+"Dawn Scholar (5 AM Club)"
+],
+[
+"午夜智者",
+"Midnight Intellect"
+],
+[
+"掌握 {n} 张卡片",
+"{n} Cards Mastered"
+],
+[
+"连续学习 {n} 天",
+"{n}-Day Study Streak"
+],
+[
+"深度专注 {n} 小时",
+"{n} Deep Focus Hours"
+],
+[
+"学习 {n} 天",
+"{n} Days of Learning"
+],
+[
+"多语言精通",
+"Polyglot Linguistics Mastery"
+],
+[
+"抽象数学证明",
+"Abstract Mathematics Proofs"
+],
+[
+"系统架构与算法",
+"Systems Architecture & Algorithms"
+],
+[
+"神经科学与突触可塑性",
+"Neuroscience & Synaptic Plasticity"
+],
+[
+"世界文明与遗产",
+"World Civilizations & Heritage"
+],
+[
+"量子力学与相对论",
+"Quantum Mechanics & Relativity"
+],
+[
+"遗传学与细胞生物学",
+"Genetics & Cellular Biology"
+],
+[
+"古典哲学与伦理",
+"Classical Philosophy & Ethics"
+],
+[
+"宏观经济学与博弈论",
+"Macroeconomics & Game Theory"
+],
+[
+"文学经典与诗学",
+"Literary Classics & Poetics"
+],
+[
+"机器学习与神经网络",
+"Machine Learning & Neural Nets"
+],
+[
+"认知科学与记忆理论",
+"Cognitive Science & Memory Theory"
+],
+[
+"九月学习冲刺",
+"September Learning Sprint"
+],
+[
+"策展人的知识探索",
+"Curator's Knowledge Quest"
+],
+[
+"夏至知识冲刺",
+"Summer Solstice Knowledge Sprint"
+],
+[
+"春分觉醒",
+"Spring Equinox Awakening"
+],
+[
+"冬至挑灯夜读",
+"Winter Solstice Midnight Oil"
+],
+[
+"新年学习复兴",
+"New Year Academic Renaissance"
+],
+[
+"地球日生态学习探索",
+"Earth Day Ecological Study Quest"
+],
+[
+"居里实验室冲刺",
+"Curie Laboratory Sprint"
+],
+[
+"夜猫子学者",
+"Night Owl Scholar"
+],
+[
+"深渊章鱼",
+"Deep Abyss Octopus"
+],
+[
+"量子编织章鱼",
+"Quantum Weaver Octopus"
+],
+[
+"心流水母",
+"Flow State Jellyfish"
+],
+[
+"宇宙星云水母",
+"Cosmic Nebula Jellyfish"
+],
+[
+"天鹰君王",
+"Aquila Sovereign Eagle"
+],
+[
+"阿基米德发条猫头鹰",
+"Archimedes Clockwork Owl"
+],
+[
+"禅师熊猫",
+"Zen Master Panda"
+],
+[
+"忠诚伙伴柴犬",
+"Loyal Companion Shiba"
+],
+[
+"低语小熊猫",
+"Whispering Red Panda"
+],
+[
+"桉叶静心考拉",
+"Eucalyptus Calm Koala"
+],
+[
+"永动跑轮仓鼠",
+"Perpetual Wheel Hamster"
+],
+[
+"极光耳廓狐",
+"Acute Aurora Fennec Fox"
+],
+[
+"北极霜灵企鹅",
+"Arctic Frostling Penguin"
+],
+[
+"月光漫步兔",
+"Moonlit Stride Bunny"
+],
+[
+"浮宝海獭",
+"Floating Gem Sea Otter"
+],
+[
+"云朵学者羊驼",
+"Cloudfluff Scholar Alpaca"
+],
+[
+"巨像蓝鲸",
+"Colossus Blue Whale"
+],
+[
+"远洋滑翔蝠鲼",
+"Pelagic Glider Manta"
+],
+[
+"百年旅者海龟",
+"Centennial Voyager Turtle"
+],
+[
+"声呐回音海豚",
+"Sonar Echo Dolphin"
+],
+[
+"全景双髻鲨",
+"Panoramic Hammerhead"
+],
+[
+"珊瑚哨兵海马",
+"Coral Sentry Seahorse"
+],
+[
+"北极光独角鲸",
+"Arctic Aurora Narwhal"
+],
+[
+"海妖君王章鱼",
+"Kraken Sovereign Octopus"
+],
+[
+"王冠荧光水母",
+"Crown Bioluminescent Jellyfish"
+],
+[
+"地平线飞鱼",
+"Horizon Flying Fish"
+],
+[
+"星光魔法师",
+"Starlight Sorcerer"
+],
+[
+"宇宙探险宇航员",
+"Cosmic Explorer Astronaut"
+],
+[
+"霓虹机甲先锋",
+"Neon Mecha Vanguard"
+],
+[
+"英勇圣骑士",
+"Valiant Paladin Knight"
+],
+[
+"小行星上的小王子",
+"Asteroid Little Prince"
+],
+[
+"勇敢海盗船长",
+"Brave Corsair Captain"
+],
+[
+"8 位复古英雄",
+"8-Bit Retro Hero"
+],
+[
+"蒸汽朋克飞行员",
+"Steampunk Sky Aviator"
+],
+[
+"翠林精灵",
+"Verdant Forest Elf"
+],
+[
+"暗影忍者",
+"Shadow Shinobi Ninja"
+],
+[
+"开拓者史蒂夫",
+"Steve the Pioneer"
+],
+[
+"荒野游侠亚历克斯",
+"Alex the Wilderness Ranger"
+],
+[
+"闪电苦力怕",
+"Charged Creeper Dynamo"
+],
+[
+"虚空行者末影人",
+"Void Walker Enderman"
+],
+[
+"神射手骷髅",
+"Deadeye Skeleton Archer"
+],
+[
+"顽强僵尸矿工",
+"Tenacious Zombie Miner"
+],
+[
+"城堡铁傀儡",
+"Citadel Iron Golem"
+],
+[
+"田园小猪与金胡萝卜",
+"Pastoral Pig & Golden Carrot"
+],
+[
+"再生美西螈之灵",
+"Regenerative Axolotl Spirit"
+],
+[
+"正在读取 Minest…",
+"Loading Minest…"
+],
+[
+"🚪 走进大门，沿着走廊看看每个房间",
+"🚪 Walk in through the door and look at each room along the corridor"
+],
+[
+"拖动旋转 · 双指缩放 · 轻点切换人物/GIF · 点「＋传GIF」放上自己的动图",
+"Drag to turn · pinch to zoom · tap to switch figure / GIF · tap “＋ GIF” to add your own animation"
+],
+[
+"无法连接本地服务，API 功能不可用",
+"Can’t reach the local service, so API features are unavailable"
+],
+[
+"左边拖动走路 · 右边拖动看  |  WASD / 方向键 + 鼠标拖动",
+"Drag on the left to walk · drag on the right to look  |  WASD / arrow keys + mouse drag"
+],
+[
+"位置",
+"POSITION"
+],
+[
+"探索",
+"Explore"
+],
+[
+"导入",
+"Import"
+],
+[
+"演示画廊 · MK II",
+"Presentation Gallery · MK II"
+],
+[
+"MK II · CONSTELLATION",
+"MK II · 知识星图",
+"MK II · CONSTELLATION"
+],
+[
+"MK II · PANELS",
+"MK II · 悬浮面板",
+"MK II · PANELS"
+],
+[
+"MK II · WORD PARTS",
+"MK II · 构词拆解",
+"MK II · WORD PARTS"
+],
+[
+"MK II · RINGS",
+"MK II · 单词光环",
+"MK II · RINGS"
+],
+[
+"MK II · ARMOR BAY",
+"MK II · 装甲拆解",
+"MK II · ARMOR BAY"
+],
+[
+"MK II · CONSOLE",
+"MK II · 操作台",
+"MK II · CONSOLE"
+],
+[
+"BIBURY 拜伯里",
+"拜伯里",
+"BIBURY"
+],
+[
+"DOWNTON ABBEY 唐顿庄园",
+"唐顿庄园",
+"DOWNTON ABBEY"
+],
+[
+"GIETHOORN 羊角村",
+"羊角村",
+"GIETHOORN"
+],
+[
+"HALLSTATT 哈尔施塔特",
+"哈尔施塔特",
+"HALLSTATT"
+],
+[
+"LAUTERBRUNNEN 劳特布龙嫩",
+"劳特布龙嫩",
+"LAUTERBRUNNEN"
+],
+[
+"NEUSCHWANSTEIN 新天鹅堡",
+"新天鹅堡",
+"NEUSCHWANSTEIN"
+],
+[
+"MINEST 我的世界 · 1:1 迪士尼乐园建筑版",
+"MINEST MY WORLD · 1:1 DISNEYLAND ARCHITECTURAL EDITION"
+]
+]

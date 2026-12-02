@@ -93,7 +93,7 @@ test('wording the pages’ own code looks for is never replaced', () => {
 });
 
 test('the dictionary is well formed', () => {
-  const ui = JSON.parse(read('tools/i18n/ui.json'));
+  const ui = JSON.parse(read('tools/i18n/ui.json')).concat(JSON.parse(read('tools/i18n/ui-modules.json')));
   const CJK = /[㐀-鿿]/;
   for (const r of ui) {
     assert.ok(Array.isArray(r) && (r.length === 2 || r.length === 3) && r.every((x) => typeof x === 'string' && x.trim() === x && x), JSON.stringify(r));
@@ -106,4 +106,38 @@ test('the dictionary is well formed', () => {
       assert.ok(!CJK.test(r[2]), 'mixed: third is English: ' + JSON.stringify(r));
     }
   }
+});
+
+test('module pages opened on their own load the same layer (minest-lang.js) and follow the one setting', () => {
+  const src = read('tools/i18n/patch_i18n.py');
+  const list = (name) => [...src.match(new RegExp(name + " = \\[([\\s\\S]*?)\\]"))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const worlds = list('WORLDS'), modules = list('MODULES');
+  assert.ok(worlds.length > 10 && modules.length > 10);
+  for (const f of [...worlds, ...modules]) {
+    const s = read(f), up = '../'.repeat(f.split('/').length - 1);
+    const tag = s.match(/<script id="mn-lang-src" src="([^"]+)"( data-mn-wide)?><\/script>/);
+    assert.ok(tag, f + ' loads minest-lang.js');
+    assert.equal(tag[1], up + 'minest-lang.js', f);
+    assert.equal(Boolean(tag[2]), worlds.includes(f), f + ': My World worlds compose from pieces');
+    assert.ok(s.indexOf('id="mn-lang-src"') < s.indexOf('</head>'), f + ': in <head>');
+  }
+  // the standalone layer is the same code, with every row and the page's own protected wording
+  const js = read('minest-lang.js');
+  assert.ok(js.includes('(window.__mnLangProtect || {}).exact || []'));
+  const store = new Map([['minest.lang', 'en']]);
+  const win = { localStorage: { getItem: (k) => store.get(k) ?? null, setItem() {}, removeItem() {} }, navigator: { languages: ['zh-CN'] },
+    addEventListener() {}, dispatchEvent() {}, document: { body: null, documentElement: {}, addEventListener() {}, querySelectorAll: () => [] },
+    __mnLangProtect: { exact: ['设置'], re: [] } };
+  win.window = win;
+  vm.runInNewContext(js, Object.assign(win, { MutationObserver: function () { this.observe = () => {}; }, WeakMap, WeakSet, Set, Map }));
+  assert.equal(win.MinestLang.lang(), 'en');
+  assert.equal(win.MinestLang.tr('Settings 设置', 'zh'), '设置');
+  assert.equal(win.MinestLang.tr('设置', 'en'), null, 'protected on this page');
+  assert.equal(win.MinestLang.tr('显示全部岛屿', 'en'), 'Show all islands');
+  assert.equal(win.MinestLang.tr('知识公路', 'en'), 'Knowledge Drive', 'module wording (ui-modules.json) is in the standalone layer');
+  assert.ok(!read('iphone.html').includes('"知识公路","Knowledge Drive"'), 'and not in the big app pages');
+  // Little City's own 中文 / EN key follows (and changes) the one setting
+  const lc = read('school-city/index.html');
+  assert.ok(lc.indexOf('id="mn-lang-bridge"') > lc.indexOf('id="mn-lang-src"') && lc.indexOf('id="mn-lang-bridge"') < lc.indexOf('type="module"'));
+  assert.ok(lc.includes("'little-city.lang'"));
 });
