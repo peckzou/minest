@@ -1449,6 +1449,164 @@
     }
   });
 
+  // ================================================================== SYSTEM
+  /* Systems thinking — a snowball and a thermostat. The loop that feeds itself grows; the loop that corrects itself
+     holds steady. Find which you are in before you push. */
+  tk('systems-thinking', {
+    hint: 'A snowball that feeds itself, a thermostat that corrects itself. Which loop is this?', sky: [[0, '#101a28'], [1, '#1a2a3e']],
+    spots: [{ id: 'parts', x: 0, y: -130, below: false }, { id: 'links', x: 0, y: 20, ly: 130 }, { id: 'leverage', x: 0, y: 96, lx: 0, ly: 156 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, np = I.n('parts', 6), L = I.v('links') || [], neg = L.filter(function (l) { return l.sign === '-'; }).length, lev = I.has('leverage');
+      function loop(cx, col, lab, grow) { var r = 78; ctx.strokeStyle = col; ctx.lineWidth = 4 + A.links * 2; ctx.beginPath(); ctx.arc(cx, 20, r, 0.3, TAU - 0.3); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); var ax = cx + Math.cos(0.3) * r, ay = 20 + Math.sin(0.3) * r; ctx.moveTo(ax - 10, ay - 4); ctx.lineTo(ax + 6, ay - 8); ctx.lineTo(ax + 2, ay + 8); ctx.fill();
+        var a = (grow ? 1 : -1) * t * (grow ? 1.2 : 0.8), s = grow ? 6 + ((t * 3) % 14) : 9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, 20 + Math.sin(a) * r, K.reduce ? 8 : s, 0, TAU); ctx.fill(); d.text(lab, cx, 20, 28, col, 800); }
+      loop(-150, '#ff9f6b', 'R', true); loop(150, '#8fd0ff', 'B', false); d.text('reinforcing: more makes more', -150, 116, 10, '#ffb38a'); d.text('balancing: pulls back to a set point', 150, 116, 10, '#bfe3ff');
+      ctx.strokeStyle = '#8fd0ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(110, 50); ctx.lineTo(190, 50); ctx.stroke(); var nd = K.reduce ? 0 : Math.sin(t * 1.4) * Math.exp(-(t % 5) * 0.5) * 30; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(150 + nd, 50, 5, 0, TAU); ctx.fill();
+      for (k = 0; k < Math.max(np, 2); k++) { ctx.globalAlpha = k < np ? 1 : 0.3; d.node(-80 + k * 32, -130, 11, K.PAL[k], 0); } ctx.globalAlpha = 1; d.text(L.length ? (neg % 2 ? 'your links: balancing' : 'your links: reinforcing') : '', 0, -100, 10.5, 'rgba(255,255,255,.7)');
+      if (lev) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-30, 106); ctx.lineTo(34, 84); ctx.stroke(); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(-8, 110); ctx.lineTo(4, 96); ctx.lineTo(16, 110); ctx.fill(); }
+    }
+  });
+
+  /* Incentives — a sign on the wall says what is wanted; a dish of treats on the floor says what is paid for. Watch
+     which way the feet go. */
+  tk('incentives', {
+    hint: 'The sign says one thing. The treats are somewhere else. Watch the feet', sky: [[0, '#171a28'], [0.82, '#272c44'], [0.82, '#302c26'], [1, '#1c1a16']],
+    spots: [{ id: 'goal', x: -200, y: -70, below: false }, { id: 'actors', x: 0, y: 60, ly: 132 }, { id: 'grid', x: 200, y: 60, ly: 132 }, { id: 'gap', x: 0, y: -40, ly: -80 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('actors', 6, 3), gp = I.has('gap') || A.gap > 0.3;
+      ctx.fillStyle = '#8a6a4a'; ctx.fillRect(-203, -40, 6, 150); ctx.fillStyle = '#f3efe4'; st.rr(-256, -90, 112, 50, 5); ctx.fill(); d.arrow(-240, -65, -164, -65, '#2f7a4a', 4); st.glow(-200, -65, 70, '#9bffb4', 0.15 + A.goal * 0.3);
+      st.glow(200, 90, 60, '#ffd166', 0.4 + A.grid * 0.3); ctx.fillStyle = '#8a8f9c'; ctx.beginPath(); ctx.ellipse(200, 100, 44, 12, 0, 0, TAU); ctx.fill(); for (k = 0; k < 7; k++) { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(176 + (k % 4) * 16, 92 - Math.floor(k / 4) * 9, 7, 0, TAU); ctx.fill(); }
+      for (k = 0; k < n; k++) { var u = K.reduce ? 0.6 : (t * 0.12 + k * 0.17) % 1, x = lerp(-110, 160, u), on = k < Math.max(3, I.n('actors', 6)); ctx.globalAlpha = on ? 1 : 0.3; person(ctx, x, 104 - (k % 3) * 4, 40, K.PAL[k], { stride: Math.sin(t * 8 + k), lean: 0.15 }); } ctx.globalAlpha = 1;
+      if (gp) { ctx.strokeStyle = '#ff9f6b'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(-150, -50); ctx.quadraticCurveTo(0, -80, 180, 70); ctx.stroke(); ctx.setLineDash([]); d.text('the gap', 0, -56, 11, '#ffb38a', 800); }
+    }
+  });
+
+  /* First principles — take the thing apart down to the pieces that are simply true, throw out the pieces that were
+     only habit, and build again from what is left. */
+  tk('first-principles', {
+    hint: 'Take it apart. Keep what is simply true. Build again from that', sky: [[0, '#131826'], [1, '#1f2a40']],
+    spots: [{ id: 'problem', x: -220, y: -10, ly: 96 }, { id: 'assumptions', x: -70, y: -110, below: false }, { id: 'sort', x: -40, y: 20, ly: 60 }, { id: 'basics', x: 40, y: 110, ly: 150 }, { id: 'rebuild', x: 220, y: -10, ly: 96 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, na = I.n('assumptions', 6, 3), nb = I.n('basics', 5), rb = I.has('rebuild') ? 1 : A.rebuild, srt = I.has('sort');
+      ctx.fillStyle = '#6a7488'; st.rr(-268, -60, 96, 100, 6); ctx.fill(); ctx.fillStyle = '#8a93a8'; ctx.fillRect(-256, -48, 72, 30); gear(ctx, -220, 14, 14, 8, t * 0.6, '#b9c2d6');
+      for (k = 0; k < na; k++) { var fact = k % 2 === 0, x = -120 + k * 34, y = -110 + (srt ? (fact ? 150 : 0) : 60) * 0 , yy = srt ? (fact ? 30 : -110) : -40 + (k % 2) * 30; ctx.globalAlpha = k < Math.max(3, I.n('assumptions', 6)) ? (srt && !fact ? 0.35 : 1) : 0.25; ctx.fillStyle = fact ? '#9bffb4' : '#c9a85a'; ctx.save(); ctx.translate(x, yy + (K.reduce ? 0 : Math.sin(t * 2 + k) * 3)); ctx.rotate(k * 0.4); st.rr(-12, -12, 24, 24, 4); ctx.fill(); ctx.restore(); } ctx.globalAlpha = 1;
+      if (srt) { d.text('only habit', 60, -110, 10, '#e6c878'); d.text('simply true', 60, 30, 10, '#9bffb4'); }
+      for (k = 0; k < Math.max(nb, 1); k++) { ctx.globalAlpha = k < nb ? 1 : 0.3; ctx.fillStyle = '#9bffb4'; st.rr(0 + k * 22, 96, 18, 18, 3); ctx.fill(); } ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.25 + rb * 0.75; st.glow(220, -10, 80, '#9bffb4', 0.4 * rb); [[196, 20], [220, 20], [244, 20], [208, -4], [232, -4], [220, -28]].forEach(function (b, i) { ctx.fillStyle = i < 3 + nb ? '#9bffb4' : 'rgba(155,255,180,.3)'; st.rr(b[0] - 11, b[1] - 11, 22, 22, 3); ctx.fill(); }); ctx.globalAlpha = 1;
+    }
+  });
+
+  /* Deliberation — a round table with no head. Reasons go to the middle, not at each other; and a chair that has
+     turned a little since the start is the sign it is working. */
+  tk('deliberation', {
+    hint: 'A round table with no head. Reasons go to the middle — and someone has turned', sky: [[0, '#16161e'], [1, '#2a2832']],
+    spots: [{ id: 'question', x: 0, y: 10, ly: 44 }, { id: 'voices', x: 0, y: -140, below: false }, { id: 'grid', x: -240, y: 110 }, { id: 'conditions', x: 240, y: 110 }, { id: 'outcome', x: 250, y: -110, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('voices', 7, 4), cd = (I.v('conditions') || []).length, out = I.has('outcome');
+      st.glow(0, 10, 200, '#ffcf8a', 0.16); ctx.fillStyle = '#8a6240'; ctx.beginPath(); ctx.ellipse(0, 14, 130, 60, 0, 0, TAU); ctx.fill(); st.glow(0, 10, 50, '#ffffff', 0.2 + A.question * 0.3); d.text('?', 0, 10, 30, '#fff3dc', 800);
+      for (k = 0; k < n; k++) { var a = -Math.PI / 2 + k * TAU / n, x = Math.cos(a) * 180, y = 14 + Math.sin(a) * 100, c = K.PAL[k], on = k < Math.max(4, I.n('voices', 7)), turned = out && k === 1; ctx.globalAlpha = on ? 1 : 0.3; person(ctx, x, y + 24, 50, turned ? K.mix(c, K.PAL[0], 0.6) : c, { arms: 0.3, armR: 0.7 });
+        var sp = K.reduce ? k === 0 : Math.floor(t * 0.6) % n === k; if (sp && on) { var u = K.reduce ? 0.6 : (t * 0.6) % 1; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(lerp(x, 0, u), lerp(y - 20, 10, u), 6, 0, TAU); ctx.fill(); } } ctx.globalAlpha = 1;
+      for (k = 0; k < 5; k++) { ctx.fillStyle = k < cd ? '#9bffb4' : 'rgba(255,255,255,.2)'; st.rr(206 + k * 15, 86, 11, 11, 3); ctx.fill(); } for (k = 0; k < 3; k++) { ctx.fillStyle = I.has('grid') ? '#8fd0ff' : 'rgba(255,255,255,.2)'; st.rr(-266, 78 + k * 12, 50 - k * 10, 8, 3); ctx.fill(); }
+      star(ctx, 250, -110, out ? 7 : 4, out ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Governing a commons — a shared pasture. Left alone, each adds one more sheep and the grass goes. With a fence
+     everyone can see, a count, and neighbours who watch, it stays green. */
+  tk('commons-governance', {
+    hint: 'One more sheep each, and the grass goes — unless the users keep the rules themselves', sky: [[0, '#8fc8ea'], [0.4, '#dcefe6'], [0.4, '#7fb86a'], [1, '#4a8a44']], light: true,
+    spots: [{ id: 'resource', x: 0, y: 40, ly: 140 }, { id: 'users', x: -240, y: -40, below: false }, { id: 'grid', x: 240, y: -40, below: false }, { id: 'principles', x: 0, y: -90, ly: -150 }, { id: 'plan', x: 250, y: 130 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, nu = I.n('users', 5, 3), pr = (I.v('principles') || []).length, green = K.clamp(0.2 + pr * 0.14, 0, 1), sheep = Math.max(4, 16 - pr * 2);
+      ctx.fillStyle = K.mix('#b0a060', '#5fb85a', green); ctx.beginPath(); ctx.ellipse(0, 50, 190, 80, 0, 0, TAU); ctx.fill();
+      for (k = 0; k < 14 * (1 - green) + 1; k++) { ctx.fillStyle = 'rgba(120,90,50,.5)'; ctx.beginPath(); ctx.ellipse(-140 + (k * 67 % 280), 20 + (k * 41 % 70), 14, 6, 0, 0, TAU); ctx.fill(); }
+      for (k = 0; k < sheep; k++) { var x = -150 + (k * 83 % 300) + (K.reduce ? 0 : Math.sin(t * 0.5 + k) * 6), y = 10 + (k * 47 % 80); ctx.fillStyle = '#f7f7f2'; ctx.beginPath(); ctx.ellipse(x, y, 11, 8, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.arc(x + 10, y - 2, 4, 0, TAU); ctx.fill(); }
+      if (pr > 0) { ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 3; ctx.setLineDash(pr > 2 ? [] : [10, 8]); ctx.beginPath(); ctx.ellipse(0, 50, 196, 86, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+      for (k = 0; k < nu; k++) { ctx.globalAlpha = k < Math.max(3, I.n('users', 5)) ? 1 : 0.3; person(ctx, -280 + k * 24, 20, 40, ['#3a4a6a', '#8a3a4a', '#2f7a4a', '#7d63d6', '#b5651d'][k], { arms: 0.3 }); } ctx.globalAlpha = 1;
+      for (k = 0; k < 6; k++) { ctx.fillStyle = k < pr ? '#1f5a34' : 'rgba(27,32,54,.2)'; st.rr(-50 + k * 17, -100, 13, 13, 3); ctx.fill(); }
+      ctx.fillStyle = I.has('grid') ? '#3a4a6a' : 'rgba(58,74,106,.3)'; for (k = 0; k < 3; k++) ctx.fillRect(222 + k * 14, -30 - (k + 1) * 9, 10, (k + 1) * 9);
+    }
+  });
+
+  /* Principal and agent — you hire someone to do the job behind a wall. You see what comes out through one small
+     window; what they do, and what they want, is on the other side. */
+  tk('principal-agent', {
+    hint: 'The work is behind a wall. How big is your window — and do you both want the same thing?', sky: [[0, '#151826'], [1, '#262a42']],
+    spots: [{ id: 'roles', x: -220, y: 40, ly: 132 }, { id: 'gaps', x: 150, y: -100, below: false }, { id: 'info', x: 0, y: 0, ly: -130 }, { id: 'fixes', x: 0, y: 110, ly: 150 }, { id: 'plan', x: 250, y: 120 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, inf = (I.v('info') || []).length, fx = (I.v('fixes') || []).length, ng = I.n('gaps', 4), win = 14 + inf * 16;
+      ctx.fillStyle = '#3a4058'; ctx.fillRect(-14, -160, 28, 340); ctx.fillStyle = '#0c0e18'; st.rr(-12, -win, 24, win * 2, 4); ctx.fill(); ctx.strokeStyle = '#8fd0ff'; ctx.lineWidth = 2 + A.info * 2; ctx.stroke();
+      person(ctx, -220, 104, 90, '#8fd0ff', { arms: 0.3 }); d.text('principal', -220, -6, 10.5, '#8fd0ff', 700); var gz = ctx.createLinearGradient(-190, 20, 0, 0); gz.addColorStop(0, 'rgba(143,208,255,.4)'); gz.addColorStop(1, 'rgba(143,208,255,0)'); ctx.fillStyle = gz; ctx.beginPath(); ctx.moveTo(-200, 24); ctx.lineTo(-12, -win); ctx.lineTo(-12, win); ctx.fill();
+      var wk = K.reduce ? 0 : Math.sin(t * 4); person(ctx, 120, 104, 90, '#ffb38a', { arms: 0.5 + wk * 0.2 }); d.text('agent', 120, -6, 10.5, '#ffb38a', 700); ctx.fillStyle = '#5a4634'; ctx.fillRect(160, 70, 70, 8);
+      ctx.fillStyle = '#12101e'; ctx.beginPath(); ctx.ellipse(170, -90, 54, 26, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffb38a'; ctx.lineWidth = 1.6; ctx.stroke(); for (k = 0; k < Math.max(ng, 1); k++) { ctx.globalAlpha = k < ng ? 1 : 0.3; ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(146 + k * 16, -90, 6, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1;
+      for (k = 0; k < fx; k++) { ctx.strokeStyle = '#9bffb4'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-180, 60 + k * 8); ctx.quadraticCurveTo(0, 130 + k * 8, 90, 60 + k * 8); ctx.stroke(); }
+      star(ctx, 250, 106, I.has('plan') ? 7 : 4, I.has('plan') ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Externality — a deal between two, and a third who is not at the table and gets the smoke, or the scent of the
+     neighbour's garden, for nothing. */
+  tk('externality-analysis', {
+    hint: 'A deal between two — and what drifts over the wall onto a third', sky: [[0, '#1a2434'], [0.8, '#2c3a50'], [0.8, '#34382c'], [1, '#1e2018']],
+    spots: [{ id: 'activity', x: -150, y: 30, ly: 130 }, { id: 'effects', x: 40, y: -60, below: false }, { id: 'grid', x: 220, y: 40, ly: 130 }, { id: 'direction', x: 40, y: 20, ly: 50 }, { id: 'remedies', x: 250, y: -120, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, di = I.idx('direction'), good = di === 1, rm = (I.v('remedies') || []).length, ne = I.n('effects', 5, 2);
+      person(ctx, -200, 104, 60, '#8fd0ff', { arms: 0.2, armR: 0.6 }); person(ctx, -110, 104, 60, '#ffd166', { arms: 0.6, armR: 0.2 }); ctx.fillStyle = '#9bffb4'; ctx.beginPath(); ctx.arc(-155, 70, 7, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a5a66'; ctx.fillRect(-170, -10, 30, 70);
+      ctx.fillStyle = '#5a4a3a'; ctx.fillRect(90, 20, 10, 90);
+      for (k = 0; k < ne + 3; k++) { var u = K.reduce ? k / (ne + 3) : (t * 0.14 + k / (ne + 3)) % 1, x = -155 + u * 380 * (rm > 1 ? 0.55 : 1), y = -10 - Math.sin(u * Math.PI) * 60 + (k % 2) * 10; ctx.fillStyle = good ? 'rgba(255,170,200,' + (1 - u) * 0.8 + ')' : 'rgba(130,130,140,' + (1 - u) * 0.7 + ')'; ctx.beginPath(); ctx.arc(x, y, good ? 6 : 10 + u * 12, 0, TAU); ctx.fill(); }
+      person(ctx, 220, 104, 60, good ? '#9bffb4' : '#ff9f9f', { arms: good ? 0.8 : 0.3, lean: good ? 0 : 0.15 }); d.text('not at the table', 220, 20, 10, 'rgba(255,255,255,.6)');
+      for (k = 0; k < 5; k++) { ctx.fillStyle = k < rm ? '#9bffb4' : 'rgba(255,255,255,.2)'; st.rr(216 + k * 15, -108, 11, 11, 3); ctx.fill(); }
+      d.text(di < 0 ? 'cost or gift?' : good ? 'a gift' : 'a cost', 40, 34, 11, good ? '#ffb3c7' : '#b9c2d6', 700);
+    }
+  });
+
+  /* Free rider — a boat with six oars. It moves if enough people row; and from any one bench it always looks as if
+     the others will do. */
+  tk('free-rider', {
+    hint: 'Six oars. From any one bench it looks as if the others will do', sky: [[0, '#16243a'], [0.5, '#2c4460'], [0.5, '#143a54'], [1, '#0a2034']],
+    spots: [{ id: 'good', x: 220, y: -20, ly: -70 }, { id: 'exclude', x: -250, y: -110, below: false }, { id: 'reasons', x: -60, y: 20, ly: 110 }, { id: 'fixes', x: 60, y: 20, lx: 60, ly: -90 }, { id: 'plan', x: 250, y: 130 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, rs = (I.v('reasons') || []).length, fx = (I.v('fixes') || []).length, row = K.clamp(2 + fx - Math.max(0, rs - fx), 0, 6), sp = row / 6, bx = K.reduce ? -30 : -200 + ((t * 30 * sp) % 260);
+      st.glow(250, -20, 70, '#ffd166', 0.4); ctx.fillStyle = '#3a5a44'; ctx.beginPath(); ctx.moveTo(210, 10); ctx.quadraticCurveTo(260, -40, 320, 10); ctx.fill(); ctx.strokeStyle = '#e9e4d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(250, -10); ctx.lineTo(250, -44); ctx.stroke(); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(250, -44); ctx.lineTo(272, -37); ctx.lineTo(250, -30); ctx.fill();
+      for (k = 0; k < 8; k++) { var wx = ((k * 83 - t * 20 * sp) % 660 + 660) % 660 - 330; ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(wx, 40 + (k % 3) * 26); ctx.quadraticCurveTo(wx + 12, 36 + (k % 3) * 26, wx + 24, 40 + (k % 3) * 26); ctx.stroke(); }
+      ctx.fillStyle = '#8a5a3a'; ctx.beginPath(); ctx.moveTo(bx - 110, 10); ctx.lineTo(bx + 120, 10); ctx.quadraticCurveTo(bx + 90, 44, bx + 60, 44); ctx.lineTo(bx - 80, 44); ctx.quadraticCurveTo(bx - 104, 36, bx - 110, 10); ctx.fill();
+      for (k = 0; k < 6; k++) { var x = bx - 80 + k * 32, on = k < row, sw = on && !K.reduce ? Math.sin(t * 4) : 0; person(ctx, x, 12, 30, on ? '#9bffb4' : '#b9c2d6', { arms: on ? 0.5 : 0.1, lean: on ? sw * 0.2 : -0.25 }); ctx.strokeStyle = on ? '#e9e4d8' : 'rgba(233,228,216,.3)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x - 8 + sw * 14, 60); ctx.stroke(); }
+      var ei = I.idx('exclude'); d.text(ei < 0 ? 'can non-rowers be left ashore?' : ei === 0 ? 'yes' : 'no', -220, -86, 10, 'rgba(255,255,255,.7)');
+      star(ctx, 250, 116, I.has('plan') ? 7 : 4, I.has('plan') ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Social capital — my circle, and the bridges out of it. Close ties are thick and near; the useful news comes
+     across the thin bridges to circles I am not in. */
+  tk('social-capital-map', {
+    hint: 'Thick ties close by, thin bridges to other circles. Which bridge is missing?', sky: [[0, '#131828'], [1, '#202a44']],
+    spots: [{ id: 'goal', x: 250, y: -120, below: false }, { id: 'ties', x: -90, y: 10, ly: 110 }, { id: 'grid', x: -250, y: 120 }, { id: 'gaps', x: 150, y: 80, ly: 130 }, { id: 'action', x: 60, y: -40, ly: -80 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('ties', 8, 4), gp = (I.v('gaps') || []).length, act = I.has('action') ? 1 : A.action;
+      ctx.fillStyle = 'rgba(255,209,102,.1)'; ctx.beginPath(); ctx.arc(-90, 10, 96, 0, TAU); ctx.fill(); [[170, -70, '#8fd0ff'], [190, 70, '#c4a6ff']].forEach(function (c) { ctx.fillStyle = K.rgba(c[2], 0.1); ctx.beginPath(); ctx.arc(c[0], c[1], 56, 0, TAU); ctx.fill(); for (k = 0; k < 4; k++) d.node(c[0] + Math.cos(k * 1.6) * 30, c[1] + Math.sin(k * 1.6) * 30, 7, c[2], 0); });
+      for (k = 0; k < n; k++) { var a = k * TAU / n, x = -90 + Math.cos(a) * 66, y = 10 + Math.sin(a) * 66; ctx.globalAlpha = k < Math.max(4, I.n('ties', 8)) ? 1 : 0.3; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-90, 10); ctx.lineTo(x, y); ctx.stroke(); d.node(x, y, 9, '#ffd166', 0); } ctx.globalAlpha = 1;
+      d.node(-90, 10, 15, '#ffffff', A.ties, '#fff'); 
+      ctx.strokeStyle = '#8fd0ff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-30, -14); ctx.quadraticCurveTo(60, -70, 140, -66); ctx.stroke(); if (!K.reduce) { var u = (t * 0.3) % 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(lerp(140, -30, u), lerp(-66, -14, u) - Math.sin(u * Math.PI) * 26, 3, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = act > 0.3 ? '#9bffb4' : '#c4a6ff'; ctx.lineWidth = act > 0.3 ? 2.4 : 1.4; ctx.setLineDash(act > 0.3 ? [] : [4, 6]); ctx.beginPath(); ctx.moveTo(-30, 34); ctx.quadraticCurveTo(70, 90, 150, 76); ctx.stroke(); ctx.setLineDash([]); if (gp && act < 0.3) d.text('missing', 60, 78, 10, '#c4a6ff', 700);
+      star(ctx, 250, -120, 5, '#ffd166', 0.3); for (k = 0; k < 3; k++) { ctx.fillStyle = I.has('grid') ? '#ffd166' : 'rgba(255,255,255,.2)'; st.rr(-276, 92 + k * 12, 48 - k * 10, 8, 3); ctx.fill(); }
+    }
+  });
+
+  /* Institutions — the rules of the game: the lines painted on the pitch, the referee who may or may not blow, and
+     the worn path across the corner where everyone actually walks. */
+  tk('institutional-analysis', {
+    hint: 'The painted lines, the referee — and the worn path where people really walk', sky: [[0, '#122030'], [1, '#1c3040']],
+    spots: [{ id: 'setting', x: 0, y: -150, below: false }, { id: 'rules', x: -100, y: -20, ly: -70 }, { id: 'grid', x: 240, y: -40, below: false }, { id: 'gap', x: 90, y: 70, ly: 132 }, { id: 'change', x: -250, y: 120 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, nr = I.n('rules', 5, 2), gp = I.has('gap') ? 1 : A.gap, ch = I.has('change');
+      ctx.fillStyle = '#2f7a4a'; st.rr(-200, -100, 400, 200, 8); ctx.fill(); ctx.strokeStyle = K.rgba('#ffffff', 0.7 + A.rules * 0.3); ctx.lineWidth = 2.4 + A.rules * 1.5; ctx.strokeRect(-186, -86, 372, 172); ctx.beginPath(); ctx.moveTo(0, -86); ctx.lineTo(0, 86); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 34, 0, TAU); ctx.stroke(); ctx.strokeRect(-186, -40, 50, 80); ctx.strokeRect(136, -40, 50, 80);
+      ctx.strokeStyle = K.rgba('#8a6a3a', 0.5 + gp * 0.5); ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(40, 96); ctx.quadraticCurveTo(110, 60, 196, 30); ctx.stroke();
+      for (k = 0; k < 4; k++) { var u = K.reduce ? 0.3 + k * 0.15 : (t * 0.1 + k * 0.25) % 1; person(ctx, lerp(40, 196, u), lerp(96, 30, u) + Math.sin(u * Math.PI) * -10, 24, '#ffd166', { stride: Math.sin(t * 8 + k) }); }
+      var whistle = I.has('grid'); person(ctx, 240, 10, 50, '#12182a', { arms: 0.2, armR: whistle ? 0.9 : 0.2 }); ctx.fillStyle = '#ffd166'; ctx.fillRect(232, -30, 16, 10); if (whistle && !K.reduce) for (k = 0; k < 2; k++) { ctx.strokeStyle = 'rgba(255,255,255,' + (1 - ((t * 2 + k * 0.5) % 1)) + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(262, -36, 6 + ((t * 2 + k * 0.5) % 1) * 16, -0.8, 0.8); ctx.stroke(); }
+      for (k = 0; k < nr; k++) { ctx.fillStyle = k < I.n('rules', 5) ? '#f3efe4' : 'rgba(243,239,228,.3)'; st.rr(-150 + k * 20, -34, 15, 20, 2); ctx.fill(); }
+      ctx.strokeStyle = ch ? '#9bffb4' : 'rgba(255,255,255,.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-250, 106, 13, 0.6, TAU - 0.3); ctx.stroke();
+    }
+  });
+
   // END FIGURES
   root.MinestModelFigures = { ids: ids, has: function (id) { return ids.indexOf(id) >= 0; } };
 })(typeof window !== 'undefined' ? window : this);
