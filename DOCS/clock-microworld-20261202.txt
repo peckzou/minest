@@ -1,10 +1,22 @@
-钟里有城 · first render
+钟里有城 · eight-day longcase clock
 
-Open /clock-microworld-2/index.html on the local static server. 穿过表盘 starts the
-camera move from the study clock to the movement city. The controls can pause
-the movement or return to the study. Reduced motion skips the dive and starts
-the movement paused.
+Open /clock-microworld-2/index.html on a static server. 穿过表盘 reveals the
+movement and 演示报时 shows the strike train and repeats the displayed hour.
+Sound is off unless 开启钟声 is selected. Reduced motion skips the camera
+dive and starts the movement paused. The original study clock is untouched.
 
-The page uses the existing SpatialFurniture vic-clock factory without changing
-the study or its routes. The movement and city are procedural Three.js models.
-The gear train and escapement are illustrative, not a mechanical simulation.
+The figured mahogany case has a broken-arch pediment, a glazed trunk, bracket
+feet, a silvered chapter ring, subsidiary seconds, a calendar aperture and
+a two-moon dial turning once in 59 simulated days. The two weights run on
+pulleys. The going train uses 96:12, 64:8 and 60:8 reductions in reverse order
+from the escape arbor: one turn per minute at that arbor and one per hour at
+the centre. The 2:1 pulley halves the travel from cable payout. The motion
+work reduces the minute arbor speed 12:1 for the hour hand.
+
+Before each hour the strike train runs to warning. The snail sets the rack
+drop, each pin lifts and releases the hammer, and the gathering pallet returns
+one tooth per blow before the train locks. The model uses driven kinematics,
+not a contact or force solver. The tiny buildings remain on the seatboard so
+they do not obscure the trains.
+
+Check: node --test tests/spatial-home/clock-microworld.test.cjs

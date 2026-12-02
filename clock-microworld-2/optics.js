@@ -82,7 +82,8 @@
         return mix(1. / nearFar.x, 1. / nearFar.y, z);
       }
       float circleOfConfusion(float inverseDistance) {
-        return min(19., abs(inverseDistance - 1. / focus) * 295.);
+        float distance = 1. / inverseDistance;
+        return min(4.6, max(0., distance - focus - .24) * 8.);
       }
     `;
     const blur = (image, x, y) => pass({
@@ -113,7 +114,7 @@
     const blurY = blur(bokehHorizontal.texture, 0, 1);
     const lens = pass({
       ...optics, image: { value: buffer.texture }, glow: { value: glow.texture }, bokeh: { value: bokeh.texture },
-      bloomStrength: { value: .21 }
+      bloomStrength: { value: .10 }
     }, depthOfField + `
       uniform sampler2D glow, bokeh;
       uniform float bloomStrength;

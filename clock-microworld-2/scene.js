@@ -1,11 +1,13 @@
 (function () {
   'use strict';
   const T = window.THREE;
-  const { box, mesh, material, createMovement } = window.ClockMovement;
+  const { box, mesh, material, createLongcase } = window.ClockLongcase;
   const canvas = document.querySelector('#view');
   const caption = document.querySelector('#caption');
   const enter = document.querySelector('#enter');
   const pause = document.querySelector('#pause');
+  const strike = document.querySelector('#strike');
+  const sound = document.querySelector('#sound');
   const shutter = document.querySelector('#shutter');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const compact = window.matchMedia('(max-width: 760px), (pointer: coarse)');
@@ -42,14 +44,13 @@
     studio.traverse(o => { if (o.isMesh) { o.material.dispose(); o.geometry.dispose(); } });
     return env;
   }
-  const study = new T.Scene();
-  const movement = new T.Scene();
-  study.environment = movement.environment = lightPanels();
-  study.background = new T.Color(0x211913);
-  movement.background = new T.Color().setRGB(.017, .012, .011);
-
-  const clock = window.SpatialFurniture['vic-clock'](T);
-  study.add(clock.group);
+  const scene = new T.Scene();
+  const study = new T.Group();
+  scene.add(study);
+  scene.environment = lightPanels();
+  const studyColor = new T.Color(0x211913);
+  const cutawayColor = new T.Color(0x10171d);
+  const clock = createLongcase(scene);
   const wall = material(0x26382d, .06, .8);
   const wood = material(0x492b1e, .12, .62);
   const woodEdge = material(0x67442b, .12, .54);
@@ -100,9 +101,7 @@
     fill.position.set(3,7,8);
     scene.add(fill);
   }
-  lamps(study, 3, [-4,3.7,3], [0,1.3,0], 1.32, .20);
-  lamps(movement, 14, [-24,8,-13], [0,0,0], 3.35, .17);
-  const tick = createMovement(movement);
+  lamps(scene, 2.3, [-3,4.3,3.2], [0,1.45,0], 1.70, .28);
   const camera = new T.PerspectiveCamera(39, 1, .01, 130);
   const target = new T.Vector3();
   const look = (x,y,z,a,b,c) => { camera.position.set(x,y,z); camera.lookAt(target.set(a,b,c)); };
@@ -120,17 +119,33 @@
     camera.updateProjectionMatrix();
     if (optics && !compact.matches) optics.resize();
   }
-  let state = 'study', elapsed = 0, mechanism = 0, travel = 0, last = 0, paused = false;
+  let state = 'study', elapsed = 0, mechanism = 0, last = 0, paused = false;
+  let audio, audible = false, strikeView = false;
   let previousSource, shadowFrame = 0, frameCount = 0, frameTime = 0;
+  const overview = '八日重锤机芯：左侧走时，右侧报时，中央长摆每秒释放擒纵轮。';
+  function bell() {
+    if (!audible || audio?.state !== 'running') return;
+    const start = audio.currentTime;
+    for (const [hz, level, decay] of [[164,.044,1.5],[326,.036,1.1],[437,.03,.8],[663,.018,.6],[1018,.009,.35]]) {
+      const oscillator = audio.createOscillator(), envelope = audio.createGain();
+      oscillator.frequency.value = hz;
+      envelope.gain.setValueAtTime(.0001,start);
+      envelope.gain.exponentialRampToValueAtTime(level,start+.007);
+      envelope.gain.exponentialRampToValueAtTime(.0001,start+decay);
+      oscillator.connect(envelope).connect(audio.destination);
+      oscillator.start(start); oscillator.stop(start+decay);
+    }
+  }
   function show(next) {
     state = next;
     elapsed = 0;
-    if (next === 'study') travel = mechanism = 0;
+    strikeView = false;
     enter.disabled = next === 'dive';
     enter.textContent = next === 'city' ? '回到书房' : '穿过表盘';
-    pause.hidden = next !== 'city';
+    pause.hidden = strike.hidden = sound.hidden = next !== 'city';
+    strike.textContent = '演示报时';
     pause.textContent = paused ? '继续' : '暂停';
-    caption.textContent = next === 'city' ? '擒纵轮拨动一秒，齿轮间的街巷亮起。'
+    caption.textContent = next === 'city' ? overview
       : next === 'dive' ? '正在穿过表盘…' : '穿过落地钟的表盘，看看一秒钟里藏着什么。';
   }
   paused = motion.matches;
@@ -138,6 +153,26 @@
   pause.addEventListener('click', () => {
     paused = !paused;
     pause.textContent = paused ? '继续' : '暂停';
+  });
+  strike.addEventListener('click', () => {
+    strikeView = !strikeView;
+    if (strikeView) {
+      clock.demo(mechanism);
+      if (!motion.matches) paused = false;
+    }
+    strike.textContent = strikeView ? '查看整座机芯' : '演示报时';
+    pause.textContent = paused ? '继续' : '暂停';
+    caption.textContent = strikeView ? '蜗形盘定报时次数，齿条落下；销轮抬起钟锤，飞扇调速。' : overview;
+  });
+  if (!window.AudioContext) sound.disabled = true;
+  sound.addEventListener('click', async () => {
+    if (!audible) {
+      audio ??= new window.AudioContext();
+      await audio.resume();
+    }
+    audible = !audible;
+    sound.setAttribute('aria-pressed', audible);
+    sound.textContent = audible ? '关闭钟声' : '开启钟声';
   });
   motion.addEventListener('change', () => {
     paused = motion.matches;
@@ -149,45 +184,37 @@
     last = now;
     elapsed += dt;
     const tall = camera.aspect < .9;
-    let focus, source;
+    let focus;
     shutter.style.opacity = 0;
     if (state === 'dive' && elapsed >= 4.65) {
       show('city');
       if (document.activeElement === document.body) enter.focus({ preventScroll: true });
     }
-    if (state === 'study' || (state === 'dive' && elapsed < 2.32)) {
+    const exterior = state === 'study' || (state === 'dive' && elapsed < 2.32);
+    scene.background = exterior ? studyColor : cutawayColor;
+    study.visible = clock.frame.visible = clock.face.dial.visible = exterior;
+    if (!paused) mechanism += Math.min(dt, .15);
+    clock.update(mechanism, bell);
+    if (exterior) {
       const q = state === 'study' ? 0 : ease(Math.min(1, elapsed / 2.32));
-      const z = lerp(tall ? 4.55 : 4.10, .165, q);
-      look(lerp(tall ? .58 : 1.32, 0, q), lerp(1.55,1.93,q), z,
-        lerp(tall ? 0 : -.35,0,q), lerp(1.31,1.93,q), .15);
+      look(lerp(tall ? .60 : 1.43, 0, q), lerp(1.50,2.048,q), lerp(tall ? 4.47 : 4.22, .314, q),
+        lerp(tall ? 0 : -.26,0,q), lerp(1.31,2.048,q), .27);
       focus = Math.max(.018, camera.position.distanceTo(target));
-      source = study;
-      if (!motion.matches) clock.tick();
       if (state === 'dive') shutter.style.opacity = ease(Math.max(0,(q-.88)/.12));
     } else {
-      if (!paused) {
-        mechanism += Math.min(dt, .15);
-        if (state === 'city') travel += dt;
-      }
-      tick(mechanism);
       const q = state === 'dive' ? ease((elapsed-2.32)/(4.65-2.32)) : 1;
-      const glide = (1 - Math.cos(travel * Math.PI / 12)) / 2;
-      look(lerp(1.5, lerp(tall ? 7.2 : 5.4, 3.65, glide), q),
-        lerp(25, lerp(tall ? 15.1 : 10.3, 2.7, glide), q),
-        lerp(24, lerp(tall ? 19.7 : 16.5, 8.7, glide), q),
-        lerp(0, lerp(tall ? .1 : .7, -.2, glide), q),
-        lerp(.45,.65,glide), lerp(-.8,lerp(.5,-.8,glide),q));
-      camera.rotateZ(-.075 * glide);
-      focus = camera.position.distanceTo(target) * lerp(.92, .79, glide);
-      source = movement;
+      if (strikeView) look(.47,2.28,tall ? 1.11 : .81,.092,2.103,.065);
+      else look(lerp(.39,.47,q), lerp(2.28,1.80,q), lerp(.63,tall ? 2.41 : 1.75,q),
+        lerp(0,tall ? 0 : -.23,q),lerp(2.06,1.759,q),-.025);
+      focus = camera.position.distanceTo(target);
       if (state === 'dive') shutter.style.opacity = Math.max(0,1-(elapsed-2.32)*2.5);
     }
-    if (source !== previousSource || (!compact.matches && !paused && shadowFrame++ % 6 === 0)) {
+    if (exterior !== previousSource || (!compact.matches && !paused && shadowFrame++ % 6 === 0)) {
       renderer.shadowMap.needsUpdate = true;
     }
-    previousSource = source;
-    if (source === movement && !compact.matches && optics) optics.render(source, focus);
-    else renderer.render(source,camera);
+    previousSource = exterior;
+    if (!exterior && strikeView && !compact.matches && optics) optics.render(scene, focus);
+    else renderer.render(scene,camera);
     if (state === 'city' && !paused && dt > 0) {
       frameTime += Math.min(dt, .25);
       if (++frameCount === 30) {

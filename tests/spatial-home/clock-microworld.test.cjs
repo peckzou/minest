@@ -11,26 +11,99 @@ const html = source('index.html');
 for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) {
   assert.ok(fs.existsSync(path.resolve(root, 'clock-microworld-2', src)), src);
 }
-assert.match(html, /\.\.\/spatial-home\/js\/furniture\.js/);
+assert.match(html, /<script src="longcase\.js"/);
+assert.match(html, /id="sound"[^>]*aria-pressed="false"/);
 
-const ctx = { fillRect() {}, beginPath() {}, arc() {}, moveTo() {}, lineTo() {}, stroke() {}, fillText() {} };
+const ctx = {
+  fillRect() {}, strokeRect() {}, beginPath() {}, arc() {}, ellipse() {}, moveTo() {}, lineTo() {},
+  stroke() {}, fill() {}, fillText() {}, putImageData() {},
+  createImageData: (w, h) => ({ data: new Uint8ClampedArray(w*h*4) }),
+  createRadialGradient: () => ({ addColorStop() {} })
+};
 const window = { THREE: T };
-vm.runInNewContext(source('movement.js'), { window, document: { createElement: () => ({ getContext: () => ctx }) } });
+vm.runInNewContext(source('longcase.js'), { window, document: { createElement: () => ({ getContext: () => ctx }) } });
 const scene = new T.Scene();
-const update = window.ClockMovement.createMovement(scene);
-const [movement] = scene.children;
-const groups = movement.children.filter(node => node.isGroup);
-assert.ok(movement.children.filter(node => node.isInstancedMesh).reduce((sum, node) => sum + node.count, 0) > 5000,
-  'city includes instanced buildings, streets and facade details');
-update(0);
-const angles = new Map(groups.map(node => [node, node.rotation.y]));
-update(.2);
-const moving = groups.filter(node => node.rotation.y !== angles.get(node));
-assert.equal(moving.length, 11, 'nine gears, balance and pallet fork move');
-assert.ok(moving[0].rotation.y > angles.get(moving[0]) && moving[1].rotation.y < angles.get(moving[1]),
-  'adjacent wheels counter-rotate');
-update(.4);
-assert.ok(moving[8].rotation.y < 0 && moving[9].rotation.y < 0, 'balance and pallet fork reverse');
+const clock = window.ClockLongcase.createLongcase(scene);
+const node = name => {
+  const item = scene.getObjectByName(name);
+  assert.ok(item, name);
+  return item;
+};
+for (const name of ['Figured mahogany longcase','Solid rear movement plate','Cutaway front plate bearings',
+  'Cable pulley and driving weight','Winding square','Engraved maker’s plate','Recoil anchor and crutch',
+  '12-step hour snail','Pivoted rack hook','Warning and locking lever','Gathering pallet','Cast brass strike bell',
+  'Miniature houses on the seatboard']) node(name);
+const escape = node('Going • escape wheel');
+const third = node('Going • third wheel');
+const center = node('Going • centre wheel');
+const great = node('Going • great wheel and cable drum');
+const pin = node('Strike • pin wheel');
+const pallet = node('Strike • pallet wheel');
+const warning = node('Strike • warning wheel');
+const fly = node('Strike • fan fly');
+const hammer = node('Hammer and pin-lift tail');
+const rack = node('Falling rack and tail');
+const pendulum = node('Seconds pendulum and suspension spring');
+const phase = part => part.rotation.z;
+const near = (actual, expected) => assert.ok(Math.abs(actual-expected) < 1e-8, `${actual} ≈ ${expected}`);
+let teeth = 0, leaves = 0;
+clock.movement.traverse(item => {
+  if (item.name.startsWith('Crossed wheel')) teeth++;
+  if (item.name.startsWith('Hardened pinion')) leaves++;
+});
+assert.equal(teeth, 10, 'crossed wheels across going, strike and motion work');
+assert.equal(leaves, 9, 'a visible pinion for each gear mesh');
+const blows = [];
+const update = time => clock.update(time, (blow, hour) => blows.push([blow, hour]));
+assert.equal(update(0).phase, 'locked');
+const moon = clock.face.moon.rotation;
+update(.5);
+assert.ok(phase(pendulum)>0);
+update(1.5);
+assert.ok(phase(pendulum)<0);
+near(phase(third),-phase(escape)*8/60);
+near(phase(center),-phase(third)*8/64);
+near(phase(great),-phase(center)*12/96);
+near(phase(clock.face.seconds),phase(escape));
+near(phase(clock.face.hour),phase(clock.face.minute)/12);
+assert.notEqual(clock.face.moon.rotation,moon);
+
+assert.equal(update(5.5).phase,'warning');
+assert.ok(phase(pin) < 0);
+near(phase(hammer),0);
+assert.equal(blows.length,0);
+assert.equal(update(6.02).count,3,'the 03:00 hourly release sets a three-tooth rack drop');
+const drop = phase(rack);
+assert.ok(drop < 0);
+update(6+.53*1.18);
+assert.ok(phase(hammer)<-.3,'a pin lifts the tail before the blow');
+near(phase(rack),drop);
+near(phase(pallet),-phase(pin)*8);
+near(phase(warning),-phase(pallet)*44/8);
+near(phase(fly),-phase(warning)*36/8);
+clock.demo(6.8);
+update(6+.71*1.18);
+assert.deepEqual(blows,[[1,3]],'one blow at impact; triggering again cannot restart a run');
+near(phase(hammer),0);
+near(phase(rack),drop);
+update(6+1.02*1.18);
+near(phase(rack),drop*2/3);
+update(10);
+assert.deepEqual(blows,[[1,3],[2,3],[3,3]]);
+const lockedPin = phase(pin);
+assert.equal(update(12).phase,'locked');
+near(phase(rack),0);
+near(phase(pin),lockedPin);
+clock.demo(12);
+assert.equal(update(12.4).count,3,'the demo repeats the displayed hour');
+update(17);
+assert.deepEqual(blows.slice(3),[[1,3],[2,3],[3,3]]);
+update(60);
+near(phase(escape),-2*Math.PI);
+assert.equal(update(3605.45).count,4);
+update(3612);
+assert.deepEqual(blows.slice(6),[[1,4],[2,4],[3,4],[4,4]]);
+assert.equal(update(9*3600+6.4).count,12,'noon strikes twelve, not zero');
 
 vm.runInNewContext(source('optics.js'), { window });
 const draws = [];
@@ -62,5 +135,5 @@ assert.equal(uniforms(composite).image.value, sharp.target.texture);
 assert.equal(uniforms(composite).bokeh.value, blurY.target.texture);
 assert.equal(uniforms(composite).glow.value, bloomY.target.texture);
 assert.equal(renderer.toneMapping, T.ACESFilmicToneMapping);
-console.log('clock micro-world: local entry assets, detailed city and animated movement checked');
+console.log('clock micro-world: longcase, trued gear ratios, warning/lift/impact/gather/lock sequence and hourly counts checked');
 console.log('clock optics: horizontal/vertical DOF and bloom use reduced targets; composite retains the sharp image');
