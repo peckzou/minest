@@ -144,7 +144,7 @@ export default scenario({
         const down = (p)=>!!p.params?.fallen;
         const treeRow = (p)=>{
             if (!('cell' in p.at) || p.at.face === undefined) return -1;
-            const z = p.at.cell >> 7 & 127;
+            const z = p.at.cell >> 8 & 255;
             return p.at.face === 0 ? z + 1 : p.at.face === 2 ? z - 1 : z;
         };
         const fallen = ladders.filter(down);

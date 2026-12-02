@@ -46,8 +46,8 @@ export const fallbackGenerator = (s, plan, parts)=>{
         for (const c of s.cells){
             const x = keyX(c), y = keyY(c) * CELL_H, z = keyZ(c);
             const skip = [
-                mine.has(c + (1 << 14)) ? 'top' : null,
-                mine.has(c - (1 << 14)) ? 'bottom' : null
+                mine.has(c + (1 << 16)) ? 'top' : null,
+                mine.has(c - (1 << 16)) ? 'bottom' : null
             ].filter((f)=>f !== null);
             b.box([
                 x + inset,

@@ -8,6 +8,13 @@ export default scenario({
     terrainGen: 2,
     about: 'The School City: 40 universities, 15 high schools, 15 primary schools, a kindergarten, a chapel and a lighthouse on one island.',
     build (b) {
+        const water = [];
+        for(let z = 8; z <= 70; z++)for(let x = 14; x <= 70; x++)if (b.ground(x, z) < 1) water.push(columnIndex(x, z));
+        if (water.length > 0) b.edit({
+            type: 'land',
+            up: water,
+            down: []
+        }, 'shore');
         for(let pass = 0; pass < 4; pass++){
             const high = [];
             for(let z = 8; z <= 70; z++)for(let x = 14; x <= 70; x++)if (b.ground(x, z) > 1) high.push(columnIndex(x, z));
@@ -18,6 +25,13 @@ export default scenario({
                 down: high
             }, 'level');
         }
+        const cove = [];
+        for(let z = LIGHTHOUSE_SLOT.z - 1; z <= LIGHTHOUSE_SLOT.z + 1; z++)for(let x = LIGHTHOUSE_SLOT.x + 1; x <= LIGHTHOUSE_SLOT.x + 3; x++)cove.push(columnIndex(x, z));
+        b.edit({
+            type: 'land',
+            up: [],
+            down: cove
+        }, 'cove');
         const laid = new Set();
         const lay = (kind, x, z)=>{
             const i = columnIndex(x, z);
@@ -70,7 +84,7 @@ export default scenario({
         b.tower(CHAPEL_TOWER.x, CHAPEL_TOWER.z, {
             floors: CHAPEL_TOWER.floors
         });
-        b.auto(LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z, {
+        b.fill('lighthouse', LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z, LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z, {
             floors: LIGHTHOUSE_SLOT.floors
         });
         for (const [x, z, c] of [

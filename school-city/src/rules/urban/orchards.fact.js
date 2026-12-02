@@ -11,7 +11,7 @@ export const orchards = defineFact('orchards', (f)=>{
     };
     const trees = new Set();
     for (const [c, kind] of f.kinds)if (kind === 'tree' && keyY(c) === ground(keyX(c), keyZ(c)) && grassy(c)) trees.add(c);
-    const at = (c, dx, dz)=>c + dx + dz * 128;
+    const at = (c, dx, dz)=>c + dx + dz * 256;
     const lattice = new Set();
     for (const t of trees){
         const beside = [
@@ -117,7 +117,7 @@ export const orchards = defineFact('orchards', (f)=>{
         for(let z = Math.min(...zs); z <= Math.max(...zs); z++){
             for(let x = Math.min(...xs); x <= Math.max(...xs); x++){
                 const h = ground(x, z);
-                if (h > 0) cells.push(x | z << 7 | h << 14);
+                if (h > 0) cells.push(x | z << 8 | h << 16);
             }
         }
         const orchard = {

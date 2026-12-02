@@ -9,7 +9,7 @@ const doors = defineRule({
     about: 'Fixture only: a door on the south side of every ground-floor house block, standing in for J06.',
     find: ({ facts })=>[
             ...facts.kinds
-        ].filter(([cell, kind])=>kind === 'house' && !facts.kinds.has(cell - (1 << 14))).map(([cell])=>({
+        ].filter(([cell, kind])=>kind === 'house' && !facts.kinds.has(cell - (1 << 16))).map(([cell])=>({
                 anchor: cell,
                 structure: facts.structureAt.get(cell)
             })),

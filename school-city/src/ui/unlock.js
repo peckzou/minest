@@ -87,7 +87,7 @@ export function topOf(shape, id) {
     }
     const n = s.cells.length;
     const y = id >= FLOOR_ID_BASE && id < EDGE_ID_BASE ? low * CELL_H + 0.15 : (top + 1) * CELL_H;
-    const columns = new Set(s.cells.map((c)=>keyX(c) + keyZ(c) * 128)).size;
+    const columns = new Set(s.cells.map((c)=>keyX(c) + keyZ(c) * 256)).size;
     return {
         at: [
             x / n,

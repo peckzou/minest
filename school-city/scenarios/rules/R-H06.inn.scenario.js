@@ -88,7 +88,7 @@ export default scenario({
         check.hasSocket({
             type: 'sign-bracket',
             at: [
-                door.cell & 127,
+                door.cell & 255,
                 1,
                 12
             ]

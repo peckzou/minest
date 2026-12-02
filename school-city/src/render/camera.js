@@ -153,15 +153,15 @@ export function samePose(a, b) {
 export function columnTops(cells) {
     const high = new Map();
     for (const c of cells){
-        const col = c & 0x3fff, y = c >> 14;
+        const col = c & 0xffff, y = c >> 16;
         if ((high.get(col) ?? -1) < y) high.set(col, y);
     }
     return [
         ...high
     ].map(([col, y])=>[
-            (col & 127) + 0.5,
+            (col & 255) + 0.5,
             (y + 1) * CELL_H + ROOF,
-            (col >> 7) + 0.5
+            (col >> 8) + 0.5
         ]);
 }
 const ROOF = 1.5;

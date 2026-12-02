@@ -23,9 +23,9 @@ export default defineRule({
             for (const c of bailey.cells){
                 let mask = 0;
                 for (const d of DIRS)if (plot.beyond(c, d) === 'in' && set.has(c + [
-                    -128,
+                    -256,
                     1,
-                    128,
+                    256,
                     -1
                 ][d])) mask |= 1 << d;
                 p.put({

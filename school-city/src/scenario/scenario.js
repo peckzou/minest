@@ -75,7 +75,7 @@ export function checkScenario(s) {
 export function frameCamera(world) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y1 = 0;
     const see = (k)=>{
-        const x = k & 127, z = k >> 7 & 127, y = k >> 14;
+        const x = k & 255, z = k >> 8 & 255, y = k >> 16;
         x0 = Math.min(x0, x);
         x1 = Math.max(x1, x + 1);
         z0 = Math.min(z0, z);

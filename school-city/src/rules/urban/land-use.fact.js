@@ -24,7 +24,7 @@ const BURGAGE_MAX = 80;
 const COURT_MIN = 4;
 const COURT_MAX = 16;
 function wide(cells) {
-    const xs = new Set(cells.map((c)=>c & 127)), zs = new Set(cells.map((c)=>c >> 7 & 127));
+    const xs = new Set(cells.map((c)=>c & 255)), zs = new Set(cells.map((c)=>c >> 8 & 255));
     return xs.size >= 2 && zs.size >= 2;
 }
 export const landUse = defineFact('landUse', (f)=>{
@@ -62,7 +62,7 @@ export const landUse = defineFact('landUse', (f)=>{
         const flank = (d)=>{
             const n = neighbor(g.cell, d);
             if (n === NO_CELL || edgeBetween(f, g.cell, d)) return false;
-            if (f.kinds.has(n) || heightAt(f, n & 127, n >> 7 & 127) !== keyY(g.cell)) return false;
+            if (f.kinds.has(n) || heightAt(f, n & 255, n >> 8 & 255) !== keyY(g.cell)) return false;
             const other = byCell.get(n);
             if (other && other.use === 'front-garden' && other.garden.dir === g.dir) return d === 1 || d === 2;
             return true;
@@ -258,11 +258,11 @@ export const landUse = defineFact('landUse', (f)=>{
         }
         const inPatch = new Set(cells);
         const block = (x0, z0)=>{
-            for(let dz = 0; dz < 3; dz++)for(let dx = 0; dx < 3; dx++)if (!inPatch.has(cells[0] - (cells[0] & 127) - ((cells[0] >> 7 & 127) << 7) + (x0 + dx) + (z0 + dz << 7))) return false;
+            for(let dz = 0; dz < 3; dz++)for(let dx = 0; dx < 3; dx++)if (!inPatch.has(cells[0] - (cells[0] & 255) - ((cells[0] >> 8 & 255) << 8) + (x0 + dx) + (z0 + dz << 8))) return false;
             return true;
         };
         const kept = cells.filter((c)=>{
-            const x = c & 127, z = c >> 7 & 127;
+            const x = c & 255, z = c >> 8 & 255;
             for(let oz = -2; oz <= 0; oz++)for(let ox = -2; ox <= 0; ox++)if (block(x + ox, z + oz)) return true;
             return false;
         });
@@ -275,13 +275,13 @@ export const landUse = defineFact('landUse', (f)=>{
         let bx0 = 99, bx1 = -1, bz0 = 99, bz1 = -1;
         for (const h of houses){
             for (const c of f.structures.get(h)?.cells ?? []){
-                bx0 = Math.min(bx0, c & 127);
-                bx1 = Math.max(bx1, c & 127);
-                bz0 = Math.min(bz0, c >> 7 & 127);
-                bz1 = Math.max(bz1, c >> 7 & 127);
+                bx0 = Math.min(bx0, c & 255);
+                bx1 = Math.max(bx1, c & 255);
+                bz0 = Math.min(bz0, c >> 8 & 255);
+                bz1 = Math.max(bz1, c >> 8 & 255);
             }
         }
-        const inside = cells.filter((c)=>(c & 127) >= bx0 - 1 && (c & 127) <= bx1 + 1 && (c >> 7 & 127) >= bz0 - 1 && (c >> 7 & 127) <= bz1 + 1);
+        const inside = cells.filter((c)=>(c & 255) >= bx0 - 1 && (c & 255) <= bx1 + 1 && (c >> 8 & 255) >= bz0 - 1 && (c >> 8 & 255) <= bz1 + 1);
         cells.length = 0;
         cells.push(...inside);
         if (cells.length < GREEN_MIN) continue;
@@ -293,8 +293,8 @@ export const landUse = defineFact('landUse', (f)=>{
             ].some((d)=>f.world.floors.get(neighbor(c, d)) === 'path'));
         if (!street) continue;
         const col = (c)=>[
-                c & 127,
-                c >> 7 & 127
+                c & 255,
+                c >> 8 & 255
             ];
         if (squares.some((q)=>cells.some((c)=>Math.abs(col(q)[0] - col(c)[0]) + Math.abs(col(q)[1] - col(c)[1]) <= 4))) continue;
         cells.sort((a, b)=>a - b);
@@ -339,7 +339,7 @@ export const landUse = defineFact('landUse', (f)=>{
                 if (!row) rows.set(d, row = new Map());
                 let along = row.get(id);
                 if (!along) row.set(id, along = new Set());
-                along.add(d === 0 || d === 2 ? c & 127 : c >> 7 & 127);
+                along.add(d === 0 || d === 2 ? c & 255 : c >> 8 & 255);
             }
         }
         let best = null;

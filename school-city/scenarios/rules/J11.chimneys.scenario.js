@@ -135,7 +135,7 @@ export default scenario({
                 10
             ]
         });
-        const dx = Math.abs((six[0].cell & 127) - (six[1].cell & 127)), dz = Math.abs((six[0].cell >> 7 & 127) - (six[1].cell >> 7 & 127));
+        const dx = Math.abs((six[0].cell & 255) - (six[1].cell & 255)), dz = Math.abs((six[0].cell >> 8 & 255) - (six[1].cell >> 8 & 255));
         check.ok(dx + dz >= 2, 'the two chimneys stand apart');
     }
 });

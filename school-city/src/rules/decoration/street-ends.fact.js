@@ -18,7 +18,7 @@ export const streetEnds = defineFact('streetEnds', (f)=>{
             const ahead = heightAt(f, x, z);
             if (ahead >= keyY(end) || edgeBetween(f, end, dir)) continue;
             let built = false;
-            for(let y = ahead; y <= keyY(end); y++)if (f.kinds.has(x | z << 7 | y << 14)) built = true;
+            for(let y = ahead; y <= keyY(end); y++)if (f.kinds.has(x | z << 8 | y << 16)) built = true;
             if (built || !lucky(f.seed, 'D03.benches', end, 'view', DRESSING.benchView)) continue;
             views.set(end, dir);
         }

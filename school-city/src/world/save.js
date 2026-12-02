@@ -14,10 +14,13 @@ const VERSION_4 = 4;
 const VERSION_5 = 5;
 const KNOWN_SECTIONS = SECTION_LAND | SECTION_RUINS;
 const MAGIC_0 = 0x53;
-const MAGIC_1 = 0x43;
+const MAGIC_1 = 0x33;
 const OLD_MAGIC_0 = 0x4c;
 const OLD_MAGIC_1 = 0x43;
+const OLD84_MAGIC_0 = 0x53;
+const OLD84_MAGIC_1 = 0x43;
 const OLD_MAP = phrase('This town was built on the smaller 48 × 48 map and cannot be opened on the larger one.');
+const OLD_MAP_84 = phrase('This town was built on the smaller 84 × 84 map and cannot be opened on the larger one.');
 const NOT_A_TOWN = phrase('This is not a Little City town.');
 const DAMAGED = phrase('This town link is damaged or incomplete.');
 const OTHER_VERSION = phrase('This town was made by a different version of Little City.');
@@ -283,6 +286,10 @@ function decode(code) {
     if (bytes && bytes.length >= 2 && bytes[0] === OLD_MAGIC_0 && bytes[1] === OLD_MAGIC_1) return {
         ok: false,
         reason: OLD_MAP
+    };
+    if (bytes && bytes.length >= 2 && bytes[0] === OLD84_MAGIC_0 && bytes[1] === OLD84_MAGIC_1) return {
+        ok: false,
+        reason: OLD_MAP_84
     };
     if (!bytes || bytes.length < 2 || bytes[0] !== MAGIC_0 || bytes[1] !== MAGIC_1) return {
         ok: false,

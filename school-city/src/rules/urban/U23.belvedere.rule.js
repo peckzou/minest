@@ -29,7 +29,7 @@ export default defineRule({
             const tops = [];
             let bare = true, rise = 99;
             for (const t of top.values()){
-                const up = t + (1 << 14);
+                const up = t + (1 << 16);
                 if (facts.kinds.has(up) || facts.world.floors.has(up)) bare = false;
                 if (standable(facts, up)) tops.push(up);
                 rise = Math.min(rise, keyY(up) - facts.terrain.height[columnIndex(keyX(t), keyZ(t))]);

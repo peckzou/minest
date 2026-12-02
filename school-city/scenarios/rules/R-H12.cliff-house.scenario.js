@@ -95,7 +95,7 @@ export default scenario({
         });
         check.equal(balcony.length, 1, 'balconies on the three-storey cliff house');
         check.equal(balcony[0].dir, 2, 'it faces away from the cliff');
-        check.equal(balcony[0].cell >> 14, 3, 'on the top storey');
+        check.equal(balcony[0].cell >> 16, 3, 'on the top storey');
         check.hasFeature({
             type: 'foundation',
             variant: 'cliff',

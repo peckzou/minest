@@ -184,7 +184,7 @@ export function createTroop(nav, castle, track, time) {
             const a = nodes[nodes.length - 1];
             const c = nav.nodes[a].cell;
             if (!inColumnBounds(keyX(c) - outX, keyZ(c) - outZ)) break;
-            const b = nav.nodeAt.get(c - outX - outZ * 128);
+            const b = nav.nodeAt.get(c - outX - outZ * 256);
             if (b === undefined) break;
             let link = -1;
             for(let i = nav.linkStart[a]; i < nav.linkStart[a + 1]; i++){

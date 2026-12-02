@@ -52,10 +52,10 @@ export default defineRule({
         for (const street of streets(facts).list){
             if (street.length < min || street.cells.filter((c)=>clear.doorFronts.has(c)).length < 2) continue;
             const mid = street.cells[Math.floor(street.cells.length / 2)];
-            const mx = mid & 127, mz = mid >> 7 & 127;
+            const mx = mid & 255, mz = mid >> 8 & 255;
             const order = [
                 ...street.cells
-            ].sort((a, b)=>Math.abs((a & 127) - mx) + Math.abs((a >> 7 & 127) - mz) - (Math.abs((b & 127) - mx) + Math.abs((b >> 7 & 127) - mz)) || a - b);
+            ].sort((a, b)=>Math.abs((a & 255) - mx) + Math.abs((a >> 8 & 255) - mz) - (Math.abs((b & 255) - mx) + Math.abs((b >> 8 & 255) - mz)) || a - b);
             let pick = null;
             for (const wall of [
                 true,

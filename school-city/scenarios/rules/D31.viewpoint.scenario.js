@@ -42,7 +42,7 @@ export default scenario({
         const scopes = dressing.props.filter((p)=>p.type === 'coin-telescope');
         check.equal(scopes.length, 1, 'one viewpoint in the town');
         const at = scopes[0]?.at;
-        check.ok(!!at && 'cell' in at && at.cell >> 14 === 3, 'on the highest level the path reaches');
+        check.ok(!!at && 'cell' in at && at.cell >> 16 === 3, 'on the highest level the path reaches');
         check.ok(dressing.props.some((p)=>p.rule === 'D31.viewpoint' && p.type === 'bench'), 'with a bench beside it');
     }
 });

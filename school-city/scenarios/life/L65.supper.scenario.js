@@ -49,6 +49,6 @@ export default scenario({
     expect (_plan, dressing, check) {
         const posts = dressing.sockets.filter((s)=>s.type === 'errand' && (s.name ?? '').startsWith('supper|table|'));
         check.ok(posts.length >= 3, 'a row of table cells');
-        check.ok(new Set(posts.map((s)=>s.cell >> 7 & 127)).size === 1 || new Set(posts.map((s)=>s.cell & 127)).size === 1, 'in a straight line');
+        check.ok(new Set(posts.map((s)=>s.cell >> 8 & 255)).size === 1 || new Set(posts.map((s)=>s.cell & 255)).size === 1, 'in a straight line');
     }
 });

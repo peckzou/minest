@@ -153,13 +153,13 @@ const api = {
         for(let i = 0, tries = 0; out.length < edits && tries < edits * 40; tries++, i++){
             const x = 5 + i * 7 % 38, z = 5 + i * 11 % 38;
             let y = terrain.height[x + z * SIZE_X];
-            while(world.blocks.has(x | z << 7 | y << 14))y++;
+            while(world.blocks.has(x | z << 8 | y << 16))y++;
             const edit = {
                 type: 'placeBlock',
-                cell: x | z << 7 | y << 14,
+                cell: x | z << 8 | y << 16,
                 kind,
                 color: 'auto',
-                from: world.blocks.has(x | z << 7 | y - 1 << 14) ? x | z << 7 | y - 1 << 14 : null
+                from: world.blocks.has(x | z << 8 | y - 1 << 16) ? x | z << 8 | y - 1 << 16 : null
             };
             if (y < 1 || !canApply(world, terrain, edit).ok) continue;
             world = applyEdit(world, terrain, edit);
@@ -394,9 +394,9 @@ const api = {
             for (const [dx, dz, yaw] of dirs){
                 let n = 0, c = k;
                 for(;;){
-                    const x = (c & 127) + dx, z = (c >> 7 & 127) + dz;
+                    const x = (c & 255) + dx, z = (c >> 8 & 255) + dz;
                     if (x < 0 || z < 0 || x >= SIZE_X || z >= SIZE_Z) break;
-                    c = c & ~16383 | x | z << 7;
+                    c = c & ~65535 | x | z << 8;
                     if (!open(c)) break;
                     n++;
                 }
@@ -410,9 +410,9 @@ const api = {
         if (!best) return null;
         return {
             eye: [
-                (best.k & 127) + 0.5,
-                (best.k >> 14) * 0.8 + 0.45,
-                (best.k >> 7 & 127) + 0.5
+                (best.k & 255) + 0.5,
+                (best.k >> 16) * 0.8 + 0.45,
+                (best.k >> 8 & 255) + 0.5
             ],
             yaw: best.yaw,
             run: best.n
@@ -462,7 +462,7 @@ const api = {
         let world = shape.world;
         for (const cell of [
             at,
-            at + (1 << 14)
+            at + (1 << 16)
         ]){
             const edit = {
                 type: 'placeBlock',

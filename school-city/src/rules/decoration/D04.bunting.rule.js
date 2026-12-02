@@ -8,7 +8,7 @@ import { DRESSING } from '../../style/dressing.js';
 import { airSlot } from './D05.laundry-line.rule.js';
 import { lucky, onGround } from './lib.js';
 const RULE = 'D04.bunting';
-const LEVEL = 1 << 14;
+const LEVEL = 1 << 16;
 export default defineRule({
     id: RULE,
     part: 'decoration',

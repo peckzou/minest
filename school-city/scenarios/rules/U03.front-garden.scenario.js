@@ -108,7 +108,7 @@ export default scenario({
     ],
     expect (_plan, dressing, check) {
         const mine = dressing.props.filter((p)=>p.rule === 'U03.front-garden');
-        const at = (x, z)=>mine.filter((p)=>'cell' in p.at && (p.at.cell & 127) === x && (p.at.cell >> 7 & 127) === z);
+        const at = (x, z)=>mine.filter((p)=>'cell' in p.at && (p.at.cell & 255) === x && (p.at.cell >> 8 & 255) === z);
         for (const x of [
             9,
             10,
@@ -152,7 +152,7 @@ export default scenario({
                     z
                 ]
             });
-            check.ok(!dressing.props.some((p)=>'cell' in p.at && p.at.cell === (x | z << 7 | 1 << 14) && p.at.pos === 'c'), `the walk at ${x}, ${z} is clear`);
+            check.ok(!dressing.props.some((p)=>'cell' in p.at && p.at.cell === (x | z << 8 | 1 << 16) && p.at.pos === 'c'), `the walk at ${x}, ${z} is clear`);
         }
     }
 });

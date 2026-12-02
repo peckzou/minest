@@ -83,7 +83,7 @@ export default scenario({
         const scarecrows = mine.filter((p)=>p.type === 'scarecrow');
         check.equal(scarecrows.length, 1, 'one scarecrow: the big kitchen garden only');
         const at = scarecrows[0]?.at;
-        check.ok(!!at && 'cell' in at && (at.cell & 127) >= 9 && (at.cell & 127) <= 11, 'it stands in the big kitchen garden');
+        check.ok(!!at && 'cell' in at && (at.cell & 255) >= 9 && (at.cell & 255) <= 11, 'it stands in the big kitchen garden');
         check.ok(mine.some((p)=>p.type === 'beehive'), 'beehives beside a flower garden');
         check.ok(mine.some((p)=>p.type === 'trellis'), 'a trellis rose on a house wall');
         for (const p of mine){

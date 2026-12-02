@@ -152,9 +152,9 @@ export default scenario({
     expect (_plan, dressing, check) {
         const walls = dressing.props.filter((p)=>p.type === 'retaining-wall');
         const where = walls.map((p)=>'cell' in p.at ? [
-                p.at.cell & 127,
-                p.at.cell >> 14,
-                p.at.cell >> 7 & 127,
+                p.at.cell & 255,
+                p.at.cell >> 16,
+                p.at.cell >> 8 & 255,
                 p.at.pos
             ] : [
                 0,
