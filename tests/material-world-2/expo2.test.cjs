@@ -50,6 +50,7 @@ test('English is complete for ideas, stages and houses; the page opens in Englis
   for (const b of M.BRANDS) assert.ok(EN.BRANDS[b.id], b.id);
   assert.equal(EN.STAGES.length, M.STAGES.length);
   for (const id of Object.keys(EN.THINGS)) assert.ok(M.thing(id), id);
+  for (const t of M.THINGS) assert.ok(EN.THINGS[t.id] && !/[\u4e00-\u9fff]/.test(EN.THINGS[t.id]), 'English sentence for ' + t.id);
   for (const t of M.THINGS) assert.ok(/[A-Za-z]/.test(t.en), t.id);
   for (const r of M.RACKS) assert.ok(/[A-Za-z]/.test(r.en), r.id);
   assert.match(read('index.html'), /<html lang="en">/);

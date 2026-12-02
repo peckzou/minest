@@ -17,7 +17,7 @@
   function tr(zh, en) { return lang === 'en' ? en : zh; }
   function pn(p) { return tr(p.name, p.en); }
   function pa(p) { return tr(p.about || p.en, EN.BRANDS[p.id] || p.name); }
-  function tn(t) { return tr(t.name, t.en); }
+  function tn(t) { var e = t.en.replace(/[\u4e00-\u9fff]+/g, '').trim(); return tr(t.name, e.charAt(0).toUpperCase() + e.slice(1)); }
   function nn(n) { return lang === 'en' && EN.NODES[n.id] ? EN.NODES[n.id][0] : n.name; }
   function na(n) { return lang === 'en' && EN.NODES[n.id] ? EN.NODES[n.id][1] : n.about; }
   function sn(st) { return lang === 'en' && EN.STAGES[st.id] ? EN.STAGES[st.id][0] : st.name; }

@@ -46,3 +46,10 @@ Second pass, the same day (the user's calls after the first pictures)
 - From the review: /material2 is a redirect, not a rewrite (relative paths); the backpack is read again before each
   change and on the storage event, so two tabs do not overwrite each other; the guide's choices scroll on short screens.
 node --test tests/material-world-2/*.cjs (7). Checked again in headless Chrome at both sizes, in English.
+
+English sentences for the 500 things (same day)
+- mw2/en.js THINGS now has an English sentence for every thing, translated from 1.0's Chinese `about`
+  (1.0's data is untouched). The test fails if one is missing or contains Chinese.
+- English names come from 1.0's `en`; 2.0 trims them, drops stray Chinese and capitalises the first letter when showing them.
+- My World has no entry for the 1.0 expo anywhere in the repo (no page or module links to material-world/, /material or /expo),
+  so no 2.0 entry was added beside it. 2.0 is reached at /material2 or /material-world-2/.
