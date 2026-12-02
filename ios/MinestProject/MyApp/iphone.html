@@ -83686,7 +83686,13 @@ function splitBilingualTitle(t) {
 /* 看板内容语言 (tools/kanban-lang, 2026-12-01): auto（跟随系统，默认）/ zh / en —— 看板、列表、卡片标题显示中文或英文。 */
 var MINEST_KANBAN_LANG_KEY = 'minest.kanban.lang.v1';
 function minestKanbanLangSetting() { try { var v = localStorage.getItem(MINEST_KANBAN_LANG_KEY); return v === 'zh' || v === 'en' ? v : 'auto'; } catch (e) { return 'auto'; } }
-function minestKanbanLang() { var s = minestKanbanLangSetting(); return s !== 'auto' ? s : (/^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en'); }
+function minestKanbanLang() { var s = minestKanbanLangSetting(); if (s !== 'auto') return s;
+  try { if (window.MinestLang && MinestLang.lang) return MinestLang.lang() === 'zh' ? 'zh' : 'en'; } catch (e) {}   // 跟随系统 = Minest's one interface language (tools/i18n), which itself follows the system
+  return /^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en'; }
+(function minestKanbanLangFollow() {   // the interface language changes (tools/i18n sends minest:lang) → the board (on 跟随系统) shows its titles in it
+  if (typeof window === 'undefined' || !window.addEventListener) return;   // (a page's code run outside a browser, e.g. in tests)
+  window.addEventListener('minest:lang', function () { try { if (minestKanbanLangSetting() === 'auto' && window.MinestAI && MinestAI.setKanbanLang) MinestAI.setKanbanLang('auto'); } catch (e) {} });
+})();
 function minestLT(o) {   // a board / list / card title in the chosen language, the other one when it is missing
   if (!o) return '';
   var zh = o.titleZh || (o.ec6 && o.ec6.title_zh) || '';

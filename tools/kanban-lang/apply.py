@@ -3,8 +3,8 @@
 
     python3 tools/kanban-lang/apply.py      # after tools/kanban-view/apply.py (it builds on that patch)
 
-One choice per device (localStorage minest.kanban.lang.v1): auto (default — the device's language: Chinese → 中文,
-anything else → English) · zh · en. Board, list and card titles show titleZh or title accordingly (falling back to the
+One choice per device (localStorage minest.kanban.lang.v1): auto (default — Minest's interface language, tools/i18n
+MinestLang, which itself follows the system: Chinese → 中文, anything else → English) · zh · en. Board, list and card titles show titleZh or title accordingly (falling back to the
 other when one is missing); the data itself is not changed. Board Settings Studio → display controls: 跟随系统 · 中文 ·
 English. MinestAI.kanbanLang() / setKanbanLang(mode). Idempotent."""
 import os, re, sys
@@ -16,7 +16,13 @@ MARK = 'MINEST_KANBAN_LANG_KEY'
 HELPERS = """/* 看板内容语言 (tools/kanban-lang, 2026-12-01): auto（跟随系统，默认）/ zh / en —— 看板、列表、卡片标题显示中文或英文。 */
 var MINEST_KANBAN_LANG_KEY = 'minest.kanban.lang.v1';
 function minestKanbanLangSetting() { try { var v = localStorage.getItem(MINEST_KANBAN_LANG_KEY); return v === 'zh' || v === 'en' ? v : 'auto'; } catch (e) { return 'auto'; } }
-function minestKanbanLang() { var s = minestKanbanLangSetting(); return s !== 'auto' ? s : (/^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en'); }
+function minestKanbanLang() { var s = minestKanbanLangSetting(); if (s !== 'auto') return s;
+  try { if (window.MinestLang && MinestLang.lang) return MinestLang.lang() === 'zh' ? 'zh' : 'en'; } catch (e) {}   // 跟随系统 = Minest's one interface language (tools/i18n), which itself follows the system
+  return /^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en'; }
+(function minestKanbanLangFollow() {   // the interface language changes (tools/i18n sends minest:lang) → the board (on 跟随系统) shows its titles in it
+  if (typeof window === 'undefined' || !window.addEventListener) return;   // (a page's code run outside a browser, e.g. in tests)
+  window.addEventListener('minest:lang', function () { try { if (minestKanbanLangSetting() === 'auto' && window.MinestAI && MinestAI.setKanbanLang) MinestAI.setKanbanLang('auto'); } catch (e) {} });
+})();
 function minestLT(o) {   // a board / list / card title in the chosen language, the other one when it is missing
   if (!o) return '';
   var zh = o.titleZh || (o.ec6 && o.ec6.title_zh) || '';
@@ -48,11 +54,18 @@ REPL = [
   (r'(className: "coverflow-card-reflection [^\n]*\n(?:[^\n]*\n){0,40}?\s*children: )card\.title\b', r'\1minestLT(card)', 're1'),
 ]
 
+OLD_FN = "function minestKanbanLang() { var s = minestKanbanLangSetting(); return s !== 'auto' ? s : (/^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en'); }\n"
+NEW_FN = "function minestKanbanLang() { var s = minestKanbanLangSetting(); if (s !== 'auto') return s;\n  try { if (window.MinestLang && MinestLang.lang) return MinestLang.lang() === 'zh' ? 'zh' : 'en'; } catch (e) {}   // 跟随系统 = Minest's one interface language (tools/i18n), which itself follows the system\n  return /^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en'; }\n(function minestKanbanLangFollow() {   // the interface language changes (tools/i18n sends minest:lang) → the board (on 跟随系统) shows its titles in it\n  if (typeof window === 'undefined' || !window.addEventListener) return;   // (a page's code run outside a browser, e.g. in tests)\n  window.addEventListener('minest:lang', function () { try { if (minestKanbanLangSetting() === 'auto' && window.MinestAI && MinestAI.setKanbanLang) MinestAI.setKanbanLang('auto'); } catch (e) {} });\n})();\n"
+
 def main():
     bad = 0
     for p in PAGES:
         f = os.path.join(R, p); s = open(f, encoding='utf-8').read()
-        if MARK in s: print('kanban-lang: %-40s already has it' % p); continue
+        if MARK in s:
+            if OLD_FN in s and 'minestKanbanLangFollow' not in s:
+                open(f, 'w', encoding='utf-8').write(s.replace(OLD_FN, NEW_FN)); print('kanban-lang: %-40s 跟随系统 now follows the interface language' % p)
+            else: print('kanban-lang: %-40s already has it' % p)
+            continue
         if 'MINEST_KANBAN_VIEW_KEY' not in s: print('kanban-lang: %s: run tools/kanban-view/apply.py first' % p); bad += 1; continue
         t = s; ok = True
         for a, b, kind in REPL:
