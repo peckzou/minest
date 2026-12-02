@@ -242,7 +242,8 @@ const browserThree = { ...T, PMREMGenerator: class {
   }
 } };
 const browser = {
-  window: { THREE: browserThree, matchMedia: () => reducedMotion, addEventListener() {} },
+  window: { THREE: browserThree, matchMedia: () => reducedMotion,
+    addEventListener(type,handler) { this[type]=handler; } },
   document: { createElement: () => ({ getContext: () => ctx }), addEventListener() {},
     querySelector(id) {
       if (!controls.has(id)) controls.set(id,{ style: {}, addEventListener(type, handler) { this[type] = handler; },
@@ -322,4 +323,17 @@ for (let step = 1; step <= 19; step++) {
     vertex.fromBufferAttribute(vertices,i).applyMatrix4(hammerHead.matrixWorld).project(renderedCamera);
     assert.ok(Math.abs(vertex.x)<.98 && Math.abs(vertex.y)<.98,'hammer head stays inside a 390 × 844 frame');
   }
+}
+controls.get('#enter').click();
+controls.get('#hood').click();
+for (const [i,[w,h]] of [[844,390],[740,360],[667,375],[390,844],[360,640]].entries()) {
+  browser.innerWidth=w;
+  browser.innerHeight=h;
+  browser.window.resize();
+  frame(4200+i*16);
+  const [going,strike]=['going','strike'].map(train=>controls.get('#'+train+'-key').style);
+  const right=parseFloat(going.left)+parseFloat(going.width)/2;
+  const left=parseFloat(strike.left)-parseFloat(strike.width)/2;
+  assert.ok(right<left,'winding targets are distinct at '+w+' × '+h);
+  assert.ok(parseFloat(going.height)>=44 && parseFloat(strike.height)>=44);
 }

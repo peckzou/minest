@@ -311,17 +311,23 @@
       const x=tall ? -.055 : .025;
       look(x,1.61,Math.max(2.32,.85/camera.aspect),x,1.61,.10);
       camera.updateMatrixWorld();
-      clock.levels().forEach((level,i) => {
-        const percent=Math.round(level*100);
-        if (meters[i].value!==percent) meters[i].value=percent;
-        clock.face.keys[i].getWorldPosition(pivot);
+      const cranks=clock.face.keys.map(key => {
+        key.getWorldPosition(pivot);
         pivot.z+=.089*dialScale;
         point.copy(pivot).project(camera);
         const x=(1+point.x)*innerWidth/2;
         const y=(1-point.y)*innerHeight/2;
         pivot.y+=.069*dialScale;
         const diameter=Math.max(44,(pivot.project(camera).y-point.y)*innerHeight);
-        Object.assign(keys[i].style,{left:x+'px',top:y+'px',width:diameter+'px',height:diameter+'px'});
+        return {x,y,diameter};
+      });
+      const maxWidth=Math.abs(cranks[1].x-cranks[0].x)-2;
+      clock.levels().forEach((level,i) => {
+        const percent=Math.round(level*100);
+        if (meters[i].value!==percent) meters[i].value=percent;
+        const {x,y,diameter}=cranks[i];
+        const width=Math.min(diameter,Math.max(0,maxWidth));
+        Object.assign(keys[i].style,{left:x+'px',top:y+'px',width:width+'px',height:diameter+'px'});
       });
     } else if (trunkView) {
       const x=tall ? -.048 : .02;
