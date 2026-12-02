@@ -1088,6 +1088,202 @@
     }
   });
 
+  // ================================================================== VALUE
+  /* Thought experiment — a sealed room where only one thing is allowed to be true at a time. Turn one dial, watch
+     what the idea says now, and notice the moment your stomach disagrees with it. */
+  tk('thought-experiment', {
+    hint: 'A sealed case. Turn one dial at a time and watch your own reaction', sky: [[0, '#10141f'], [1, '#1c2436']],
+    spots: [{ id: 'principle', x: -240, y: -100, below: false }, { id: 'scenario', x: 0, y: 10, ly: 128 }, { id: 'intuition', x: 240, y: -20, ly: 40 }, { id: 'variants', x: -240, y: 60, ly: 128 }, { id: 'lesson', x: 240, y: 110, ly: 150 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, nv = I.n('variants', 4, 2), ii = I.idx('intuition'), cur = K.reduce ? 0 : Math.floor(t * 0.4) % Math.max(1, nv);
+      ctx.fillStyle = 'rgba(160,210,255,.08)'; st.rr(-130, -100, 260, 200, 14); ctx.fill(); ctx.strokeStyle = '#bfe3ff'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(-116, -92, 12, 184);
+      ctx.strokeStyle = '#8a93a8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-120, 60); ctx.lineTo(120, 60); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-20, 60); ctx.quadraticCurveTo(40, 60, 110, 10); ctx.stroke();
+      for (k = 0; k < 3 + cur; k++) person(ctx, 60 + k * 11, 60, 20, '#ffd166', {}); person(ctx, 100, 12, 20, '#ff8fb0', {}); var u = K.reduce ? 0.3 : (t * 0.2) % 1; ctx.fillStyle = '#e8566c'; st.rr(-116 + u * 80, 42, 26, 16, 3); ctx.fill();
+      for (k = 0; k < nv; k++) { var y = 20 + k * 30, on = k < I.n('variants', 4); ctx.fillStyle = '#1a2236'; ctx.beginPath(); ctx.arc(-240, y, 12, 0, TAU); ctx.fill(); ctx.strokeStyle = on ? '#ffd166' : 'rgba(255,209,102,.3)'; ctx.lineWidth = 2; ctx.stroke(); var a = k === cur ? t * 2 : k; ctx.beginPath(); ctx.moveTo(-240, y); ctx.lineTo(-240 + Math.cos(a) * 9, y + Math.sin(a) * 9); ctx.stroke(); ctx.strokeStyle = 'rgba(255,209,102,.3)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(-226, y); ctx.lineTo(-132, y); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.fillStyle = '#2a2450'; st.rr(-290, -122, 100, 36, 18); ctx.fill(); d.text('the idea says…', -240, -104, 10.5, '#e6dcff', 700);
+      var nd = ii < 0 ? 0 : (ii - 1) * 0.8 + (K.reduce ? 0 : Math.sin(t * 5) * 0.06); ctx.fillStyle = '#1a2236'; ctx.beginPath(); ctx.arc(240, -20, 30, Math.PI, 0); ctx.fill(); ctx.strokeStyle = '#ff8fb0'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.beginPath(); ctx.moveTo(240, -20); ctx.lineTo(240 + Math.sin(nd) * 24, -20 - Math.cos(nd) * 24); ctx.stroke(); d.text('gut', 240, -6, 9.5, '#ffb3c7');
+      star(ctx, 240, 110, I.has('lesson') ? 7 : 4, I.has('lesson') ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Genealogy — what looks like bedrock is layers. Dig down through who built on whom, and the "natural" turns out
+     to have a date and an owner. */
+  tk('genealogy', {
+    hint: 'It looks like bedrock. Dig: every layer has a date and an owner', sky: [[0, '#1c1a26'], [0.24, '#2c283a'], [0.24, '#5a4a3a'], [1, '#221a14']],
+    spots: [{ id: 'value', x: 0, y: -116, lx: 110, ly: -116, al: 'left' }, { id: 'origins', x: -60, y: 20, lx: -200, ly: 20, al: 'right' }, { id: 'actors', x: 120, y: 20, lx: 230, ly: 20, al: 'left' }, { id: 'grid', x: 120, y: 96, lx: 230, ly: 96, al: 'left' }, { id: 'assess', x: -240, y: -116, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('origins', 5, 3), na = I.n('actors', 5), ai = I.idx('assess');
+      for (k = 0; k < n; k++) { var y = -76 + k * (240 / n), h = 240 / n, on = k < I.n('origins', 5); ctx.fillStyle = ['#7a6a52', '#6a5440', '#8a6a4a', '#5a4634', '#4a3a2c'][k]; ctx.beginPath(); ctx.moveTo(-320, y); for (var x = -320; x <= 320; x += 40) ctx.lineTo(x, y + Math.sin(x * 0.02 + k) * 4); ctx.lineTo(320, y + h + 6); ctx.lineTo(-320, y + h + 6); ctx.fill();
+        ctx.globalAlpha = on ? 1 : 0.35; d.text(['now', 'a generation ago', 'a century ago', 'before that', 'the first time'][k], -150, y + h / 2, 10.5, '#f3e6c8', 600);
+        if (k < na) { person(ctx, 60 + (k % 2) * 60, y + h - 4, Math.min(34, h - 8), K.PAL[k], { arms: 0.5 }); if (I.has('grid')) { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(84 + (k % 2) * 60, y + h / 2, 5, 0, TAU); ctx.fill(); } } ctx.globalAlpha = 1; }
+      ctx.fillStyle = '#12101a'; ctx.fillRect(-18, -76, 36, 60 + Math.min(n, I.n('origins', 5) + 1) * 30);
+      st.glow(0, -100, 60, '#e9e4d8', 0.2 + A.value * 0.3); ctx.fillStyle = '#d6cfc0'; ctx.fillRect(-40, -84, 80, 10); ctx.fillRect(-30, -120, 60, 36); ctx.beginPath(); ctx.moveTo(-36, -120); ctx.lineTo(0, -140); ctx.lineTo(36, -120); ctx.fill(); d.text('“natural”', 0, -102, 10, '#3a332a', 700);
+      d.text(ai < 0 ? 'where do I stand?' : 'I stand: chosen', -240, -92, 10.5, ai < 0 ? 'rgba(255,255,255,.5)' : '#9bffb4', 700);
+    }
+  });
+
+  /* Burden of proof — the scales do not start level. One pan already holds the default; whoever wants to move it has
+     to bring the weights, and how many depends on what is at stake. */
+  tk('burden-of-proof', {
+    hint: 'The scales do not start level. Who has to bring the weights — and how many?', sky: [[0, '#151a28'], [1, '#242c44']],
+    spots: [{ id: 'claim', x: 150, y: -10, ly: 96 }, { id: 'default', x: -150, y: -10, ly: 96 }, { id: 'why', x: -250, y: -120, below: false }, { id: 'standard', x: 250, y: -120, below: false }, { id: 'met', x: 0, y: 130, ly: 156 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, si = I.idx('standard'), mi = I.idx('met'), need = si < 0 ? 4 : 2 + si * 2, have = mi < 0 ? 1 : mi === 0 ? need + 1 : mi === 1 ? need - 1 : 0, tilt = K.clamp((3 - have) * 0.07, -0.2, 0.28), wy = (I.v('why') || []).length;
+      ctx.strokeStyle = '#e9e4d8'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 110); ctx.lineTo(0, -80); ctx.stroke(); ctx.fillStyle = '#e9e4d8'; ctx.beginPath(); ctx.moveTo(-40, 114); ctx.lineTo(40, 114); ctx.lineTo(0, 92); ctx.fill();
+      ctx.save(); ctx.translate(0, -80); ctx.rotate(-tilt); ctx.beginPath(); ctx.moveTo(-170, 0); ctx.lineTo(170, 0); ctx.stroke();
+      [[-150, 1], [150, 0]].forEach(function (p) { ctx.save(); ctx.translate(p[0], 0); ctx.rotate(tilt); ctx.strokeStyle = 'rgba(233,228,216,.6)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-38, 70); ctx.moveTo(0, 0); ctx.lineTo(38, 70); ctx.stroke(); ctx.fillStyle = '#5a6278'; ctx.beginPath(); ctx.ellipse(0, 72, 48, 9, 0, 0, TAU); ctx.fill();
+        if (p[1]) { ctx.fillStyle = '#8a8f9c'; st.rr(-26, 34, 52, 34, 4); ctx.fill(); d.text('default', 0, 51, 10, '#151a28', 800); } else { for (k = 0; k < need; k++) { ctx.fillStyle = k < have ? '#ffd166' : 'rgba(255,209,102,.2)'; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(-28 + (k % 4) * 18, 60 - Math.floor(k / 4) * 16, 7, 0, TAU); ctx.fill(); ctx.stroke(); } } ctx.restore(); });
+      ctx.restore(); person(ctx, 250, 110, 56, '#ffd166', { arms: 0.3, armR: 0.8 });
+      for (k = 0; k < 5; k++) { ctx.fillStyle = k < wy ? '#8fd0ff' : 'rgba(255,255,255,.18)'; st.rr(-276, -106 + k * 12, 52, 8, 3); ctx.fill(); }
+      d.text(si < 0 ? 'how much proof?' : need + ' weights needed', 250, -98, 10.5, 'rgba(255,255,255,.7)');
+    }
+  });
+
+  /* Weighing consequences — drop one choice into still water and count every boat the ring reaches, the far ones
+     included; then do the same for the other choice. */
+  tk('consequences-weighing', {
+    hint: 'Count every boat the ring reaches — the far ones too', sky: [[0, '#101c2c'], [0.2, '#1c3048'], [0.2, '#123048'], [1, '#081c2c']],
+    spots: [{ id: 'options', x: 0, y: 20, ly: 50 }, { id: 'affected', x: -180, y: -30, below: false }, { id: 'grid', x: 180, y: 90 }, { id: 'scope', x: 250, y: -60, below: false }, { id: 'verdict', x: -250, y: 120 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, na = I.n('affected', 8, 3), sc = (I.v('scope') || []).length, reach = 70 + sc * 34, no = I.n('options', 3, 2), opt = K.reduce ? 0 : Math.floor(t * 0.3) % no;
+      for (k = 0; k < 3; k++) { var r = ((t * 30 + k * 60) % 180) / 180 * reach; ctx.strokeStyle = K.rgba(opt ? '#ffb38a' : '#8fd0ff', (1 - r / reach) * 0.9); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 20, r, r * 0.42, 0, 0, TAU); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(0, 20, reach, reach * 0.42, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      for (k = 0; k < na; k++) { var a = k * 0.83 - 2.6, rr = 60 + (k * 53 % 150), x = Math.cos(a) * rr * 1.2, y = 20 + Math.sin(a) * rr * 0.5, inR = rr <= reach, good = (k + opt) % 3 !== 0; ctx.globalAlpha = (k < I.n('affected', 8) ? 1 : 0.35) * (inR ? 1 : 0.5); var bob = K.reduce ? 0 : Math.sin(t * 2 + k) * 2;
+        ctx.fillStyle = '#8a5a3a'; ctx.beginPath(); ctx.moveTo(x - 14, y + bob); ctx.quadraticCurveTo(x, y + 10 + bob, x + 14, y + bob); ctx.fill(); person(ctx, x, y + bob, 18, inR ? (I.has('grid') ? (good ? '#9bffb4' : '#ff9f9f') : '#fff3dc') : '#8f9ab5', {}); } ctx.globalAlpha = 1;
+      for (k = 0; k < no; k++) { ctx.fillStyle = k === opt ? (k ? '#ffb38a' : '#8fd0ff') : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(-12 + k * 24 - (no - 2) * 12, 20, 7, 0, TAU); ctx.fill(); }
+      star(ctx, -250, 106, I.has('verdict') ? 7 : 4, I.has('verdict') ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Universalizability — hold the act up to a wall of mirrors: now everyone does it. If the picture in the mirrors
+     falls apart, the rule could not be everyone's. */
+  tk('universalizability', {
+    hint: 'Hold it up to the mirrors: now everyone does it. Does the picture hold?', sky: [[0, '#12162a'], [1, '#202644']],
+    spots: [{ id: 'action', x: -230, y: 40, ly: 132 }, { id: 'maxim', x: -230, y: -110, below: false }, { id: 'universal', x: 60, y: -10, ly: 132 }, { id: 'means', x: 250, y: -110, below: false }, { id: 'revised', x: 250, y: 110, ly: 150 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, r, c, ui = I.idx('universal'), mi = I.idx('means'), bad = ui === 2 || ui === 1, rev = I.has('revised');
+      person(ctx, -230, 100, 90, '#ffd166', { arms: 0.3, armR: 0.8 }); ctx.fillStyle = '#f3efe4'; st.rr(-286, -128, 112, 32, 5); ctx.fill(); d.text('“I may… whenever…”', -230, -112, 9.5, '#2a2a3a', 700);
+      for (r = 0; r < 3; r++) for (c = 0; c < 5; c++) { var x = -90 + c * 62, y = -90 + r * 66, crack = bad && !rev && (r * 5 + c) % 2 === 0; ctx.fillStyle = crack ? '#3a2a34' : '#263058'; st.rr(x, y, 56, 60, 5); ctx.fill(); ctx.strokeStyle = rev ? '#9bffb4' : bad ? '#ff7a6a' : '#8fa8ff'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.globalAlpha = crack ? 0.3 : 0.9; person(ctx, x + 28, y + 54, 40, '#ffd166', { arms: 0.3, armR: 0.8, lean: crack && !K.reduce ? Math.sin(t * 3 + c) * 0.3 : 0 }); ctx.globalAlpha = 1;
+        if (crack) { ctx.strokeStyle = '#ff7a6a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + 6, y + 6); ctx.lineTo(x + 26, y + 26); ctx.lineTo(x + 18, y + 40); ctx.lineTo(x + 44, y + 56); ctx.stroke(); } }
+      d.arrow(-170, 40, -100, 20, 'rgba(255,255,255,.5)', 2, [4, 5]);
+      ctx.strokeStyle = mi < 0 ? 'rgba(255,255,255,.3)' : mi === 0 ? '#9bffb4' : '#ff9f6b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(236, -110); ctx.lineTo(264, -110); ctx.stroke(); ctx.beginPath(); ctx.arc(250, -122, 6, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(250, -116); ctx.lineTo(250, -96); ctx.stroke();
+    }
+  });
+
+  /* Virtue — an archer and a target. Too little is short of it, too much flies past; the mark is in between, and it
+     moves with the situation. */
+  tk('virtue-check', {
+    hint: 'Short of the mark, or past it? The mean is between — and it moves', sky: [[0, '#9fd0ec'], [0.7, '#e2f0e4'], [0.7, '#7fa86a'], [1, '#4a7a44']], light: true,
+    spots: [{ id: 'situation', x: 0, y: -150, below: false }, { id: 'traits', x: 190, y: -10, ly: 96 }, { id: 'mean', x: 190, y: -60, lx: 262, ly: -130, al: 'right' }, { id: 'exemplar', x: -250, y: -60, below: false }, { id: 'action', x: -170, y: 30, ly: 96 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, nt = I.n('traits', 4, 1), act = I.has('action'), u = K.reduce ? 1 : (t * 0.5) % 1.6, shot = K.reduce ? 1 : Math.floor(t * 0.5 / 1.6) % 3, ty = act ? -10 : [-78, 54, -10][shot];
+      ctx.fillStyle = '#8a6a4a'; ctx.fillRect(186, 40, 8, 40);
+      [[52, '#e9e4d8'], [38, '#e8566c'], [24, '#e9e4d8'], [11, '#ffd166']].forEach(function (r) { ctx.fillStyle = r[1]; ctx.beginPath(); ctx.ellipse(190, -10, r[0] * 0.5, r[0], 0, 0, TAU); ctx.fill(); });
+      d.text('too much', 190, -84, 10, '#3a4a5a', 700); d.text('too little', 190, 60, 10, '#3a4a5a', 700);
+      for (k = 0; k < nt; k++) { ctx.fillStyle = k < I.n('traits', 4) ? '#7d63d6' : 'rgba(125,99,214,.3)'; ctx.beginPath(); ctx.arc(232 + (k % 2) * 16, -22 + Math.floor(k / 2) * 16, 6, 0, TAU); ctx.fill(); }
+      person(ctx, -170, 80, 86, '#3a4a6a', { arms: 0.2, armR: 0.62 }); ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-150, 14, 44, -1.1, 1.1); ctx.stroke(); ctx.strokeStyle = '#e9e4d8'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-130, -25); ctx.lineTo(-150 - (u < 0.3 ? u * 40 : 0), 14); ctx.lineTo(-130, 53); ctx.stroke();
+      var p = K.clamp((u - 0.3) / 0.9, 0, 1), ax = lerp(-140, 186, p), ay = lerp(14, ty, p) - Math.sin(p * Math.PI) * 34; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax - 26, ay + (1 - p) * 2); ctx.lineTo(ax, ay); ctx.stroke(); ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.moveTo(ax + 6, ay); ctx.lineTo(ax - 4, ay - 5); ctx.lineTo(ax - 4, ay + 5); ctx.fill();
+      ctx.globalAlpha = I.has('exemplar') ? 1 : 0.35; person(ctx, -250, 80, 70, '#b5651d', { arms: 0.3 }); star(ctx, -250, 0, 5, '#b5651d', 0.2); ctx.globalAlpha = 1;
+    }
+  });
+
+  /* Care — a web, not a rule. Threads run between everyone who depends on someone; the thin ones are where a need is
+     going unheard, and the one who holds most of the threads needs holding too. */
+  tk('care-ethics', {
+    hint: 'A web of who depends on whom. Where is a thread thin — and who holds the holder?', sky: [[0, '#1c1622'], [1, '#30243a']],
+    spots: [{ id: 'people', x: 0, y: -140, below: false }, { id: 'needs', x: -110, y: 20, lx: -230, ly: 20, al: 'right' }, { id: 'missing', x: 160, y: 96, ly: 140 }, { id: 'carer', x: 0, y: 10, ly: 62 }, { id: 'response', x: 250, y: -100, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('people', 7, 4), ci = I.idx('carer'), ms = I.has('missing'), P = [];
+      for (k = 0; k < n; k++) { var a = -Math.PI / 2 + k * TAU / n; P.push([Math.cos(a) * 170, 10 + Math.sin(a) * 110]); }
+      P.forEach(function (p, i) { var thin = i === 2 && !I.has('response'); ctx.strokeStyle = K.rgba('#ffb3c7', thin ? 0.35 : 0.8); ctx.lineWidth = thin ? 1 : 2.4 + A.needs * 1.5; if (thin) ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(p[0] * 0.5, p[1] * 0.5 + 16 + (K.reduce ? 0 : Math.sin(t * 2 + i) * 3), p[0], p[1] - 20); ctx.stroke(); ctx.setLineDash([]);
+        var q = P[(i + 1) % n]; ctx.strokeStyle = 'rgba(255,179,199,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p[0], p[1] - 20); ctx.lineTo(q[0], q[1] - 20); ctx.stroke();
+        ctx.globalAlpha = i < Math.max(4, I.n('people', 7)) ? 1 : 0.3; person(ctx, p[0], p[1], i % 3 === 0 ? 30 : 44, K.PAL[i], { arms: 0.5 }); if (I.has('needs')) { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(p[0] + 16, p[1] - 44, 4, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; });
+      st.glow(0, -10, 60, '#ffb3c7', 0.3 + A.carer * 0.3); person(ctx, 0, 34, 60, '#fff3dc', { arms: 0.9, lean: ci === 2 && !K.reduce ? Math.sin(t * 2) * 0.08 : 0 }); if (ci === 0) { ctx.strokeStyle = '#9bffb4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 4, 40, 0, TAU); ctx.stroke(); }
+      ctx.globalAlpha = ms ? 1 : 0.3; person(ctx, 160, 110, 34, '#c4a6ff', {}); ctx.globalAlpha = 1; if (!ms) { ctx.strokeStyle = '#c4a6ff'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.4; ctx.strokeRect(144, 70, 32, 44); ctx.setLineDash([]); }
+      star(ctx, 250, -100, I.has('response') ? 7 : 4, I.has('response') ? '#9bffb4' : 'rgba(255,255,255,.3)', 0.3);
+    }
+  });
+
+  /* Veil of ignorance — you draw up the rules from behind a curtain, and only afterwards are you handed your place.
+     So you look hardest at the lowest step. */
+  tk('veil-design', {
+    hint: 'Write the rule from behind the curtain. You will be handed your place afterwards', sky: [[0, '#14182a'], [1, '#232a48']],
+    spots: [{ id: 'rule', x: -220, y: -40, below: false }, { id: 'positions', x: 150, y: 20, ly: -130 }, { id: 'grid', x: 150, y: 110, ly: 150 }, { id: 'pick', x: -220, y: 60, ly: 132 }, { id: 'reason', x: 0, y: 130, ly: 156 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('positions', 6, 4), g = I.has('grid'), pi = I.idx('pick'), low = n - 1;
+      for (k = 0; k < n; k++) { var x = 40 + k * (230 / (n - 1)), h = 150 - k * (120 / (n - 1)), y = 100 - h; ctx.fillStyle = K.rgba('#8fa8ff', 0.25 + (k === low ? 0.35 + A.positions * 0.2 : 0)); ctx.fillRect(x - 18, y, 36, h); person(ctx, x, y, 30, k < Math.max(4, I.n('positions', 6)) ? K.PAL[k] : 'rgba(255,255,255,.3)', {}); if (g) { ctx.fillStyle = k === low ? '#ff9f6b' : '#9bffb4'; ctx.fillRect(x - 12, 106, 24, 6 + (n - k) * 2); } }
+      if (pi >= 0 || A.pick > 0.3) { var lx = 40 + low * (230 / (n - 1)); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(lx, 54, 30, 0, TAU); ctx.stroke(); }
+      for (k = 0; k < 14; k++) { var cx = -110 + k * 9, sw = K.reduce ? 0 : Math.sin(t * 1.4 + k * 0.5) * 3; ctx.fillStyle = k % 2 ? '#4a3a6a' : '#5a4a80'; ctx.beginPath(); ctx.moveTo(cx, -150); ctx.lineTo(cx + 9, -150); ctx.lineTo(cx + 9 + sw, 120); ctx.lineTo(cx + sw, 120); ctx.fill(); } ctx.fillStyle = '#c9a23a'; ctx.fillRect(-116, -156, 138, 8);
+      person(ctx, -220, 110, 90, '#fff3dc', { arms: 0.3, armR: 0.6 }); ctx.fillStyle = '#12101e'; st.rr(-238, 30, 36, 10, 5); ctx.fill(); ctx.fillStyle = '#f3efe4'; st.rr(-190, 40, 40, 50, 3); ctx.fill(); d.text('?', -170, 20, 18, '#ffd166', 800);
+    }
+  });
+
+  /* Double effect — one act, two arrows. The good one is aimed; the bad one is seen coming but not aimed, is not the
+     road to the good, and is not the bigger of the two. Four locks, and all four must open. */
+  tk('double-effect', {
+    hint: 'One act, two arrows. Four locks — all four must open', sky: [[0, '#151826'], [1, '#262a42']],
+    spots: [{ id: 'act', x: -210, y: 10, ly: 60 }, { id: 'good', x: 150, y: -80, lx: 230, ly: -110, al: 'left' }, { id: 'bad', x: 150, y: 96, lx: 230, ly: 124, al: 'left' }, { id: 'conds', x: -30, y: 130, ly: 158 }, { id: 'verdict', x: -240, y: -120, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, C = (st.by.conds.options || []).map(function (o) { return I.on('conds', o[0]); }), open = C.filter(Boolean).length, vi = I.idx('verdict');
+      st.glow(-210, 10, 50, '#ffffff', 0.25 + A.act * 0.3); ctx.fillStyle = '#e8b796'; st.rr(-236, -10, 52, 40, 12); ctx.fill();
+      d.arrow(-176, 0, 136, -76, '#9bffb4', 5 + A.good * 3); st.glow(150, -80, 40, '#9bffb4', 0.4); ctx.fillStyle = '#9bffb4'; ctx.beginPath(); ctx.arc(150, -80, 14, 0, TAU); ctx.fill(); d.text('aimed at', -10, -62, 10, '#9bffb4', 700);
+      d.arrow(-176, 20, 136, 92, '#ff9f8a', 3 + A.bad * 3, [9, 8]); ctx.fillStyle = '#ff9f8a'; ctx.beginPath(); ctx.arc(150, 96, 11 + (C[3] ? 0 : 6), 0, TAU); ctx.fill(); d.text('foreseen, not aimed', -10, 76, 10, '#ffb0a0', 700);
+      if (!C[2] && A.conds > 0.3) d.arrow(150, 80, 150, -62, 'rgba(255,255,255,.5)', 1.6, [3, 4]);
+      for (k = 0; k < 4; k++) { var x = -90 + k * 40, on = C[k] || (k === 3 && C[4]); ctx.strokeStyle = on ? '#9bffb4' : '#8a93a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + (on ? 6 : 0), 116, 8, Math.PI, 0); ctx.stroke(); ctx.fillStyle = on ? '#9bffb4' : '#8a93a8'; st.rr(x - 11, 116, 22, 18, 3); ctx.fill(); }
+      d.text(vi < 0 ? 'permitted?' : ['permitted', 'unclear', 'not permitted'][vi], -240, -98, 11, vi === 0 ? '#9bffb4' : vi === 2 ? '#ff9f8a' : 'rgba(255,255,255,.6)', 700);
+    }
+  });
+
+  /* Harm principle — a fence between houses. What I do in my own garden is mine; the line that matters is where it
+     reaches over the fence onto someone who did not agree to it. */
+  tk('harm-principle-test', {
+    hint: 'My own garden is mine. Does it reach over the fence — onto someone who did not agree?', sky: [[0, '#8fc8ea'], [0.62, '#dcefe6'], [0.62, '#6aa85a'], [1, '#3a7a3a']], light: true,
+    spots: [{ id: 'restriction', x: 0, y: -130, below: false }, { id: 'who', x: 150, y: 40, ly: 130 }, { id: 'harm', x: 30, y: -20, ly: -60 }, { id: 'consent', x: 150, y: -40, lx: 250, ly: -40, al: 'right' }, { id: 'verdict', x: -250, y: 130 }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, wi = I.idx('who'), ci = I.idx('consent'), over = wi !== 0, vi = I.idx('verdict');
+      ctx.fillStyle = '#c98a5a'; ctx.fillRect(-250, -20, 90, 70); ctx.fillStyle = '#8a4a3a'; ctx.beginPath(); ctx.moveTo(-262, -20); ctx.lineTo(-205, -64); ctx.lineTo(-148, -20); ctx.fill(); ctx.fillStyle = '#d9c4a3'; ctx.fillRect(160, -20, 90, 70); ctx.fillStyle = '#5a6a8a'; ctx.beginPath(); ctx.moveTo(148, -20); ctx.lineTo(205, -64); ctx.lineTo(262, -20); ctx.fill();
+      for (k = 0; k < 9; k++) { ctx.fillStyle = '#f3efe4'; ctx.fillRect(-8 + 0, -30 + k * 14, 16, 10); } ctx.fillStyle = '#f3efe4'; ctx.fillRect(-4, -40, 8, 140);
+      person(ctx, -90, 70, 60, '#3a4a6a', { arms: 0.6 }); ctx.fillStyle = '#ff7a2e'; ctx.beginPath(); ctx.moveTo(-70, 70); ctx.quadraticCurveTo(-56, 30 + Math.sin(t * 8) * 4, -42, 70); ctx.fill();
+      for (k = 0; k < 7; k++) { var u = K.reduce ? k / 7 : (t * 0.15 + k / 7) % 1, sx = -56 + u * (over ? 230 : 50), sy = 30 - u * 70 + Math.sin(u * 9 + k) * 6; ctx.fillStyle = 'rgba(90,90,100,' + (1 - u) * 0.6 + ')'; ctx.beginPath(); ctx.arc(sx, sy, 9 + u * 14, 0, TAU); ctx.fill(); }
+      person(ctx, 150, 70, 60, ci === 0 ? '#2f7a4a' : '#8a3a4a', { arms: over && ci !== 0 ? 0.9 : 0.3 }); d.text(ci < 0 ? 'agreed?' : ci === 0 ? 'agreed' : 'did not agree', 150, -90, 10.5, '#2a3a5a', 700);
+      ctx.fillStyle = vi < 0 ? 'rgba(27,32,54,.25)' : ['#2f7a4a', '#b58a1a', '#a03a3a'][vi]; st.rr(-274, 104, 48, 22, 5); ctx.fill();
+    }
+  });
+
+  /* Social contract — everyone lays something down on the table (a freedom) and takes something up (a protection).
+     Look at what each party gives and gets; and look at the dark outside the door, which is what there is without it. */
+  tk('social-contract', {
+    hint: 'What does each lay down, and what does each take up? And what is outside the door?', sky: [[0, '#16141e'], [1, '#2a2632']],
+    spots: [{ id: 'rule', x: 0, y: 10, ly: 60 }, { id: 'without', x: -250, y: -40, below: false }, { id: 'parties', x: 0, y: -130, below: false }, { id: 'grid', x: 150, y: 96, ly: 140 }, { id: 'verdict', x: 250, y: -110, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, n = I.n('parties', 6, 3), g = I.has('grid'), vi = I.idx('verdict'), wo = I.has('without') ? 1 : A.without;
+      ctx.fillStyle = '#07060a'; st.rr(-290, -110, 80, 200, 6); ctx.fill(); for (k = 0; k < 6; k++) { ctx.strokeStyle = 'rgba(170,195,235,' + (0.2 + wo * 0.5) + ')'; ctx.lineWidth = 1.4; var rx = -280 + (k * 13 % 60), ry = -100 + ((k * 41 + t * 120) % 180); ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 10); ctx.stroke(); } ctx.fillStyle = 'rgba(255,60,50,' + (0.3 + wo * 0.5) + ')'; ctx.beginPath(); ctx.arc(-262, 0, 2.5, 0, TAU); ctx.arc(-250, 0, 2.5, 0, TAU); ctx.fill();
+      st.glow(0, 0, 200, '#ffcf8a', 0.18); ctx.fillStyle = '#8a6240'; ctx.beginPath(); ctx.ellipse(0, 20, 150, 56, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#f3efe4'; st.rr(-30, -4, 60, 40, 3); ctx.fill(); ctx.fillStyle = '#e8566c'; ctx.beginPath(); ctx.arc(18, 26, 7, 0, TAU); ctx.fill();
+      for (k = 0; k < n; k++) { var a = -Math.PI + (k + 0.5) * Math.PI / n, x = Math.cos(a) * 180, y = 10 + Math.sin(a) * 90, on = k < Math.max(3, I.n('parties', 6)); ctx.globalAlpha = on ? 1 : 0.3; person(ctx, x, y + 20, 50, K.PAL[k], { arms: 0.4 });
+        if (g) { var u = K.reduce ? 0.5 : (t * 0.3 + k * 0.2) % 1; ctx.fillStyle = '#ff9f6b'; ctx.beginPath(); ctx.arc(lerp(x, 0, u), lerp(y - 10, 10, u), 4, 0, TAU); ctx.fill(); ctx.fillStyle = '#9bffb4'; ctx.fillRect(lerp(0, x, u) - 4, lerp(20, y, u) - 4, 8, 8); } } ctx.globalAlpha = 1;
+      d.text('gives ●   gets ■', 150, 110, 10, 'rgba(255,255,255,.6)'); ctx.fillStyle = vi < 0 ? 'rgba(255,255,255,.2)' : ['#9bffb4', '#ffd166', '#ff7a6a'][vi]; st.rr(228, -122, 44, 22, 5); ctx.fill();
+    }
+  });
+
+  /* Legitimacy — a seat of power on legs. Some legs are reasons to accept it as rightful: custom, law, the person,
+     consent, results. Fear is not a leg; it is a rope holding the seat up from above. */
+  tk('legitimacy', {
+    hint: 'What does the seat stand on? Fear is not a leg — it is a rope from above', sky: [[0, '#171522'], [0.84, '#2a2638'], [0.84, '#2c2824'], [1, '#1a1816']],
+    spots: [{ id: 'authority', x: 0, y: -80, ly: -150 }, { id: 'sources', x: 0, y: 70, ly: 150 }, { id: 'process', x: -250, y: 20, ly: 60 }, { id: 'why', x: 220, y: 80, ly: 150 }, { id: 'verdict', x: 250, y: -110, below: false }],
+    draw: function (e, I, d, st, ctx, K) {
+      var t = e.t, A = e.act, k, S = (st.by.sources.options || []).map(function (o) { return I.on('sources', o[0]); }), legs = S.filter(Boolean).length, pi = I.idx('process'), vi = I.idx('verdict'), wob = legs < 2 && !K.reduce ? Math.sin(t * 2.6) * 0.05 : 0;
+      ctx.strokeStyle = 'rgba(255,90,80,' + (legs < 2 ? 0.8 : 0.25) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-50, -200); ctx.lineTo(-50, -60); ctx.moveTo(50, -200); ctx.lineTo(50, -60); ctx.stroke();
+      ctx.save(); ctx.translate(0, 110); ctx.rotate(wob); ctx.translate(0, -110);
+      ctx.fillStyle = '#c9a23a'; st.rr(-80, -30, 160, 16, 4); ctx.fill(); ctx.fillStyle = '#8a3a4a'; st.rr(-50, -110, 100, 80, 10); ctx.fill(); ctx.fillStyle = '#c9a23a'; ctx.beginPath(); ctx.moveTo(-30, -110); ctx.lineTo(-20, -130); ctx.lineTo(-8, -114); ctx.lineTo(0, -134); ctx.lineTo(8, -114); ctx.lineTo(20, -130); ctx.lineTo(30, -110); ctx.fill(); person(ctx, 0, -30, 60, '#fff3dc', { arms: 0.3 });
+      S.forEach(function (on, i) { var x = -70 + i * (140 / Math.max(1, S.length - 1)); ctx.strokeStyle = on ? K.PAL[i] : 'rgba(255,255,255,.1)'; ctx.lineWidth = 9; ctx.lineCap = 'butt'; if (!on) ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(x, -14); ctx.lineTo(x * 1.25, 110); ctx.stroke(); ctx.setLineDash([]); });
+      ctx.restore();
+      for (k = 0; k < 5; k++) person(ctx, 180 + k * 20, 110, 30, 'rgba(185,194,214,.7)', { lean: I.has('why') ? 0 : 0.25 });
+      ctx.strokeStyle = pi < 0 ? 'rgba(255,255,255,.3)' : pi === 0 ? '#9bffb4' : '#ffb347'; ctx.lineWidth = 3; ctx.strokeRect(-270, 0, 40, 30); ctx.beginPath(); ctx.moveTo(-258, 0); ctx.lineTo(-258, -8); ctx.lineTo(-242, -8); ctx.lineTo(-242, 0); ctx.stroke();
+      ctx.fillStyle = vi < 0 ? 'rgba(255,255,255,.2)' : ['#9bffb4', '#ffd166', '#ff7a6a'][vi]; st.rr(228, -122, 44, 22, 5); ctx.fill();
+    }
+  });
+
   // END FIGURES
   root.MinestModelFigures = { ids: ids, has: function (id) { return ids.indexOf(id) >= 0; } };
 })(typeof window !== 'undefined' ? window : this);
