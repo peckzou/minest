@@ -59,7 +59,7 @@ export default defineRule({
                     if (verge(c, d) !== NO_CELL) want.push(d);
                     else if (verge(c, opposite(d)) !== NO_CELL && !sides(c).includes(opposite(d))) want.push(opposite(d));
                 }
-                if (want.length) hedged.set(c, want);
+                if (want.length && Math.floor((keyX(c) + keyZ(c)) / 6) % 3 === 0) hedged.set(c, want);
             }
         }
         const isHedged = (c, d)=>c !== NO_CELL && (hedged.get(c)?.includes(d) ?? false);

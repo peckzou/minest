@@ -227,7 +227,7 @@ test('the ground has hills and valleys, and no column is a cliff for a street', 
   const have = [...levels.keys()].sort((a, b) => a - b);
   assert.ok(have.length >= 5, 'levels in the town block: ' + have.join());
   assert.ok(have[have.length - 1] - have[0] >= 5, 'the relief is at least 5 levels high: ' + have.join());
-  for (const h of have) if (h >= 2 && h <= 5) assert.ok(levels.get(h) > 100, `level ${h} is a real stretch of ground`);
+  for (const h of have) if (h >= 2 && h <= 4) assert.ok(levels.get(h) > 100, `level ${h} is a real stretch of ground`);
   assert.strictEqual(steep, 0, 'neighbouring land columns differ by at most one level');
   // a mountain: a summit of 6 or more somewhere in the block
   assert.ok(have[have.length - 1] >= 6, 'a mountain top');

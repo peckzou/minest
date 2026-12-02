@@ -94,7 +94,8 @@ export default defineRule<Placed[]>({
           if (verge(c, d) !== NO_CELL) want.push(d);
           else if (verge(c, opposite(d)) !== NO_CELL && !sides(c).includes(opposite(d))) want.push(opposite(d));
         }
-        if (want.length) hedged.set(c, want);
+        // minest: a hedgerow only along every third stretch of six cells, so a long lane is not walled in.
+        if (want.length && Math.floor((keyX(c) + keyZ(c)) / 6) % 3 === 0) hedged.set(c, want);
       }
     }
     const isHedged = (c: CellKey, d: Dir4): boolean => c !== NO_CELL && (hedged.get(c)?.includes(d) ?? false);

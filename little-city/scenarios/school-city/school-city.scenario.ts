@@ -91,17 +91,15 @@ export default scenario({
         }
       }
     };
-    // Fenced yard of a school: from the street's side of the house out to 3 rows beyond it.
-    // Neighbouring yards share the fence between them.
+    // The yard of a school is open lawn; only a low fence runs along the street's face of it (no fence on the other
+    // three sides, so no yard is shut in and the overview stays free of ink lines).
     const fenceSide = (x: number, z: number, side: 'N' | 'E' | 'S' | 'W'): void => {
       if (!b.world.edges.has(b.edgeAt(x, z, side))) b.fenceEdge(x, z, side);
     };
     const yard = (s: Slot): void => {
-      const z0 = s.yard === 'N' ? s.z - 3 : s.z;
-      const z1 = s.yard === 'N' ? s.z + s.d - 1 : s.z + s.d + 2;
       const x0 = s.x - 1, x1 = s.x + s.w;
-      for (let x = x0; x <= x1; x++) fenceSide(x, z0, 'N'), fenceSide(x, z1, 'S');
-      for (let z = z0; z <= z1; z++) fenceSide(x0, z, 'W'), fenceSide(x1, z, 'E');
+      if (s.yard === 'N') for (let x = x0; x <= x1; x++) fenceSide(x, s.z + s.d - 1, 'S');
+      else for (let x = x0; x <= x1; x++) fenceSide(x, s.z, 'N');
     };
 
     // Campuses (R-S01): 6 columns between buildings keep them separate.

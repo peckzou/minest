@@ -3,7 +3,8 @@
 // town's flat lots it works out the height every column should have. The scenario then raises and digs the land to it, a
 // level at a time (scenarios/school-city).
 //
-//   1. A smooth height field: gentle waves, a mountain in the north-west, hills round the town, a valley along the avenue.
+//   1. A smooth height field: a broad plain at level 3, a mountain in the north-west, low hills and valleys of one level
+//      with long gentle faces (few steps, so few ink outlines and retaining walls).
 //   2. Near the sea it falls to the shore (a column beside open water is at most 2 high), so no cliff meets the beach.
 //   3. Every flat lot (a building with its yard, a bay of a school mall) is levelled to one height, the field's mean there.
 //   4. Between lots the ground is eased so that no two neighbouring columns differ by more than one level: every street
@@ -25,20 +26,20 @@ export interface ReliefInput {
 
 /** [x, z, height, radius]: a smooth hill (a negative height is a valley). */
 const BUMPS: readonly (readonly [number, number, number, number])[] = [
-  [24, 44, 7.5, 20],   // the mountain in the north-west
-  [122, 50, 4.5, 22],  // a long hill in the north-east
-  [50, 93, 4, 15],     // a hill between the two bands of campuses, west
-  [112, 92, 4.5, 16],  // and east
-  [30, 128, 4, 20],    // the south-west headland
-  [126, 126, 4.5, 20], // the south-east headland
-  [76, 100, -2, 26],   // a valley along the avenue in the south
-  [76, 78, -1.5, 18],  // and a smaller one by the campuses
-  [140, 60, 1.5, 12],  // the headland of the lighthouse
+  [24, 44, 5.6, 22],   // the mountain in the north-west
+  [122, 50, 0.7, 28],  // a long hill in the north-east
+  [50, 93, 0.7, 20],   // a hill between the two bands of campuses, west
+  [112, 92, 0.8, 20],  // and east
+  [30, 128, 1.0, 24],  // the south-west headland
+  [126, 126, 1.0, 24], // the south-east headland
+  [76, 100, -0.45, 28],   // a valley along the avenue in the south
+  [76, 78, -0.4, 20],  // and a smaller one by the campuses
+  [140, 60, 0.8, 12],  // the headland of the lighthouse
 ];
 
 /** The designed height before lots and slopes: a real number, 1 or more. */
 export function field(x: number, z: number): number {
-  let h = 2.4 + 1.5 * Math.sin(x / 14 + 1) * Math.cos(z / 11);
+  let h = 2.9 + 0.2 * Math.sin(x / 30 + 1) * Math.cos(z / 26);
   for (const [bx, bz, amp, r] of BUMPS) {
     const d2 = (x - bx) ** 2 + (z - bz) ** 2;
     h += amp * Math.exp(-d2 / (2 * (r / 2) ** 2));
@@ -129,6 +130,7 @@ export function designRelief(inp: ReliefInput): Int8Array {
     }
   }
   // Ease the free land so that neighbours differ by at most one level (the lots stay as they are).
+  let converged = false;
   for (let pass = 0; pass < 300; pass++) {
     let changed = false;
     for (let k = 0; k < 2; k++) {
@@ -153,7 +155,11 @@ export function designRelief(inp: ReliefInput): Int8Array {
         }
       }
     }
-    if (!changed) break;
+    if (!changed) {
+      converged = true;
+      break;
+    }
   }
+  if (!converged) throw new Error('school-relief: the ground did not ease to single steps in 300 passes');
   return T;
 }

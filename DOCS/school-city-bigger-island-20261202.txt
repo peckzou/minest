@@ -113,3 +113,22 @@ NUMBERS  resolve of the preset town 1.05 s before, about 1.7 s now; build-static
 NOT VERIFIED  No screenshot: headless Chrome crashes in this sandbox, and the browser tool cannot reach a local server. The
   shapes, the relief and the streets were checked as maps (ASCII height map, slot tables) and by the tests above.
   tsc, eslint and vitest do not run here.
+
+CALMER OVERVIEW (school-city-beautiful FEAT-001, 2026-12-05)
+  Problem: the renderer draws an ink outline at every depth jump and every fence, so the default view was dark with black
+  lines, and every school stood in a fenced yard.
+  Changes:
+  - school-relief.ts: a broad plain at level 3 (wave 0.2), hills of 0.7 to 1.0 level, valleys of 0.4, the mountain 5.6
+    (summit 6 to 7). Same guarantees as before (one level per lot, one step between neighbours); when the easing does not
+    converge in 300 passes it now throws instead of stopping silently.
+  - school-city.scenario.ts: a yard is open lawn; one low fence runs along the street face only (before: four sides).
+  - U13.country-lanes (upstream rule): hedgerow on every third stretch of six cells of a country lane.
+  - tests/school-city/variety.test.cjs: the "real stretch of ground" check covers levels 2 to 4 (level 5 is now a hilltop).
+  Measured in the resolved town (town block, node script on school-city/):
+                          before (cbdd7925)   after
+    fence edges                 690             182
+    height jumps (column pairs) 2936           1402   (-52 percent)
+    retaining walls             250              85
+    hedges                      709             422
+    levels in the block      1 to 7          1 to 7 (9040 columns at 3, 2063 at 4, 1249 at 2)
+  The 73 schools keep their slots and roles. Tests: school-city 102 pass, city-mode 16 pass.

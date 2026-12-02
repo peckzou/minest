@@ -2,60 +2,60 @@ const BUMPS = [
     [
         24,
         44,
-        7.5,
-        20
+        5.6,
+        22
     ],
     [
         122,
         50,
-        4.5,
-        22
+        0.7,
+        28
     ],
     [
         50,
         93,
-        4,
-        15
+        0.7,
+        20
     ],
     [
         112,
         92,
-        4.5,
-        16
+        0.8,
+        20
     ],
     [
         30,
         128,
-        4,
-        20
+        1.0,
+        24
     ],
     [
         126,
         126,
-        4.5,
-        20
+        1.0,
+        24
     ],
     [
         76,
         100,
-        -2,
-        26
+        -0.45,
+        28
     ],
     [
         76,
         78,
-        -1.5,
-        18
+        -0.4,
+        20
     ],
     [
         140,
         60,
-        1.5,
+        0.8,
         12
     ]
 ];
 export function field(x, z) {
-    let h = 2.4 + 1.5 * Math.sin(x / 14 + 1) * Math.cos(z / 11);
+    let h = 2.9 + 0.2 * Math.sin(x / 30 + 1) * Math.cos(z / 26);
     for (const [bx, bz, amp, r] of BUMPS){
         const d2 = (x - bx) ** 2 + (z - bz) ** 2;
         h += amp * Math.exp(-d2 / (2 * (r / 2) ** 2));
@@ -151,6 +151,7 @@ export function designRelief(inp) {
             }
         }
     }
+    let converged = false;
     for(let pass = 0; pass < 300; pass++){
         let changed = false;
         for(let k = 0; k < 2; k++){
@@ -192,7 +193,11 @@ export function designRelief(inp) {
                 }
             }
         }
-        if (!changed) break;
+        if (!changed) {
+            converged = true;
+            break;
+        }
     }
+    if (!converged) throw new Error('school-relief: the ground did not ease to single steps in 300 passes');
     return T;
 }
