@@ -342,6 +342,7 @@ body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
 #hudKeys #sfxKey svg{display:block}
 #deskFocus button{transition:color .16s ease,background-color .16s ease,box-shadow .16s ease,transform .12s ease}
 #deskFocus button:active{transform:scale(.96)}
+@media (max-width:560px){body.hints #hint{display:block!important;bottom:calc(214px + var(--tkbh,0px))!important;font-size:12px;white-space:normal;text-align:center}body.hints.ws-holo #hint,body.hints.tkb #hint{display:none!important}}
 @media (hover:none){#deskFocus button:hover{color:rgba(241,231,216,.78);background:none}#deskFocus button.on:hover{color:#fff;background:color-mix(in srgb,var(--g) 32%,rgba(38,24,12,.95))}}
 @media (max-width:560px){
   .panel{max-height:calc(100dvh - var(--ctlh)*2 - 210px)}
@@ -358,6 +359,7 @@ body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
 @media (pointer:coarse){#wsSwitch button{min-height:34px;padding:0 13px}}
 @media (max-width:560px){#viewBtn{position:relative;top:38px}}
 body.ws-wood{--ink:#f1e7d8;--dim:rgba(241,231,216,.52);--faint:rgba(241,231,216,.16);--g:#ff5a2a;--panel:rgba(18,12,8,.76);--warn:#ffb36b}
+#holoKeys{display:none}body.ws-holo #holoKeys{display:inline-block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tkbh,0px) + max(46px,env(safe-area-inset-bottom) + 40px));z-index:6;white-space:nowrap}
 body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{display:none!important}
 </style>
 </head>
@@ -368,7 +370,7 @@ body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{di
 <div class="hud i" id="tabs"><button class="b" id="tabLists" type="button" tabindex="-1">Lists <span id="listN"></span></button><button class="b" id="tabCards" type="button" tabindex="-1">Cards <span id="cardN"></span></button><button class="b" id="tabInv" type="button" tabindex="-1">Inventory <span id="invN"></span></button><button class="b" id="tabGal" type="button" tabindex="-1">Gallery <span id="galN"></span></button></div>
 <div class="hud i" id="hudKeys"><button class="b on" id="sfxKey" type="button" tabindex="-1" aria-pressed="true" aria-label="Toggle mechanical sound effects" title="Mechanical sound effects"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></button><button class="b" id="hintKey" type="button" tabindex="-1" aria-pressed="false" aria-label="Show hints" title="Hints">?</button><button class="b" id="hudKey" type="button" tabindex="-1" aria-pressed="false" aria-label="Hide the controls" title="Hide / show the controls">◐</button></div>
 <div class="hud i" id="ctl">
-  <div class="row"><button class="b" id="viewBtn" type="button" tabindex="-1" title="Tab">View · 3rd</button></div>
+  <div class="row"><button class="b" id="viewBtn" type="button" tabindex="-1" title="Tab">View · 3rd</button><button class="b" id="holoKeys" type="button" tabindex="-1">⌨ 输入文字</button></div>
   <div class="row" id="modes"><span class="lab">Pipe wall</span></div>
   <div class="row" id="gas"><button class="b" type="button" tabindex="-1" data-gas="neon" title="Neon">NE</button><button class="b" type="button" tabindex="-1" data-gas="argon" title="Argon">AR</button><button class="b" type="button" tabindex="-1" data-gas="helium" title="Helium">HE</button><button class="b" type="button" tabindex="-1" data-gas="xenon" title="Xenon">XE</button></div>
 </div>
@@ -1670,7 +1672,7 @@ function printGlyph(def, ch) {
 }
 /** a line material that only shows ABOVE uCut (object y): the filament not yet fused */
 function lineAboveMat(u) {
-  const m = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+  const m = new THREE.LineBasicMaterial({ color: TECH ? 0x9fb4bf : 0xffffff, transparent: true, opacity: TECH ? 0.55 : 0.92 });
   m.onBeforeCompile = sh => { sh.uniforms.uCut = u;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLY = transformed.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLY; uniform float uCut;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vLY < uCut) discard;'); };
@@ -1680,7 +1682,7 @@ const printHeadGeo = new THREE.CylinderGeometry(0.05, 0.034, 0.2, 16).translate(
 class PrintLetter extends CraftLetter {
   constructor(ch, def, x, gasKey) {
     super('print', ch, def, x, gasKey); this.formDur = 1.5 + 0.35 * def.G; this.F = null; this.keys = { sk: -1, su: -1 };
-    this.mat = this.own(clipMaterial({ color: 0xb9bbb8, roughness: 0.78, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.35 }, 'print')); this.cu = this.mat.userData.u; this.cu.uRidge.value = 0.35;
+    this.mat = this.own(clipMaterial({ color: 0xb9bbb8, roughness: 0.78, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.35 }, 'print')); this.cu = this.mat.userData.u; this.cu.uRidge.value = TECH ? 0.7 : 0.35;
     this.head = new THREE.Group();
     const steel = this.own(new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.36, metalness: 0.9 })), steelL = this.own(new THREE.MeshStandardMaterial({ color: 0x8e959c, roughness: 0.3, metalness: 0.95 }));
     this.tipMat = this.own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -1691,7 +1693,8 @@ class PrintLetter extends CraftLetter {
     this.goal = V(def.cx, BASE_Y + SIZE + 1.4, 0.2); this.tip = this.goal.clone(); this.lay = V();
     this.gas.light = [0.92, 0.95, 1.0]; this.tint(this.gasKey); this.ensure();
   }
-  tint(k) { this.mat.color.copy(tintOf('print', k, this.customHex)); }
+  // The tech room's light is ~2× the wood room's: untoned, pale filament clips to flat white and a row of letters reads as one blob.
+  tint(k) { this.mat.color.copy(tintOf('print', k, this.customHex)); if (TECH) this.mat.color.multiplyScalar(0.36); }
   ensure() {   // the toolpaths need the font; until it has loaded the letter waits in 'stand' (the head hovers)
     if (this.F) return true; const F = printGlyph(this.def, this.ch); if (!F) return false; this.F = F;
     if (F.empty) return true;
@@ -3022,6 +3025,17 @@ const STATION = { x: -1.86, z: 0.84, stand: { x: -1.86, z: 1.42 }, y: 0.98 };
 const flow = { phase: 'type', draft: '', order: [], auto: false, ctl: { lever: false, valve: false, sw: false }, autoT: 0, packing: false, walkT: 0 };
 const ctlOn = k => !!flow.ctl[k];
 const ctlSpec = () => CTRL[cur.mode] || CTRL.neon;
+const CTRL_ZH = { BEND: '弯管', GAS: '充气', POWER: '电源', FEED: '送料', COOL: '冷却', CHISEL: '凿刻', POLISH: '抛光', CLAMP: '夹紧', DROP: '吊装', WIRE: '接线', LIGHTS: '点灯', MAGNET: '磁吸', SET: '定型', PAINT: '上色', STAGE: '升台', STACK: '砌叠', GLUE: '粘合', FREEZE: '冻结', MIST: '喷雾', CHILL: '制冷', GILD: '描金', CARVE: '刻符', CHARGE: '注能', CORE: '核心', SEED: '播种', WEAVE: '编织', PRINT: '印刷', FINISH: '覆膜', GLOW: '辉光', ETCH: '蚀刻', LASER: '激光', PACK: '装箱' };
+const ctlZh = k => k === 'pack' ? '装箱' : CTRL_ZH[ctlSpec()[k][0]] || ctlSpec()[k][0];
+const CTL_VERB = { lever: '按住拉杆', valve: '拧开阀门', sw: '拨动开关', pack: '拉下绿色拉杆' };
+/* which station control the current letter is waiting for, in the craft's own order */
+function nextCtl() {
+  if (flow.phase !== 'work' || flow.packing) return null;
+  const spec = ctlSpec(), pending = cur.tubes.filter(L => !L.settled);
+  if (pending.some(L => L.state === 'queued' || letterPhase(L) === 'make')) return spec.make.find(k => k !== 'lever' && !flow.ctl[k]) || (flow.ctl.lever ? null : 'lever');
+  if (pending.length) return spec.finish.find(k => !flow.ctl[k]) || null;
+  return packReady() ? 'pack' : null;
+}
 /** the gate a sculpture's letters wait behind while the station is worked by hand */
 const stationGate = { make: () => flow.phase === 'work' && ctlSpec().make.every(ctlOn), finish: () => flow.phase === 'work' && ctlSpec().finish.every(ctlOn) };
 function letterPhase(L) { const s = L.state; return s === 'stand' || s === 'form' ? 'make' : s === 'energise' || s === 'flicker' || s === 'spread' || s === 'settle' ? 'finish' : 'other'; }
@@ -3037,9 +3051,9 @@ const station = (() => {
   panel.scale.setScalar(1.34);
   mesh(B(0.66, 0.055, 0.32), M.walnut, panel, 0, 0, 0); mesh(B(0.68, 0.014, 0.34), M.brass, panel, 0, -0.03, 0);
   const lampMat = () => new THREE.MeshStandardMaterial({ color: 0x220a04, emissive: 0x000000, roughness: 0.3 });
-  const plateC = document.createElement('canvas'); plateC.width = 512; plateC.height = 64; const plateTex = new THREE.CanvasTexture(plateC); plateTex.colorSpace = THREE.SRGBColorSpace;
-  const plate = mesh(new THREE.PlaneGeometry(0.6, 0.075), std({ map: plateTex, roughness: 0.4, metalness: 0.5 }), panel, 0, 0.027, 0.11); plate.rotation.x = -Math.PI / 2;
-  const ctl = {};
+  const plateC = document.createElement('canvas'); plateC.width = 512; plateC.height = 96; const plateTex = new THREE.CanvasTexture(plateC); plateTex.colorSpace = THREE.SRGBColorSpace;
+  const plate = mesh(new THREE.PlaneGeometry(0.6, 0.1125), std({ map: plateTex, roughness: 0.4, metalness: 0.5 }), panel, 0, 0.027, 0.11); plate.rotation.x = -Math.PI / 2;
+  const ctl = {}; let blinkT = 0;
   const at = x => ({ x, y: 0.03, z: -0.02 });
   { // the making lever: a pivot, a rod, a red ball
     const p = new THREE.Group(); p.position.set(-0.22, 0.03, -0.02); panel.add(p); mesh(B(0.07, 0.03, 0.1), M.iron, p, 0, 0, 0);
@@ -3087,8 +3101,12 @@ const station = (() => {
   const picks = [['lever', ctl.lever.knob], ['valve', ctl.valve.knob], ['sw', ctl.sw.knob], ['pack', ctl.pack.knob]];
   for (const [k, m] of picks) m.userData.ctl = k;
   function plateText(spec) {
-    const x = plateC.getContext('2d'); x.fillStyle = '#6b4d1c'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#f3dfae'; x.font = '700 21px "Courier New", monospace'; x.textAlign = 'center';
-    [[spec.lever, 0.14], [spec.valve, 0.38], [spec.sw, 0.63], [['PACK'], 0.87]].forEach(([l, f]) => { x.fillText(l[0], 512 * f, 40); });
+    const x = plateC.getContext('2d'); x.fillStyle = '#6b4d1c'; x.fillRect(0, 0, 512, 96); x.textAlign = 'center';
+    const order = [...spec.make, ...spec.finish.filter(k => !spec.make.includes(k)), 'pack'];
+    [[spec.lever, 0.14, 'lever'], [spec.valve, 0.38, 'valve'], [spec.sw, 0.63, 'sw'], [['PACK'], 0.87, 'pack']].forEach(([l, f, k]) => {
+      x.fillStyle = '#f3dfae'; x.font = '700 34px "PingFang SC", "Noto Sans CJK SC", sans-serif'; x.fillText(`${order.indexOf(k) + 1} ${CTRL_ZH[l[0]] || l[0]}`, 512 * f, 44);
+      x.fillStyle = '#d9bd7c'; x.font = '700 19px "Courier New", monospace'; x.fillText(l[0], 512 * f, 78);
+    });
     plateTex.needsUpdate = true;
   }
   return {
@@ -3102,6 +3120,9 @@ const station = (() => {
       const lit = (o, on, c) => o.lamp.material.emissive.setHex(on ? c : 0x000000);
       lit(L, flow.ctl.lever, 0xff4a1c); lit(W, flow.ctl.valve, 0x55c8ff); lit(SW, flow.ctl.sw, 0xffd257);
       lit(PK, flow.phase === 'work' && packReady(), 0x48ff7a);
+      const nx = nextCtl(); blinkT += dt;
+      if (nx && (reduce || blinkT % 0.7 < 0.4)) ctl[nx].lamp.material.emissive.setHex(0xffffff);
+      for (const k in ctl) { const sc = k === nx ? 1.9 : 1; ctl[k].lamp.scale.setScalar(sc); }
     },
   };
 })();
@@ -3649,6 +3670,7 @@ function draftType(raw) {
 }
 function draftBack() { if (!flow.draft) { if (flow.order.length) { flow.draft = flow.order.pop(); draftShow(); return true; } return false; } flow.draft = flow.draft.slice(0, -1); tw.press('⌫'); hero.press('⌫'); draftShow(); return true; }
 function draftReturn() {
+  if (WS === 'holo') { setKeys(false); return; }   // the holo console makes the draft itself: there is no order sheet to hand over
   const w = flow.draft.trim();
   if (w) { if (flow.order.length >= 200) { notice('200 words per list'); return; } flow.order.push(w); flow.draft = ''; tw.ret(); draftShow(); return; }
   handOver();
@@ -3737,10 +3759,16 @@ function autoStep(dt) {
 }
 function flowUpdate(dt) {
   station.update(dt); autoStep(dt); stepPath();
+  if (flow.phase === 'work') { const k = nextCtl(); if (k !== _hintCtl) { _hintCtl = k; $('hint').textContent = workHint(); } }
   if (flow.phase === 'walk' && hero.arrived) beginWork();
   if (flow.phase === 'back' && hero.arrived) { flow.phase = 'type'; renderFlow(); draftShow(); }
 }
 
+function workHint() {
+  const k = nextCtl(), spec = ctlSpec(), order = [...spec.make, ...spec.finish.filter(x => !spec.make.includes(x)), 'pack'];
+  return k ? `第 4 步 · 制作 ${order.indexOf(k) + 1}/${order.length}：${CTL_VERB[k]}「${ctlZh(k)}」` : '第 4 步 · 制作中…';
+}
+let _hintCtl;
 /* the HUD: what to do next, and the station's controls as big touch buttons */
 function renderFlow() {
   const el = $('flow'); if (!el) return; const P = flow.phase, spec = ctlSpec();
@@ -3753,14 +3781,14 @@ function renderFlow() {
       + (canStart ? btn('start', `START`, false, 'wide', 'go') : '')
       + btn('auto', 'AUTO', flow.auto, '', 'auto');
   } else if (P === 'work') {
-    const lbl = k => `${spec[k][0]}`;
+    const lbl = k => ctlZh(k);
     hud = btn('lever', lbl('lever'), flow.ctl.lever, 'hold', 'lever') + btn('valve', lbl('valve'), flow.ctl.valve, '', 'valve') + btn('sw', lbl('sw'), flow.ctl.sw, '', 'toggle')
-      + btn('pack', 'PACK', false, packReady() ? 'ready' : '', 'pack') + btn('auto', 'AUTO', flow.auto, '', 'auto') + btn('stop', 'BACK', false, '', 'key');
+      + btn('pack', '装箱', false, packReady() ? 'ready' : '', 'pack') + btn('auto', 'AUTO', flow.auto, '', 'auto') + btn('stop', 'BACK', false, '', 'key');
   } else if (P === 'gallery' && flow.roam) hud = `<span class="walk tip">Tap the floor to walk · drag to look round</span>` + btn('home', 'SIT DOWN', false, 'wide', 'key');
   else hud = `<span class="walk">${P === 'walk' ? 'Taking the list to the station…' : P === 'gallery' ? flow.awayText || 'At the display bay…' : 'Back to the typewriter…'}</span>`;
   el.innerHTML = hud; el.dataset.phase = P; $('tgt').hidden = P !== 'type' && P !== 'work';
   $('hint').textContent = P === 'type' && craftSetup && !craftSetup.state.ready ? ['第 1 步 · 拖动样块选材质，拉下黄铜杆确认', '第 2 步 · 拖动样块选字体，拉下黄铜杆确认', '第 3 步 · 在调色盘上取一个颜色'][craftSetup.state.step] : P === 'type' ? 'Tap the typewriter to type · Return after each word · Return on an empty line hands the list over'
-    : P === 'work' ? 'Hold the lever · turn the valve · flip the switch · pull PACK  (Space · 1 · 2 · Enter)' : '';
+    : P === 'work' ? workHint() : P === '__' ? 'Hold the lever · turn the valve · flip the switch · pull PACK  (Space · 1 · 2 · Enter)' : '';
   $('hint').classList.toggle('off', P === 'work' && flow.auto);
 }
 
@@ -3781,6 +3809,7 @@ function setKeys(on) {
   if (ui.keys) { drawKeys(); if (document.activeElement === kb) kb.blur(); }
   document.documentElement.style.setProperty('--tkbh', (ui.keys ? $('tkb').offsetHeight : 0) + 'px'); resize(); savePrefs(); return ui.keys;
 }
+$('holoKeys').addEventListener('click', () => setKeys(!ui.keys));   // the holo console has no typewriter to tap
 $('tkb').addEventListener('pointerdown', e => {
   const b = e.target.closest('button[data-k]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   const k = b.dataset.k; b.classList.add('dn'); setTimeout(() => b.classList.remove('dn'), 110);
@@ -4585,7 +4614,7 @@ craftSetup = installCraftSetup({ THREE, scene, M, std, canvasTex, mesh, B, C, V,
 /* 2.0: the holo workspace drives the same production state with light controls instead of the room's hardware */
 const HOLO_COLORS = ['#42d7ff', '#ff5a2a', '#ffb24e', '#52ff9a', '#c77dff', '#ff4f8b', '#f4f1e6'];
 const holoWork = { fab: false, total: 0, color: 0 };
-function holoWord() { return (flow.draft.trim() || cur.buf.text || 'MINEST').slice(0, MAX_WORD); }
+function holoWord() { const t = targetEntry(); return (flow.draft.trim() || cur.buf.text || (t && normWord(t.text)) || 'MINEST').slice(0, MAX_WORD); }
 function holoAction(id) {
   const st = craftSetup.state, STEP = { material: 0, font: 1, color: 2 };
   if (holoWork.fab) { notice('正在制作，请稍候'); return; }
