@@ -359,6 +359,7 @@ body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
 @media (pointer:coarse){#wsSwitch button{min-height:34px;padding:0 13px}}
 @media (max-width:560px){#viewBtn{position:relative;top:38px}}
 body.ws-wood{--ink:#f1e7d8;--dim:rgba(241,231,216,.52);--faint:rgba(241,231,216,.16);--g:#ff5a2a;--panel:rgba(18,12,8,.76);--warn:#ffb36b}
+#holoKeys{display:none}body.ws-holo #holoKeys{display:inline-block}
 body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{display:none!important}
 </style>
 </head>
@@ -369,7 +370,7 @@ body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{di
 <div class="hud i" id="tabs"><button class="b" id="tabLists" type="button" tabindex="-1">Lists <span id="listN"></span></button><button class="b" id="tabCards" type="button" tabindex="-1">Cards <span id="cardN"></span></button><button class="b" id="tabInv" type="button" tabindex="-1">Inventory <span id="invN"></span></button><button class="b" id="tabGal" type="button" tabindex="-1">Gallery <span id="galN"></span></button></div>
 <div class="hud i" id="hudKeys"><button class="b on" id="sfxKey" type="button" tabindex="-1" aria-pressed="true" aria-label="Toggle mechanical sound effects" title="Mechanical sound effects"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></button><button class="b" id="hintKey" type="button" tabindex="-1" aria-pressed="false" aria-label="Show hints" title="Hints">?</button><button class="b" id="hudKey" type="button" tabindex="-1" aria-pressed="false" aria-label="Hide the controls" title="Hide / show the controls">◐</button></div>
 <div class="hud i" id="ctl">
-  <div class="row"><button class="b" id="viewBtn" type="button" tabindex="-1" title="Tab">View · 3rd</button></div>
+  <div class="row"><button class="b" id="viewBtn" type="button" tabindex="-1" title="Tab">View · 3rd</button><button class="b" id="holoKeys" type="button" tabindex="-1">⌨ 输入文字</button></div>
   <div class="row" id="modes"><span class="lab">Pipe wall</span></div>
   <div class="row" id="gas"><button class="b" type="button" tabindex="-1" data-gas="neon" title="Neon">NE</button><button class="b" type="button" tabindex="-1" data-gas="argon" title="Argon">AR</button><button class="b" type="button" tabindex="-1" data-gas="helium" title="Helium">HE</button><button class="b" type="button" tabindex="-1" data-gas="xenon" title="Xenon">XE</button></div>
 </div>
@@ -3806,6 +3807,7 @@ function setKeys(on) {
   if (ui.keys) { drawKeys(); if (document.activeElement === kb) kb.blur(); }
   document.documentElement.style.setProperty('--tkbh', (ui.keys ? $('tkb').offsetHeight : 0) + 'px'); resize(); savePrefs(); return ui.keys;
 }
+$('holoKeys').addEventListener('click', () => setKeys(!ui.keys));   // the holo console has no typewriter to tap
 $('tkb').addEventListener('pointerdown', e => {
   const b = e.target.closest('button[data-k]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   const k = b.dataset.k; b.classList.add('dn'); setTimeout(() => b.classList.remove('dn'), 110);
