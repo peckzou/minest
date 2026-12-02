@@ -110,6 +110,8 @@ export interface Hero {
   goTo(x: number, z: number, study?: { x: number; z: number }): boolean;
   /** Walks to a school and studies there. False if it has no building in this town. */
   goToSchool(s: School): boolean;
+  /** minest (City mode): stands the figure on the walkable spot nearest a map point at once, where the player put it. */
+  placeAt(x: number, z: number): boolean;
   follow: boolean;
   /** The height of the nearest walkable spot of the map point, in levels (for the camera). 0 before the town is known. */
   groundAt(x: number, z: number): number;
@@ -1026,6 +1028,20 @@ export function createHero(deps: HeroDeps): Hero {
       return { mode, x: px, y: py, z: pz, speed, sequence: seq !== null };
     },
     screenPoint,
+    placeAt(x, z) {
+      if (!placed || ui.fly.active || nodes === 0) return false;
+      stand();
+      warp = null;
+      studyAt = null;
+      studying = 0;
+      mode = 'idle';
+      place(x, z);
+      startJump(0.7);
+      saved = false;
+      lastSave = 0;
+      camLast = null;
+      return true;
+    },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown, { capture: true });
       canvas.removeEventListener('pointerup', onUp, { capture: true });

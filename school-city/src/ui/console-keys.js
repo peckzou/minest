@@ -7,6 +7,35 @@ import { BUILDING, NATIVE } from '../minest/buildings.js';
 import { t } from '../i18n/index.js';
 import { original } from '../minest/original.js';
 import { createDecor, ROOM_BASE, SCALES } from '../minest/decor.js';
+import { doubleTheLand, ringOfLand, smartTerrain } from '../minest/landscape.js';
+import { PLACES } from '../school/places.js';
+const TERRAIN_BRUSH = {
+    raise: {
+        item: 'raise',
+        to: null,
+        width: 2
+    },
+    lower: {
+        item: 'dig',
+        to: null,
+        width: 2
+    },
+    river: {
+        item: 'level',
+        to: 0,
+        width: 1
+    },
+    lake: {
+        item: 'level',
+        to: 0,
+        width: 3
+    },
+    erase: {
+        item: 'level',
+        to: null,
+        width: 3
+    }
+};
 import { modelOf } from '../minest/models.js';
 import { motionOf } from '../minest/motions.js';
 import { celebrate } from '../life/feedback/celebrate.js';
@@ -92,7 +121,7 @@ export function buildingAt(shape, cell) {
         role: shape.roles.get(s.id)?.role ?? ''
     };
 }
-export function connectConsole({ ui, game, view, schools, flush, chooseLanguage, sky, look, decor: kept, air }) {
+export function connectConsole({ ui, game, view, schools, flush, chooseLanguage, sky, look, decor: kept, air, hero, places }) {
     ui.el.classList.add(original ? 'lc-console-original' : 'lc-console');
     const items = new Set(DRAWER_IDS.flatMap((d)=>drawerItems(d).map((i)=>i.id)));
     const catalogue = consoleBuildings();
@@ -236,9 +265,23 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
             });
         });
     };
+    let walking = false;
+    let walkInto = null;
     const tell = ()=>{
         const s = ui.tray.state;
+        if (walking && !s.idle) setWalking(false);
+        if (terrainTool && (s.idle || s.item !== TERRAIN_BRUSH[terrainTool]?.item)) {
+            terrainTool = null;
+            ui.keys.levelTo(null);
+        }
         const state = {
+            terrain: terrainTool,
+            walking: hero ? walking : null,
+            follow: hero ? hero.follow : false,
+            places: places ? [
+                places.size,
+                PLACES.length
+            ] : null,
             lang: currentLang(),
             drawer: s.drawer,
             item: s.item,
@@ -269,7 +312,42 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
     };
     let entering = false;
     let stamping = null;
+    const setWalking = (on)=>{
+        if (!hero) return;
+        walking = on;
+        walkInto = null;
+        if (on) {
+            entering = false;
+            stamping = setting = null;
+            hero.walkMode = true;
+            hero.follow = true;
+            ui.keys.onUse((pick)=>{
+                const b = pick?.hit === 'block' ? buildingAt(game.shape, pick.cell) : null;
+                walkInto = null;
+                if (!b) {
+                    if (pick && hero.state.mode !== 'walk') hero.goTo(pick.point[0], pick.point[2]);
+                    return;
+                }
+                if (hero.goTo(keyX(b.cell) + 0.5, keyZ(b.cell) + 0.5)) walkInto = {
+                    b,
+                    since: performance.now()
+                };
+            });
+        } else {
+            ui.keys.onUse(null);
+            hero.walkMode = false;
+        }
+    };
+    setInterval(()=>{
+        if (!hero || !walkInto || performance.now() - walkInto.since < 400) return;
+        if (hero.state.mode === 'walk') return;
+        const { b } = walkInto;
+        walkInto = null;
+        if (Math.hypot(hero.state.x - keyX(b.cell) - 0.5, hero.state.z - keyZ(b.cell) - 0.5) > Math.max(4, Math.sqrt(b.columns) + 3)) return;
+        sendConsole('building', b);
+    }, 250);
     const setEntering = (on)=>{
+        if (on && walking) setWalking(false);
         entering = on;
         stamping = setting = null;
         ui.keys.onUse(on ? (pick, ray)=>{
@@ -306,6 +384,7 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
         } : null);
     };
     const setStamping = (id)=>{
+        if (id !== null && walking) setWalking(false);
         entering = false;
         setting = null;
         stamping = id;
@@ -332,6 +411,7 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
         else if (what in SKY && SKY[what].includes(value)) sky.hold(what, value);
     };
     if (!original) for (const [what, value] of Object.entries(look))paint(what, value);
+    let terrainTool = null, landSeed = 1, smartWorld = null;
     const acts = {
         select: (a)=>{
             if (typeof a.item === 'string' && items.has(a.item)) ui.tray.select(a.item);
@@ -383,9 +463,67 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
         zoom: (a)=>view.zoomBy(a.by === -1 ? 1 / ZOOM : ZOOM),
         schools: ()=>schools.isOpen ? schools.close() : schools.open(),
         lang: (a)=>chooseLanguage(a.lang === 'zh' ? 'zh' : 'en'),
-        flush: ()=>flush()
+        flush: ()=>flush(),
+        hero: (a)=>{
+            if (!hero) return;
+            if (a.what === 'walk') setWalking(a.on !== false);
+            else if (a.what === 'follow') hero.follow = !hero.follow;
+            else if (a.what === 'here') {
+                const c = view.getCamera();
+                if (!hero.placeAt(c.target[0], c.target[2])) sendConsole('nowalk');
+            } else if (a.what === 'find') {
+                const s = hero.state;
+                ui.glideTo([
+                    s.x,
+                    s.y + 0.5,
+                    s.z
+                ], 5);
+                hero.follow = true;
+            }
+        },
+        terrain: (a)=>{
+            const brush = TERRAIN_BRUSH[String(a.tool)];
+            if (brush) {
+                ui.tray.select(brush.item);
+                ui.keys.levelTo(brush.to);
+                terrainTool = String(a.tool);
+                for(let i = 0, n = ui.keys.length(); n !== null && n !== brush.width && i < 12; i++, n = ui.keys.length())ui.keys.changeLength(n < brush.width ? 1 : -1);
+                return;
+            }
+            const op = String(a.what);
+            if (op === 'off') {
+                terrainTool = null;
+                ui.keys.levelTo(null);
+                ui.tray.setIdle(true);
+                return;
+            }
+            if (op === 'again' && smartWorld === game.world) ui.keys.undo();
+            if (op === 'smart' || op === 'again') landSeed = op === 'again' ? landSeed + 1 : Date.now() % 100000 | 0;
+            const plan = op === 'ring' ? ringOfLand(game.world, game.terrain) : op === 'double' ? doubleTheLand(game.world, game.terrain) : op === 'smart' || op === 'again' ? smartTerrain(game.world, game.terrain, landSeed) : null;
+            if (!plan) return;
+            if (plan.edits.length === 0 || !ui.keys.stamp(plan.edits)) return sendConsole('noland', {
+                why: op === 'ring' || op === 'double' ? 'edge' : 'free'
+            });
+            smartWorld = op === 'smart' || op === 'again' ? game.world : null;
+            sendConsole('landed', {
+                op
+            });
+        }
     };
+    if (hero) {
+        const was = hero.onState;
+        hero.onState = ()=>{
+            was?.();
+            tell();
+        };
+        const found = hero.onDiscover;
+        hero.onDiscover = (f)=>{
+            found?.(f);
+            tell();
+        };
+    }
     onConsoleAct((a)=>{
+        if (walking && (a.act === 'decor' || a.act === 'stamp' || a.act === 'terrain' && a.tool !== undefined)) setWalking(false);
         if (Object.prototype.hasOwnProperty.call(acts, a.act)) acts[a.act](a);
         tell();
     });
