@@ -36,7 +36,7 @@
         var a = act[s.id], h = hov[s.id], pr = 6 + (K.reduce ? 2 : (Math.sin(e.t * 2.4 + s.x * 0.05) * 0.5 + 0.5) * 5) + h * 3;
         var bc = cfg.light ? '20,30,50,' : '255,255,255,'; if (!s.quiet) { ctx.strokeStyle = 'rgba(' + bc + (0.8 - a * 0.45) * e.intro + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(s.x, s.y, pr, 0, TAU); ctx.stroke();
         ctx.fillStyle = 'rgba(' + bc + 0.92 * e.intro + ')'; ctx.beginPath(); ctx.arc(s.x, s.y, 2.6 + a * 1.6, 0, TAU); ctx.fill(); }
-        if (e.intro > 0.5 && !s.nolabel) st.label(s.short || c.name, s.lx != null ? s.lx : s.x, s.ly != null ? s.ly : s.y + 22, { size: a > 0.5 ? 13 : 11.5, weight: a > 0.5 ? 800 : 600, align: s.al || 'center', max: s.max || 24, stroke: a > 0.5 ? (s.col || st.col) : null, pillA: 0.6 + a * 0.32 });
+        if (e.intro > 0.5 && !s.nolabel && (!s.show || a > 0.3 || h > 0.3 || s.show(e))) st.label(s.short || c.name, s.lx != null ? s.lx : s.x, s.ly != null ? s.ly : s.y + 22, { size: a > 0.5 ? 13 : 11.5, weight: a > 0.5 ? 800 : 600, align: s.al || 'center', max: s.max || 24, stroke: a > 0.5 ? (s.col || st.col) : null, pillA: 0.6 + a * 0.32 });
       });
     };
     scene.hit = function (x, y) { var best = null, bd = 1e9; spots.forEach(function (s) { var d = Math.hypot(s.x - x, s.y - y); if (d < (s.r || 30) + 6 / st.cam.z && d < bd) { bd = d; best = s; } }); return best ? { id: best.id } : null; };
@@ -1084,6 +1084,315 @@
       }
     });
     return sc;
+  });
+
+  // ================================================================== KNOWLEDGE
+  /* Dewey — a shelf. Ten spines, each a hundred numbers wide; pull one out. */
+  model('dewey', function (st, ctx, K) {
+    var cs = st.opt.concepts.slice(), COL = ['#8a93a8', '#7d63d6', '#c9a23a', '#3f8fc0', '#30a46c', '#2a9d8f', '#e07a3a', '#d6477a', '#a0522d', '#5e6ad2'], HT = [150, 132, 142, 158, 128, 150, 138, 160, 134, 146], SIGN = ['⌨', 'ψ', '☼', '⚖', 'Aa', '⚛', '⚙', '♪', '❧', '⚑'];
+    function bx(i) { return -260 + i * 52; }
+    return figure(st, ctx, K, {
+      bounds: [-312, -204, 312, 180], hint: 'Ten shelves of the library — pull a book out',
+      spots: cs.map(function (c, i) { return { id: c.id, x: bx(i) + 24, y: 30, r: 28, quiet: true, nolabel: true, col: COL[i] }; }),
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#2a1d14'], [1, '#1a120c']]); },
+      draw: function (e) {
+        var t = e.t, A = e.act, sel = -1;
+        glowAt(st, 0, -60, 320, '#ffcf8a', 0.14);
+        ctx.fillStyle = '#3a271a'; ctx.fillRect(-300, -150, 600, 270); ctx.fillStyle = '#6a4a30'; ctx.fillRect(-312, 104, 624, 16); ctx.fillRect(-312, -166, 624, 16); ctx.fillRect(-312, -166, 14, 286); ctx.fillRect(298, -166, 14, 286);
+        cs.forEach(function (c, i) {
+          var a = A[c.id], h = e.hov[c.id], x = bx(i), ht = HT[i] * e.intro, y = 104 - ht - a * 46 - h * 6; if (a > 0.5) sel = i;
+          ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x + 4, 104 - ht + 4, 46, ht - 4);
+          var g = ctx.createLinearGradient(x, 0, x + 48, 0); g.addColorStop(0, K.mix(COL[i], '#000000', 0.35)); g.addColorStop(0.3, K.mix(COL[i], '#ffffff', 0.15)); g.addColorStop(1, K.mix(COL[i], '#000000', 0.25)); ctx.fillStyle = g; st.rr(x, y, 48, ht, 3); ctx.fill();
+          ctx.fillStyle = 'rgba(255,230,170,.85)'; ctx.fillRect(x + 4, y + 12, 40, 2); ctx.fillRect(x + 4, y + ht - 16, 40, 2);
+          ctx.fillStyle = '#fff3d6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 14px ' + K.FONT; ctx.fillText(String(i) + '00', x + 24, y + 34); ctx.font = '500 20px ' + K.FONT; ctx.fillText(SIGN[i], x + 24, y + ht * 0.6);
+          if (a > 0.05) { glowAt(st, x + 24, y + 20, 60, COL[i], a * 0.5); }
+        });
+        if (sel >= 0) st.label(cs[sel].name.replace(/^\d+\s*/, ''), K.clamp(bx(sel) + 24, -170, 170), 104 - HT[sel] - 74, { size: 13, weight: 800, stroke: COL[sel], pillA: 0.95, max: 44 });
+        ctx.font = '500 10.5px ' + K.FONT; ctx.fillStyle = 'rgba(255,230,190,.6)'; ctx.textAlign = 'center'; ctx.fillText('000 — 999: every book has a number, and the number is its place', 0, 146);
+      }
+    });
+  });
+
+  /* A tree drawn by its data: a trunk, the top concepts as boughs with a medallion each, their children as leaves or
+     plates. The Encyclopédie's figured system and the tree of life both wear it, each in its own dress. */
+  function grove(st, ctx, K, o) {
+    var cs = st.opt.concepts, tops = cs.filter(function (c) { return !c.parent && !(o.skip && o.skip[c.id]); }), spots = [], B = [];
+    tops.forEach(function (c, i) { var u = tops.length === 1 ? 0.5 : i / (tops.length - 1), bx = lerp(-o.spread, o.spread, u), by = o.by - Math.sin(u * Math.PI) * o.arch, kids = cs.filter(function (k) { return k.parent === c.id; }), col = o.cols[i % o.cols.length];
+      var b = { c: c, x: bx, y: by, col: col, kids: [] }; B.push(b); spots.push({ id: c.id, x: bx, y: by, ly: by + 30, r: 30, col: col, quiet: true, max: 26 });
+      kids.forEach(function (k, j) { var v = kids.length === 1 ? 0.5 : j / (kids.length - 1), a = -Math.PI / 2 + (u - 0.5) * 1.5 + (v - 0.5) * (0.5 + kids.length * 0.22), kx = bx + Math.cos(a) * o.reach, ky = by + Math.sin(a) * o.reach * 0.92; b.kids.push({ c: k, x: kx, y: ky }); spots.push({ id: k.id, x: kx, y: ky, ly: ky - 26 - (j % 2) * 15, r: 26, col: col, quiet: true, max: 26, show: (function (pid, sibs) { return function (e) { if (e.act[pid] > 0.3) return true; for (var q = 0; q < sibs.length; q++) if (e.act[sibs[q].id] > 0.3) return true; return false; }; })(c.id, kids) }); }); });
+    (o.extra || []).forEach(function (s) { spots.push(s); });
+    return { B: B, spots: spots };
+  }
+  /* Encyclopédie — the "figured system" as a plate in the book itself: three faculties of the mind, each a ribbon rising
+     from the open folio to the arts and sciences it gives. */
+  model('encyclopedie', function (st, ctx, K) {
+    var G = grove(st, ctx, K, { spread: 196, by: -6, arch: 46, reach: 104, cols: ['#b5651d', '#2a6f97', '#a23b72'] });
+    return figure(st, ctx, K, {
+      bounds: [-312, -214, 312, 180], hint: 'A plate from the book: three faculties and what grows from each', spots: G.spots, light: true,
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#efe6d0'], [1, '#d9cbaa']]); },
+      draw: function (e) {
+        var t = e.t, A = e.act, ink = '#3a2f22', k;
+        ctx.strokeStyle = 'rgba(58,47,34,.35)'; ctx.lineWidth = 1.2; ctx.strokeRect(-304, -206, 608, 378); ctx.strokeRect(-298, -200, 596, 366);
+        // the open folio
+        ctx.fillStyle = '#6a4a30'; st.rr(-112, 118, 224, 40, 5); ctx.fill(); ctx.fillStyle = '#fbf6e8'; ctx.beginPath(); ctx.moveTo(0, 122); ctx.quadraticCurveTo(-56, 104, -106, 120); ctx.lineTo(-106, 150); ctx.quadraticCurveTo(-56, 136, 0, 152); ctx.quadraticCurveTo(56, 136, 106, 150); ctx.lineTo(106, 120); ctx.quadraticCurveTo(56, 104, 0, 122); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke();
+        for (k = 0; k < 5; k++) { ctx.strokeStyle = 'rgba(58,47,34,.3)'; ctx.beginPath(); ctx.moveTo(-96, 124 + k * 5); ctx.quadraticCurveTo(-52, 114 + k * 5, -8, 128 + k * 5); ctx.moveTo(96, 124 + k * 5); ctx.quadraticCurveTo(52, 114 + k * 5, 8, 128 + k * 5); ctx.stroke(); }
+        ctx.font = 'italic 600 11px Georgia,serif'; ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.fillText('Entendement — the understanding', 0, 96);
+        G.B.forEach(function (b, bi) {
+          var on = A[b.c.id], any = on; b.kids.forEach(function (kd) { any = Math.max(any, A[kd.c.id]); });
+          // the ribbon from the book to the faculty
+          ctx.strokeStyle = K.rgba(b.col, 0.55 + any * 0.45); ctx.lineWidth = 7 + any * 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 118); ctx.bezierCurveTo(0, 60, b.x, 70, lerp(0, b.x, e.intro), lerp(118, b.y, e.intro)); ctx.stroke();
+          b.kids.forEach(function (kd, j) { var a = Math.max(A[kd.c.id], on * 0.6), kx = lerp(b.x, kd.x, e.intro), ky = lerp(b.y, kd.y, e.intro);
+            ctx.strokeStyle = K.rgba(b.col, 0.45 + a * 0.5); ctx.lineWidth = 1.6 + a * 1.4; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(b.x, ky, kx, ky); ctx.stroke();
+            ctx.save(); ctx.translate(kx, ky); ctx.rotate(K.reduce ? 0 : Math.sin(t * 1.1 + j + bi) * 0.04); ctx.fillStyle = K.mix('#fbf6e8', b.col, a * 0.3); st.rr(-17, -12, 34, 24, 2); ctx.fill(); ctx.strokeStyle = b.col; ctx.lineWidth = 1.2 + a; ctx.stroke();
+            ctx.strokeStyle = K.rgba(ink, 0.5); ctx.lineWidth = 1; for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-11, -5 + k * 5); ctx.lineTo(11 - k * 4, -5 + k * 5); ctx.stroke(); } ctx.restore(); });
+          ctx.fillStyle = '#fbf6e8'; ctx.beginPath(); ctx.arc(b.x, b.y, 18 + on * 3, 0, TAU); ctx.fill(); ctx.strokeStyle = b.col; ctx.lineWidth = 2.4; ctx.stroke(); ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, TAU); ctx.lineWidth = 1; ctx.stroke();
+          ctx.strokeStyle = ctx.fillStyle = b.col; ctx.lineWidth = 1.8; var x = b.x, y = b.y;
+          if (/memory/i.test(b.c.id)) { ctx.beginPath(); ctx.moveTo(x - 6, y - 7); ctx.lineTo(x + 6, y - 7); ctx.lineTo(x - 6, y + 7); ctx.lineTo(x + 6, y + 7); ctx.closePath(); ctx.stroke(); }
+          else if (/reason/i.test(b.c.id)) { ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x - 6, y + 7); ctx.moveTo(x, y - 8); ctx.lineTo(x + 6, y + 7); ctx.stroke(); }
+          else { ctx.beginPath(); ctx.moveTo(x - 7, y + 7); ctx.quadraticCurveTo(x - 2, y - 11, x + 8, y - 8); ctx.quadraticCurveTo(x + 6, y + 2, x - 7, y + 7); ctx.stroke(); }
+        });
+      }
+    });
+  });
+
+  /* Propædia — the circle of learning: nine parts round the rim and the tenth, the branches of knowledge themselves,
+     at the hub, since every part can be the way in. Open a part and its divisions fan out beyond the rim. */
+  model('britannica-propaedia', function (st, ctx, K) {
+    var cs = st.opt.concepts, parts = cs.filter(function (c) { return !c.parent; }), hub = parts[parts.length - 1], rim = parts.slice(0, -1), n = rim.length, R0 = 46, R1 = 128, R2 = 176, open = null, kidsOf = {}, COL = K.PAL.concat(['#7fb069']);
+    parts.forEach(function (p) { kidsOf[p.id] = cs.filter(function (c) { return c.parent === p.id; }); });
+    function a0(i) { return -Math.PI / 2 + i * TAU / n; }
+    var sc = { minZ: 0.3, maxZ: 2, dark: true, hint: 'A circle with no first part — tap one to open its divisions' };
+    st.bounds = [-270, -206, 270, 206];
+    var act = {}, rot = 0; cs.forEach(function (c) { act[c.id] = 0; });
+    sc.update = function () { cs.forEach(function (c) { var on = st.sel === c.id || (open === c.id && !c.parent) ? 1 : 0; act[c.id] += (on - act[c.id]) * (K.reduce ? 1 : 0.12); }); rot += K.reduce ? 0 : 0.0006; };
+    sc.backdrop = function (w, h) { sky(ctx, w, h, [[0, '#0d1424'], [1, '#161f38']]); };
+    function divs(pi) { var p = pi < 0 ? hub : rim[pi], ks = kidsOf[p.id], out = []; if (pi < 0) { ks.forEach(function (k, j) { var a = -Math.PI / 2 + (j - (ks.length - 1) / 2) * 0.5; out.push({ c: k, a: a, x: Math.cos(a) * (R2 + 14), y: Math.sin(a) * (R2 + 14) }); }); return out; }
+      var mid = a0(pi) + TAU / n / 2 + rot; ks.forEach(function (k, j) { var a = mid + (j - (ks.length - 1) / 2) * 0.24; out.push({ c: k, a: a, x: Math.cos(a) * (R2 + 6), y: Math.sin(a) * (R2 + 6) }); }); return out; }
+    sc.draw = function () {
+      var t = st.amb, k, intro = K.reduce ? 1 : K.easeOut(st.t / 1.6);
+      glowAt(st, 0, 0, 280, st.col, 0.16);
+      rim.forEach(function (p, i) { var a = act[p.id], s0 = a0(i) + rot + 0.02, s1 = a0(i + 1) + rot - 0.02, col = COL[i % COL.length], out = a * 12, mid = (s0 + s1) / 2, ox = Math.cos(mid) * out, oy = Math.sin(mid) * out, r1 = R0 + (R1 - R0) * intro;
+        ctx.beginPath(); ctx.arc(ox, oy, r1, s0, s1); ctx.arc(ox, oy, R0 + 6, s1, s0, true); ctx.closePath(); var g = ctx.createRadialGradient(0, 0, R0, 0, 0, R1); g.addColorStop(0, K.rgba(col, 0.35 + a * 0.3)); g.addColorStop(1, K.rgba(col, 0.75 + a * 0.25)); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = a > 0.5 ? '#fff' : K.rgba(col, 0.9); ctx.lineWidth = a > 0.5 ? 2.2 : 1; ctx.stroke();
+        var lx = ox + Math.cos(mid) * (R0 + R1) / 2, ly = oy + Math.sin(mid) * (R0 + R1) / 2; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 17px ' + K.FONT; ctx.fillText(String(i + 1), lx, ly - 5); ctx.font = '600 8.5px ' + K.FONT; ctx.fillText(K.short(p.name.replace(/^Part \d+ · /, ''), 13), lx, ly + 10);
+        if (open === p.id) divs(i).forEach(function (d, j) { var da = act[d.c.id]; ctx.strokeStyle = K.rgba(col, 0.7); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(ox + Math.cos(d.a) * r1, oy + Math.sin(d.a) * r1); ctx.lineTo(d.x, d.y); ctx.stroke(); glowAt(st, d.x, d.y, 24, col, 0.3 + da * 0.4); ctx.fillStyle = da > 0.5 ? '#fff' : col; ctx.beginPath(); ctx.arc(d.x, d.y, 11 + da * 3, 0, TAU); ctx.fill(); ctx.fillStyle = '#10141f'; ctx.font = '800 9.5px ' + K.FONT; ctx.fillText(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][j] || String(j + 1), d.x, d.y + 0.5); });
+      });
+      // the hub
+      var ha = act[hub.id]; glowAt(st, 0, 0, 70 + ha * 20, '#ffe9a8', 0.4 + ha * 0.3); ctx.fillStyle = '#1a2238'; ctx.beginPath(); ctx.arc(0, 0, R0 - 2, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 1.6 + ha * 2; ctx.stroke();
+      for (k = 0; k < n; k++) { var sa = a0(k) + rot + TAU / n / 2; ctx.strokeStyle = 'rgba(255,233,168,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.cos(sa) * 14, Math.sin(sa) * 14); ctx.lineTo(Math.cos(sa) * (R0 - 4), Math.sin(sa) * (R0 - 4)); ctx.stroke(); }
+      ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 15px ' + K.FONT; ctx.fillText('10', 0, -4); ctx.font = '600 7.5px ' + K.FONT; ctx.fillText('branches', 0, 9);
+      if (open === hub.id) divs(-1).forEach(function (d, j) { ctx.strokeStyle = 'rgba(255,233,168,.6)'; ctx.lineWidth = 1.2; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(d.x, d.y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = act[d.c.id] > 0.5 ? '#fff' : '#ffe9a8'; ctx.beginPath(); ctx.arc(d.x, d.y, 11, 0, TAU); ctx.fill(); ctx.fillStyle = '#10141f'; ctx.font = '800 9.5px ' + K.FONT; ctx.fillText(['I', 'II', 'III', 'IV', 'V'][j] || String(j + 1), d.x, d.y + 0.5); });
+      var s = st.sel && st.by[st.sel]; if (s && s.parent) { var pi = rim.map(function (p) { return p.id; }).indexOf(s.parent), dd = divs(pi).filter(function (d) { return d.c.id === s.id; })[0]; if (dd) st.label(K.short(s.name, 40), K.clamp(dd.x, -150, 150), dd.y + (dd.y > 0 ? 24 : -24), { size: 12, weight: 700, pillA: 0.95, stroke: '#fff' }); }
+    };
+    sc.hit = function (x, y) { var d = Math.hypot(x, y), i; if (open) { var pi = open === hub.id ? -1 : rim.map(function (p) { return p.id; }).indexOf(open), ds = divs(pi); for (i = 0; i < ds.length; i++) if (Math.hypot(ds[i].x - x, ds[i].y - y) < 16) return { id: ds[i].c.id }; }
+      if (d < R0) return { id: hub.id }; if (d > R1 + 14) return null; var a = ((Math.atan2(y, x) - rot + Math.PI / 2) % TAU + TAU) % TAU; return { id: rim[Math.floor(a / (TAU / n)) % n].id }; };
+    sc.onSelect = function (id) { var c = id && st.by[id]; if (!c) return; open = c.parent || c.id; };
+    sc.order = function () { var out = []; parts.forEach(function (p) { out.push(p.id); kidsOf[p.id].forEach(function (k) { out.push(k.id); }); }); return out; };
+    return sc;
+  });
+
+  /* Syntopicon — the great ideas as a night sky: each idea a star, each family of ideas a constellation; choose one
+     and the lines to the ideas it speaks with are drawn. */
+  model('syntopicon', function (st, ctx, K) {
+    var cs = st.opt.concepts, groups = [], S = {}, list = [], nb = {}, lit = {}, sc = { minZ: 0.3, maxZ: 2.4, dark: true, hint: 'A sky of great ideas — tap a star to see what it talks with' };
+    cs.forEach(function (c) { if (groups.indexOf(c.group) < 0) groups.push(c.group); nb[c.id] = []; });
+    var per = {}; cs.forEach(function (c) { var gi = groups.indexOf(c.group), j = per[gi] = (per[gi] || 0) + 1, ga = gi / groups.length * TAU - 1.2, gx = Math.cos(ga) * 250, gy = Math.sin(ga) * 150, a = j * 2.39996, r = 16 + Math.sqrt(j) * 21; var s = { c: c, x: gx + Math.cos(a) * r * 1.25, y: gy + Math.sin(a) * r * 0.9, gi: gi, tw: j * 1.7, a: 0 }; S[c.id] = s; list.push(s); });
+    (st.opt.relationships || []).forEach(function (r) { if (S[r.from] && S[r.to]) { nb[r.from].push(r.to); nb[r.to].push(r.from); } });
+    list.forEach(function (s) { s.deg = nb[s.c.id].length; s.r = 1.8 + Math.sqrt(s.deg) * 0.9; });
+    st.bounds = [-380, -250, 380, 250];
+    sc.backdrop = function (w, h) { sky(ctx, w, h, [[0, '#03040c'], [0.6, '#0a1030'], [1, '#141a3c']]); };
+    sc.update = function () { list.forEach(function (s) { var want = st.sel == null ? 1 : lit[s.c.id] ? 1 : 0.28; s.a += (want - s.a) * (K.reduce ? 1 : 0.1); }); };
+    sc.draw = function () {
+      var t = st.amb, z = st.cam.z, sel = st.sel && S[st.sel];
+      for (var k = 0; k < 110; k++) { var mx = ((k * 0.618) % 1) * 900 - 450, my = (mx * 0.28) + (((k * 0.754) % 1) - 0.5) * 150; ctx.fillStyle = 'rgba(190,200,255,' + (0.08 + ((k * 7) % 5) * 0.03) + ')'; ctx.fillRect(mx, my, 1.4, 1.4); }
+      groups.forEach(function (g, gi) { var ga = gi / groups.length * TAU - 1.2, col = K.PAL[gi % K.PAL.length], mem = list.filter(function (s) { return s.gi === gi; }); ctx.strokeStyle = K.rgba(col, sel ? 0.1 : 0.28); ctx.lineWidth = 1 / z; ctx.beginPath(); mem.forEach(function (s, i) { if (i % 3 === 0 && i) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y); }); ctx.stroke();
+        ctx.font = '600 ' + 11 / Math.min(1, Math.max(z, 0.6)) + 'px ' + K.FONT; ctx.fillStyle = K.rgba(col, 0.75); ctx.textAlign = 'center'; ctx.fillText(g, Math.cos(ga) * 250, Math.sin(ga) * 150 - 88); });
+      if (sel) nb[sel.c.id].forEach(function (id, i) { var o = S[id], col = K.PAL[o.gi % K.PAL.length]; ctx.strokeStyle = K.rgba(col, 0.85); ctx.lineWidth = 1.4 / z; ctx.beginPath(); ctx.moveTo(sel.x, sel.y); ctx.lineTo(o.x, o.y); ctx.stroke(); if (!K.reduce) { var u = (t * 0.5 + i * 0.21) % 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(lerp(sel.x, o.x, u), lerp(sel.y, o.y, u), 2 / z, 0, TAU); ctx.fill(); } });
+      list.forEach(function (s) { var col = K.PAL[s.gi % K.PAL.length], on = st.sel === s.c.id, hv = st.hover === s.c.id, tw = K.reduce ? 0 : Math.sin(t * 1.6 + s.tw) * 0.35; ctx.globalAlpha = s.a; glowAt(st, s.x, s.y, s.r * (5 + (on ? 4 : 0)), col, on ? 0.6 : 0.3); star(ctx, s.x, s.y, s.r * (on || hv ? 1.5 : 1), K.mix(col, '#ffffff', 0.6), tw); ctx.globalAlpha = 1;
+        if (on || hv || (sel && lit[s.c.id]) || (!sel && s.deg >= 6) || z > 1.5) st.label(s.c.name, s.x, s.y + s.r + 14, { size: on ? 13 : 11, weight: on ? 800 : 600, pillA: on ? 0.95 : 0.55, stroke: on ? col : null, max: 26 }); });
+      if (!K.reduce) { var u2 = (t * 0.13) % 1; if (u2 < 0.12) { var p = u2 / 0.12; ctx.strokeStyle = 'rgba(255,255,255,' + (1 - p) + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-300 + p * 260, -220 + p * 90); ctx.lineTo(-340 + p * 260, -234 + p * 90); ctx.stroke(); } }
+    };
+    sc.hit = function (x, y) { var best = null, bd = 1e9; list.forEach(function (s) { var d = Math.hypot(s.x - x, s.y - y); if (d < 14 / Math.min(1, st.cam.z) + s.r && d < bd) { bd = d; best = s; } }); return best ? { id: best.c.id } : null; };
+    sc.onSelect = function (id) { lit = {}; var s = id && S[id]; if (!s) return; lit[id] = 1; nb[id].forEach(function (k) { lit[k] = 1; }); st.spark(s.x, s.y, '#ffffff', 10, 2.4); st.focus(s.x, s.y, Math.max(st.cam.tz, 1)); };
+    sc.order = function () { return list.slice().sort(function (a, b) { return b.deg - a.deg; }).slice(0, 12).map(function (s) { return s.c.id; }); };
+    return sc;
+  });
+
+  // ================================================================== NATURE
+  /* The tree of life — one root, three great limbs; on the third, four kingdoms. Beside it the ladder of ranks, each
+     rung a smaller box inside the last. */
+  model('biological-taxonomy', function (st, ctx, K) {
+    var P = { bacteria: [-200, -70, '#e0a04a'], archaea: [-70, -120, '#e06a5a'], eukarya: [90, -40, '#5fb8e6'], 'eukarya.animals': [30, -150, '#ff9f6b'], 'eukarya.plants': [110, -168, '#5fd08a'], 'eukarya.fungi': [190, -150, '#c4a6ff'], 'eukarya.protists': [246, -96, '#7fe0d0'] };
+    var RANK = ['Domain', 'Kingdom', 'Phylum', 'Class', 'Order', 'Family', 'Genus', 'Species'];
+    return figure(st, ctx, K, {
+      bounds: [-312, -214, 312, 180], hint: 'One root, three limbs — tap a limb, or the ladder of ranks',
+      spots: Object.keys(P).map(function (id) { var p = P[id]; return { id: id, x: p[0], y: p[1], ly: p[1] - 34, r: 32, col: p[2], quiet: true }; }).concat([{ id: 'ranks', x: -236, y: 96, ly: 160, r: 60, col: '#ffe9a8', quiet: true }]),
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#0c1c24'], [0.8, '#173038'], [1, '#0e1a14']]); },
+      draw: function (e) {
+        var t = e.t, A = e.act, g = e.intro, k;
+        function limb(x0, y0, x1, y1, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2 + 20, lerp(x0, x1, g), lerp(y0, y1, g)); ctx.stroke(); }
+        glowAt(st, 20, 150, 120, '#ffe9a8', 0.25); ctx.font = '600 10.5px ' + K.FONT; ctx.fillStyle = 'rgba(255,233,168,.8)'; ctx.textAlign = 'center'; ctx.fillText('one common ancestor', 20, 168);
+        limb(20, 150, 20, 60, 20, '#5a4a36'); limb(20, 70, -200, -70, 12, K.mix('#5a4a36', '#e0a04a', 0.4 + A.bacteria * 0.6)); limb(20, 60, -70, -120, 12, K.mix('#5a4a36', '#e06a5a', 0.4 + A.archaea * 0.6)); limb(20, 60, 90, -40, 15, K.mix('#5a4a36', '#5fb8e6', 0.4 + A.eukarya * 0.6));
+        ['eukarya.animals', 'eukarya.plants', 'eukarya.fungi', 'eukarya.protists'].forEach(function (id) { limb(90, -40, P[id][0], P[id][1], 7, K.mix('#5a4a36', P[id][2], 0.5 + Math.max(A[id], A.eukarya * 0.6) * 0.5)); });
+        Object.keys(P).forEach(function (id, i) {
+          var p = P[id], a = A[id], x = p[0], y = p[1], c = p[2], w = K.reduce ? 0 : Math.sin(t * 1.5 + i) * 2; glowAt(st, x, y, 40 + a * 18, c, 0.2 + a * 0.4); ctx.fillStyle = '#0e1c22'; ctx.beginPath(); ctx.arc(x, y, 24, 0, TAU); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2 + a * 2; ctx.stroke(); ctx.fillStyle = ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineCap = 'round';
+          if (i === 0) for (k = 0; k < 4; k++) { ctx.save(); ctx.translate(x - 10 + (k % 2) * 16 + w, y - 8 + Math.floor(k / 2) * 14); ctx.rotate(k); st.rr(-8, -3, 16, 6, 3); ctx.fill(); ctx.restore(); }                                  // rods
+          else if (i === 1) { for (k = 0; k < 3; k++) { ctx.beginPath(); for (var q = 0; q <= 8; q++) { var an = q / 8 * TAU, rr = 6 + Math.sin(an * 3 + t + k) * 1.6; ctx.lineTo(x - 9 + k * 9 + Math.cos(an) * rr, y + (k % 2 ? 6 : -5) + Math.sin(an) * rr); } ctx.fill(); } ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.2; for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x - 8 + k * 8, y + 16); ctx.quadraticCurveTo(x - 12 + k * 8 + w, y + 22, x - 8 + k * 8, y + 28); ctx.stroke(); } }   // odd cells, in heat
+          else if (i === 2) { ctx.beginPath(); ctx.arc(x, y, 14, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 2, y - 1, 6, 0, TAU); ctx.fill(); }                                                                                 // a cell with a nucleus
+          else if (i === 3) { ctx.beginPath(); ctx.ellipse(x + w, y, 13, 7, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 12 + w, y); ctx.lineTo(x - 21 + w, y - 7); ctx.lineTo(x - 21 + w, y + 7); ctx.fill(); ctx.fillStyle = '#0e1c22'; ctx.beginPath(); ctx.arc(x + 7 + w, y - 2, 1.8, 0, TAU); ctx.fill(); }   // a fish
+          else if (i === 4) { ctx.beginPath(); ctx.moveTo(x, y + 14); ctx.lineTo(x, y - 2); ctx.stroke(); [-1, 1].forEach(function (d) { ctx.save(); ctx.translate(x, y - 2); ctx.rotate(d * 0.7 + w * 0.02); ctx.beginPath(); ctx.ellipse(d * 8, -4, 9, 4.5, 0, 0, TAU); ctx.fill(); ctx.restore(); }); }                     // leaves
+          else if (i === 5) { ctx.beginPath(); ctx.arc(x, y - 2, 13, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 4, y - 2, 8, 14); }                                                                                                        // a mushroom
+          else { ctx.beginPath(); for (q = 0; q <= 20; q++) { an = q / 20 * TAU; rr = 11 + Math.sin(an * 4 + t * 1.4) * 3.5; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.fill(); }                                      // something that keeps changing shape
+        });
+        // the ladder of ranks: each box sits inside the one before
+        var rk = A.ranks, shown = K.reduce ? 8 : rk > 0.02 ? K.clamp(e.since * 4, 0, 8) : 8;
+        RANK.forEach(function (r, i) { var w = 134 - i * 14, y = 46 + i * 13, on = i < shown; ctx.fillStyle = K.rgba('#ffe9a8', (on ? 0.14 : 0.04) + rk * (on ? 0.12 : 0)); ctx.strokeStyle = K.rgba('#ffe9a8', on ? 0.6 + rk * 0.4 : 0.2); ctx.lineWidth = 1.2; st.rr(-236 - w / 2, y, w, 12, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = K.rgba('#fff3d6', on ? 0.95 : 0.3); ctx.font = '600 8.5px ' + K.FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(r, -236, y + 6.5); });
+      }
+    });
+  });
+
+  /* Geologic time — a cliff. The oldest rock is at the bottom; each layer has in it what was alive when it was laid
+     down. (The layers are drawn equal: the real thicknesses would leave the top ones too thin to see.) */
+  model('geologic-time', function (st, ctx, K) {
+    var cs = st.opt.concepts.slice().sort(K.byOrder), n = cs.length, H = 24, TOP = -196, COL = ['#8a2a4a', '#c0507a', '#e0708a', '#7fa056', '#009270', '#b3e1b6', '#cb8c37', '#67a599', '#f04028', '#812b92', '#34b2c9', '#7fc64e', '#fd9a52', '#ffe619', '#f9f97f'];
+    function yOf(i) { return TOP + (n - 1 - i) * H; }
+    function life(i, x, y, c) { ctx.fillStyle = ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; var k;
+      if (i === 0) { ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 4, y - 2); ctx.lineTo(x - 16, y - 7); ctx.stroke(); }                                                   // falling rock
+      else if (i === 1) for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x - 10 + k * 10, y + 6, 6, Math.PI, 0); ctx.stroke(); }                                                                                 // mats of microbes
+      else if (i === 2) for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x - 9 + k * 9, y + (k % 2) * 3, 3.6, 0, TAU); ctx.stroke(); }                                                                           // cells
+      else if (i === 3) { ctx.beginPath(); ctx.ellipse(x, y, 10, 6, 0, 0, TAU); ctx.stroke(); for (k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(x + k * 5, y - 5); ctx.lineTo(x + k * 5, y + 5); ctx.stroke(); } }   // a trilobite
+      else if (i === 4) { ctx.beginPath(); for (k = 0; k < 26; k++) { var a = k * 0.5, r = 1 + k * 0.32; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.stroke(); }                                   // a coiled shell
+      else if (i === 5) { ctx.beginPath(); ctx.moveTo(x, y + 8); ctx.lineTo(x, y - 6); ctx.moveTo(x, y); ctx.lineTo(x - 6, y - 5); ctx.moveTo(x, y - 1); ctx.lineTo(x + 6, y - 6); ctx.stroke(); }                 // the first plants ashore
+      else if (i === 6) { ctx.beginPath(); ctx.ellipse(x, y, 10, 5, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x - 16, y - 5); ctx.lineTo(x - 16, y + 5); ctx.fill(); }              // fish
+      else if (i === 7) { ctx.beginPath(); ctx.moveTo(x, y + 9); ctx.lineTo(x, y - 8); ctx.stroke(); for (k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x, y + 5 - k * 4); ctx.lineTo(x - 8 + k, y + 2 - k * 4); ctx.moveTo(x, y + 5 - k * 4); ctx.lineTo(x + 8 - k, y + 2 - k * 4); ctx.stroke(); } }   // coal-forest fern
+      else if (i === 8) { ctx.beginPath(); ctx.ellipse(x, y + 4, 11, 4, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 7, y + 2); ctx.quadraticCurveTo(x, y - 12, x + 7, y + 2); ctx.fill(); }            // a sail-backed reptile
+      else if (i === 9) { ctx.beginPath(); ctx.ellipse(x, y + 1, 7, 4, -0.4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 6, y + 3); ctx.lineTo(x - 14, y + 7); ctx.moveTo(x + 4, y - 2); ctx.lineTo(x + 9, y - 8); ctx.moveTo(x, y + 4); ctx.lineTo(x, y + 9); ctx.stroke(); }   // an early dinosaur
+      else if (i === 10) { ctx.beginPath(); ctx.ellipse(x, y + 3, 10, 5, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 8, y + 1); ctx.quadraticCurveTo(x + 14, y - 8, x + 18, y - 9); ctx.moveTo(x - 9, y + 3); ctx.lineTo(x - 18, y + 7); ctx.stroke(); }   // a long neck
+      else if (i === 11) { for (k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse(x + Math.cos(k * TAU / 5) * 5, y + Math.sin(k * TAU / 5) * 5, 3.6, 2.2, k * TAU / 5, 0, TAU); ctx.fill(); } }                       // the first flowers
+      else if (i === 12) { ctx.beginPath(); ctx.ellipse(x, y + 2, 9, 5, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(x + 9, y - 1, 4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 8, y + 2); ctx.quadraticCurveTo(x - 15, y - 2, x - 16, y + 5); ctx.stroke(); }   // mammals take over
+      else if (i === 13) { for (k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x + k * 5, y + 8); ctx.quadraticCurveTo(x + k * 5 + k, y, x + k * 7, y - 6); ctx.stroke(); } }                                 // grass
+      else person(ctx, x, y + 9, 18, c, { arms: 0.4 });                                                                                                                                                        // us
+    }
+    return figure(st, ctx, K, {
+      bounds: [-312, -214, 312, 186], hint: 'Oldest at the bottom — tap a layer of the cliff',
+      spots: cs.map(function (c, i) { return { id: c.id, x: 60, y: yOf(i) + H / 2, r: 12, quiet: true, nolabel: true }; }),
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#9fd0ec'], [1, '#e9f3f5']]); }, light: true,
+      draw: function (e) {
+        var t = e.t, A = e.act, k;
+        cs.forEach(function (c, i) {
+          var y = yOf(i), a = A[c.id], hv = e.hov[c.id], col = COL[i % COL.length], show = K.clamp(e.intro * n - i, 0, 1), ink = i > 11 || i === 5 ? '#2a2a2a' : '#ffffff';
+          ctx.globalAlpha = show; ctx.fillStyle = K.mix(col, '#ffffff', a * 0.25 + hv * 0.12); ctx.beginPath(); ctx.moveTo(-292, y); for (k = -292; k <= 292; k += 24) ctx.lineTo(k, y + Math.sin(k * 0.03 + i * 1.3) * 2.2); ctx.lineTo(292, y + H + 1); ctx.lineTo(-292, y + H + 1); ctx.fill();
+          for (k = 0; k < 7; k++) { ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fillRect(-280 + ((k * 83 + i * 37) % 560), y + 5 + (k * 7 % 12), 10, 1.6); }
+          life(i, -246, y + H / 2, ink); ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = (a > 0.5 ? '800 ' : '600 ') + '12px ' + K.FONT; ctx.fillText(c.name, -214, y + H / 2 + 1); ctx.font = '500 10px ' + K.FONT; ctx.textAlign = 'right'; ctx.globalAlpha = show * 0.85; ctx.fillText(c.when || '', 282, y + H / 2 + 1);
+          ctx.globalAlpha = 1; if (a > 0.05) { ctx.strokeStyle = '#111830'; ctx.lineWidth = 2.4 * a; ctx.strokeRect(-292, y + 1, 584, H - 1); }
+        });
+        ctx.fillStyle = '#5a8a4a'; ctx.fillRect(-292, TOP - 6, 584, 8); ctx.font = '500 10px ' + K.FONT; ctx.fillStyle = '#3a4a5a'; ctx.textAlign = 'center'; ctx.fillText('↑ now      layers drawn equal, not to scale      the beginning ↓', 0, yOf(0) + H + 14);
+      }
+    });
+  });
+
+  /* SI — seven things you can measure on a bench, and seven units made out of them: choose one and the threads show
+     what it is built from. */
+  model('si-units', function (st, ctx, K) {
+    var BASE = ['second', 'metre', 'kilogram', 'ampere', 'kelvin', 'mole', 'candela'], DER = { newton: [['kilogram', 'metre', 'second'], 'kg · m / s²'], joule: [['kilogram', 'metre', 'second'], 'kg · m² / s²'], watt: [['kilogram', 'metre', 'second'], 'kg · m² / s³'], pascal: [['kilogram', 'metre', 'second'], 'kg / (m · s²)'], hertz: [['second'], '1 / s'], volt: [['kilogram', 'metre', 'second', 'ampere'], 'kg · m² / (s³ · A)'], 'degree-celsius': [['kelvin'], 'K − 273.15'] }, DK = Object.keys(DER);
+    function bx(i) { return -258 + i * 86; } function dx(i) { return -258 + i * 86; }
+    return figure(st, ctx, K, {
+      bounds: [-312, -206, 312, 180], hint: 'Seven measures on the bench; seven units built from them',
+      spots: BASE.map(function (id, i) { return { id: id, x: bx(i), y: 78, ly: 138, r: 40, quiet: true, col: '#8fd0ff' }; }).concat(DK.map(function (id, i) { return { id: id, x: dx(i), y: -110, ly: -150, r: 34, quiet: true, col: '#ffd166', max: 14 }; })),
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#101826'], [0.72, '#1c2a3c'], [0.72, '#3a3026'], [1, '#221c16']]); },
+      draw: function (e) {
+        var t = e.t, A = e.act, k;
+        ctx.fillStyle = '#5a4a3a'; ctx.fillRect(-2000, 108, 4000, 7);
+        // the threads: what each built unit is made of
+        DK.forEach(function (id, i) { var a = A[id]; DER[id][0].forEach(function (b) { var bi = BASE.indexOf(b), on = Math.max(a, A[b]); ctx.strokeStyle = K.rgba('#ffd166', 0.1 + on * 0.75); ctx.lineWidth = 1 + on * 1.6; ctx.beginPath(); ctx.moveTo(dx(i), -84); ctx.bezierCurveTo(dx(i), -10, bx(bi), -30, bx(bi), 34); ctx.stroke(); }); });
+        DK.forEach(function (id, i) { var a = A[id], x = dx(i), c = st.by[id], sym = ((c.summary || '').match(/symbol\s+(\S+)/) || [])[1] || ''; glowAt(st, x, -110, 40 + a * 16, '#ffd166', 0.12 + a * 0.4); ctx.fillStyle = K.mix('#2a2a20', '#5a4a1c', a); st.rr(x - 32, -134, 64, 48, 8); ctx.fill(); ctx.strokeStyle = K.rgba('#ffd166', 0.6 + a * 0.4); ctx.lineWidth = 1.4 + a; ctx.stroke();
+          ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 17px ' + K.FONT; ctx.fillText(sym, x, -116); ctx.font = '500 8px ' + K.FONT; ctx.fillStyle = 'rgba(255,233,168,' + (0.55 + a * 0.45) + ')'; ctx.fillText(DER[id][1], x, -97); });
+        BASE.forEach(function (id, i) { var a = A[id], x = bx(i), y = 78, c = '#bfe3ff'; glowAt(st, x, y, 46 + a * 18, '#8fd0ff', 0.1 + a * 0.4); ctx.strokeStyle = ctx.fillStyle = c; ctx.lineWidth = 2; ctx.lineCap = 'round';
+          if (i === 0) { var sw = K.reduce ? 0.3 : Math.sin(t * 3.14) * 0.5; ctx.beginPath(); ctx.moveTo(x, y - 34); ctx.lineTo(x + Math.sin(sw) * 52, y - 34 + Math.cos(sw) * 52); ctx.stroke(); ctx.beginPath(); ctx.arc(x + Math.sin(sw) * 52, y - 34 + Math.cos(sw) * 52, 7, 0, TAU); ctx.fill(); ctx.fillRect(x - 12, y - 38, 24, 4); }                                             // a pendulum beating seconds
+          else if (i === 1) { ctx.fillStyle = '#e6c46a'; st.rr(x - 30, y + 6, 60, 14, 2); ctx.fill(); ctx.strokeStyle = '#3a3026'; ctx.lineWidth = 1; for (k = 0; k <= 10; k++) { ctx.beginPath(); ctx.moveTo(x - 27 + k * 5.4, y + 6); ctx.lineTo(x - 27 + k * 5.4, y + (k % 5 ? 11 : 15)); ctx.stroke(); } }                                                                                         // a rule
+          else if (i === 2) { ctx.fillStyle = '#b9bcc4'; ctx.beginPath(); ctx.moveTo(x - 16, y + 22); ctx.lineTo(x - 11, y - 6); ctx.lineTo(x + 11, y - 6); ctx.lineTo(x + 16, y + 22); ctx.fill(); ctx.beginPath(); ctx.arc(x, y - 10, 5, 0, TAU); ctx.fill(); ctx.fillStyle = '#3a3026'; ctx.font = '700 9px ' + K.FONT; ctx.textAlign = 'center'; ctx.fillText('1 kg', x, y + 10); }   // a weight
+          else if (i === 3) { ctx.strokeStyle = '#e09a4a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - 30, y + 8); ctx.lineTo(x + 30, y + 8); ctx.stroke(); for (k = 0; k < 4; k++) { var u = (t * (0.6 + a) + k * 0.25) % 1; ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.arc(x - 28 + u * 56, y + 8, 2.4, 0, TAU); ctx.fill(); } }                                                // charge moving along a wire
+          else if (i === 4) { ctx.strokeStyle = c; st.rr(x - 5, y - 30, 10, 44, 5); ctx.stroke(); var lv = 14 + (K.reduce ? 8 : Math.sin(t * 0.8) * 8 + 8); ctx.fillStyle = '#ff6b5a'; ctx.fillRect(x - 2.5, y + 12 - lv, 5, lv); ctx.beginPath(); ctx.arc(x, y + 17, 7, 0, TAU); ctx.fill(); }                                                                                     // a thermometer
+          else if (i === 5) { ctx.beginPath(); ctx.moveTo(x - 6, y - 26); ctx.lineTo(x - 6, y - 8); ctx.lineTo(x - 18, y + 20); ctx.lineTo(x + 18, y + 20); ctx.lineTo(x + 6, y - 8); ctx.lineTo(x + 6, y - 26); ctx.stroke(); for (k = 0; k < 9; k++) { ctx.fillStyle = '#7fe0d0'; ctx.beginPath(); ctx.arc(x - 11 + (k * 7 % 22) + Math.sin(t * 2 + k) * 1.5, y + 16 - (k * 5 % 14), 1.8, 0, TAU); ctx.fill(); } }   // a counted amount
+          else { ctx.fillStyle = '#f3efe4'; ctx.fillRect(x - 5, y - 8, 10, 30); var f = K.reduce ? 0 : Math.sin(t * 9) * 1.5; glowAt(st, x, y - 20, 30 + a * 10, '#ffd98a', 0.6); ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(x - 5, y - 8); ctx.quadraticCurveTo(x + f, y - 34, x + 5, y - 8); ctx.fill(); }                                                                 // a candle
+        });
+      }
+    });
+  });
+
+  // ================================================================== SOCIETY
+  /* A ring of stations with a sign on each, and one who walks to the station chosen — a festival square, a street of
+     trades, a day's doings. */
+  function ringOf(st, ctx, K, o) {
+    var cs = st.opt.concepts, n = cs.length, pos = { a: -Math.PI / 2 }, tgt = -Math.PI / 2;
+    function P(i) { var a = -Math.PI / 2 + i * TAU / n; return [Math.cos(a) * o.rx, o.cy + Math.sin(a) * o.ry, a]; }
+    return figure(st, ctx, K, {
+      bounds: o.bounds, hint: o.hint, light: !!o.light,
+      spots: cs.map(function (c, i) { var p = P(i), cx = Math.cos(p[2]); return { id: c.id, x: p[0], y: p[1], lx: p[0] + (cx > 0.25 ? 34 : cx < -0.25 ? -34 : 0), ly: p[1] + (Math.abs(cx) <= 0.25 ? (Math.sin(p[2]) > 0 ? 44 : -44) : 0), al: cx > 0.25 ? 'left' : cx < -0.25 ? 'right' : 'center', r: 32, quiet: true, max: o.max || 20, short: o.name ? o.name(c) : null }; }),
+      backdrop: o.backdrop,
+      onSelect: function (id) { for (var i = 0; i < n; i++) if (cs[i].id === id) { var a = P(i)[2], d = a - tgt; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; tgt += d; } },
+      update: function () { pos.a += (tgt - pos.a) * (K.reduce ? 1 : 0.07); },
+      draw: function (e) {
+        var t = e.t, A = e.act; if (o.under) o.under(e, P);
+        cs.forEach(function (c, i) { var p = P(i), a = A[c.id], col = o.cols[i % o.cols.length], r = 25 + a * 4 + e.hov[c.id] * 2; glowAt(st, p[0], p[1], 46 + a * 20, col, 0.14 + a * 0.4);
+          ctx.fillStyle = o.light ? '#ffffff' : '#141a26'; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2 + a * 2.4; ctx.stroke();
+          ctx.font = (20 + a * 5) + 'px ' + K.FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = o.light ? '#1b2036' : '#fff'; ctx.fillText(o.signs[i] || '•', p[0], p[1] + 1 + (K.reduce ? 0 : Math.sin(t * 2 + i) * a * 2)); });
+        if (o.walker !== false) { var wx = Math.cos(pos.a) * (o.rx - 52), wy = o.cy + Math.sin(pos.a) * (o.ry - 44), mv = Math.abs(tgt - pos.a) > 0.03; person(ctx, wx, wy + 16, 34, o.light ? '#1b2036' : '#fff3dc', { arms: mv ? 0.3 : 0.6, stride: mv ? Math.sin(t * 10) : 0 }); }
+        if (o.over) o.over(e, P);
+      }
+    });
+  }
+  /* UNESCO — culture as a square on a feast day: a stall for each domain, and one thread of living tradition run
+     through all of them. */
+  model('unesco-fcs', function (st, ctx, K) {
+    return ringOf(st, ctx, K, { bounds: [-312, -214, 312, 214], rx: 196, ry: 136, cy: 0, hint: 'A square on a feast day — walk to a stall', cols: K.PAL, signs: ['🏛', '🎭', '🎨', '📚', '🎬', '✏️', '🧭', '⚽', '🧵'],
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#1a1430'], [1, '#2a1a3a']]); },
+      under: function (e, P) { var t = e.t, k, a = e.act['intangible-cultural-heritage'] || 0; ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.beginPath(); ctx.ellipse(0, 0, 150, 96, 0, 0, TAU); ctx.fill();
+        for (k = 0; k < 16; k++) { var x = -280 + k * 37, col = K.PAL[k % K.PAL.length]; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, -200 + Math.sin(k * 0.6) * 8); ctx.lineTo(x + 14, -200 + Math.sin(k * 0.6 + 0.3) * 8); ctx.lineTo(x + 7, -184 + Math.sin(t * 2 + k) * 2); ctx.fill(); }                                   // bunting
+        ctx.strokeStyle = K.rgba('#ffd166', 0.35 + a * 0.6); ctx.lineWidth = 2 + a * 2; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -t * 14; ctx.beginPath(); for (k = 0; k <= 8; k++) { var p = P(k % 8); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } ctx.stroke(); ctx.setLineDash([]); } });   // the thread through every stall
+  });
+  /* NAICS — a town where every kind of work has its house; walk the round of it. */
+  model('naics', function (st, ctx, K) {
+    return ringOf(st, ctx, K, { bounds: [-330, -224, 330, 224], rx: 236, ry: 160, cy: 0, hint: 'Twenty kinds of work, one town — walk to any of them', cols: K.PAL, max: 22, name: function (c) { return c.name.replace(/^[\d–-]+\s*/, ''); },
+      signs: ['🌾', '⛏', '⚡', '🏗', '🏭', '📦', '🛍', '🚚', '📡', '🏦', '🏠', '🔬', '🏢', '🧹', '🎓', '🏥', '🎪', '🍽', '🔧', '🏛'],
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#101a2c'], [1, '#1c2a3a']]); },
+      under: function (e, P) { var t = e.t, k; ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 22; ctx.beginPath(); ctx.ellipse(0, 0, 236, 160, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.2; ctx.setLineDash([8, 10]); ctx.beginPath(); ctx.ellipse(0, 0, 236, 160, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        for (k = 0; k < 3; k++) { var a = t * 0.12 + k * TAU / 3, x = Math.cos(a) * 236, y = Math.sin(a) * 160; ctx.fillStyle = ['#ffd166', '#8fd0ff', '#ff9f6b'][k]; st.rr(x - 7, y - 4, 14, 8, 2); ctx.fill(); }                                                                 // goods on the move
+        ctx.font = '700 13px ' + K.FONT; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.textAlign = 'center'; ctx.fillText('who makes, moves, sells, serves', 0, -64); } });
+  });
+  /* ICF — what a person does in a day and takes part in: nine stations round a life. */
+  model('who-icf', function (st, ctx, K) {
+    return ringOf(st, ctx, K, { bounds: [-320, -214, 320, 214], rx: 200, ry: 140, cy: 0, hint: 'The round of a day — walk to what a person does', cols: K.PAL, max: 24, name: function (c) { return c.name.replace(/^d\d\s*/, ''); }, signs: ['📖', '☑️', '💬', '🚶', '🪥', '🍳', '🤝', '💼', '🏘'],
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#12202c'], [1, '#1c3038']]); },
+      under: function (e) { var t = e.t, k; ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.4; ctx.setLineDash([2, 8]); ctx.beginPath(); ctx.ellipse(0, 0, 148, 96, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        var sa = t * 0.2 - Math.PI / 2; glowAt(st, Math.cos(sa) * 270, Math.sin(sa) * 190, 40, '#ffe9a8', 0.5); ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(Math.cos(sa) * 270, Math.sin(sa) * 190, 7, 0, TAU); ctx.fill(); } });   // the sun going round the day
+  });
+
+  /* OECD — how life is, drawn the way the OECD draws it: a flower, a petal for each part of well-being now; and
+     under the ground the four kinds of capital it lives on tomorrow. */
+  model('oecd-wellbeing', function (st, ctx, K) {
+    var cs = st.opt.concepts.slice().sort(K.byOrder), now = cs.filter(function (c) { return !/^capital-/.test(c.id); }), cap = cs.filter(function (c) { return /^capital-/.test(c.id); }), n = now.length, FY = -52, G = 96;
+    function len(c) { var r = st.opt.ratings; return r && r[c.id] ? 34 + r[c.id] * 13 : 86; }
+    return figure(st, ctx, K, {
+      bounds: [-312, -214, 312, 196], hint: 'A petal for each part of life now; the roots are what it will live on', light: true,
+      spots: now.map(function (c, i) { var a = -Math.PI / 2 + i * TAU / n, cx = Math.cos(a); return { id: c.id, x: cx * 62, y: FY + Math.sin(a) * 62, lx: cx * 118, ly: FY + Math.sin(a) * 112, al: cx > 0.2 ? 'left' : cx < -0.2 ? 'right' : 'center', r: 24, quiet: true, max: 22 }; })
+        .concat(cap.map(function (c, i) { var x = -150 + i * 100; return { id: c.id, x: x, y: G + 62, ly: G + 88, r: 30, quiet: true, col: '#8a5a2a' }; })),
+      backdrop: function (w, h) { sky(ctx, w, h, [[0, '#bfe6f5'], [0.74, '#eaf6ea'], [0.74, '#6a4a30'], [1, '#3a281a']]); },
+      draw: function (e) {
+        var t = e.t, A = e.act, k, sway = K.reduce ? 0 : Math.sin(t * 0.9) * 4;
+        ctx.fillStyle = '#5a9a4a'; ctx.fillRect(-2000, G - 4, 4000, 8);
+        // the roots: capital for the future
+        cap.forEach(function (c, i) { var a = A[c.id], x = -150 + i * 100, col = ['#3f9a5a', '#e0703a', '#c9a23a', '#7d63d6'][i]; ctx.strokeStyle = K.mix('#a67c52', col, 0.4 + a * 0.6); ctx.lineWidth = 6 + a * 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, G); ctx.bezierCurveTo(0, G + 30, x, G + 20, x, G + 50); ctx.stroke();
+          glowAt(st, x, G + 62, 30 + a * 14, col, 0.3 + a * 0.4); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, G + 62, 15, 0, TAU); ctx.fill(); ctx.font = '15px ' + K.FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(['🌳', '🧑‍🎓', '🏗', '🤝'][i], x, G + 63);
+          if (!K.reduce) { var u = (t * 0.3 + i * 0.25) % 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(lerp(x, 0, u), lerp(G + 50, G, u) + Math.sin(u * Math.PI) * -8, 2.2, 0, TAU); ctx.fill(); } });
+        // the stem and the flower
+        ctx.strokeStyle = '#3f8a45'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, G); ctx.quadraticCurveTo(sway * 2, 30, sway, FY); ctx.stroke(); [[-1, 40], [1, 12]].forEach(function (l) { ctx.fillStyle = '#4fa055'; ctx.save(); ctx.translate(sway * 0.6, l[1]); ctx.rotate(l[0] * 0.6); ctx.beginPath(); ctx.ellipse(l[0] * 20, 0, 22, 9, 0, 0, TAU); ctx.fill(); ctx.restore(); });
+        now.forEach(function (c, i) { var a = A[c.id], an = -Math.PI / 2 + i * TAU / n, L = (len(c) + a * 10) * K.backOut(K.clamp(e.intro * 1.4 - i * 0.03, 0, 1)), col = K.PAL[['Material', 'Quality of life'].indexOf(c.group) === 0 ? 2 : 3], cx = sway + Math.cos(an) * (18 + L / 2), cy = FY + Math.sin(an) * (18 + L / 2);
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(an); var g = ctx.createLinearGradient(-L / 2, 0, L / 2, 0); g.addColorStop(0, K.mix(col, '#ffffff', 0.45)); g.addColorStop(1, col); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, L / 2, 13 + a * 3, 0, 0, TAU); ctx.fill(); if (a > 0.3) { ctx.strokeStyle = '#111830'; ctx.lineWidth = 2; ctx.stroke(); } ctx.restore();
+          e.by[c.id].x = sway + Math.cos(an) * (18 + L * 0.6); e.by[c.id].y = FY + Math.sin(an) * (18 + L * 0.6); });
+        glowAt(st, sway, FY, 40, '#ffd166', 0.6); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(sway, FY, 19, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a4a12'; for (k = 0; k < 9; k++) { ctx.beginPath(); ctx.arc(sway + Math.cos(k * 2.4) * (k * 1.6), FY + Math.sin(k * 2.4) * (k * 1.6), 1.6, 0, TAU); ctx.fill(); }
+        ctx.font = '500 10px ' + K.FONT; ctx.fillStyle = '#e9dcc6'; ctx.textAlign = 'center'; ctx.fillText('resources for future well-being', 0, G + 110);
+      }
+    });
   });
 
   // END MODELS
