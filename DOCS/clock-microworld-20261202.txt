@@ -1,0 +1,10 @@
+钟里有城 · first render
+
+Open /clock-microworld-2/index.html on the local static server. 穿过表盘 starts the
+camera move from the study clock to the movement city. The controls can pause
+the movement or return to the study. Reduced motion skips the dive and starts
+the movement paused.
+
+The page uses the existing SpatialFurniture vic-clock factory without changing
+the study or its routes. The movement and city are procedural Three.js models.
+The gear train and escapement are illustrative, not a mechanical simulation.

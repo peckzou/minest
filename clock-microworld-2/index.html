@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151614">
+  <title>钟里有城 · Minest</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="exhibit">
+    <canvas id="view" aria-label="落地摆钟与钟芯微观城市的三维模型"></canvas>
+    <div id="shutter"></div>
+    <header>
+      <p id="place">Minest 书房</p>
+      <h1>钟里有城</h1>
+      <p id="caption" aria-live="polite">穿过落地钟的表盘，看看一秒钟里藏着什么。</p>
+    </header>
+    <div class="controls">
+      <button id="enter" type="button">穿过表盘</button>
+      <button id="pause" type="button" hidden>暂停</button>
+    </div>
+  </main>
+  <script src="../vendor/three.min.js" defer></script>
+  <script src="../spatial-home/js/furniture.js" defer></script>
+  <script src="movement.js" defer></script>
+  <script src="optics.js" defer></script>
+  <script src="scene.js" defer></script>
+</body>
+</html>
