@@ -14,3 +14,16 @@ html.mn-sysbar body:has(> .mn-phil) .mn-bdock.mn-bdock { z-index: 2147483647 !im
 html.mn-sysbar body .uv .mn-tt-rename, html.mn-sysbar body .uv .mn-bi-all-btn { display: none !important; }
 /* the iPhone frame's control strip (desktop preview): its buttons are Dock keys now */
 html.mn-sysbar body .simulator-desktop-controls { display: none !important; }
+/* a full-screen sub-app is open (dock-unify.js SUBS): the Dock holds the system keys and that app's keys only, above it */
+.mn-bdock .mn-du-sub { display: none; }
+html.mn-du-subopen body .mn-bdock .mn-du-sub { display: contents !important; }
+html.mn-du-subopen body .mn-bdock .mn-bapp:not(.mn-sys-key):not(.mn-sk-world):not(.mn-du-subkey) { display: none !important; }
+/* (strong enough to win over the room's own "only the room's keys" rule) */
+html.mn-du-subopen.mn-du-subopen body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey { display: inline-flex !important; }
+.mn-bdock .mn-bapp.mn-du-subkey { flex-shrink: 0; position: relative; }
+.mn-bdock .mn-bapp.mn-du-subkey::after { display: none !important; }
+.mn-bdock .mn-bapp.mn-du-subkey svg { width: calc(var(--mn-key, 40px) * .5) !important; height: calc(var(--mn-key, 40px) * .5) !important; }
+.mn-bdock .mn-bapp.mn-du-subkey.on { color: #ffc46b !important; }
+/* like every page's keys: the folded Dock shows ✕ ‹ ⛶, the unfolded one the app's keys */
+html.mn-du-subopen.mn-du-subopen.mn-sys-tools-off body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey.mn-du-subkey { display: none !important; }
+html.mn-du-subopen body .mn-bdock.mn-bdock { z-index: 2147483647 !important; }

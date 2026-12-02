@@ -204717,6 +204717,19 @@ html.mn-sysbar body:has(> .mn-phil) .mn-bdock.mn-bdock { z-index: 2147483647 !im
 html.mn-sysbar body .uv .mn-tt-rename, html.mn-sysbar body .uv .mn-bi-all-btn { display: none !important; }
 /* the iPhone frame's control strip (desktop preview): its buttons are Dock keys now */
 html.mn-sysbar body .simulator-desktop-controls { display: none !important; }
+/* a full-screen sub-app is open (dock-unify.js SUBS): the Dock holds the system keys and that app's keys only, above it */
+.mn-bdock .mn-du-sub { display: none; }
+html.mn-du-subopen body .mn-bdock .mn-du-sub { display: contents !important; }
+html.mn-du-subopen body .mn-bdock .mn-bapp:not(.mn-sys-key):not(.mn-sk-world):not(.mn-du-subkey) { display: none !important; }
+/* (strong enough to win over the room's own "only the room's keys" rule) */
+html.mn-du-subopen.mn-du-subopen body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey { display: inline-flex !important; }
+.mn-bdock .mn-bapp.mn-du-subkey { flex-shrink: 0; position: relative; }
+.mn-bdock .mn-bapp.mn-du-subkey::after { display: none !important; }
+.mn-bdock .mn-bapp.mn-du-subkey svg { width: calc(var(--mn-key, 40px) * .5) !important; height: calc(var(--mn-key, 40px) * .5) !important; }
+.mn-bdock .mn-bapp.mn-du-subkey.on { color: #ffc46b !important; }
+/* like every page's keys: the folded Dock shows ✕ ‹ ⛶, the unfolded one the app's keys */
+html.mn-du-subopen.mn-du-subopen.mn-sys-tools-off body .mn-bdock.mn-bdock .mn-bapp.mn-du-subkey.mn-du-subkey.mn-du-subkey { display: none !important; }
+html.mn-du-subopen body .mn-bdock.mn-bdock { z-index: 2147483647 !important; }
 </style>
 <script id="mn-dock-unify-js">
 /* Minest · one button system (2026-12-02, the user: "整理整个 minest 里各个页面的按钮，确保没有多余的小按钮出现，
@@ -204794,11 +204807,88 @@ html.mn-sysbar body .simulator-desktop-controls { display: none !important; }
     var k = e.target && e.target.closest && e.target.closest('.mn-bdock .mn-sk-close, .mn-bdock .mn-sk-back');
     if (k && document.querySelector('.mn-phil') && philClose()) { e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
+  /* full-screen sub-apps (a same-origin frame over everything): while one is open the Dock holds its keys and nothing
+     else — its own top buttons and mode bar give way (a style put into the frame), each Dock key presses the original
+     inside the frame, and the Dock's ✕ / ‹ leave it the way its own 返回 did. */
+  function svgUse(p) { return I(p); }
+  var MODE_ICON = {
+    panels: svgUse('<rect x="3" y="5" width="8" height="6" rx="1.5"/><rect x="13" y="5" width="8" height="6" rx="1.5"/><rect x="8" y="14" width="8" height="6" rx="1.5"/>'),
+    dis: svgUse('<path d="M4 12h5M15 12h5"/><rect x="9" y="8" width="6" height="8" rx="1.5"/><path d="M6 8l-2 4 2 4M18 8l2 4-2 4"/>'),
+    stars: svgUse('<circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.4"/><circle cx="19" cy="7" r="1.4"/><circle cx="6" cy="18" r="1.4"/><circle cx="18" cy="17" r="1.4"/><path d="M6.2 7l4.3 3.6M17.8 8l-4.2 2.8M7.2 17l3.3-3.4M16.8 16l-3.2-2.6"/>'),
+    rings: svgUse('<ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="4" ry="9"/>'),
+    forge: svgUse('<path d="M12 3 4 6v6c0 4.5 3.4 7.8 8 9 4.6-1.2 8-4.5 8-9V6z"/><path d="M9 12h6M12 9v6"/>')
+  };
+  var GEAR = svgUse('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
+  var HAND = svgUse('<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11V4a1.5 1.5 0 0 1 3 0v7"/><path d="M14 11V5.5a1.5 1.5 0 0 1 3 0V14"/><path d="M8 13l-1.6-1.6a1.6 1.6 0 0 0-2.3 2.3L8 18c1.3 1.6 3 3 5.5 3H14a5 5 0 0 0 5-5v-6a1.5 1.5 0 0 0-3 0"/>');
+  function frameDoc(h) { var f = h.querySelector('iframe'); try { return f && f.contentDocument && f.contentDocument.body ? f.contentDocument : null; } catch (e) { return null; } }
+  function txt(b) { return (b.getAttribute('aria-label') || b.textContent || '').replace(/\s+/g, ' ').trim(); }
+  var SUBS = [{
+    id: 'holo', host: '#mn-holo-lab',
+    hide: '#back, #gear, #v2help, #modes',
+    lift: [['#dock', 0], ['.wb-zones', 58]],
+    keys: function (d) {
+      var out = [].map.call(d.querySelectorAll('#modes button'), function (b) {
+        var t = b.textContent.replace(/\s+/g, ' ').trim().replace(/^(\S+?)([A-Z].*)$/, '$1 · $2');
+        return { id: 'mode-' + b.dataset.id, label: '模式 · ' + t, icon: MODE_ICON[b.dataset.id] || MODE_ICON.panels, el: b, on: b.classList.contains('on') };
+      });
+      var h = d.getElementById('v2help'), g = d.getElementById('gear');
+      if (h) out.push({ id: 'help', label: '手势说明 · Gestures', icon: HAND, el: h });
+      if (g) out.push({ id: 'gear', label: '设置 · Settings', icon: GEAR, el: g, on: !!(d.getElementById('settings') && d.getElementById('settings').classList.contains('on')) });
+      return out;
+    },
+    exit: function (d) { var b = d.getElementById('back'); if (b) { b.click(); return true; } return false; }
+  }];
+  var sub = null, subG = null, subSig = '', subT = 0;
+  function subOpen() {
+    for (var i = 0; i < SUBS.length; i++) { var h = document.querySelector(SUBS[i].host); if (h && h.isConnected) { var d = frameDoc(h); if (d) return { s: SUBS[i], h: h, d: d }; } }
+    return null;
+  }
+  function subStyle(o) {
+    var st = o.d.getElementById('mn-du-sub-css');
+    if (!st) { st = o.d.createElement('style'); st.id = 'mn-du-sub-css'; (o.d.head || o.d.body).appendChild(st); }
+    // the Dock lying along the bottom: the frame's own bottom rows sit just above it
+    var dk = dock(), lift = '';
+    if (dk && o.s.lift) { var r = dk.getBoundingClientRect(); if (r.width > r.height && r.top > innerHeight * .6) lift = o.s.lift.map(function (l) { return l[0] + ' { bottom: ' + Math.round(innerHeight - r.top + 8 + l[1]) + 'px !important; }'; }).join('\n'); }
+    var css = o.s.hide + ' { display: none !important; }\n' + lift;
+    if (st.textContent !== css) st.textContent = css;
+  }
+  function subSync() {
+    var o = subOpen();
+    R.classList.toggle('mn-du-subopen', !!o);
+    if (!o) { if (subG) { subG.remove(); subG = null; subSig = ''; } sub = null; if (subT) { clearInterval(subT); subT = 0; } return; }
+    sub = o; if (!subT) subT = setInterval(subSync, 500);
+    subStyle(o);
+    var ks = o.s.keys(o.d), sig = o.s.id + ':' + ks.map(function (k) { return k.id; }).join(',');
+    if (sig !== subSig || !subG) {
+      if (subG) subG.remove();
+      subG = document.createElement('div'); subG.className = 'mn-du-sub'; subSig = sig;
+      ks.forEach(function (k) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'mn-bapp mn-du-subkey';
+        b.setAttribute('data-spatial-home-dock', ''); b.setAttribute('data-du-sub', k.id);
+        b.setAttribute('aria-label', k.label); b.title = k.label; b.innerHTML = k.icon;
+        b.addEventListener('click', function (e) {
+          e.stopPropagation(); e.preventDefault();
+          var cur = sub && sub.s.keys(sub.d).filter(function (x) { return x.id === k.id; })[0];
+          if (cur && cur.el) cur.el.click(); setTimeout(subSync, 60);
+        }, true);
+        subG.appendChild(b);
+      });
+    }
+    ks.forEach(function (k) { var b = subG.querySelector('[data-du-sub="' + k.id + '"]'); if (b) { b.classList.toggle('on', !!k.on); b.setAttribute('aria-pressed', k.on ? 'true' : 'false'); } });
+    var d = dock();
+    if (d) { var w = d.querySelector('.mn-sk-world'); if (subG.parentNode !== d) d.insertBefore(subG, w ? w.nextElementSibling : null); }
+  }
+  // ✕ / ‹ in the Dock leave the sub-app the way its own 返回 did (before the Dock asks anything else)
+  document.addEventListener('click', function (e) {
+    var k = e.target && e.target.closest && e.target.closest('.mn-bdock .mn-sk-close, .mn-bdock .mn-sk-back');
+    if (!k) return; var o = subOpen();
+    if (o && o.s.exit(o.d)) { e.stopImmediatePropagation(); e.preventDefault(); setTimeout(subSync, 400); }
+  }, true);
   var t = 0;
-  function tick() { if (t) return; t = setTimeout(function () { t = 0; refresh(); hookIn(); }, 80); }
+  function tick() { if (t) return; t = setTimeout(function () { t = 0; refresh(); hookIn(); subSync(); }, 80); }
   function start() { refresh(); hookIn(); if (window.MutationObserver) new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); setTimeout(hookIn, 1500); }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
-  window.MinestDockUnify = { refresh: refresh };
+  window.MinestDockUnify = { refresh: function () { refresh(); subSync(); } };
 })();
 </script>
 <style id="mn-fx71-css">
