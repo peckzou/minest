@@ -12,8 +12,10 @@
   var PARTS = ['definition', 'example', 'use', 'misuse'], AT = [[-262, -150], [262, -150], [-262, 160], [262, 160]];
   var NIGHT = [[0, '#111627'], [1, '#1d2540']], DUSK = [[0, '#1a1626'], [1, '#2c2438']], SEA = [[0, '#0f1c2c'], [1, '#18304a']], WOOD = [[0, '#1c1814'], [1, '#2e2620']], MOSS = [[0, '#101c18'], [1, '#1a2e28']];
   /** cc(id, sky, draw[, at]) — draw(e, d, A): A.d/A.e/A.u/A.m; `at` moves the four beacons (definition, example, use, misuse) */
-  function cc(id, bg, draw, at) {
+  var X = {};   // a concept's own answers to its four points, drawn over its scene (filled in at the end of this file)
+  function cc(id, bg, draw0, at) {
     ids.push(id);
+    var draw = function (e, d, A) { draw0(e, d, A); if (X[id] && (A.d || A.e || A.u || A.m)) X[id](e, d, A); };
     FX.model('cc:' + id, function (st, ctx, K) {
       var pos = at || AT, R = K.reduce;
       var d = {
@@ -44,7 +46,7 @@
       /* What every concept's picture does when one of its four points is chosen — on top of whatever the scene itself does:
            definition  the whole thing is bracketed and slows down, so it can be looked at as one thing
            example     the scene starts again from the beginning: the example is played once more
-           use         a glass passes over the scene (it follows the pointer); under it the scene is seen larger
+           use         a glass passes over the scene (it follows the pointer)
            misuse      the scene runs too fast, shakes, and is stamped — the idea pushed further than it goes
          The four points stand at the edges of what the scene draws (measured once), not at the corners of the stage. */
       var clock = 0, bb = null, zero = { d: 0, e: 0, u: 0, m: 0 }, COL = ['#8fd0ff', '#9bffb4', '#ffd166', '#ff9f8a'];
@@ -81,7 +83,7 @@
           }
           if (A.u > 0.04) {   // the glass: the scene, larger, under it
             var inside = st.ptr.on && st.ptr.x > x0 - 30 && st.ptr.x < x1 + 30 && st.ptr.y > y0 - 30 && st.ptr.y < y1 + 30, lx = inside ? st.ptr.x : cx + Math.sin(R ? 0.6 : e.t * 0.7) * (x1 - x0) * 0.32, ly = inside ? st.ptr.y : cy + Math.sin(R ? 0.3 : e.t * 1.1) * (y1 - y0) * 0.14, lr = 54 * (0.5 + 0.5 * A.u);
-            ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.clip(); ctx.fillStyle = 'rgba(12,16,30,.96)'; ctx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2); ctx.translate(lx, ly); ctx.scale(1.5, 1.5); ctx.translate(-lx, -ly); draw(e, d, A); ctx.restore();
+            ctx.fillStyle = 'rgba(255,209,102,.08)'; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.fill();   // a clear glass: the scene shows through it
             ctx.strokeStyle = COL[2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.stroke(); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(lx + lr * 0.72, ly + lr * 0.72); ctx.lineTo(lx + lr * 1.25, ly + lr * 1.25); ctx.stroke();
             ctx.fillStyle = COL[2]; ctx.font = '800 15px ' + K.FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', lx + lr * 0.72, ly - lr * 0.84);
           }
@@ -547,6 +549,164 @@
     d.line([-260, 20, 260, 20], DIM, 1.6, [6, 6]); d.text('平常的心情', 262, 6, 10, DIM, 600, 'right'); var x, c = d.ctx; c.strokeStyle = C2; c.lineWidth = 3; c.beginPath(); for (x = -250; x <= 250; x += 4) { var y = 20; if (x > -150 && x < 20) y -= 90 * Math.exp(-(x + 150) / 50); if (x > 60) y += 90 * Math.exp(-(x - 60) / 50); c.lineTo(x, y); } c.stroke();
     d.text('中奖', -150, -90, 11.5, C3); d.text('变故', 60, 130, 11.5, C4); var u = d.loop(0.1), px = -250 + u * 500, py = 20; if (px > -150 && px < 20) py -= 90 * Math.exp(-(px + 150) / 50); if (px > 60) py += 90 * Math.exp(-(px - 60) / 50); d.glow(px, py, 20, '#fff', 0.6); d.dot(px, py, 6, '#fff');
   });
+
+  // ================================================================== what each of these does of its own when a point is chosen
+  // (drawn over the scene; a(k) is how far point k is chosen: d definition, e example, u use, m misuse)
+  X['equivocation'] = function (e, d, A) {   // asked what the word means each time: the one coin comes apart into two
+    if (A.u > 0.02) d.alpha(A.u, function () { d.dot(-195, 70, 26, C1); d.text('意思一', -195, 70, 10.5, '#12172a', 800); d.dot(195, 70, 26, C4); d.text('意思二', 195, 70, 10.5, '#12172a', 800); d.text('≠', 0, 124, 26, C2, 800); d.line([-195, 16, -195, 42], C1, 2, [3, 4]); d.line([195, 16, 195, 42], C4, 2, [3, 4]); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.ring(0, 0, 74, C4, 3, [6, 6]); d.text('并不是每个多义词都在偷换', 0, 150, 11, C4); });
+  };
+  X['composition-division'] = function (e, d, A) {   // weigh them: one brick, the wall; the team, one player
+    if (A.u > 0.02) d.alpha(A.u, function () { d.ring(-266, -90, 16, C2, 2.4); d.ctx.strokeStyle = C2; d.ctx.lineWidth = 2.4; d.st.rr(-256, -46, 216, 108, 8); d.ctx.stroke(); d.text('≠', -150, -66, 20, C2, 800); d.ring(174, 38, 26, C2, 2.4); d.text('≠', 216, -40, 20, C2, 800); });
+    if (A.m > 0.02) d.alpha(A.m, function () { for (var r = 0; r < 5; r++) for (var k = 0; k < 6; k++) d.box(-250 + k * 34 + (r % 2) * 17, 40 - r * 20, 30, 16, 'rgba(232,86,108,.55)', 2); d.dot(-266, -90, 5, '#e8566c'); d.text('有的性质确实传得过去：砖红，墙也红', 0, 150, 11, C4); });
+  };
+  X['modus-tollens'] = function (e, d, A) {   // the look-alike that does not hold: no P, so no Q — the result can come another way
+    if (A.m > 0.02) d.alpha(A.m, function () { d.curve(40, -110, 150, -130, 195, -56, C5, 3, [6, 5]); d.poly([195, -52, 186, -66, 204, -64], C5); d.text('Q 还可以从别处来', 110, -140, 11, C5); d.text('“没有 P，所以没有 Q” —— 推不出', 0, 140, 11.5, C4); });
+    if (A.e > 0.02) d.alpha(A.e, function () { d.text('下雨', -195, -70, 11, C1); d.text('地湿', 195, -70, 11, C2); });
+  };
+  X['paradox'] = function (e, d, A) {   // which step? each stair gets looked at in turn
+    if (A.u > 0.02) { var P = [[-110, 60], [0, 96], [110, 60], [110, -30], [0, -66], [-110, -30]], i = d.R ? 2 : d.tick(1.2, 6), a = P[i], b = P[(i + 1) % 6]; d.alpha(A.u, function () { d.line([a[0], a[1], b[0], b[1]], C2, 22); d.text('?', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 15, '#12172a', 800); d.text('是哪一步，或哪个前提？', 0, 20, 11.5, C2); }); }
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('“反正是悖论”不是答案', 0, 20, 11.5, C4); });
+  };
+  X['sorites'] = function (e, d, A) {   // the line is a band, not a stroke
+    if (A.u > 0.02) d.alpha(A.u, function () { var g = d.ctx.createLinearGradient(-230, 0, 230, 0); g.addColorStop(0, '#3a6a3a'); g.addColorStop(0.35, '#3a6a3a'); g.addColorStop(0.65, '#a03a2a'); g.addColorStop(1, '#a03a2a'); d.ctx.fillStyle = g; d.st.rr(-230, 132, 460, 12, 6); d.ctx.fill(); d.text('是一堆', -190, 158, 10.5, '#3a6a3a'); d.text('说不清的一段', 0, 158, 10.5, '#5a4020'); d.text('不是', 196, 158, 10.5, '#a03a2a'); });
+    if (A.m > 0.02) d.alpha(A.m, function () { for (var k = 0; k < 40; k++) d.dot(-250 + (k % 8) * 11, 40 - Math.floor(k / 8) * 10, 5, '#a67c3a'); d.dot(250, 40, 5, '#a67c3a'); d.text('40 粒', -210, 62, 10.5, '#5a4020'); d.text('1 粒', 250, 62, 10.5, '#5a4020'); d.text('界线模糊，两头照样分得清', 0, 150, 11, '#a03a2a'); });
+  };
+  X['necessary-sufficient-concept'] = function (e, d, A) {   // take the necessary one away and the fire goes out; taking it for sufficient is the mistake
+    if (A.u > 0.02) d.alpha(A.u, function () { d.cross(-150, 10, 20, C4); d.box(100, -10, 100, 76, 'rgba(17,22,39,.92)', 6); d.line([90, 62, 210, 62], '#c9a85a', 6); d.text('没有氧，火就灭了', 150, 30, 11, C4); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.arrow(-90, 10, 86, 30, C4, 3); d.cross(0, 20, 9, C4); d.text('把“必要”当成了“充分”', 0, -90, 11.5, C4); });
+  };
+  X['analytic-synthetic'] = function (e, d, A) {   // which way do you check it: open the dictionary, or open the window
+    if (A.u > 0.02) d.alpha(A.u, function () { d.ring(-160, 0, 40, C5, 3); d.line([-132, 28, -110, 52], C5, 5); d.arrow(160, -120, 160, -64, C1, 3); d.text('查词义', -160, -84, 11, C5); d.text('去看', 196, -120, 11, C1); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.line([0, -90, 0, 110], C4, 2, [3, 7]); d.text('这条线到底在哪，本身有争议', 0, 140, 11, C4); });
+  };
+  X['a-priori'] = function (e, d, A) {   // the armchair cannot settle what is in the sky
+    if (A.u > 0.02) d.alpha(A.u, function () { d.bubble(-150, -120, 150, '“海平面多高？”', C4, -1); d.cross(-70, -120, 8, C4); d.arrow(-60, -96, 110, -40, C1, 2.4, [6, 5]); d.text('这个得去量', 30, -52, 10.5, C1); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('先验 ≠ 生下来就知道：算术也是学会的', 0, 150, 11, C4); });
+  };
+  X['tacit-knowledge'] = function (e, d, A) {   // it passes from one rider to the next by riding alongside, not by the page
+    if (A.u > 0.02) d.alpha(A.u, function () { var x = d.R ? -60 : -280 + ((d.t * 50) % 440); d.man(x, 80, 36, C1, { stride: d.osc(9), arms: 0.7 }); d.line([x + 10, 50, x + 50, 40], C1, 2, [3, 4]); d.text('跟着学', x, 100, 10.5, C1); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.line([164, -70, 236, -70], '#3a4670', 3); d.line([164, -52, 220, -52], '#3a4670', 3); d.text('说得出一部分 ≠ 全说得出', 200, 54, 10.5, C4); });
+  };
+  X['naturalistic-fallacy'] = function (e, d, A) {   // the missing plank between "natural" and "good"
+    if (A.u > 0.02) d.alpha(A.u, function () { d.box(-40, 22, 90, 16, C2, 3); d.text('为什么天然就好？', 5, 30, 9.5, '#12172a', 800); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.poly([150, 100, 176, 50, 202, 100], '#5a9a4a'); d.star(176, 34, 6, C2); d.text('天然的也可以是好的，只是不因为天然', 60, 150, 11, C4); });
+  };
+  X['veil-of-ignorance'] = function (e, d, A) {   // the eye goes to the lowest step; and when the veil lifts, a place is handed out
+    if (A.u > 0.02) d.alpha(A.u, function () { d.ring(250, 92, 30, C2, 3); d.line([-150, 50, 222, 86], C2, 1.6, [4, 5]); d.text('最不利的位置也过得去吗？', 60, 150, 11.5, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('它是思想实验，不是真有人签过', 60, 150, 11, C4); });
+    if (A.e > 0.02) d.alpha(A.e, function () { var i = d.R ? 1 : d.tick(1.5, 3), p = [[150, 30], [200, 70], [250, 104]][i]; d.arrow(p[0], p[1] - 80, p[0], p[1] - 44, C3, 3); });
+  };
+  X['overton-window'] = function (e, d, A) {   // who pushes the frame
+    if (A.u > 0.02) d.alpha(A.u, function () { var x = d.R ? -40 : Math.sin(d.t * 0.4) * 110 - 20; d.man(x + 96, 100, 44, C3, { lean: -0.3, arms: 0.6 }); d.man(x - 96, 100, 44, C4, { lean: 0.3, arms: 0.6 }); d.text('谁在推这扇窗？', 0, -120, 11.5, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.star(-250, -20, 6, C3); d.text('窗外的想法不一定是错的', 0, -120, 11.5, C4); });
+  };
+  X['paradigm'] = function (e, d, A) {   // what does not fit either reading, kept in a corner until there is too much of it
+    if (A.u > 0.02) d.alpha(A.u, function () { var n = d.R ? 4 : 1 + d.tick(0.8, 6); for (var k = 0; k < n; k++) d.cross(170 + (k % 3) * 22, -60 + Math.floor(k / 3) * 22, 6, C4); d.text('解释不了的现象', 192, -86, 10.5, C4); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('换范式 ≠ 怎么说都行：新的要解释得更多', 0, 124, 11, C4); });
+  };
+  X['theory-ladenness'] = function (e, d, A) {   // swap the glasses and look again
+    if (A.u > 0.02) d.alpha(A.u, function () { d.arrow(-40, 108, -110, 46, C2, 2.4, [5, 5]); d.arrow(40, 108, 110, 46, C1, 2.4, [5, 5]); d.text('换一副眼镜，看到的还一样吗？', 0, 180, 11, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.dot(-150, -40, 20, 'rgba(255,243,176,.9)'); d.dot(150, -40, 20, 'rgba(255,243,176,.9)'); d.text('太阳还是那个太阳：不是什么都由理论说了算', 0, 180, 11, C4); });
+  };
+  X['hawthorne-effect'] = function (e, d, A) {   // the fix: a comparison bench that is watched just the same
+    if (A.u > 0.02) d.alpha(A.u, function () { d.box(-250, -130, 330, 40, 'rgba(143,208,255,.12)', 8, C1); for (var k = 0; k < 3; k++) d.man(-180 + k * 110, -94, 26, C1, { arms: 0.5 + d.osc(9, 0.25, k) }); d.text('对照组：同样被看着', 110, -110, 10.5, C1, 700, 'left'); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('后来的重新分析：效应没有传说中那么大', 0, 160, 11, C4); });
+  };
+  X['validity-reliability'] = function (e, d, A) {   // the third case: scattered, so neither
+    if (A.u > 0.02 || A.m > 0.02) d.alpha(Math.max(A.u, A.m), function () { d.arrow(-120, -30, -150, 0, C2, 3); d.text('靶心在这儿', -96, -96, 10.5, C2); d.ring(-120, -27, 16, C4, 2.4); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('每次都一样 ≠ 量对了东西', 0, 140, 11.5, C4); });
+  };
+  X['goodharts-law'] = function (e, d, A) {   // someone's hand is on the needle
+    if (A.e > 0.02 || A.d > 0.02) d.alpha(Math.max(A.e, A.d), function () { d.man(-230, 110, 50, C4, { arms: 0.2, armR: 0.9 }); d.line([-214, 72, -160, 0], C4, 2, [3, 4]); d.text('直接去拨指针', -230, 132, 10.5, C4); });
+    if (A.u > 0.02) d.alpha(A.u, function () { d.box(104, -40, 52, 80, 'rgba(143,208,255,.35)', 4); d.arrow(130, 36, 130, -36, C3, 3); d.text('它本来要反映的是这个', 130, -90, 10.5, C3); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('不是说别用指标：别只用一个', 0, 176, 11, C4); });
+  };
+  X['emic-etic'] = function (e, d, A) {   // the two accounts set side by side
+    if (A.u > 0.02) d.alpha(A.u, function () { d.curve(-50, -70, 40, -160, 116, -140, C3, 2.4, [5, 5]); d.text('两种说法对得上吗？', 20, -176, 11, C3); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.cross(180, -140, 12, C4); d.text('只用外人的范畴，就丢了它对他们的意思', 0, 150, 11, C4); });
+  };
+  X['thick-description'] = function (e, d, A) {   // add the surroundings to the thin one too
+    if (A.u > 0.02) d.alpha(A.u, function () { d.man(-260, 60, 40, C1, { arms: 0.6 }); d.line([-206, -20, -246, 10], C2, 2, [4, 4]); d.text('他在对谁？为什么？', -150, 110, 10.5, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('背景要有根据，不能是猜的', 0, 150, 11, C4); });
+  };
+
+  X['public-good'] = function (e, d, A) {   // pass the hat: most ships sail on
+    if (A.u > 0.02) d.alpha(A.u, function () { d.box(-70, 96, 44, 22, C2, 4); d.text('谁出钱？', -48, 107, 9.5, '#12172a', 800); [[-200, 90], [150, 110], [230, 70]].forEach(function (s, i) { if (i) d.arrow(s[0], s[1] - 40, s[0] + 40, s[1] - 60, C4, 2, [4, 4]); else d.dot(s[0], s[1] - 40, 6, C3); }); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('“公共提供的”不等于“公共物品”', 0, -150, 11, C4); });
+  };
+  X['externality'] = function (e, d, A) {   // the bill is sent back to the chimney
+    if (A.u > 0.02) d.alpha(A.u, function () { d.arrow(190, 60, -150, 30, C3, 3, [7, 6]); d.box(-10, 20, 46, 26, '#f3efe4', 3); d.text('账单', 13, 33, 10, '#2a2a3a', 800); });
+    if (A.m > 0.02) d.alpha(A.m, function () { for (var k = 0; k < 4; k++) d.dot(-170 + k * 100, -90 - (k % 2) * 16, 6, '#ffb3c7'); d.text('也有好的外部性：别人白得了好处', 0, 150, 11, C4); });
+  };
+  X['rent-seeking'] = function (e, d, A) {   // the other thing they could be doing: a second pie in the oven
+    if (A.u > 0.02) d.alpha(A.u, function () { d.dot(221, -95, 18, C2); d.ring(221, -95, 18, INK, 2); d.arrow(150, -40, 200, -76, C3, 2.4); d.text('这是在做大，还是在抢？', 0, -130, 11.5, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('不是所有争取规则的行为都是寻租', 0, -130, 11, C4); });
+  };
+  X['principal-agent-concept'] = function (e, d, A) {   // widen the window; tie the pay to the result
+    if (A.u > 0.02) d.alpha(A.u, function () { d.box(-12, -70, 24, 140, '#0c0e18', 4, C3); d.poly([-180, 24, -12, -70, -12, 70], 'rgba(155,255,180,.18)'); d.curve(-170, 70, 0, 150, 110, 70, C3, 2.4); d.text('看得见更多 · 利益绑在一起', -30, 160, 11, C3); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('盯得太紧，也会把信任盯没', -30, 160, 11, C4); });
+  };
+  X['adverse-selection'] = function (e, d, A) {   // a label the buyer can trust brings the good ones back
+    if (A.u > 0.02) d.alpha(A.u, function () { for (var k = 0; k < 6; k += 2) { var x = -220 + k * 76; d.box(x, 10, 60, 26, C3, 8); d.dot(x + 14, 38, 8, '#111'); d.dot(x + 46, 38, 8, '#111'); d.check(x + 30, -10, 8, C3); } d.text('检验 · 保修：让好坏看得出来', 0, 100, 11.5, C3); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('它说的是信息不对称，不是“便宜没好货”', 0, 100, 11, C4); });
+  };
+  X['creative-destruction'] = function (e, d, A) {   // the people in the old shop
+    if (A.u > 0.02 || A.m > 0.02) d.alpha(Math.max(A.u, A.m), function () { for (var k = 0; k < 3; k++) d.man(-200 + k * 36 + (A.u > 0.3 ? d.loop(0.2) * 200 : 0), 90, 40, C4, { stride: A.u > 0.3 ? d.osc(8) : 0 }); d.text(A.m > A.u ? '增长是真的，丢掉饭碗的人也是真的' : '原来的人去哪里？', -150, 136, 11, A.m > A.u ? C4 : C2); });
+  };
+  X['matthew-effect'] = function (e, d, A) {   // where the two started, and a floor under the short one
+    if (A.d > 0.02 || A.e > 0.02) d.alpha(Math.max(A.d, A.e), function () { d.line([-160, 60, 160, 66], INK, 1.6, [5, 5]); d.text('起点', 0, 50, 10.5, INK); });
+    if (A.u > 0.02) d.alpha(A.u, function () { d.box(60, 90, 100, 14, C3, 3); d.arrow(0, -150, 100, 40, C3, 2.4, [6, 5]); d.text('差距是本事，还是滚出来的？', 0, -170, 11, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('不是每一种领先都会自动滚大', 0, -170, 11, C4); });
+  };
+  X['anchoring'] = function (e, d, A) {   // cut the chain: the estimate drifts back to where it would have been
+    if (A.u > 0.02) d.alpha(A.u, function () { d.cross(130, -30, 10, C3); d.arrow(40, -110, -130, -110, C3, 2.4, [6, 5]); d.text('先不看那个数，自己估一遍', -40, -140, 11, C3); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.dot(130, -90, 7, C4); d.text('有的参照点是有用的信息', 0, 150, 11, C4); });
+  };
+  X['loss-aversion'] = function (e, d, A) {   // rewrite the same choice the other way round
+    if (A.u > 0.02) d.alpha(A.u, function () { d.bubble(-170, -120, 130, '“丢掉 100”', C4); d.bubble(170, -120, 130, '“少得 100”', C3); d.text('＝', 0, -120, 20, C2, 800); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('怕损失不总是错：有的损失真的输不起', 0, 160, 11, C4); });
+  };
+  X['self-fulfilling-prophecy'] = function (e, d, A) {   // the link that can be cut
+    if (A.u > 0.02) d.alpha(A.u, function () { d.cross(92, -40, 14, C3); d.text('在这里停下，它就不会成真', 150, -100, 11, C3); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('不是“想什么就来什么”：要经过人的行动', 0, 176, 11, C4); });
+  };
+  X['thomas-theorem'] = function (e, d, A) {   // look at what they take to be there
+    if (A.u > 0.02) d.alpha(A.u, function () { d.ring(130, 4, 78, C2, 3); d.text('他们认定的是什么？', 130, -96, 11, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.cross(130, 4, 26, C4); d.text('后果是真的 ≠ 鬼是真的', 0, 176, 11.5, C4); });
+  };
+  X['cultural-capital'] = function (e, d, A) {   // a second child at the same gate with empty hands
+    if (A.u > 0.02 || A.e > 0.02) d.alpha(Math.max(A.u, A.e), function () { d.man(40, 130, 40, C1, {}); d.arrow(70, 110, 124, 70, DIM, 2, [4, 5]); d.cross(100, 86, 6, C4); d.text('同样的门，手里没有这些', 60, 152, 10.5, C1); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('有它不等于更聪明或更好', 0, -150, 11, C4); });
+  };
+  X['anomie'] = function (e, d, A) {   // one sign repainted
+    if (A.u > 0.02) d.alpha(A.u, function () { d.box(6, -49, 64, 18, C3, 3); d.text('往这边', 38, -40, 10, '#12172a', 800); d.text('哪些规矩还在指路？', 0, -150, 11, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('失范说的是规范失灵，不是人变坏了', 0, -150, 11, C4); });
+  };
+  X['role-conflict'] = function (e, d, A) {   // one rope slackened
+    if (A.u > 0.02) d.alpha(A.u, function () { d.line([-34, 30, -130, 60, -230, 30], 'rgba(17,22,39,.9)', 7); d.curve(-34, 30, -130, 90, -230, 24, C1, 3); d.text('哪一边可以先松一松？', 0, -110, 11.5, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('不是这个人没安排好：是两套期待本身相撞', 0, 170, 11, C4); });
+  };
+  X['weak-ties'] = function (e, d, A) {   // a second thin bridge
+    if (A.u > 0.02) d.alpha(A.u, function () { d.dot(190, 110, 34, 'rgba(196,166,255,.14)'); for (var j = 0; j < 3; j++) d.dot(190 + Math.cos(j * 2.1) * 18, 110 + Math.sin(j * 2.1) * 18, 6, C5); d.curve(-50, 50, 60, 130, 160, 104, C5, 1.6, [5, 5]); d.text('还有谁是点头之交？', 60, 160, 11, C5); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.line([-110, 10, -46, 10], C2, 8); d.text('要人扛事的时候，还得靠强关系', -110, -110, 11, C4); });
+  };
+  X['pygmalion-effect'] = function (e, d, A) {   // the same care for the other pot
+    if (A.u > 0.02) d.alpha(A.u, function () { d.man(220, 104, 60, C2, { arms: 0.2, armR: 0.7 }); for (var j = 0; j < 3; j++) { var u = d.loop(0.8, j / 3); d.dot(190 - u * 50, 30 + u * 30, 3, C1); } d.line([130, 56, 130, 20], '#5fb565', 5); d.text('我对谁期待得少了？', 0, 160, 11.5, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('期待不是魔法：效应有，但不大', 0, 160, 11, C4); });
+  };
+  X['emergence-concept'] = function (e, d, A) {   // one bird, and the few it watches
+    if (A.u > 0.02) d.alpha(A.u, function () { var ph = (d.R ? 1 : d.t * 0.5) + 0.5 * TAU, x = Math.sin(ph) * 170 * Math.cos(1.5 + (d.R ? 0 : d.t * 0.2)), y = -10 + Math.cos(ph * 1.3) * 70 + Math.sin(4.5) * 14; d.ring(x, y, 30, '#2a1a2a', 2.4); d.text('它只看这一圈', x, y - 44, 10.5, '#2a1a2a'); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('“涌现”是要解释的现象，不是解释', 0, 176, 11, '#7a1a1a'); });
+  };
+  X['feedback-loop'] = function (e, d, A) {   // which one am I in
+    if (A.u > 0.02) d.alpha(A.u, function () { var i = d.R ? 0 : d.tick(0.6, 2); d.ring(i ? 140 : -140, 0, 96, C2, 3, [8, 6]); d.text('我在哪一个圈里？', 0, -130, 11.5, C2); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('增强回路不会永远转下去：总会碰到限制', 0, 150, 11, C4); });
+  };
+  X['hedonic-adaptation'] = function (e, d, A) {   // what the line does not drift back from
+    if (A.u > 0.02) d.alpha(A.u, function () { d.line([-250, 0, 250, 0], C3, 2); d.text('有些东西不会习惯：通勤、噪音、朋友', 0, -20, 10.5, C3); });
+    if (A.m > 0.02) d.alpha(A.m, function () { d.text('会适应 ≠ 无所谓：有的打击回不到原处', 0, 160, 11, C4); });
+  };
 
   // END CONCEPTS
   root.MinestConceptFigures = { ids: ids, has: function (id) { return ids.indexOf(id) >= 0; } };
