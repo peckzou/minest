@@ -81,6 +81,23 @@ MW_PICK = """<div class="mn-nw-body">' +
       '<div class="mn-set-h">Profile</div>"""
 
 
+def page_text(f, s=None):
+    """What a page can show: itself (without the layer) and the web payloads it loads (data-src)."""
+    s = s if s is not None else (ROOT / f).read_text(encoding='utf-8')
+    s = re.sub(r'<script id="mn-(?:world-en|i18n)">.*?</script>\n', '', s, flags=re.S)
+    for src in re.findall(r'<script type="text/plain" id="[^"]+" data-src="/([^"]+)"></script>', s):
+        q = ROOT / src
+        if q.exists():
+            s += q.read_text(encoding='utf-8', errors='ignore')
+    return s
+
+
+def mw_for(f, s=None):
+    """My World pieces a page can show. The rest belongs to module pages that load minest-lang.js themselves."""
+    t = page_text(f, s)
+    return {k: v for k, v in MW.items() if k in t}
+
+
 def patch(f):
     p = ROOT / f
     if not p.exists():
@@ -92,7 +109,7 @@ def patch(f):
     src = WEB_OF.get(f)
     exact, pats = protected(re.sub(r'<script id="mn-(?:world-en|i18n)">.*?</script>\n', '', (ROOT / src).read_text(encoding='utf-8'), flags=re.S) if src else s)
     js = (SRC.replace('__UI__', json.dumps(UI, ensure_ascii=False, separators=(',', ':')))
-             .replace('__MW__', json.dumps(MW, ensure_ascii=False, sort_keys=True, separators=(',', ':')))
+             .replace('__MW__', json.dumps(mw_for(src or f, s if not src else None), ensure_ascii=False, sort_keys=True, separators=(',', ':')))
              .replace('__PROTECT__', json.dumps(exact, ensure_ascii=False))
              .replace('__PROTECT_RE__', json.dumps(pats, ensure_ascii=False))).rstrip('\n')
     assert '</script' not in js.lower(), f

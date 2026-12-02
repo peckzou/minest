@@ -18,6 +18,9 @@ import { dressDue, onlyStartingTrees } from '../ui/growth.js';
 import { isPhone } from '../ui/dom.js';
 import { createInterface } from '../ui/interface.js';
 import { mountSchoolPanel } from '../ui/school/school-panel.js';
+import { createHero } from '../ui/school/hero/hero.js';
+import { mountHeroPanel } from '../ui/school/hero/hero-panel.js';
+import { learnerOfProgress, readProgress } from '../ui/school/progress.js';
 import { decodeTown, encodeTown, isTall, loadTown } from '../world/save.js';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics.js';
 import { setLifeLow } from '../life/quality.js';
@@ -27,6 +30,9 @@ import { createMusic } from './music.js';
 import { browserLibrary } from './library.js';
 import { createKeeper, ID_KEY } from './towns.js';
 import { dismissLoader } from './loader.js';
+import { setCoat } from '../style/coats.js';
+import { consoleAnswers, consoleHello, consoleLang, consoleMode, rest, sendConsole } from './console.js';
+import { connectConsole } from '../ui/console-keys.js';
 import { currentLang, LANG_KEY, loadLanguage, pickLang, t } from '../i18n/index.js';
 import { festivalStyleFor, setFestivalStyle } from '../style/festival-style.js';
 function storage() {
@@ -51,11 +57,7 @@ const townOf = (world)=>({
 const newSeed = ()=>hash(Date.now() | 0, 'island', Math.floor(Math.random() * 0x7fffffff)) | 0;
 await loadLanguage(pickLang({
     param: new URLSearchParams(location.search).get('lang'),
-    chosen: storage()?.getItem(LANG_KEY),
-    browser: navigator.languages ?? [
-        navigator.language
-    ],
-    path: location.pathname
+    chosen: storage()?.getItem(LANG_KEY)
 }));
 setFestivalStyle(festivalStyleFor(currentLang()));
 document.title = t('Little City: A hand-drawn city builder in your browser');
@@ -66,14 +68,16 @@ let scn = scenarioName ? (await import('../scenario/discover.js')).findScenario(
 if (scenarioName && !scn) console.warn(`no scenario named '${scenarioName}'`);
 let gameNow = null;
 const isTown = (w)=>(w.terrainEdits?.size ?? 0) > 0 || !onlyStartingTrees(w, gameNow?.world === w ? gameNow.terrain : terrainOf(w));
+const asked = await consoleHello();
 const keeper = createKeeper({
-    storage: storage(),
+    storage: consoleMode ? null : storage(),
     library: browserLibrary(storage()).then((r)=>r.library),
     worth: isTown,
     onTrouble: ()=>ui?.feedback.toast(t('My towns could not be written just now. The town you are on is still saved.'))
 });
-const saved = scn || seedParam !== null ? null : loadTown(storage());
-const shared = townFromHash(location.hash);
+const given = asked?.town ? decodeTown(asked.town) : null;
+const saved = consoleMode ? given?.ok ? given.world : null : scn || seedParam !== null ? null : loadTown(storage());
+const shared = consoleMode ? null : townFromHash(location.hash);
 let visiting = false;
 let start;
 let scenarioCamera;
@@ -92,14 +96,17 @@ if (shared?.ok) {
 } else if (saved) {
     start = townOf(saved);
     keeper.current = keeper.savedId;
+} else if (consoleMode && asked?.start === 'island') {
+    start = freshIsland(newSeed());
 } else if (seedParam === null && params.get('gen') === null) {
-    const built = buildScenario((await import('../scenario/discover.js')).findScenario('school-city'));
+    const built = buildScenario((await import('../../scenarios/school-city/school-city.scenario.js')).default);
     start = townOf(built.world);
     scenarioCamera = built.cameras[0];
 } else {
     start = freshIsland(seedParam !== null ? Number(seedParam) | 0 : newSeed());
 }
 const inkParam = params.get('ink');
+setCoat(params.get('original') === '1' ? null : params.get('coat'));
 const densityParam = Number(params.get('density'));
 const density = densityParam === 1 || densityParam === 2 || densityParam === 3 ? densityParam : undefined;
 const tiered = (s)=>density === undefined ? s : {
@@ -109,6 +116,7 @@ const tiered = (s)=>density === undefined ? s : {
             maxTier: density
         }
     };
+let decorNow = null;
 const canvas = document.getElementById('town');
 const drawParam = params.get('draw');
 const view = createTownView(canvas, {
@@ -131,10 +139,23 @@ let statsOn = (storage()?.getItem(STATS_KEY) ?? (isPhone() ? 'off' : 'on')) === 
 const autosave = createAutosave({
     storage: storage(),
     world: ()=>game.world,
-    write: (w)=>keeper.save(w),
+    write: (w)=>{
+        if (!consoleMode) return keeper.save(w);
+        if (!asked) return false;
+        sendConsole('save', {
+            town: encodeTown(w)
+        });
+        return true;
+    },
     onFail: ()=>ui?.feedback.toast(t('This browser will not let the town be saved, so it lasts only until you close the page.'))
 });
 autosave.enabled = !scn && !visiting;
+if (given && !given.ok) {
+    autosave.enabled = false;
+    sendConsole('trouble', {
+        what: 'unreadable'
+    });
+}
 let busyFrames = 0;
 let lastDressed = -Infinity;
 let fromMischief = false;
@@ -213,6 +234,7 @@ function snap() {
 function leaving() {
     if (!autosave.enabled) return;
     autosave.flush();
+    if (consoleMode) return;
     snap();
 }
 let grownWorld = null;
@@ -222,7 +244,7 @@ function leaveSpecialTown() {
     scn = undefined;
     visiting = false;
     autosave.enabled = true;
-    if (location.search || location.hash) history.replaceState(null, '', location.pathname);
+    if (!consoleMode && (location.search || location.hash)) history.replaceState(null, '', location.pathname);
 }
 function endForumVisit() {
     forumVisit?.closeBanner();
@@ -336,23 +358,25 @@ view.setCamera(scenarioCamera ?? homeCamera());
 function render() {
     view.render(signals);
 }
+function chooseLanguage(lang) {
+    try {
+        storage()?.setItem(LANG_KEY, lang);
+    } catch  {}
+    autosave.flush();
+    consoleLang(lang);
+    const url = new URL(location.href);
+    url.searchParams.set('lang', lang);
+    if (!consoleMode && storage()?.getItem(LANG_KEY) === lang) url.searchParams.delete('lang');
+    if (url.toString() === location.href) location.reload();
+    else location.replace(url.toString());
+}
 ui = createInterface({
     view,
     game,
     visiting: ()=>visiting,
     language: {
         current: currentLang,
-        choose (lang) {
-            try {
-                storage()?.setItem(LANG_KEY, lang);
-            } catch  {}
-            autosave.flush();
-            const url = new URL(location.href);
-            url.searchParams.set('lang', lang);
-            if (storage()?.getItem(LANG_KEY) === lang) url.searchParams.delete('lang');
-            if (url.toString() === location.href) location.reload();
-            else location.replace(url.toString());
-        }
+        choose: chooseLanguage
     },
     stats: {
         get on () {
@@ -426,12 +450,21 @@ ui = createInterface({
         visit: visitPost
     },
     newIsland (seed) {
+        if (consoleMode) sendConsole('replace', {
+            town: encodeTown(game.world)
+        });
+        decorNow?.clear();
         leaving();
         keeper.detach();
         leaveSpecialTown();
         open(seed === undefined ? freshIsland(newSeed()) : freshIsland(seed, NEW_ISLAND_GEN));
+        if (consoleMode) autosave.schedule();
     },
     openTown (world) {
+        if (consoleMode) sendConsole('replace', {
+            town: encodeTown(game.world)
+        });
+        decorNow?.clear();
         leaving();
         keeper.detach();
         leaveSpecialTown();
@@ -449,42 +482,95 @@ ui = createInterface({
     grown () {
         grownWorld = game.world;
     },
-    towns: {
-        async list () {
-            leaving();
-            const towns = await keeper.list();
-            return {
-                towns,
-                current: autosave.enabled ? keeper.current : null
-            };
-        },
-        open (id) {
-            leaving();
-            const result = keeper.open(id);
-            if (!result.ok) return result.reason;
-            leaveSpecialTown();
-            open(townOf(result.world));
-            return null;
-        },
-        rename: (id, name)=>keeper.rename(id, name),
-        remove: (id)=>keeper.remove(id),
-        download (id) {
-            void keeper.list().then((all)=>{
-                const town = all.find((t)=>t.id === id);
-                if (town) download(new Blob([
-                    town.code
-                ], {
-                    type: 'text/plain'
-                }), fileName(town.name));
-            });
+    ...consoleMode ? {} : {
+        towns: {
+            async list () {
+                leaving();
+                const towns = await keeper.list();
+                return {
+                    towns,
+                    current: autosave.enabled ? keeper.current : null
+                };
+            },
+            open (id) {
+                leaving();
+                const result = keeper.open(id);
+                if (!result.ok) return result.reason;
+                leaveSpecialTown();
+                open(townOf(result.world));
+                return null;
+            },
+            rename: (id, name)=>keeper.rename(id, name),
+            remove: (id)=>keeper.remove(id),
+            download (id) {
+                void keeper.list().then((all)=>{
+                    const town = all.find((t)=>t.id === id);
+                    if (town) download(new Blob([
+                        town.code
+                    ], {
+                        type: 'text/plain'
+                    }), fileName(town.name));
+                });
+            }
         }
     }
 });
-mountSchoolPanel(ui.el, undefined, (x, y, z)=>ui.glideTo([
+let schoolPanel = null;
+const schoolLearner = ()=>learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()));
+const hero = createHero({
+    view,
+    ui,
+    storage: storage(),
+    learner: schoolLearner,
+    reducedMotion: ()=>typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+});
+schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answers ?? null) : undefined, (x, y, z)=>ui.glideTo([
         x,
         y,
         z
-    ], 5));
+    ], 5), {
+    learned (outcome, from, onEnd) {
+        heroPanel.refresh();
+        hero.learned(outcome, from, ()=>{
+            onEnd();
+            heroPanel.refresh(true);
+        });
+    },
+    goToSchool: (s)=>hero.goToSchool(s)
+}, chooseLanguage);
+const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner);
+hero.onTap = ()=>heroPanel.open();
+const schools = schoolPanel;
+if (consoleMode) {
+    decorNow = connectConsole({
+        ui,
+        game,
+        view,
+        schools,
+        flush: ()=>autosave.flush(),
+        chooseLanguage,
+        look: asked?.look ?? {},
+        decor: asked?.decor,
+        air: {
+            wind: (x, z)=>signals.wind(x, z),
+            night: ()=>signals.time.isNight
+        },
+        sky: {
+            state: ()=>({
+                    time: signals.holding,
+                    season: signals.seasonHolding,
+                    weather: signals.weatherHolding
+                }),
+            hold (what, value) {
+                if (what === 'time') signals.hold(value);
+                else if (what === 'season') signals.holdSeason(value);
+                else signals.holdWeather(value);
+                ui?.sync();
+            }
+        }
+    }).decor;
+    if (!saved) autosave.schedule();
+}
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 const gpu = view.gpu?.() ?? '';
 startAnalytics({
@@ -559,6 +645,11 @@ const governor = governed ? createGovernor(levelCount, firstLevel, (i)=>qualitie
 let lastPose = '';
 let last = performance.now();
 function frame(now) {
+    if (rest.on) {
+        last = now;
+        requestAnimationFrame(frame);
+        return;
+    }
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000));
     frameDrawn(now - last, governor?.level ?? 0);
     if (governor) {
@@ -588,6 +679,7 @@ function frame(now) {
         view.setDressing(ready.dressing);
         life.sync(ready);
         view.drawSeen?.();
+        hero.setTown(ready.shape, ready.dressing);
         ui?.dressed(ready.dressing, ready.shape);
         const t = performance.now();
         pace.done(t, t - dressFrom);
@@ -616,6 +708,7 @@ function frame(now) {
     life.update(dt);
     mischief.flush();
     mischief.holdEdits = false;
+    hero.frame(real);
     ui?.beforeRender();
     if (view.pending() > 0) busyFrames = Math.max(busyFrames, 1);
     render();
@@ -625,6 +718,7 @@ function frame(now) {
         dismissLoader();
     }
     ui?.frame();
+    decorNow?.frame(now);
     if (ui) (note ??= sceneNote(ui)).update(view.stage);
     if (ui && statsOn) {
         const v = statsWatch.update(performance.now());
@@ -643,7 +737,9 @@ window.__lc = {
     terrain: ()=>game.terrain,
     shape: ()=>game.shape,
     game,
+    decor: ()=>decorNow,
     ui,
+    hero,
     autosave,
     keeper,
     mischief,

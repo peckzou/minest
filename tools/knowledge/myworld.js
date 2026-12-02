@@ -95,6 +95,7 @@
     '.mw-tc .mw-cv{aspect-ratio:4/3}.mw-tc b{font-size:15.5px;font-weight:700;letter-spacing:-.2px}.mw-tc span{font-size:13px;line-height:1.3;color:var(--mw-sub)}.mw-tc em{font-style:normal;font-size:11.5px;color:var(--mw-sub);opacity:.85}',
     // preview
     '.mw-hero{margin:0 -16px 14px;height:150px}.mw-hero .mw-cv{height:100%;aspect-ratio:auto;border-radius:0}',
+    '.mw-hero.live{height:auto;margin:0 0 14px}.mw-hero.live .fxs{height:min(46vh,380px);min-height:280px;margin:0}',
     '.mw-ib{margin:0 0 16px;border-radius:18px;background:var(--mw-card);border:1px solid var(--mw-line,rgba(255,255,255,.1));overflow:hidden}',
     '.mw-ibh{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px 6px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}.mw-ibh .ic{font-size:20px}.mw-ibh b{font-size:16px}.mw-ibh em{margin-left:auto;font-style:normal;font-size:13px;opacity:.6}.mw-ibh svg{opacity:.45;width:16px;height:16px}',
     '.mw-ibf{display:flex;gap:6px;padding:6px 10px 10px}.mw-ibf input{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--mw-line,rgba(255,255,255,.12));background:var(--mw-fill);color:inherit;font:15px -apple-system,system-ui,sans-serif;outline:none}',
@@ -158,9 +159,20 @@
     ui.file.addEventListener('change', function () { var f = ui.file.files && ui.file.files[0]; ui.file.value = ''; if (!f || !ui.coverFor) return; var bid = ui.coverFor; shrink(f, 1200, function (d) { if (!d) return toast('This picture could not be read.'); KN().set('wa:' + bid, Object.assign({}, KN().get('wa:' + bid) || {}, { cover: d, at: Date.now() })); toast('Cover changed'); home(); }); });
   }
   function shrink(f, max, cb) { var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)); try { var c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', .82)); } catch (e) { cb(null); } }; im.onerror = function () { cb(null); }; im.src = rd.result; }; rd.readAsDataURL(f); }
-  function close() { if (!ui.open) return; keepScroll(); var el = ui.el; ui.open = false; ui.el = null; ui.menu = null; if (!document.querySelector('.lw,.sk,.wk,.pk,.wc,.dv,.st,.bd')) document.documentElement.classList.remove('kn-open'); if (el.animate && !reduce) { var an = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); an.onfinish = function () { el.remove(); }; } else el.remove(); }
+  function close() { if (!ui.open) return; dropStage(); keepScroll(); var el = ui.el; ui.open = false; ui.el = null; ui.menu = null; if (!document.querySelector('.lw,.sk,.wk,.pk,.wc,.dv,.st,.bd')) document.documentElement.classList.remove('kn-open'); if (el.animate && !reduce) { var an = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); an.onfinish = function () { el.remove(); }; } else el.remove(); }
   function keepScroll() { if (ui.view && ui.body) ui.scroll[ui.view] = ui.body.scrollTop; if (ui.view === 'world') saveWorldState(); }
-  function go(view, fn) { keepScroll(); closeMenu(); ui.view = view; ui.foot.hidden = true; ui.foot.innerHTML = ''; fn(); }
+  /* fxstage:begin */
+  /* the template as a live picture (tools/knowledge/fxstage.js): a sun with its areas as planets, opened by a tap. It is
+     kept while the preview under it is drawn again, and shows what is switched off. Without the module: the drawn cover. */
+  function dropStage() { if (ui.pv && ui.pv.stage) { try { ui.pv.stage.destroy(); } catch (e) {} ui.pv.stage = null; ui.pv.stageHost = null; } }
+  function heroStage(off, depth) {
+    var P = ui.pv, FX = window.MinestFxStage, hero = ui.body.querySelector('.mw-hero'); if (!P || !hero || !FX || !FX.mount) return;
+    if (!P.stage) { P.stageHost = document.createElement('div'); P.stage = FX.mount(P.stageHost, { type: 'world', template: P.t, title: nameOf(P.t), color: P.t.color || '#5e5ce6', off: off, depth: depth }); }
+    else P.stage.update({ off: off, depth: depth });
+    hero.innerHTML = ''; hero.classList.add('live'); hero.appendChild(P.stageHost); P.stage.wake();
+  }
+  /* fxstage:end */
+  function go(view, fn) { if (view !== 'preview') dropStage(); keepScroll(); closeMenu(); ui.view = view; ui.foot.hidden = true; ui.foot.innerHTML = ''; fn(); }
   function headSmall(title, back) { ui.head.innerHTML = (back ? '<button type="button" class="mw-b" data-back="' + esc(back) + '" aria-label="Back">' + ICON.back + '</button>' : '') + '<h2>' + esc(title) + '</h2><button type="button" class="mw-b" data-x aria-label="Close">' + ICON.x + '</button>'; }
   function foot(h) { ui.foot.hidden = !h; ui.foot.innerHTML = h || ''; }
   function closeMenu() { if (ui.menu) { ui.menu.remove(); ui.menu = null; } if (ui.dim) { ui.dim.remove(); ui.dim = null; } }
@@ -235,6 +247,7 @@
     return flat ? (hasSub ? ['standard', 'complete'] : ['standard']) : (hasSub ? ['simple', 'standard', 'complete'] : ['simple', 'standard']);
   }
   function preview(t) {
+    dropStage();
     ui.pv = { t: t, off: {}, keep: {}, start: 'grow', open: {}, depth: t.defaultDepth && depthsOf(t).indexOf(t.defaultDepth) >= 0 ? t.defaultDepth : (depthsOf(t).indexOf('standard') >= 0 ? 'standard' : depthsOf(t)[0]), into: null };
     if (t.groups) (t.domains || []).forEach(function (d) { if ((t.defaultGroups || []).length && t.defaultGroups.indexOf(d.group) < 0) ui.pv.off[d.id] = 1; });   // e.g. skills: only the default grade on
     go('preview', drawPreview);
@@ -274,6 +287,7 @@
       }).join('');
     foot('<div class="mw-sum">' + (total ? (P.into ? 'Adds ' : 'Creates ') + n.areas + ' area' + (n.areas === 1 ? '' : 's') + (n.cats ? ' · ' + n.cats + ' categor' + (n.cats === 1 ? 'y' : 'ies') : '') + ' · ' + n.lists + ' list' + (n.lists === 1 ? '' : 's') + ' — empty until you add your things' : 'Everything here is already in that world') + '</div><button type="button" class="mw-go" data-use' + (total ? '' : ' disabled') + '>' + (P.into ? (total ? 'Add ' + total + ' to my world' : 'Nothing new to add') : 'Use This Template') + '</button>');
     ui.foot.insertAdjacentHTML('afterbegin', '');
+    heroStage(OFF, DEP);
   }
   function use() {
     var P = ui.pv, t = P.t, btn = ui.foot.querySelector('[data-use]'); if (btn) btn.disabled = true;

@@ -6,6 +6,7 @@ import { plazas } from '../../resolve/facts/plazas.fact.js';
 import { socketsOfType } from '../../resolve/facts/plan-index.fact.js';
 import { waterfront } from '../../resolve/facts/waterfront.fact.js';
 import { frontDoor, homes, navOf } from './people.lib.js';
+import { sights } from '../../minest/decor.js';
 const SQUARE_MAX = 14;
 const GARDEN_MAX = 4;
 const VIEWPOINTS = 4;
@@ -229,6 +230,10 @@ function computeHaunts(ctx, nav) {
             structure: s.id
         });
     }
+    for (const [i, v] of sights.entries())add(v.cell, `sight${i}`, {
+        type: 'haunt-viewpoint',
+        dir: v.dir
+    });
     return out;
 }
 export default defineRule({

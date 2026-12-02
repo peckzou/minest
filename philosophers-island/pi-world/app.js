@@ -271,10 +271,12 @@
     if (g.lit) { const m = new THREE.Mesh(g.lit, matLit); rec.lit = m; worldGroup.add(m); }
   }
 
+  const addOnSolid = new Set();
   const solidAt = (x, y, z) => {
     if (S.inLib) return libSolid(x, y, z);
     if (y < 0) return true;
     if (ec6Solid(x, y, z)) return true;
+    if (addOnSolid.size && addOnSolid.has(x + ',' + y + ',' + z)) return true;   // things an add-on stood in the world (quest/)
     if (x < 0 || x >= world.W || z < 0 || z >= world.D || y >= world.H) return false;
     return world.blocks[x + world.W * (z + world.D * y)] !== 0;
   };
@@ -970,7 +972,7 @@
     // camera: the island from the air → behind the boat → behind the explorer
     if (t < 4.2) { const u = sstep(0, 4.2, t); _tc.set(lerp(262, 214, u), lerp(118, 62, u), lerp(470, 440, u)); _tt.set(192, lerp(50, 42, u), lerp(215, 300, u)); }
     else if (t < 10.2) { const u = sstep(4.2, 10.2, t); _tc.set(lerp(206, 201, u), lerp(46, 42.6, u), bz + lerp(12, 7.5, u)); _tt.set(lerp(194, 193, u), 40.5, bz - 9); }
-    else { _tc.set(YOU.x + 2.4, YOU.y + 2.7, YOU.z + 5.4); _tt.set(YOU.x - 0.3, YOU.y + 1.3, YOU.z - 4); }
+    else { const u = sstep(11, 12.6, t); _tc.set(YOU.x + lerp(2.4, 0.5, u), YOU.y + 2.7, YOU.z + 5.4); _tt.set(YOU.x - 0.3 * (1 - u), YOU.y + 1.3, YOU.z - 4); }   // up the middle of the pier, clear of the lamp posts at its head
     const k = c.first ? 1 : 1 - Math.exp(-2.4 * dt); c.first = false;
     camera.position.lerp(_tc, k); c.look.lerp(_tt, k); camera.lookAt(c.look);
     player.pos.set(camera.position.x, camera.position.y - 1.62, camera.position.z); player.vel.set(0, 0, 0);
@@ -1836,6 +1838,15 @@
       window.__philosophersIsland = window.__voxel = {
         controls: consoleControls, world, player, scene, camera, S, props, portals,
         setMode, teleport, interact, setTime, renderer, startArrival, endArrival, setStep, journey: J,
+        /* for add-ons (quest/): where the ground is, the explorer's own figure, and its colours */
+        groundY, explorer: () => YOU, solids: addOnSolid,
+        setExplorerLook: (o) => {
+          if (!YOU || !npcMeshes) return; Object.assign(YOU, o || {}); const i = npcs.indexOf(YOU), c = new THREE.Color();
+          const paint = (names, hex) => { c.setHex(hex); names.forEach((k) => npcMeshes[k].setColorAt(i, c)); };
+          paint(['body', 'skirt', 'shoulders', 'armL', 'armR'], YOU.robe); c.setHex(YOU.robe).multiplyScalar(0.55); npcMeshes.belt.setColorAt(i, c);
+          paint(['neck', 'head', 'nose', 'handL', 'handR'], YOU.skin); paint(['hair', 'hairBack', 'beard', 'stache', 'knot'], YOU.hair); paint(['legL', 'legR'], YOU.pants);
+          Object.values(npcMeshes).forEach((m) => { m.instanceColor.needsUpdate = true; });
+        },
         stats: () => {
           const r = renderer.info;
           return { drawCalls: r.render.calls, tris: r.render.triangles, fps: Math.round(fps), props: props ? props.stats() : null };

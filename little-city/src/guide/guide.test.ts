@@ -59,6 +59,9 @@ describe('the list', () => {
       'basketball-court', 'tennis-court', 'football-pitch', 'bowling-green', 'croquet-lawn', 'boules-court', 'running-track', 'kickabout-green',
       // the container port
       'port',
+      // minest
+      'university', 'high-school', 'primary-school', 'kindergarten',
+      'museum', 'bank', 'library', 'cafe', 'cinema', 'fire-station', 'factory', 'hospital', 'hotel', 'skyscraper', 'tea-house', 'aquarium', 'station', 'blue-dome', 'pagoda', 'pyramid',
     ] as const satisfies readonly Role[];
     type Unlisted = Exclude<Role, (typeof ALL)[number]>;
     const allListed: Unlisted extends never ? true : Unlisted = true;

@@ -50,6 +50,7 @@
     var row = c.querySelector('.wf81-tools');
     if (row && shown(row)) {
       var have = {}; keys.forEach(function (b) { var sp = b.querySelector('span'); have[words(sp ? sp.textContent : b.textContent).replace(/ ?▾/, '')] = 1; });
+      [].forEach.call(c.querySelectorAll('.wf-modes > button > span'), function (sp) { have[words(sp.textContent)] = 1; });   // the row of modes (tools/city-mode)
       [].forEach.call(row.children, function (b) {
         if (b.tagName !== 'BUTTON') return;
         var k = labelOf(b), dup = !!have[k] && !b.classList.contains('wf81-exit');

@@ -36,12 +36,12 @@ test('every app page carries the layer once, in <head>, and My World in English 
   }
 });
 
-test('the iOS bundle pages carry the same layer (each with the wording its own code looks for)', () => {
-  const same = (b) => b.replace(/^  var PROTECT(_RE)? = .*$/gm, '');
-  for (const f of ['iphone.html', 'ipad.html', 'index.html', 'iPhoneDuo.html', 'iphone18.0.html']) {
-    const ios = 'ios/Minest/Minest/' + f, s = read(ios);
-    assert.equal(same(block(ios)), same(block('iphone.html')), ios);
-    assert.ok(!s.includes('<script id="mn-world-en">'), ios + ' still has mn-world-en');
+test('the iOS bundle pages carry the same layer as their web pages', () => {
+  const web = { 'iphone.html': 'iphone.html', 'iphone18.0.html': 'iphone.html', 'ipad.html': 'ipad.html', 'index.html': 'index.html', 'iPhoneDuo.html': 'iPhoneDuo.html' };
+  for (const [f, w] of Object.entries(web)) {
+    const ios = 'ios/Minest/Minest/' + f;
+    assert.equal(block(ios), block(w), ios);
+    assert.ok(!read(ios).includes('<script id="mn-world-en">'), ios + ' still has mn-world-en');
   }
 });
 

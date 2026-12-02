@@ -1,6 +1,7 @@
 import { above, below, columnIndex, E, edgeOf, key, keyY, neighbor, NO_CELL, opposite, S, SIZE_X, SIZE_Y, SIZE_Z } from '../core/grid.js';
 import { MAT } from '../core/world.js';
 import { NAV } from '../style/people.js';
+import { occupied } from '../minest/decor.js';
 import { roofRegions } from './facts/roofs.fact.js';
 import { EMPTY_NAV } from './plan.js';
 const FLAT = {};
@@ -190,6 +191,7 @@ export function buildNav(shape, draft) {
         return under !== NO_CELL && kinds.get(under) === 'house' ? 'roof' : 'deck';
     };
     const node = (cell, surface, extra)=>{
+        if (occupied.has(cell)) return;
         const clutter = cluttered.has(cell);
         found.set(cell, {
             cell,

@@ -121,6 +121,7 @@ function buildHouse(s: Structure, plan: ShapePlan, parts: PartRegistry): { mesh:
       case 'chimney':
         return chimneyFrame(h, f);
       case 'bell-cupola':
+      case 'mw-roof': // minest
         return finialFrame(h, f);
       case 'finial':
         return finialFrame(h, f);
@@ -154,6 +155,7 @@ function buildHouse(s: Structure, plan: ShapePlan, parts: PartRegistry): { mesh:
       case 'portico':
       case 'vista':
       case 'arcade':
+      case 'mw-front': // minest
         return onWall(f, inset);
       case 'corner-oriel':
         return cornerFrame(f, inset);

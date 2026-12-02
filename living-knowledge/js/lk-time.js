@@ -24,6 +24,7 @@
     var out = [];
     if (kind === 'page') {
       out.push('标题：' + (snap.title || ''), '类型：' + (snap.type || 'note'));
+      if (snap.state) out.push('状态：' + snap.state);
       if ((snap.aliases || []).length) out.push('别名：' + snap.aliases.join('、'));
       if ((snap.tags || []).length) out.push('标签：' + snap.tags.join('、'));
       if (snap.lockedBy === 'user') out.push('已锁定');
@@ -83,8 +84,8 @@
   function changes(kind, prev, cur) {
     var out = [];
     if (!prev) return ['新建'];
-    var field = kind === 'decision' ? 'state' : kind === 'insight' ? 'status' : null;
-    var a = kind === 'relation' ? M.relationStatus(prev) : field ? prev[field] : null, b = kind === 'relation' ? M.relationStatus(cur) : field ? cur[field] : null;
+    // a page has a state only once the user gave it one: "no state" is shown as such, never as a state it did not have
+    var a = M.stateOf(kind, prev) || null, b = M.stateOf(kind, cur) || null;
     if (a !== b) out.push({ state: true, from: a, to: b });
     if (prev.title !== cur.title) out.push('标题：' + prev.title + ' → ' + cur.title);
     if (kind === 'decision' && (prev.supersededBy || '') !== (cur.supersededBy || '')) out.push(cur.supersededBy ? '被取代：' + cur.supersededBy : '不再标为被取代');

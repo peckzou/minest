@@ -1,6 +1,8 @@
 import { ENTRIES } from './entries.js';
 import { holds, propsOf } from './proof.js';
 export const BUILDING_GROUPS = new Set([
+    'my-world',
+    'schools',
     'houses',
     'towers',
     'stone',

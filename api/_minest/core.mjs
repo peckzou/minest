@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from 
 import { createHash, randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lkExtract, lkAsk, lkCompose, lkLink, lkSynthesize } from './living-knowledge.mjs';
+import { lkExtract, lkAsk, lkCompose, lkLink, lkSynthesize, lkTerms } from './living-knowledge.mjs';
 
 // 42.0: the board-building manual and the data blocks travel with every request
 // (the API keeps no memory between calls).
@@ -346,6 +346,8 @@ export async function handle(path, input) {
   if (path.endsWith('/lk-ask')) return lkAsk(input, (messages, options) => callModel(input, messages, options));
   // Living Knowledge (Semantic Linking): pairs of pages the app found on the device → a typed, explained link or "none"
   if (path.endsWith('/lk-link')) return lkLink(input, (messages, options) => callModel(input, messages, options));
+  // Living Knowledge (Semantic Linking): key terms of nodes, in Chinese and English — only used to pick the pairs worth judging
+  if (path.endsWith('/lk-terms')) return lkTerms(input, (messages, options) => callModel(input, messages, options));
   // Living Knowledge (Knowledge Synthesis): the nodes the user picked → an Insight Card whose points cite the claims they rest on
   if (path.endsWith('/lk-synthesize')) return lkSynthesize(input, (messages, options) => callModel(input, messages, options));
   if (path.endsWith('/lk-compose')) return lkCompose(input, (messages, options) => callModel(input, messages, options));

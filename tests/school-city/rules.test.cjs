@@ -25,31 +25,30 @@ test('the school rules exist, are unique and have the rule shape', async () => {
   }
 });
 
-test('the data has 73 schools and 156 skills with 2 questions each', async () => {
+test('the data has 73 schools; every skill is an interactive activity of a registered kind', async () => {
   const { SCHOOLS } = await built('src/school/schools.js');
+  const { getKind } = await built('src/ui/school/activities/index.js');
   assert.strictEqual(SCHOOLS.length, 73);
   const ofKind = (k) => SCHOOLS.filter((s) => s.kind === k).length;
   assert.strictEqual(ofKind('university'), 40);
   assert.strictEqual(ofKind('high-school'), 15);
   assert.strictEqual(ofKind('primary-school'), 15);
   assert.strictEqual(new Set(SCHOOLS.map((s) => s.id)).size, 73);
-  for (const s of SCHOOLS) assert.strictEqual(s.skills.length, ['kinder', 'music', 'sea', 'mit', 'harvard', 'oxford', 'cambridge', 'stanford', 'tsinghua', 'pku'].includes(s.id) ? 3 : 2, s.id);
   const skills = SCHOOLS.flatMap((s) => s.skills);
-  assert.strictEqual(skills.length, 156);
-  assert.strictEqual(new Set(skills.map((k) => k.id)).size, 156);
+  assert.ok(skills.length >= 140, `skills: ${skills.length}`);
+  for (const s of SCHOOLS) assert.ok(s.skills.length >= 1, `${s.id} has no skill`);
+  assert.strictEqual(new Set(skills.map((k) => k.id)).size, skills.length);
   for (const k of skills) {
-    assert.strictEqual(k.quiz.length, 2, k.id);
-    for (const q of k.quiz) {
-      assert.strictEqual(q.options.length, 4, k.id);
-      assert.strictEqual(new Set(q.options).size, 4, k.id);
-      assert.ok(Number.isInteger(q.a) && q.a >= 0 && q.a < 4, k.id);
-    }
+    for (const f of ['id', 'name', 'icon', 'lesson']) assert.ok(typeof k[f] === 'string' && k[f].length > 0, `${k.id} ${f}`);
+    assert.ok(k.activity && typeof k.activity.kind === 'string', k.id);
+    assert.ok(!('quiz' in k), `${k.id} still has a quiz`);
+    const kind = getKind(k.activity.kind);
+    assert.ok(kind, `${k.id}: kind ${k.activity.kind} is not registered`);
+    assert.strictEqual(kind.validate(k.activity), null, k.id);
   }
   const kinds = new Set(SCHOOLS.map((s) => s.kind));
   for (const k of ['university', 'high-school', 'primary-school', 'kindergarten', 'chapel', 'lighthouse']) assert.ok(kinds.has(k), k);
   for (const id of ['mit', 'harvard', 'oxford', 'cambridge', 'stanford', 'tsinghua', 'pku']) assert.ok(SCHOOLS.some((s) => s.id === id && s.kind === 'university'), id);
-  const first = skills.flatMap((k) => k.quiz).filter((q) => q.a === 0).length;
-  assert.ok(first < 156, 'right answers are not all the first option');
 });
 
 test('the school-city scenario is discovered and its town has every school role', async () => {
@@ -103,29 +102,74 @@ test('every school has its own building: slots are on the island, apart, and mat
   assert.strictEqual(matched, 73, 'every school slot holds a building with that school kind role');
 });
 
-test('progress: answers are kept and scored', async () => {
+test('progress: tries are counted, solved skills are kept and scored', async () => {
   const { SCHOOLS } = await built('src/school/schools.js');
   const p = await built('src/ui/school/progress.js');
   const data = new Map();
   const store = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
-  const a = p.readAnswers(store);
-  const k = SCHOOLS[0].skills[0];
-  assert.strictEqual(p.answer(a, k, 0, (k.quiz[0].a + 1) % 4), false);
-  assert.strictEqual(p.answer(a, k, 0, k.quiz[0].a), true);
-  assert.strictEqual(p.answer(a, k, 1, k.quiz[1].a), true);
-  p.writeAnswers(store, a);
-  assert.strictEqual(p.learned(p.readAnswers(store), k), true);
-  assert.deepStrictEqual(p.totalProgress(p.readAnswers(store)), { done: 1, total: 156 });
+  const a = p.readProgress(store);
+  const k = SCHOOLS.flatMap((s) => s.skills)[0];
+  p.recordMiss(a, k);
+  assert.strictEqual(p.learned(a, k), false);
+  p.markDone(a, k);
+  p.writeProgress(store, a);
+  assert.ok(data.has('lc:school:v2'));
+  const back = p.readProgress(store);
+  assert.deepStrictEqual(back[k.id], { done: true, tries: 1 });
+  assert.strictEqual(p.learned(back, k), true);
+  const total = SCHOOLS.reduce((n, s) => n + s.skills.length, 0);
+  assert.deepStrictEqual(p.totalProgress(back), { done: 1, total });
+  data.clear();
+  data.set('lc:school', JSON.stringify({ [k.id]: [1, 1] }));
+  assert.deepStrictEqual(p.readProgress(store), {});
 });
 
 test('the panel and the default town are wired into the built page', () => {
   const main = fs.readFileSync(path.join(repo, 'school-city/src/app/main.js'), 'utf8');
-  assert.match(main, /mountSchoolPanel\(ui\.el, undefined/);
-  assert.match(main, /findScenario\('school-city'\)/);
+  assert.match(main, /mountSchoolPanel\(ui\.el, consoleMode \?/);   // in My World (City mode) the answers are Minest's
+  assert.match(main, /school-city\.scenario/);
   assert.ok(fs.existsSync(path.join(repo, 'school-city/src/ui/school/school-panel.css')));
+});
+
+test('English unless the player chose: the browser languages are not asked', () => {
+  const main = fs.readFileSync(path.join(repo, 'little-city/src/app/main.ts'), 'utf8');
+  assert.ok(!/navigator\.languages?/.test(main));
+  assert.ok(!/navigator\.languages?/.test(fs.readFileSync(path.join(repo, 'little-city/index.html'), 'utf8')));
+});
+
+test('the licence notice and the 中文 / EN key are in the skills panel', () => {
+  const panel = fs.readFileSync(path.join(repo, 'school-city/src/ui/school/school-panel.js'), 'utf8');
+  assert.match(panel, /LICENSE\.txt/);
+  assert.match(panel, /school-lang/);
+  assert.ok(fs.existsSync(path.join(repo, 'school-city/LICENSE.txt')));
+});
+
+test('in My World the town hides its own tray and pill: those rules stand at the top level of the stylesheet', () => {
+  const css = fs.readFileSync(path.join(repo, 'little-city/src/ui/school/school-panel.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const at = css.indexOf('.lc-console .lc-tray'); assert.ok(at > 0);
+  let depth = 0; for (const ch of css.slice(0, at)) depth += ch === '{' ? 1 : ch === '}' ? -1 : 0;
+  assert.strictEqual(depth, 0, 'inside a block (an @media?)');
+  assert.strictEqual([...css].reduce((d, ch) => d + (ch === '{') - (ch === '}'), 0), 0, 'braces balance');
 });
 
 test('Spatial Home portal lists the school city', () => {
   const entry = fs.readFileSync(path.join(repo, 'my-world-interiors/entry.js'), 'utf8');
   assert.match(entry, /'school-city':\{[^}]*school-city\/index\.html/);
+});
+
+test('exactly 5 real Chinese schools remain and the replaced ones are gone', async () => {
+  const { SCHOOLS } = await built('src/school/schools.js');
+  const { SKILLS_BY_SCHOOL } = await built('src/school/skills/index.js');
+  const ids = new Set(SCHOOLS.map((s) => s.id));
+  const removed = ['fudan', 'zju', 'sjtu', 'ustc', 'hku', 'cuhk', 'hkust', 'thufz', 'shs', 'nankai', 'yali', 'cd7', 'szms', 'pkufx', 'rdfx', 'bsdsx', 'shijia', 'jingshan', 'nsfx'];
+  for (const id of removed) {
+    assert.ok(!ids.has(id), `${id} is still a school`);
+    assert.ok(!(id in SKILLS_BY_SCHOOL), `${id} still has skills`);
+  }
+  // The generic extras (kindergarten, music school, sea school) are not real Chinese schools; the rest are, if the Chinese name is not a transliteration.
+  const chinese = ['tsinghua', 'pku', 'rdfz', 'bj4', 'thufx'];
+  for (const id of chinese) assert.ok(ids.has(id), id);
+  const real = SCHOOLS.filter((s) => !['kinder', 'music', 'sea'].includes(s.id) && /China|Chinese|Beijing|Shanghai|Tsinghua|Peking|Hong Kong|Shenzhen|Tianjin|Chengdu|Nanjing|Zhejiang/.test(s.en));
+  assert.deepStrictEqual(real.map((s) => s.id).sort(), [...chinese].sort());
+  for (const id of ['duke', 'northwestern', 'cmu', 'brown', 'dartmouth', 'rice', 'vanderbilt', 'andover', 'blatin', 'tjhsst', 'bxsci', 'lowell', 'lakeside', 'mather', 'parker', 'lrsh', 'ethical', 'hunter', 'gfs']) assert.ok(ids.has(id), id);
 });

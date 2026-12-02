@@ -25,7 +25,7 @@ export default defineRule({
     apply (c, out, ctx) {
         const { s } = c.data;
         const role = roleOf(ctx.plan, s.id);
-        if (role === 'greenhouse') return;
+        if (role === 'greenhouse' || role === 'skyscraper') return;
         const persona = personalityOf(s.seed, s.color, role, s.cells.length, false, structureStyle(ctx.plan.world, s));
         const cliff = role === 'cliff-house' ? cliffSide(ctx, s) : null;
         let cliffBalcony = false;

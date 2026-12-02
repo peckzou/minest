@@ -66,62 +66,64 @@ import * as __glob64 from "../parts/ground/ramp.part.js";
 import * as __glob65 from "../parts/ground/slip-rail.part.js";
 import * as __glob66 from "../parts/ground/slipway.part.js";
 import * as __glob67 from "../parts/ground/terrain-steps.part.js";
-import * as __glob68 from "../parts/openings/arcade.part.js";
-import * as __glob69 from "../parts/openings/awning.part.js";
-import * as __glob70 from "../parts/openings/balcony.part.js";
-import * as __glob71 from "../parts/openings/chimney.part.js";
-import * as __glob72 from "../parts/openings/corner-oriel.part.js";
-import * as __glob73 from "../parts/openings/door.part.js";
-import * as __glob74 from "../parts/openings/dormer.part.js";
-import * as __glob75 from "../parts/openings/finial.part.js";
-import * as __glob76 from "../parts/openings/flower-box.part.js";
-import * as __glob77 from "../parts/openings/hanging-sign.part.js";
-import * as __glob78 from "../parts/openings/portico.part.js";
-import * as __glob79 from "../parts/openings/role-prop.part.js";
-import * as __glob80 from "../parts/openings/trail.part.js";
-import * as __glob81 from "../parts/openings/vista.part.js";
-import * as __glob82 from "../parts/openings/windmill-sails.part.js";
-import * as __glob83 from "../parts/openings/window.part.js";
-import * as __glob84 from "../parts/people/figure.part.js";
-import * as __glob85 from "../parts/people/garrison.part.js";
-import * as __glob86 from "../parts/people/resident.part.js";
-import * as __glob87 from "../parts/people/specimen.part.js";
-import * as __glob88 from "../parts/port/container.part.js";
-import * as __glob89 from "../parts/port/crane.part.js";
-import * as __glob90 from "../parts/port/port-deck.part.js";
-import * as __glob91 from "../parts/port/port-mast.part.js";
-import * as __glob92 from "../parts/port/port-office.part.js";
-import * as __glob93 from "../parts/port/port-stack.part.js";
-import * as __glob94 from "../parts/props/bailey.part.js";
-import * as __glob95 from "../parts/props/beach-find.part.js";
-import * as __glob96 from "../parts/props/bike.part.js";
-import * as __glob97 from "../parts/props/boulder.part.js";
-import * as __glob98 from "../parts/props/commons.part.js";
-import * as __glob99 from "../parts/props/country.part.js";
-import * as __glob100 from "../parts/props/court.part.js";
-import * as __glob101 from "../parts/props/festival.part.js";
-import * as __glob102 from "../parts/props/flag.part.js";
-import * as __glob103 from "../parts/props/flower-bed.part.js";
-import * as __glob104 from "../parts/props/garden-fence.part.js";
-import * as __glob105 from "../parts/props/green.part.js";
-import * as __glob106 from "../parts/props/guardian.part.js";
-import * as __glob107 from "../parts/props/hanging-lantern.part.js";
-import * as __glob108 from "../parts/props/lamp.part.js";
-import * as __glob109 from "../parts/props/landmarks.part.js";
-import * as __glob110 from "../parts/props/laundry-line.part.js";
-import * as __glob111 from "../parts/props/lily-pads.part.js";
-import * as __glob112 from "../parts/props/park.part.js";
-import * as __glob113 from "../parts/props/plots.part.js";
-import * as __glob114 from "../parts/props/reeds.part.js";
-import * as __glob115 from "../parts/props/retaining-wall.part.js";
-import * as __glob116 from "../parts/props/street.part.js";
-import * as __glob117 from "../parts/props/structures.part.js";
-import * as __glob118 from "../parts/props/town.part.js";
-import * as __glob119 from "../parts/props/tuft.part.js";
-import * as __glob120 from "../parts/props/wall.part.js";
-import * as __glob121 from "../parts/props/yard.part.js";
-import * as __glob122 from "../parts/structures/fronts.part.js";
-import * as __glob123 from "../parts/structures/mill.part.js";
+import * as __glob68 from "../parts/minest/minest.part.js";
+import * as __glob69 from "../parts/minest/movers.part.js";
+import * as __glob70 from "../parts/openings/arcade.part.js";
+import * as __glob71 from "../parts/openings/awning.part.js";
+import * as __glob72 from "../parts/openings/balcony.part.js";
+import * as __glob73 from "../parts/openings/chimney.part.js";
+import * as __glob74 from "../parts/openings/corner-oriel.part.js";
+import * as __glob75 from "../parts/openings/door.part.js";
+import * as __glob76 from "../parts/openings/dormer.part.js";
+import * as __glob77 from "../parts/openings/finial.part.js";
+import * as __glob78 from "../parts/openings/flower-box.part.js";
+import * as __glob79 from "../parts/openings/hanging-sign.part.js";
+import * as __glob80 from "../parts/openings/portico.part.js";
+import * as __glob81 from "../parts/openings/role-prop.part.js";
+import * as __glob82 from "../parts/openings/trail.part.js";
+import * as __glob83 from "../parts/openings/vista.part.js";
+import * as __glob84 from "../parts/openings/windmill-sails.part.js";
+import * as __glob85 from "../parts/openings/window.part.js";
+import * as __glob86 from "../parts/people/figure.part.js";
+import * as __glob87 from "../parts/people/garrison.part.js";
+import * as __glob88 from "../parts/people/resident.part.js";
+import * as __glob89 from "../parts/people/specimen.part.js";
+import * as __glob90 from "../parts/port/container.part.js";
+import * as __glob91 from "../parts/port/crane.part.js";
+import * as __glob92 from "../parts/port/port-deck.part.js";
+import * as __glob93 from "../parts/port/port-mast.part.js";
+import * as __glob94 from "../parts/port/port-office.part.js";
+import * as __glob95 from "../parts/port/port-stack.part.js";
+import * as __glob96 from "../parts/props/bailey.part.js";
+import * as __glob97 from "../parts/props/beach-find.part.js";
+import * as __glob98 from "../parts/props/bike.part.js";
+import * as __glob99 from "../parts/props/boulder.part.js";
+import * as __glob100 from "../parts/props/commons.part.js";
+import * as __glob101 from "../parts/props/country.part.js";
+import * as __glob102 from "../parts/props/court.part.js";
+import * as __glob103 from "../parts/props/festival.part.js";
+import * as __glob104 from "../parts/props/flag.part.js";
+import * as __glob105 from "../parts/props/flower-bed.part.js";
+import * as __glob106 from "../parts/props/garden-fence.part.js";
+import * as __glob107 from "../parts/props/green.part.js";
+import * as __glob108 from "../parts/props/guardian.part.js";
+import * as __glob109 from "../parts/props/hanging-lantern.part.js";
+import * as __glob110 from "../parts/props/lamp.part.js";
+import * as __glob111 from "../parts/props/landmarks.part.js";
+import * as __glob112 from "../parts/props/laundry-line.part.js";
+import * as __glob113 from "../parts/props/lily-pads.part.js";
+import * as __glob114 from "../parts/props/park.part.js";
+import * as __glob115 from "../parts/props/plots.part.js";
+import * as __glob116 from "../parts/props/reeds.part.js";
+import * as __glob117 from "../parts/props/retaining-wall.part.js";
+import * as __glob118 from "../parts/props/street.part.js";
+import * as __glob119 from "../parts/props/structures.part.js";
+import * as __glob120 from "../parts/props/town.part.js";
+import * as __glob121 from "../parts/props/tuft.part.js";
+import * as __glob122 from "../parts/props/wall.part.js";
+import * as __glob123 from "../parts/props/yard.part.js";
+import * as __glob124 from "../parts/structures/fronts.part.js";
+import * as __glob125 from "../parts/structures/mill.part.js";
 import { collectExports } from '../core/discover.js';
 import { createGeneratorRegistry, createPartRegistry, isGenerator, isLayer, isPart } from './api.js';
 import { withDamage } from './damage/damage.js';
@@ -198,62 +200,64 @@ const partModules = ({
   "/src/parts/ground/slip-rail.part.ts": __glob65,
   "/src/parts/ground/slipway.part.ts": __glob66,
   "/src/parts/ground/terrain-steps.part.ts": __glob67,
-  "/src/parts/openings/arcade.part.ts": __glob68,
-  "/src/parts/openings/awning.part.ts": __glob69,
-  "/src/parts/openings/balcony.part.ts": __glob70,
-  "/src/parts/openings/chimney.part.ts": __glob71,
-  "/src/parts/openings/corner-oriel.part.ts": __glob72,
-  "/src/parts/openings/door.part.ts": __glob73,
-  "/src/parts/openings/dormer.part.ts": __glob74,
-  "/src/parts/openings/finial.part.ts": __glob75,
-  "/src/parts/openings/flower-box.part.ts": __glob76,
-  "/src/parts/openings/hanging-sign.part.ts": __glob77,
-  "/src/parts/openings/portico.part.ts": __glob78,
-  "/src/parts/openings/role-prop.part.ts": __glob79,
-  "/src/parts/openings/trail.part.ts": __glob80,
-  "/src/parts/openings/vista.part.ts": __glob81,
-  "/src/parts/openings/windmill-sails.part.ts": __glob82,
-  "/src/parts/openings/window.part.ts": __glob83,
-  "/src/parts/people/figure.part.ts": __glob84,
-  "/src/parts/people/garrison.part.ts": __glob85,
-  "/src/parts/people/resident.part.ts": __glob86,
-  "/src/parts/people/specimen.part.ts": __glob87,
-  "/src/parts/port/container.part.ts": __glob88,
-  "/src/parts/port/crane.part.ts": __glob89,
-  "/src/parts/port/port-deck.part.ts": __glob90,
-  "/src/parts/port/port-mast.part.ts": __glob91,
-  "/src/parts/port/port-office.part.ts": __glob92,
-  "/src/parts/port/port-stack.part.ts": __glob93,
-  "/src/parts/props/bailey.part.ts": __glob94,
-  "/src/parts/props/beach-find.part.ts": __glob95,
-  "/src/parts/props/bike.part.ts": __glob96,
-  "/src/parts/props/boulder.part.ts": __glob97,
-  "/src/parts/props/commons.part.ts": __glob98,
-  "/src/parts/props/country.part.ts": __glob99,
-  "/src/parts/props/court.part.ts": __glob100,
-  "/src/parts/props/festival.part.ts": __glob101,
-  "/src/parts/props/flag.part.ts": __glob102,
-  "/src/parts/props/flower-bed.part.ts": __glob103,
-  "/src/parts/props/garden-fence.part.ts": __glob104,
-  "/src/parts/props/green.part.ts": __glob105,
-  "/src/parts/props/guardian.part.ts": __glob106,
-  "/src/parts/props/hanging-lantern.part.ts": __glob107,
-  "/src/parts/props/lamp.part.ts": __glob108,
-  "/src/parts/props/landmarks.part.ts": __glob109,
-  "/src/parts/props/laundry-line.part.ts": __glob110,
-  "/src/parts/props/lily-pads.part.ts": __glob111,
-  "/src/parts/props/park.part.ts": __glob112,
-  "/src/parts/props/plots.part.ts": __glob113,
-  "/src/parts/props/reeds.part.ts": __glob114,
-  "/src/parts/props/retaining-wall.part.ts": __glob115,
-  "/src/parts/props/street.part.ts": __glob116,
-  "/src/parts/props/structures.part.ts": __glob117,
-  "/src/parts/props/town.part.ts": __glob118,
-  "/src/parts/props/tuft.part.ts": __glob119,
-  "/src/parts/props/wall.part.ts": __glob120,
-  "/src/parts/props/yard.part.ts": __glob121,
-  "/src/parts/structures/fronts.part.ts": __glob122,
-  "/src/parts/structures/mill.part.ts": __glob123
+  "/src/parts/minest/minest.part.ts": __glob68,
+  "/src/parts/minest/movers.part.ts": __glob69,
+  "/src/parts/openings/arcade.part.ts": __glob70,
+  "/src/parts/openings/awning.part.ts": __glob71,
+  "/src/parts/openings/balcony.part.ts": __glob72,
+  "/src/parts/openings/chimney.part.ts": __glob73,
+  "/src/parts/openings/corner-oriel.part.ts": __glob74,
+  "/src/parts/openings/door.part.ts": __glob75,
+  "/src/parts/openings/dormer.part.ts": __glob76,
+  "/src/parts/openings/finial.part.ts": __glob77,
+  "/src/parts/openings/flower-box.part.ts": __glob78,
+  "/src/parts/openings/hanging-sign.part.ts": __glob79,
+  "/src/parts/openings/portico.part.ts": __glob80,
+  "/src/parts/openings/role-prop.part.ts": __glob81,
+  "/src/parts/openings/trail.part.ts": __glob82,
+  "/src/parts/openings/vista.part.ts": __glob83,
+  "/src/parts/openings/windmill-sails.part.ts": __glob84,
+  "/src/parts/openings/window.part.ts": __glob85,
+  "/src/parts/people/figure.part.ts": __glob86,
+  "/src/parts/people/garrison.part.ts": __glob87,
+  "/src/parts/people/resident.part.ts": __glob88,
+  "/src/parts/people/specimen.part.ts": __glob89,
+  "/src/parts/port/container.part.ts": __glob90,
+  "/src/parts/port/crane.part.ts": __glob91,
+  "/src/parts/port/port-deck.part.ts": __glob92,
+  "/src/parts/port/port-mast.part.ts": __glob93,
+  "/src/parts/port/port-office.part.ts": __glob94,
+  "/src/parts/port/port-stack.part.ts": __glob95,
+  "/src/parts/props/bailey.part.ts": __glob96,
+  "/src/parts/props/beach-find.part.ts": __glob97,
+  "/src/parts/props/bike.part.ts": __glob98,
+  "/src/parts/props/boulder.part.ts": __glob99,
+  "/src/parts/props/commons.part.ts": __glob100,
+  "/src/parts/props/country.part.ts": __glob101,
+  "/src/parts/props/court.part.ts": __glob102,
+  "/src/parts/props/festival.part.ts": __glob103,
+  "/src/parts/props/flag.part.ts": __glob104,
+  "/src/parts/props/flower-bed.part.ts": __glob105,
+  "/src/parts/props/garden-fence.part.ts": __glob106,
+  "/src/parts/props/green.part.ts": __glob107,
+  "/src/parts/props/guardian.part.ts": __glob108,
+  "/src/parts/props/hanging-lantern.part.ts": __glob109,
+  "/src/parts/props/lamp.part.ts": __glob110,
+  "/src/parts/props/landmarks.part.ts": __glob111,
+  "/src/parts/props/laundry-line.part.ts": __glob112,
+  "/src/parts/props/lily-pads.part.ts": __glob113,
+  "/src/parts/props/park.part.ts": __glob114,
+  "/src/parts/props/plots.part.ts": __glob115,
+  "/src/parts/props/reeds.part.ts": __glob116,
+  "/src/parts/props/retaining-wall.part.ts": __glob117,
+  "/src/parts/props/street.part.ts": __glob118,
+  "/src/parts/props/structures.part.ts": __glob119,
+  "/src/parts/props/town.part.ts": __glob120,
+  "/src/parts/props/tuft.part.ts": __glob121,
+  "/src/parts/props/wall.part.ts": __glob122,
+  "/src/parts/props/yard.part.ts": __glob123,
+  "/src/parts/structures/fronts.part.ts": __glob124,
+  "/src/parts/structures/mill.part.ts": __glob125
 });
 export function collectGenerators(modules) {
     return withDamage(createGeneratorRegistry(collectExports(modules, isGenerator).map((g)=>g.item), collectExports(modules, isLayer).map((l)=>l.item), fallbackGenerator));

@@ -137,6 +137,11 @@ uniform float uSat;
 uniform vec3 uShadeTint;   // the tint of faces turned away from the light
 uniform vec3 uLightView;   // the light's direction in view space
 uniform float uChroma;
+uniform vec4 uCoat;        // minest (style/coats.ts): on, saturation, contrast, uneven pigment
+uniform vec3 uCoatTint;
+uniform vec4 uCoatLow;     // two-tone: the dark colour, and how much
+uniform vec4 uCoatHigh;    // the light colour, and how much of what it runs over a line takes
+uniform vec4 uCoatInk;     // the ink, and whether it is the coat's own
 uniform float uContrast;
 uniform vec3 uLampWarm;
 uniform vec3 uStar;
@@ -477,7 +482,32 @@ void main(){
   dens *= 1.0 - 0.55 * clamp(mist, 0.0, 1.0);
   // Seasons: a small light glowing is not swallowed by its own outline.
   if (uFestive > 0.0) dens *= 1.0 - glow * uFestive * 0.6;
-  g = mix(g, uInk, clamp(e * 1.15, 0.0, 1.0) * dens);
+  // minest: the last coat (style/coats.ts), over the graded page and under the ink.
+  vec3 line = uInk;
+  if (uCoat.x > 0.5) {
+    float lum = dot(g, LUM);
+    vec3 k = mix(vec3(lum), g, uCoat.y);
+    k = clamp((k - 0.5) * uCoat.z + 0.5, 0.0, 1.0);
+    k = mix(k, mix(uCoatLow.rgb, uCoatHigh.rgb, smoothstep(0.05, 0.98, lum)), uCoatLow.a);
+    k *= uCoatTint;
+    if (uCoat.w > 0.0) {
+      // Pigment: pools and thins slowly over a colour, and gathers along its edges as a wash dries.
+      vec3 near4 = vec3(0.0);
+      for (int i = 0; i < 4; i++) {
+        float a = float(i) * 1.5708 + 0.6;
+        near4 += texture(tColor, vUv + vec2(cos(a), sin(a)) * 4.0 * uPR / uOut).rgb;
+      }
+      float rim = smoothstep(0.015, 0.2, length(near4 * 0.25 - c0.rgb));
+      float pool = (n2(fw * 0.013 + 3.0) - 0.5) * 0.65 + (n2(fw * 0.05 + 11.0) - 0.5) * 0.35;
+      k = mix(k, k * k, clamp(uCoat.w * (0.30 * rim + 0.45 * pool) * (1.0 - bg), 0.0, 0.6));
+      k = mix(k, vec3(1.0), clamp(-uCoat.w * pool * 0.5, 0.0, 0.3) * (1.0 - bg));
+    }
+    k = mix(k, g, glow * 0.6 * (1.0 - uCoatLow.a));
+    g = k;
+    line = mix(uInk, uCoatInk.rgb, uCoatInk.a);
+    line = mix(line, mix(g, line, 0.53), uCoatHigh.a);
+  }
+  g = mix(g, line, clamp(e * 1.15, 0.0, 1.0) * dens);
 
   // Paper grain, after everything: per-pixel tooth, short fibres, soft mottling, the odd fleck.
   float speck = h1(floor(fc)) - 0.5;

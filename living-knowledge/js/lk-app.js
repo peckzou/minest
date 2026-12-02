@@ -12,12 +12,12 @@
   var LAST_UID = 'minest.lk.lastUid', TAB_KEY = 'minest.lk.tab';
   var TYPE_NAMES = { concept: '概念', person: '人物', event: '事件', project: '项目', topic: '主题', howto: '方法', note: '笔记' };
   var STATE_NAMES = { Proposed: '提议中', Confirmed: '已确认', Superseded: '已被取代', Rejected: '已否决', Disputed: '有争议' };
-  var MODULE_NAMES = { 'living-knowledge': '活知识本身', journal: 'Journal 日记', study: 'Study 学习', myworld: 'My World', routine: 'Routine 日程', agents: 'AI Agents', decisions: '设计 / 决策记录' };
+  var MODULE_NAMES = { 'living-knowledge': '个人知识库本身', journal: 'Journal 日记', study: 'Study 学习', myworld: 'My World', routine: 'Routine 日程', agents: 'AI Agents', decisions: '设计 / 决策记录' };
 
   var $ = function (id) { return document.getElementById(id); };
   var main = $('lk-main');
-  var store = null, ns = null, cloudOn = false, user = null, fb = null, unsubStore = null;
-  var ui = { tab: 'home', sel: { pages: null, decisions: null, sources: null, insights: null }, edit: false, draft: null, dirty: false, q: '', hist: null, showRev: null, cmp: null, imp: null, ingest: null, run: null, choice: {}, qa: null, qaHist: [], composing: null, link: null, ins: null, insBusy: null };
+  var store = null, ns = null, cloudOn = false, user = null, fb = null, fbDb = null, unsubStore = null;
+  var ui = { tab: 'today', sel: { pages: null, decisions: null, sources: null, insights: null }, edit: false, draft: null, dirty: false, q: '', hist: null, showRev: null, cmp: null, imp: null, ingest: null, run: null, choice: {}, qa: null, qaHist: [], composing: null, link: null, ins: null, insBusy: null };
   // inside Minest's Knowledge page: ?embed=1 (no title link back), ?theme=light|dark (follows Knowledge's appearance)
   var EMBED = /[?&]embed=1\b/.test(location.search);
   if (EMBED) document.documentElement.classList.add('lk-embed');
@@ -82,6 +82,7 @@
   function paintStatus() {
     var el = $('lk-status'), s = store ? store.status() : null, cls = '', txt;
     if (!s) txt = '打开中…';
+    else if (ui.caseId) txt = '案例 · 只在这台设备上';
     else if (!cloudOn) { txt = ns === 'guest' ? '仅这台设备（未登录）' : '连接云端中 · 改动先存本机'; cls = 'warn'; }
     else if (s.conflicts) { txt = s.conflicts + ' 个冲突待处理'; cls = 'bad'; }
     else if (s.syncing) txt = '同步中…';
@@ -98,7 +99,7 @@
     var ready = window.firebase && window.firebase.firestore ? Promise.resolve() : FB_SDK.reduce(function (p, s) { return p.then(function () { return loadScript(s); }); }, Promise.resolve());
     return ready.then(function () {
       fb = window.firebase; if (!fb.apps.length) fb.initializeApp(FB_CFG);
-      var db = fb.firestore();
+      var db = fb.firestore(); fbDb = db;
       // the same transport choice as Minest itself: WebKit may hold back Firestore's streamed replies
       if (!db.__lkTransport) {
         db.__lkTransport = true;
@@ -110,10 +111,10 @@
         user = u || null;
         if (u) {
           lsSet(LAST_UID, u.uid);
-          if (ns !== u.uid || !cloudOn) openStore(u.uid, S.firestoreCloud(db, u.uid)).then(offerGuest);
+          if (!ui.caseId && (ns !== u.uid || !cloudOn)) openStore(u.uid, S.firestoreCloud(db, u.uid)).then(offerGuest);
         } else {
           lsSet(LAST_UID, null);
-          if (ns !== 'guest') openStore('guest', null);
+          if (!ui.caseId && ns !== 'guest') openStore('guest', null);
         }
         paintStatus();
       });
@@ -138,12 +139,13 @@
   }
   // what was written here while signed out, brought into the account (never overwriting what the account has)
   function offerGuest() {
-    if (!user) return;
+    if (!user || ui.caseId) return;
     var guest = S.createStore({ local: S.idbLocal('minest.lk.v1:guest'), cloud: null });
     Promise.all([guest.list('page'), guest.list('decision')]).then(function (r) {
       var items = r[0].map(function (d) { return ['page', d]; }).concat(r[1].map(function (d) { return ['decision', d]; }));
       var sig = items.map(function (x) { return x[1].id + '@' + x[1].rev; }).sort().join(',');
       var b = $('lk-banner');
+      if (b.dataset.cap) return;                 // a capture from a conversation is being asked about: that comes first
       if (!items.length || lsGet('minest.lk.guestMerged.' + user.uid) === sig) { b.hidden = true; return; }
       b.innerHTML = '<p>未登录时在这台设备上写了 ' + items.length + ' 条内容。要并入当前账号吗？（账号里已有的同名内容不会被覆盖）</p>' +
         '<button type="button" class="lk-btn" data-act="guest-merge">并入账号</button><button type="button" class="lk-btn ghost" data-act="guest-later">以后再说</button>';
@@ -169,19 +171,29 @@
   // ================================================================== tabs
   function setTab(t) {
     if (t === ui.tab || !guard()) return;
+    ui.fresh = true;                 // the page being opened may play its entrance once
     ui.tab = t; ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = ''; ui.imp = null;
     if (!(ui.ins && ui.ins.running)) ui.ins = null;
     lsSet(TAB_KEY, t);
+    main.classList.remove('lk-enter'); void main.offsetWidth; main.classList.add('lk-enter');   // the new place rises in once; re-renders inside it do not
     document.querySelectorAll('.lk-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
     render();
   }
   function render() {
     if (!store) return;
+    if (stage) { stage.destroy(); stage = null; }
+    if (brain) { brain.destroy(); brain = null; }
+    if (forge) { forge.destroy(); forge = null; }
+    document.body.classList.toggle('lk-on-brain', ui.tab === 'brain' || ui.tab === 'forge');
+    if (ui.tab !== 'today') ui.cap = null;
+    document.body.classList.toggle('lk-on-home', false);
+    paintLocal();
+    document.body.classList.toggle('lk-no-ask', ui.tab === 'decisions' || ui.tab === 'review');
     document.querySelectorAll('.lk-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === ui.tab)); });
     paintReviewCount(); paintChips();
     var askBtn = $('lk-ask-ai'); if (askBtn) askBtn.textContent = isLocal() ? '问知识库' : '问 AI';
     document.body.classList.toggle('lk-on-graph', ui.tab === 'graph');
-    var f = { home: renderHome, graph: renderGraph, pages: renderPages, decisions: renderDecisions, sources: renderSources, insights: renderInsights, review: renderReview, conflicts: renderConflicts, perms: renderPerms }[ui.tab] || renderPages;
+    var f = { today: renderToday, brain: renderBrain, forge: renderForge, home: renderTools, graph: renderGraph, pages: renderPages, decisions: renderDecisions, sources: renderSources, insights: renderInsights, review: renderReview, conflicts: renderConflicts, perms: renderPerms }[ui.tab] || renderPages;
     return Promise.resolve(f()).then(function () {
       var t = main.querySelector('input.title[autofocus]');   // autofocus does not fire for HTML put in later
       if (t && document.activeElement !== t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
@@ -201,7 +213,7 @@
   var INS_NAMES = { Draft: '草稿 · 未审阅', Reviewed: '已审阅', Confirmed: '已确认', Rejected: '已否决' };
   var LINK_ST = { suggested: '待确认', confirmed: '已确认', rejected: '已否决' };
   function who(by) { by = String(by || ''); return /^user:/.test(by) ? '你' : by === 'agent:link' ? '关联查找' : by === 'agent:synth' ? '知识综合' : /^agent:/.test(by) ? '自动整理（' + by.slice(6) + '）' : by; }
-  function stName(kind, s) { return (kind === 'decision' ? STATE_NAMES[s] : kind === 'insight' ? INS_NAMES[s] : LINK_ST[s]) || s || '—'; }
+  function stName(kind, s) { return (kind === 'decision' || kind === 'page' ? STATE_NAMES[s] : kind === 'insight' ? INS_NAMES[s] : LINK_ST[s]) || s || (kind === 'page' ? '未标状态' : '—'); }
   function diffLine(x) { return '<div class="' + (x.op === '+' ? 'add' : x.op === '-' ? 'del' : 'same') + '"><i>' + (x.op === '+' ? '+' : x.op === '-' ? '−' : '') + '</i><span>' + (esc(x.text) || '&nbsp;') + '</span></div>'; }
   function diffHtml(d) {
     var out = '', run = [];
@@ -252,42 +264,559 @@
       '<span class="lk-pv">' + o.pv + '</span><span class="lk-open">' + (o.open || '打开') + ' →</span></button>';
   }
   function tags(list) { return list.length ? '<span class="lk-tags">' + list.slice(0, 4).map(function (t) { return '<i>' + esc(t) + '</i>'; }).join('') + '</span>' : ''; }
+  /* 总览 is a picture now (lk-stage.js): the knowledge as dots and lines, with links, time and synthesis done on it.
+     Above it, the cases (lk-cases.js): small libraries made up to show what the knowledge can do. A case is opened in a
+     place of its own on this device ('case-<id>'), so nothing in it ever reaches the user's own knowledge or the cloud. */
+  var ST = window.MinestLKStage, CS = window.MinestLKCases, stage = null, CASE_SEEN = 'minest.lk.caseSeen', CASE_GEN = 'minest.lk.caseGen.';
+  var MINE_ART = '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M50 12 22 30v20h56V30z" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="36" r="5" fill="var(--accent)"/></svg>';
+  var DEMO_ART = '<svg viewBox="0 0 100 60" aria-hidden="true"><rect x="12" y="10" width="26" height="40" rx="4" fill="none" stroke="var(--mute)" stroke-width="2"/><path d="M18 20h14M18 28h14M18 36h9" stroke="var(--mute)" stroke-width="2" stroke-linecap="round"/><line x1="42" y1="30" x2="60" y2="18" class="d"/><line x1="42" y1="30" x2="62" y2="42" class="d"/><circle cx="66" cy="16" r="5" fill="var(--c1)"/><circle cx="68" cy="44" r="5" fill="var(--c2)"/><line x1="70" y1="20" x2="84" y2="30"/><circle cx="88" cy="32" r="4.5" fill="var(--c5)"/></svg>';
   function renderHome() {
-    return Promise.all([store.list('page'), store.list('source'), store.list('decision'), store.list('run'), store.list('relation'), store.list('insight')]).then(function (r) {
-      var pages = r[0].sort(by('updatedAt')), srcs = r[1].sort(by('createdAt')), decs = r[2].sort(by('updatedAt')), runs = r[3], rels = r[4].filter(liveRel);
-      cache.pages = {}; pages.forEach(function (p) { cache.pages[p.id] = p; });
-      var claims = pages.reduce(function (n, p) { return n + (p.claims || []).length; }, 0);
-      var conflicts = pages.reduce(function (n, p) { return n + (p.claims || []).filter(function (c) { return (c.conflictsWith || []).length; }).length; }, 0);
-      var links = pages.reduce(function (n, p) { return n + (p.links || []).filter(function (id) { return cache.pages[id]; }).length; }, 0) + rels.length;
-      var pend = AG ? AG.pendingCount(runs) : 0, last = runs.sort(by('startedAt'))[0];
-      var conf = decs.filter(function (d) { return d.state === 'Confirmed'; }).length, prop = decs.filter(function (d) { return d.state === 'Proposed'; }).length;
-      var cards = [
-        { to: 'pages', cc: 'var(--c1)', ic: IC.pages, name: '知识页', en: 'Knowledge Pages', line: '用 [[双链]] 把概念连起来，每次修改都留一版。',
-          pv: '<span class="big">' + pages.length + '<small>页</small> ' + claims + '<small>条说法</small></span>' + tags(pages.map(function (p) { return p.title; })) },
-        { to: 'sources', cc: 'var(--c2)', ic: IC.sources, name: '来源', en: 'Raw Sources', line: '网页、笔记、Markdown、Minest 卡片。原文永不修改。',
-          pv: '<span class="big">' + srcs.length + '<small>份</small></span>' + tags(srcs.map(function (s) { return s.title; })), open: srcs.length ? '打开' : '导入' },
-        { to: 'decisions', cc: 'var(--c3)', ic: IC.decisions, name: '决策', en: 'Decision Memory', line: '需求、选项、决定、理由。已确认的只有你能改。',
-          pv: '<span class="big">' + decs.length + '<small>个</small></span><span>' + conf + ' 已确认 · ' + prop + ' 提议中</span>' + tags(decs.map(function (d) { return d.title; })) },
-        { to: 'review', cc: 'var(--c4)', ic: IC.review, name: '审核', en: 'Knowledge Agent', line: '整理来源只提建议；你决定留下什么。',
-          pv: '<span class="big">' + pend + '<small>条待审核</small></span><span>' + (last ? '上次整理 ' + esc(when(last.startedAt)) : '还没有整理过') + '</span>' },
-        { to: 'graph', cc: 'var(--c5)', ic: IC.graph, name: '知识图谱', en: 'Knowledge Graph', line: '页面之间的链接与关系，矛盾会被标出来。',
-          pv: '<span class="big">' + pages.length + '<small>节点</small> ' + links + '<small>连接</small></span>' + (conflicts ? '<span style="color:var(--bad)">⚠️ ' + conflicts + ' 条说法有矛盾</span>' : '<span>没有矛盾</span>') }
-      ];
-      var recent = [].concat(
-        pages.map(function (p) { return { t: p.updatedAt, kind: '知识页', title: p.title, to: 'pages', id: p.id }; }),
-        decs.map(function (d) { return { t: d.updatedAt, kind: '决策 · ' + (STATE_NAMES[d.state] || d.state), title: d.title, to: 'decisions', id: d.id }; }),
-        srcs.map(function (s) { return { t: s.createdAt, kind: '来源', title: s.title, to: 'sources', id: s.id }; }),
-        r[5].map(function (n) { return { t: n.updatedAt, kind: '洞察 · ' + (INS_NAMES[n.status] || n.status), title: n.title, to: 'insights', id: n.id }; })
-      ).sort(function (a, b) { return b.t - a.t; }).slice(0, 8);
-      main.innerHTML = '<div class="lk-home-h"><h2><small>Living Knowledge</small>我的知识库</h2><span class="lk-note">在一张卡里做的，其他卡里都看得到。</span></div>' +
-        '<div class="lk-grid">' + cards.map(function (c, i) { return five(i, c); }).join('') + '</div>' +
-        (DEMO && L ? '<section class="lk-card lk-block lk-demo"><div><h3>演示：用《独立宣言》跑一遍全流程</h3><p class="lk-note">导入原文 → 本机整理（切句、词频、概念、排序、说法、关系，每一步都画出来）→ 审核 → 知识页 → 提问。全程在这台设备上完成，不联网，不调用 AI。</p>' +
-          (pages.length && srcs.some(function (x) { return x.title === DEMO.title; }) ? '<p class="lk-demo-q"><span class="lk-note">试着问：</span>' + DEMO.questions.map(function (q) { return '<button type="button" class="lk-chip" data-act="demo-ask" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</p>' : '') +
-          '</div><button type="button" class="lk-btn" data-act="demo">' + (srcs.some(function (x) { return x.title === DEMO.title; }) ? '再看一遍整理过程' : '开始演示') + '</button></section>' : '') +
-        '<section class="lk-card lk-block lk-recent"><h3>最近</h3>' + (recent.length ? '<ol>' + recent.map(function (x) {
-          return '<li><button type="button" data-act="go" data-to="' + x.to + '" data-id="' + esc(x.id) + '"><span class="lk-badge">' + esc(x.kind) + '</span><span>' + esc(x.title) + '</span><small>' + esc(when(x.t)) + '</small></button></li>';
-        }).join('') + '</ol>' : '<p class="lk-note">还没有内容。在上面输入一个词新建知识页，或者去“来源”导入一份资料。</p>') + '</section>';
+    return Promise.all([store.list('page'), store.list('decision'), store.list('relation')]).then(function (r) {
+      // the first time, with nothing written yet: a case is opened, so there is something to see and try
+      if (!ui.caseId && CS && !r[0].length && !r[1].length && !lsGet(CASE_SEEN) && ui.tab !== 'today') return openCase('spatial-home');
+      var cur = ui.caseId || '', waiting = KL ? KL.pendingCount(r[2]) : 0;
+      var tile = function (id, art, title, line) {
+        return '<button type="button" class="st-case" data-act="case" data-id="' + esc(id) + '" aria-pressed="' + (cur === id) + '">' + art + '<b>' + esc(title) + '</b><span>' + esc(line) + '</span></button>';
+      };
+      main.innerHTML = '<div class="st-cases" role="group" aria-label="看哪一个">' +
+        tile('', MINE_ART, '我的知识库', cur ? '回到自己的知识' : r[0].length + r[1].length ? r[0].length + ' 页，' + r[1].length + ' 个决定' + (waiting ? '，' + waiting + ' 条待确认' : '') : '还是空的') +
+        (CS ? CS.list.map(function (c) { return tile(c.id, ST.art(c.art), c.title, c.line); }).join('') : '') +
+        (DEMO && L ? tile('declaration', DEMO_ART, '一份资料长成知识', '看《独立宣言》被整理的每一步') : '') + '</div>' +
+        (cur ? '<p class="st-note"><span>这是一个案例：只放在这台设备上，不会进你的知识库。随便点，改坏了也没关系。</span><button type="button" class="lk-btn ghost" data-act="case-reset">重新开始</button></p>' : '') +
+        '<div class="st" id="lk-stage"></div>';
+      if (!ST) return;
+      var c = cur && CS && CS.get(cur);
+      stage = ST.create($('lk-stage'), stageHost(c));
+      ui.caseFresh = false;
     });
+  }
+  /* 大脑: the wiki that keeps itself (lk-brain.js). It draws and asks; the three operations are done here, with the
+     functions the other pages use: a source is imported and organised (lk-import.js, lk-agent.js), what has its words in
+     the source is written at once when the user allowed it, links are looked for (lk-link.js) — and every operation
+     leaves a line in the log of this device. */
+  var LOOK_KEY = 'minest.lk.look';
+  var FG = window.MinestLKForge, forge = null;
+  function renderForge() {
+    main.innerHTML = '<div id="lk-forge"></div>';
+    if (!FG) return;
+    forge = FG.create($('lk-forge'), {
+      store: function () { return store; },
+      toast: toast,
+      initialProblem: ui.forgeProblem || ''
+    });
+    ui.forgeProblem = '';
+  }
+  function openForgeWith(prob) {
+    if (!guard()) return;
+    ui.forgeProblem = String(prob || '');
+    setTab('forge');
+  }
+  (function () { var l = (/[?&]look=(paper|console)\b/.exec(location.search) || [])[1]; if (l) lsSet(LOOK_KEY, l); })();
+  var BR = window.MinestLKBrain, brain = null, AUTO_KEY = 'minest.lk.auto.', LOG_KEY = 'minest.lk.log.';
+  var SAMPLE_ZH = { title: '间隔复习为什么有用', text: '间隔复习为什么有用\n\n遗忘曲线是艾宾浩斯在 1885 年提出的。遗忘曲线说明，刚学完的内容在第一天里忘得最快，之后越忘越慢。\n\n间隔复习是隔一段时间再复习同一份内容的方法。间隔复习的依据就是遗忘曲线：在快要忘记的时候复习，记忆保持得最久。\n\n主动回忆是不看答案、先自己想出来的练习方式。主动回忆和间隔复习一起用，效果比反复重读好得多。反复重读只会让人觉得熟悉，并不能让人记住。' };
+  // on unless the user turned it off: only what has its words in the source is written by itself; an inference always waits in 审核
+  function autoOn() { return lsGet(AUTO_KEY + ns) !== '0'; }
+  function brainLog(op, text) { var k = LOG_KEY + ns, a = []; try { a = JSON.parse(lsGet(k) || '[]'); } catch (e) {} a.push({ at: Date.now(), op: op, text: String(text).slice(0, 120) }); lsSet(k, JSON.stringify(a.slice(-80))); }
+  function brainIngest(inputs, onStep) {
+    var rep = { sources: 0, dup: 0, pages: 0, claims: 0, pending: 0, links: 0, wrote: false, failed: false, error: '' }, local = true, st = store;
+    return st.permissions().then(function (perms) {
+      local = isLocal() || !perms.allowAI;
+      return IM.importAll(st, inputs, { via: 'brain' });
+    }).then(function (r) {
+      rep.sources = r.added.length; rep.dup = r.duplicates.length;
+      if (r.errors.length && !r.added.length && !r.duplicates.length) { rep.failed = true; rep.error = r.errors[0]; return null; }
+      var ids = r.added.map(function (x) { return x.id; });
+      if (!ids.length) return null;
+      onStep('读完了，正在整理成说法和页面…');
+      return AG.ingest(st, agentOpts({ sourceIds: ids }, local));
+    }).then(function (run) {
+      if (!run) return;
+      var choice = {}, n = 0;
+      (run.proposals || []).forEach(function (g) { g.items.forEach(function (it) { if (it.status !== 'pending') return; n++; if (autoOn() && defaultChoice(it)) choice[it.key] = true; }); });
+      if (run.status === 'failed') { rep.failed = true; rep.error = (run.errors || [])[0] || '没有整理成功'; return; }
+      if (!Object.keys(choice).length) { rep.pending = n; return; }
+      onStep('把有原文出处的写进 wiki…');
+      return AG.apply(st, run.id, choice).then(function (a) { rep.pages = a.pages; rep.claims = a.claims + a.supports; rep.pending = n - Object.keys(choice).length; rep.wrote = true; });
+    }).then(function () {
+      if (rep.failed || !KL || !rep.wrote) return;
+      onStep('和已有的页连起来…');
+      return KL.suggest(st, { transport: transport, local: local, auto: true, maxCalls: 2, max: 24 }).then(function (k) { rep.links = k.suggested.length; }, function () {});
+    }).then(function () {
+      brainLog('ingest', (inputs[0].title || inputs[0].name || '资料') + (inputs.length > 1 ? ' 等 ' + inputs.length + ' 份' : '') + ' → ' + (rep.failed ? '失败' : rep.dup && !rep.sources ? '读过了' : rep.pages + ' 页 ' + rep.claims + ' 条' + (rep.pending ? '，' + rep.pending + ' 待审' : '')));
+      paintReviewCount(); return rep;
+    });
+  }
+  /* 整理 (5.0): all eight local engines execute real, versioned organisation on the knowledge base:
+     1. 关联  discovers typed links, bridges syllabus items, confirms quote-backed links (when autoOn), AND weaves [[双向链接]] + structured sections into auto-managed pages
+     2. 归类  partitions subject clusters around hubs AND stamps domain tags (主题:…) onto unlocked pages
+     3. 提纲  builds the multi-level tree, links parent-child relations, AND compiles ## 下属目录 onto topic/umbrella pages
+     4. 时间  traces cross-source enrichment AND stamps 多源印证 / 来源有新版 tags
+     5. 综合  synthesizes top domain clusters into structured Draft Insight Cards (promotable to 专题综述 pages)
+     6. 覆盖  maps syllabus mastery & ranks high-leverage study gaps (ready for 1-click gap scaffolding)
+     7. 矛盾  detects & persists numeric/polarity claim clashes (ready for 1-click conflict resolution)
+     8. 查重  auto-merges high-overlap cross-source duplicate claims (preserving all quotes) and lists medium pairs */
+  function brainOrganize(onStep) {
+    var st = store, out = {}, wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+    onStep = onStep || function () {};
+    var SAY = {
+      links: '发现类型化关联，并为页面正文编织 [[双向链接]]…',
+      clusters: '剥离总纲聚成学科星云，自动写入主题标签…',
+      outline: '挂载多层提纲层级，为章节页编译下属目录…',
+      time: '扫描演进版本与跨来源互证页面…',
+      synth: '提炼核心学科簇脉络，生成结构化洞察卡…',
+      coverage: '比对考试大纲考点与薄弱缺口…',
+      conflicts: '标记数值出入与正反极性冲突…',
+      dups: '自动归并高重合重复说法并汇入出处…'
+    };
+    var step = function (k, fn) { return function () { onStep(k, 'run', null, SAY[k]); var t0 = Date.now();
+      return Promise.resolve().then(fn).then(function (r) { out[k] = r; }, function (e) { out[k] = { n: 0, text: String(e && e.message || e) }; }).then(function () { return wait(Math.max(0, 480 - (Date.now() - t0))); }).then(function () { onStep(k, 'done', out[k].n, out[k].text); }); }; };
+    var lib = function (k, fn) { return step(k, function () { return libData().then(fn); }); };
+    return [
+      step('links', function () {
+        return KL.suggest(st, { transport: transport, local: isLocal(), auto: true }).then(null, function () {})
+          .then(function () { return libData(); }).then(function (d) {
+            var bridges = EG.clusters(d).bridges || [];
+            return bridges.slice(0, 14).reduce(function (p, br) {
+              return p.then(function () {
+                var id = M.relationId(br.from, 'part_of', br.to);
+                return st.get('relation', id).then(function (cur) {
+                  if (cur) return;
+                  var fp = d.pages.filter(function (x) { return x.id === br.from; })[0], tp = d.pages.filter(function (x) { return x.id === br.to; })[0];
+                  if (!fp || !tp) return;
+                  return st.put('relation', { id: id, from: br.from, to: br.to, type: 'part_of', origin: 'ai_inferred', status: 'suggested', engine: 'local', confidence: 0.78,
+                    explanation: '大纲“' + tp.title + '”章节下列出了“' + fp.title + '”。', evidence: br.quote ? [{ pageId: tp.id, claimId: '', quote: br.quote }] : [], seen: { from: fp.rev, to: tp.rev } },
+                    { actor: { type: 'agent', id: 'link' }, baseRev: 0, reason: '大纲章节归属', source: 'organize:local' });
+                });
+              });
+            }, Promise.resolve());
+          }).then(function () { return st.list('relation'); }).then(function (rels) {
+            var sug = rels.filter(function (r) { return M.relationStatus(r) === 'suggested'; }), take = autoOn() ? sug.filter(function (r) { return (r.confidence || 0) >= 0.6 && (r.evidence || []).length; }) : [];
+            return take.reduce(function (p, r) { return p.then(function () { return KL.decide(st, r.id, 'confirmed'); }); }, Promise.resolve())
+              .then(function () { return EG.weavePages(st); })
+              .then(function (wv) {
+                var totalConf = rels.filter(liveRel).length + take.length;
+                return { n: totalConf, added: take.length, woven: wv.wovenPages, wikiLinks: wv.addedLinks, text: '连通 ' + totalConf + ' 条关联 · 为 ' + wv.wovenPages + ' 页织入 [[双链]]' };
+              });
+          });
+      }),
+      step('clusters', function () {
+        return EG.applyClusterTags(st).then(function (cl) {
+          return { n: cl.groups, tagged: cl.tagged, text: '聚成 ' + cl.groups + ' 个主题簇 · 自动打标 ' + cl.tagged + ' 页' };
+        });
+      }),
+      step('outline', function () {
+        return EG.compileOutlines(st, autoOn()).then(function (ol) {
+          return { n: ol.placed + '/' + ol.count, compiled: ol.compiledHubs, text: ol.placed + '/' + ol.count + ' 页归入 ' + (ol.maxDepth + 1) + ' 层树 · 编译 ' + ol.compiledHubs + ' 页目录' };
+        });
+      }),
+      step('time', function () {
+        return EG.enrichTemporal(st).then(function (tm) {
+          return { n: tm.totalEvents, multiSource: tm.multiSource, text: tm.totalEvents + ' 次演进记录' + (tm.multiSource ? ' · ' + tm.multiSource + ' 页多源互证' : '') };
+        });
+      }),
+      step('synth', function () {
+        return libData().then(function (d) {
+          var has = {}; d.pages.forEach(function (p) { if ((p.claims || []).length) has[p.id] = p; });
+          var cl = EG.clusters(d).groups.map(function (g) { return g.ids.filter(function (id) { return has[id]; }); }).filter(function (ids) { return ids.length >= 2; }).slice(0, 2);
+          if (!cl.length) {
+            var topP = d.pages.filter(function (p) { return has[p.id]; }).slice(0, 3).map(function (p) { return p.id; });
+            if (topP.length >= 2) cl = [topP];
+          }
+          if (!cl.length) return { n: d.insights.length, text: '还没有足够的说法来综合' };
+          var made = 0;
+          return cl.reduce(function (p, ids) {
+            return p.then(function () { return KY.synthesize(st, ids.slice(0, 5), 'synthesize', { transport: transport, local: isLocal() }).then(function () { made++; }, function () {}); });
+          }, Promise.resolve()).then(function () { return st.list('insight'); }).then(function (ins) {
+            var total = ins.filter(function (x) { return x.status !== 'Rejected'; }).length;
+            return { n: total, made: made, text: made ? '新提炼 ' + made + ' 张洞察卡（共 ' + total + ' 张）' : '已有 ' + total + ' 张洞察卡' };
+          });
+        });
+      }),
+      lib('coverage', function (d) { var c = EG.coverage(d); return { n: c.source ? c.full + '/' + c.items.length : '–', gaps: c.none, text: c.source ? '大纲已掌握 ' + c.full + '，部分 ' + c.part + '，缺口 ' + c.none : '导入大纲后可比对考点覆盖' }; }),
+      step('conflicts', function () {
+        return EG.markConflicts(st).then(function (cf) {
+          return { n: cf.total, marked: cf.newlyMarked, text: cf.total ? '锁定 ' + cf.total + ' 处数值/正反冲突，待你裁决' : '未发现矛盾说法' };
+        });
+      }),
+      step('dups', function () {
+        return (autoOn() ? EG.autoMergeDuplicates(st, 0.85) : libData().then(function (d) { return { autoMerged: 0, remaining: EG.duplicates(d).length }; })).then(function (dp) {
+          return { n: dp.remaining, merged: dp.autoMerged, text: (dp.autoMerged ? '自动归并 ' + dp.autoMerged + ' 处高重合说法 · ' : '') + (dp.remaining ? '余 ' + dp.remaining + ' 处近似待定' : '无重复冗余') };
+        });
+      })
+    ].reduce(function (p, f) { return p.then(f); }, Promise.resolve()).then(function () { brainLog('organize', '5.0 八引擎整理 · 关联 ' + out.links.n + ' · ' + out.clusters.n + ' 组 · 目录 ' + (out.outline.compiled || 0)); paintReviewCount(); return out; });
+  }
+  function healAction() {
+    return EG.healLibrary(store, { confirmGrounded: autoOn() }).then(function (rep) {
+      brainLog('heal', '巡检自愈：健康 ' + rep.beforeScore + ' → ' + rep.afterScore + '（修复 ' + rep.fixedTotal + ' 项）');
+      paintReviewCount();
+      return rep;
+    });
+  }
+  function resolveConflictAction(cf, how) {
+    return EG.resolveConflict(store, cf, how).then(function (w) {
+      if (!w || !w.ok) { toast('没有处理成功：' + ((w && w.error) || '未知原因')); return w; }
+      return EG.weavePages(store).then(function () {
+        toast(how === 'coexist' ? '已标为不同版本/语境并存' : '已裁决冲突并更新页面');
+        brainLog('resolve', '裁决冲突：' + cf.a.title + '（' + (how === 'coexist' ? '并存' : '保留准确项') + '）');
+        paintReviewCount();
+        render();
+        return w;
+      });
+    });
+  }
+  function scaffoldGapsAction(n) {
+    return EG.scaffoldGaps(store, n || 5).then(function (rep) {
+      if (!rep || !rep.ok) { toast((rep && rep.error) || '未能生成脚手架'); return rep; }
+      toast(rep.created ? '已生成 ' + rep.created + ' 个薄弱考点脚手架页' : '没有可生成的缺口考点');
+      if (rep.created) brainLog('scaffold', '生成考点脚手架 ' + rep.created + ' 页：' + rep.titles.join('、'));
+      render();
+      return rep;
+    });
+  }
+  function promoteInsightAction(id) {
+    return EG.promoteInsight(store, id).then(function (rep) {
+      if (!rep || !rep.ok) { toast('未能转存：' + ((rep && rep.error) || '')); return rep; }
+      toast('已确认洞察并生成《' + rep.title + '》');
+      brainLog('promote', '洞察转存专题页：' + rep.title);
+      render();
+      return rep;
+    });
+  }
+  function mergeDupAction(dup) {
+    var act = dup && dup.kind === 'page' ? EG.mergePages(store, dup.a.pageId, dup.b.pageId) : EG.mergeDuplicate(store, dup);
+    return act.then(function (w) {
+      if (!w || !w.ok) { toast('没有合并：' + ((w && w.error) || '未知原因')); return w; }
+      toast('已合并重复内容并保留全部出处');
+      brainLog('merge', '合并重复：' + dup.a.title + ' ← ' + dup.b.title);
+      render();
+      return w;
+    });
+  }
+  function renderBrain() {
+    // 5.0: Console (智能整理台 5.0) is the primary look; 纸面图解 5.0 and 自由画布 remain available in the switcher
+    var lk0 = lsGet(LOOK_KEY), look = lk0 === 'paper' && window.MinestLKPaper ? 'paper' : lk0 === 'engines' ? 'engines' : 'console';
+    var sw = '<div class="bk-switch" role="group" aria-label="大脑视图">' + [['console', '智能整理台 5.0'], ['paper', '纸面图解 5.0'], ['engines', '自由画布']].map(function (x) {
+      return '<button type="button" data-act="look" data-v="' + x[0] + '" aria-pressed="' + (look === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (look === 'engines') { document.body.classList.remove('lk-on-brain'); document.body.classList.add('lk-on-home'); return Promise.resolve(renderHome()).then(function () { if (ui.tab === 'brain' && !main.querySelector('.bk-switch')) main.insertAdjacentHTML('afterbegin', sw); }); }
+    main.innerHTML = sw + '<div id="lk-brain"></div>';
+    if (!BR) return;
+    brain = (look === 'paper' ? window.MinestLKPaper : BR).create($('lk-brain'), {
+      store: function () { return store; }, toast: toast,
+      engine: function () { return isLocal() ? 'local' : 'cloud'; }, auto: autoOn, setAuto: function (on) { lsSet(AUTO_KEY + ns, on ? '1' : '0'); },
+      log: function () { var a = []; try { a = JSON.parse(lsGet(LOG_KEY + ns) || '[]'); } catch (e) {} return Promise.resolve(a); },
+      ingest: brainIngest,
+      ask: function (q) { return AG.ask(store, q, agentOpts({})).then(function (a) { brainLog('query', q + ' → ' + (a.status === 'answered' ? (a.points || []).length + ' 点' : 'wiki 里没有')); return a; }); },
+      lint: function () {
+        return Promise.all([store.list('page'), store.list('decision'), store.list('source'), store.list('relation'), store.list('insight')]).then(function (r) {
+          var rep = window.MinestLKLint.lint({ pages: r[0], decisions: r[1], sources: r[2], relations: r[3], insights: r[4] });
+          brainLog('lint', '健康 ' + rep.score + (rep.items.length ? ' · ' + rep.items.length + ' 处要看' : ' · 没有问题')); return rep;
+        });
+      },
+      heal: healAction,
+      decideLink: function (id, to) { return KL.decide(store, id, to).then(function (w) { paintReviewCount(); return w; }); },
+      setInsight: function (id, st) { return KY.setStatus(store, id, st); },
+      promoteInsight: function (id) { return EG.promoteInsight(store, id).then(function (rep) { if (rep && rep.ok) brainLog('promote', '洞察转存：' + rep.title); return rep; }); },
+      synthNodes: function (ids, mode) { return KY.synthesize(store, ids, mode || 'synthesize', { transport: transport, local: isLocal() }); },
+      resolveConflict: function (cf, how) { return EG.resolveConflict(store, cf, how).then(function (w) { if (w && w.ok) { brainLog('resolve', '裁决冲突：' + cf.a.title); paintReviewCount(); return EG.weavePages(store).then(function () { return w; }); } return w; }); },
+      scaffoldGaps: function (n) { return EG.scaffoldGaps(store, n || 5).then(function (rep) { if (rep && rep.ok && rep.created) brainLog('scaffold', '生成考点脚手架 ' + rep.created + ' 页'); return rep; }); },
+      mergeDup: function (dup) { var act = dup && dup.kind === 'page' ? EG.mergePages(store, dup.a.pageId, dup.b.pageId) : EG.mergeDuplicate(store, dup); return act.then(function (w) { if (w && w.ok) brainLog('merge', '合并重复：' + dup.a.title); return w; }); },
+      openForge: openForgeWith,
+      newPage: function (title, mdText) { if (!guard()) return; ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; startPage(null, title, mdText ? { type: 'concept', markdown: mdText } : undefined); },
+      save: function (a) { if (!a || !guard()) return; ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; ui.imp = null; startPage(null, String(a.question || '').replace(/[?？。.!！]+$/, '').slice(0, 80), { type: 'note', markdown: AG.answerMarkdown(a) }); },
+      samples: function () { return [{ label: '间隔复习（中文）', inputs: [SAMPLE_ZH] }].concat(DEMO ? [{ label: '独立宣言（英文）', inputs: [{ text: DEMO.text, title: DEMO.title, url: DEMO.url }] }] : []); },
+      open: function (id) { if (/^src_/.test(id)) { if (!guard()) return; ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.sel.sources = id; ui.imp = null; ui.edit = false; return render(); } openNode(id); },
+      go: function (tab) { if (tab === 'brain') return; setTab(tab); },
+      data: libData, scene: sceneCtx, organize: brainOrganize,
+      runEC: EC ? function () { if (!guard()) return; ui.ecBrain = true; openCase('ec6-run', true); } : null,
+      stage: function (el) { return ST ? ST.create(el, stageHost(ui.caseId && CS && CS.get(ui.caseId))) : null; }
+    });
+    if (ui.ecBrain && brain && brain.tour) { ui.ecBrain = false; var bt = brain; setTimeout(function () { if (brain === bt) bt.tour(EC); }, 380); }
+  }
+  /* 首页: the first page. One box takes anything — a source to read, a thought to keep, a question — and under it is
+     what waits for the user, what changed lately, and what the health check found. Nothing here is a second copy of
+     anything: every number is counted from the library, and every row opens the thing itself. */
+  var TI = { page: '<path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h4"/>', decision: '<path d="M12 3l9 9-9 9-9-9z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>', insight: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/>',
+    source: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>', link: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><path d="M9 12h1.5M13.5 12H15"/>',
+    review: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>', warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+    yes: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', drop: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>', ask: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    brain: '<path d="M12 3l6 7-6 11-6-11z"/><path d="M6 10h12M12 3v18"/>', bench: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    graph: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.2 7.1l7.4.6M7 8.3l2.2 7.4M16.6 10l-5 6.3"/>', plus: '<path d="M12 5v14M5 12h14"/>', go: '<path d="M5 12h13M13 7l5 5-5 5"/>' };
+  var KC = { page: 'var(--c1)', decision: '#f5a524', insight: '#e0a800', source: 'var(--c2)' };
+  function hello() { var h = new Date().getHours(); return h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好'; }
+  function ago(t) { var d = Date.now() - t; return d < 60000 ? '刚刚' : d < 3600000 ? Math.floor(d / 60000) + ' 分钟前' : d < 86400000 ? Math.floor(d / 3600000) + ' 小时前' : d < 7 * 86400000 ? Math.floor(d / 86400000) + ' 天前' : when(t).split(' ')[0]; }
+  function renderToday() {
+    return Promise.all([store.list('page'), store.list('decision'), store.list('source'), store.list('relation'), store.list('insight'), store.list('run')]).then(function (r) {
+      var pages = r[0], decs = r[1], srcs = r[2], rels = r[3], ins = r[4], runs = r[5];
+      cache.pages = {}; pages.forEach(function (p) { cache.pages[p.id] = p; });
+      var lint = window.MinestLKLint ? window.MinestLKLint.lint({ pages: pages, decisions: decs, sources: srcs, relations: rels, insights: ins }) : { score: 100, items: [] };
+      var empty = !pages.length && !decs.length && !srcs.length;
+      var q = [
+        { n: KL ? KL.pendingCount(rels) : 0, c: 'var(--c5)', ic: TI.link, name: '条关联', sub: '是不是真的有关，你说了算', to: 'review', run: 'links' },
+        { n: AG ? AG.pendingCount(runs) : 0, c: 'var(--c4)', ic: TI.review, name: '条整理建议', sub: '没有原文出处的，等你过目', to: 'review', run: null },
+        { n: ins.filter(function (x) { return x.status === 'Draft'; }).length, c: '#e0a800', ic: TI.insight, name: '条洞察草稿', sub: '推断，不是事实', to: 'insights' },
+        { n: decs.filter(function (x) { return x.state === 'Proposed'; }).length, c: '#f5a524', ic: TI.decision, name: '个决定', sub: '还是“提议中”', to: 'decisions' },
+        { n: pages.reduce(function (k, p) { return k + (p.claims || []).filter(function (c) { return (c.conflictsWith || []).length; }).length; }, 0), c: 'var(--bad)', ic: TI.warn, name: '条说法互相矛盾', sub: '两边都留着，等你定', to: 'conflicts' }
+      ].filter(function (x) { return x.n; });
+      var recent = [].concat(
+        pages.map(function (p) { return { t: p.updatedAt, k: 'page', title: p.title, sub: (TYPE_NAMES[p.type] || '笔记') + ((p.claims || []).length ? ' · ' + p.claims.length + ' 条说法' : ''), id: p.id }; }),
+        decs.map(function (d) { return { t: d.updatedAt, k: 'decision', title: d.title, sub: '决定 · ' + (STATE_NAMES[d.state] || d.state), id: d.id }; }),
+        ins.filter(function (n) { return n.status !== 'Rejected'; }).map(function (n) { return { t: n.updatedAt, k: 'insight', title: n.title, sub: '洞察 · ' + (INS_NAMES[n.status] || n.status), id: n.id }; }),
+        srcs.map(function (x) { return { t: x.createdAt, k: 'source', title: x.title || x.id, sub: '来源 · ' + (KIND_NAMES[x.kind] || x.kind), id: x.id }; })
+      ).sort(function (a, b) { return (b.t || 0) - (a.t || 0); }).slice(0, 7);
+      var C = 2 * Math.PI * 38, hc = lint.score >= 85 ? 'var(--ok)' : lint.score >= 60 ? 'var(--warn)' : 'var(--bad)';
+      var cap = ui.cap || (ui.cap = { text: '', state: '', msg: '' });
+      var svgi = function (d) { return svg(d); };
+      main.innerHTML = '<div class="td">' +
+        '<header class="td-hero"><div><h2>' + hello() + '</h2><p>' + (empty ? '这里还是空的。把第一份资料丢进下面的框里，它会自己整理成知识页。'
+          : '知识库里有 <b>' + pages.length + '</b> 页、<b>' + srcs.length + '</b> 份来源、<b>' + rels.filter(liveRel).length + '</b> 条关联' + (decs.length ? '、<b>' + decs.length + '</b> 个决定' : '') + '。') + '</p></div>' +
+        '<button type="button" class="td-ring" data-act="td-lint" style="--hc:' + hc + '" title="体检：矛盾、过期、孤页、缺页" aria-label="健康 ' + lint.score + ' 分，点开看体检"><svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="38"/><circle class="v" cx="46" cy="46" r="38" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - lint.score / 100)).toFixed(1) + '"/></svg><span>' + lint.score + '<small>健康</small></span></button></header>' +
+        '<form class="td-cap" id="td-cap"><textarea id="td-text" rows="2" placeholder="丢一段资料、写一个想法，或者问一个问题" aria-label="丢一段资料、写一个想法，或者问一个问题">' + esc(cap.text) + '</textarea>' +
+        '<div class="td-capbar"><span class="hint">也可以把文件拖进来 · 回车让它自己判断 · Shift + 回车换行</span><input type="file" id="td-file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,text/*">' +
+        '<button type="button" class="lk-btn ghost" data-act="td-file">' + svgi(TI.drop) + '选文件</button><button type="button" class="lk-btn ghost" data-act="td-note">' + svgi(TI.pen) + '记成一页</button>' +
+        '<button type="button" class="lk-btn ghost" data-act="td-ask">' + svgi(TI.ask) + '问知识库</button><button type="button" class="lk-btn" data-act="td-ingest">' + svgi(TI.brain) + '读进去</button>' +
+        (!empty ? '<button type="button" class="lk-btn ghost" data-act="td-organize" title="一键运行八引擎整理：织双链、打标签、编目录、合重复">⚡ 一键整理</button><button type="button" class="lk-btn ghost" data-act="td-heal" title="自动补全缺失双链页、挂载孤立页并确认实证关联">🩹 巡检自愈</button>' : '') + '</div>' +
+        (cap.state ? '<p class="td-run' + (cap.state === 'busy' ? ' busy' : '') + '" role="status"><span>' + esc(cap.msg) + '</span>' + (cap.state === 'done' ? (cap.review ? '<button type="button" class="lk-btn ghost" data-act="go" data-to="review">去审核</button>' : '') + '<button type="button" class="lk-btn ghost" data-act="go" data-to="pages">看知识页</button>' : '') + '</p>' : '') + '</form>' +
+        (empty ? '<div class="td-start">' +
+          '<div class="td-s"><i>' + svgi(TI.drop) + '</i><b>先读一份现成的</b><p>看它怎么把一段文字拆成说法、写成页、连起来。</p><div><button type="button" class="lk-btn" data-act="td-sample" data-i="0">间隔复习</button>' + (DEMO ? '<button type="button" class="lk-btn ghost" data-act="td-sample" data-i="1">独立宣言</button>' : '') + '</div></div>' +
+          '<div class="td-s"><i>' + svgi(TI.bench) + '</i><b>看一个做好的案例</b><p>决定是怎么来的、哲学怎么变成界面。随便点，不会进你的库。</p><div><button type="button" class="lk-btn ghost" data-act="go" data-to="brain">打开大脑</button><button type="button" class="lk-btn ghost" data-act="ec-run">跑一遍 EC-6</button></div></div>' +
+          '<div class="td-s"><i>' + svgi(TI.pen) + '</i><b>自己写第一页</b><p>用 [[双链]] 把页连起来，每次保存都留一版。</p><div><button type="button" class="lk-btn ghost" data-act="td-new">写一页</button></div></div></div>'
+          : '<section><h3>等你处理' + (q.length ? '' : '<small>没有</small>') + '</h3>' + (q.length ? '<div class="td-queue">' + q.map(function (x) {
+            return '<button type="button" class="td-q" data-act="td-q" data-to="' + x.to + '"' + (x.run !== undefined ? ' data-run="' + (x.run || '') + '"' : '') + ' style="--qc:' + x.c + '"><i>' + svgi(x.ic) + '</i><b>' + x.n + '</b><span>' + x.name + '</span><small>' + x.sub + '</small></button>'; }).join('') + '</div>'
+            : '<p class="td-clear"><i>' + svgi(TI.yes) + '</i><span>都处理完了。新的关联和建议出现时会排在这里。</span></p>') + '</section>' +
+          '<div class="td-two"><section><h3>最近</h3><div class="td-card"><ul class="td-list">' + recent.map(function (x) {
+            return '<li><button type="button" data-act="td-open" data-id="' + esc(x.id) + '" style="--kc:' + KC[x.k] + '"><i>' + svgi(TI[x.k]) + '</i><span><b>' + esc(x.title) + '</b><small>' + esc(x.sub) + '</small></span><time>' + esc(ago(x.t)) + '</time></button></li>'; }).join('') + '</ul></div></section>' +
+          '<section><h3>体检发现<small>' + (lint.items.length ? lint.items.length + ' 处' : '') + '</small></h3><div class="td-card">' + (lint.items.length ? '<ul class="td-list">' + lint.items.slice(0, 6).map(function (it) {
+            return '<li><button type="button" data-act="td-open" data-id="' + esc(it.ids[0] || '') + '"' + (it.kind === 'pending' ? ' data-to="review"' : it.kind === 'missing' ? ' data-new="' + esc(it.title) + '"' : '') + '><i class="lv ' + it.level + '" style="background:' + (it.level === 'high' ? 'var(--bad)' : it.level === 'mid' ? 'var(--warn)' : 'var(--mute)') + ';width:10px;height:10px;border-radius:50%"></i><span><b>' + esc(it.title) + '</b><small>' + esc(window.MinestLKLint.KINDS[it.kind][0] + ' · ' + it.text) + '</small></span><time></time></button></li>'; }).join('') + '</ul>'
+            : '<p class="td-none">没有矛盾、过期或孤立的内容。</p>') + '</div></section></div>') +
+        '<div class="td-go">' + [['brain', TI.brain, '#ff6ec7', '大脑 5.0', '八引擎自动整理、动态星图与巡检自愈'], ['forge', '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>', '#e2b462', '概念工具箱', '拟物化哲学与社科仪器，打通 Search 5 卡'], ['graph', TI.graph, 'var(--c5)', '图谱', '整个知识库的全貌']].map(function (g) {
+          return '<button type="button" class="td-g" data-act="go" data-to="' + g[0] + '" style="--gc:' + g[2] + '"><i>' + svgi(g[1]) + '</i><b>' + g[3] + '</b><small>' + g[4] + '</small></button>'; }).join('') + '</div></div>';
+      var ta = $('td-text');
+      var fit = function () { ta.style.height = 'auto'; ta.style.height = Math.min(260, ta.scrollHeight) + 'px'; }; fit();
+      ta.addEventListener('input', function () { cap.text = ta.value; fit(); });
+      ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); capGo('auto'); } });
+      $('td-file').addEventListener('change', function (e) { capFiles(e.target.files); });
+      var box = $('td-cap');
+      box.addEventListener('dragover', function (e) { if (Array.prototype.indexOf.call((e.dataTransfer && e.dataTransfer.types) || [], 'Files') >= 0) { e.preventDefault(); box.classList.add('over'); } });
+      box.addEventListener('dragleave', function (e) { if (!box.contains(e.relatedTarget)) box.classList.remove('over'); });
+      box.addEventListener('drop', function (e) { e.preventDefault(); box.classList.remove('over'); capFiles(e.dataTransfer && e.dataTransfer.files); });
+      box.addEventListener('submit', function (e) { e.preventDefault(); capGo('auto'); });
+    });
+  }
+  function capRun(inputs, label) {
+    var cap = ui.cap || (ui.cap = { text: '' });
+    if (cap.state === 'busy') return;
+    cap.state = 'busy'; cap.msg = '正在读“' + label + '”…'; cap.review = false; if (ui.tab === 'today') render();
+    brainIngest(inputs, function (t) { cap.msg = t; var el = main.querySelector('.td-run span'); if (el) el.textContent = t; }).then(function (rep) {
+      cap.state = 'done'; cap.text = ''; cap.review = !!(rep.pending || rep.links);
+      cap.msg = rep.failed ? '没有读成：' + rep.error : rep.dup && !rep.sources ? '这份资料以前读过，没有新的内容。'
+        : '读完了：写入 ' + rep.pages + ' 页、' + rep.claims + ' 条说法' + (rep.links ? '，找到 ' + rep.links + ' 条可能的关联' : '') + (rep.pending ? '；另有 ' + rep.pending + ' 条等你审核' : '') + '。';
+      if (ui.tab === 'today') render();
+    }, function (e) { cap.state = 'done'; cap.msg = '没有读成：' + (e && e.message || e); if (ui.tab === 'today') render(); });
+  }
+  function capFiles(list) {
+    var fs = Array.prototype.slice.call(list || []).slice(0, 8); if (!fs.length) return;
+    Promise.all(fs.map(function (f) { return f.text().then(function (t) { return { name: f.name, content: t }; }); })).then(function (inputs) { capRun(inputs, fs.length > 1 ? fs.length + ' 个文件' : fs[0].name); });
+  }
+  // how: 'auto' (a question is asked, something long is read, a few words are looked up or started as a page) | 'ingest' | 'ask' | 'note'
+  function capGo(how) {
+    var cap = ui.cap || (ui.cap = { text: '' }), ta = $('td-text'), text = String((ta ? ta.value : cap.text) || '').trim();
+    if (!text) { if (ta) ta.focus(); return toast('先写点什么，或者拖一个文件进来'); }
+    var first = text.split('\n')[0].replace(/^#+\s*/, '').trim();
+    if (how === 'auto') how = /[?？]\s*$/.test(text) ? 'ask' : (text.length > 80 || text.indexOf('\n') >= 0) ? 'ingest' : 'find';
+    if (how === 'ask') { cap.text = ''; if (ta) ta.value = ''; askAI(text); return window.scrollTo(0, 0); }
+    if (how === 'find') { cap.text = ''; return ask(text); }
+    if (how === 'note') { cap.text = ''; ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; return startPage(null, first.slice(0, 60), { type: 'note', markdown: text.indexOf('\n') >= 0 ? text.split('\n').slice(1).join('\n').trim() : '' }); }
+    capRun([{ text: text, title: first.slice(0, 60) }], first.slice(0, 24));
+  }
+
+  /* ⌘K — one place to find a page, a decision, an insight or a source, to start a page with the words typed, to ask
+     the library, or to go somewhere. Arrow keys and Enter; nothing here animates (it is opened from the keyboard). */
+  var fd = { open: false, items: [], at: 0, all: null };
+  var NAV = [['today', '首页'], ['brain', '大脑'], ['forge', '概念工具箱'], ['home', '引擎'], ['graph', '图谱'], ['pages', '知识页'], ['sources', '来源'], ['decisions', '决策'], ['insights', '洞察'], ['review', '审核'], ['conflicts', '冲突'], ['perms', '设置']];
+  function fdOpen() {
+    if (!store || fd.open) return;
+    fd.open = true; fd.back = document.activeElement; $('lk-fd').hidden = false; $('lk-fd-q').value = ''; fd.all = null;
+    Promise.all([store.list('page'), store.list('decision'), store.list('insight'), store.list('source')]).then(function (r) {
+      fd.all = r[0].map(function (p) { return { k: 'page', id: p.id, t: p.title, sub: (TYPE_NAMES[p.type] || '笔记') + ((p.aliases || []).length ? ' · ' + p.aliases.join('、') : ''), hay: [p.title, (p.aliases || []).join(' '), (p.tags || []).join(' '), p.markdown].join(' ').toLowerCase(), up: p.updatedAt }; })
+        .concat(r[1].map(function (d) { return { k: 'decision', id: d.id, t: d.title, sub: '决定 · ' + (STATE_NAMES[d.state] || d.state), hay: [d.title, d.requirement, d.decision].join(' ').toLowerCase(), up: d.updatedAt }; }))
+        .concat(r[2].filter(function (n) { return n.status !== 'Rejected'; }).map(function (n) { return { k: 'insight', id: n.id, t: n.title, sub: '洞察 · ' + (INS_NAMES[n.status] || n.status), hay: [n.title, n.insight].join(' ').toLowerCase(), up: n.updatedAt }; }))
+        .concat(r[3].map(function (x) { return { k: 'source', id: x.id, t: x.title || x.id, sub: '来源 · ' + (KIND_NAMES[x.kind] || x.kind), hay: [x.title, String(x.text || '').slice(0, 4000)].join(' ').toLowerCase(), up: x.createdAt }; }));
+      fdPaint();
+    });
+    fdPaint(); $('lk-fd-q').focus();
+  }
+  function fdClose() { if (!fd.open) return; fd.open = false; $('lk-fd').hidden = true; try { if (fd.back && fd.back.isConnected) fd.back.focus(); } catch (e) {} }
+  function fdPaint() {
+    var q = $('lk-fd-q').value.trim(), lq = q.toLowerCase(), items = [];
+    var all = fd.all || [];
+    if (q) {
+      var hits = all.map(function (x) { var i = x.t.toLowerCase().indexOf(lq); return { x: x, s: i === 0 ? 3 : i > 0 ? 2 : x.hay.indexOf(lq) >= 0 ? 1 : 0 }; }).filter(function (h) { return h.s; }).sort(function (a, b) { return b.s - a.s || (b.x.up || 0) - (a.x.up || 0); }).slice(0, 8);
+      hits.forEach(function (h) { items.push({ type: 'open', k: h.x.k, id: h.x.id, t: h.x.t, sub: h.x.sub }); });
+      if (!all.some(function (x) { return x.k === 'page' && x.id === M.pageId(q); })) items.push({ type: 'new', k: 'plus', t: '新建一页：' + q, sub: '用这几个字做标题', q: q });
+      items.push({ type: 'ask', k: 'ask', t: '问知识库：' + q, sub: '只用你自己的知识页回答，每一点标出处', q: q });
+      NAV.filter(function (n) { return n[1].indexOf(q) >= 0; }).forEach(function (n) { items.push({ type: 'go', k: 'go', t: '去“' + n[1] + '”', sub: '', to: n[0] }); });
+    } else {
+      all.slice().sort(function (a, b) { return (b.up || 0) - (a.up || 0); }).slice(0, 5).forEach(function (x) { items.push({ type: 'open', k: x.k, id: x.id, t: x.t, sub: x.sub, head: '最近' }); });
+      NAV.forEach(function (n) { if (n[0] !== ui.tab) items.push({ type: 'go', k: 'go', t: n[1], sub: '', to: n[0], head: '去' }); });
+    }
+    fd.items = items; fd.at = Math.min(fd.at, Math.max(0, items.length - 1)); if (q !== fd.q) fd.at = 0; fd.q = q;
+    var last = null;
+    $('lk-fd-list').innerHTML = items.map(function (it, i) {
+      var head = it.head && it.head !== last ? '<li class="fd-h" role="presentation">' + it.head + '</li>' : ''; last = it.head || last;
+      return head + '<li role="option" data-i="' + i + '" aria-selected="' + (i === fd.at) + '" style="--kc:' + (KC[it.k] || 'var(--accent)') + '"><i>' + svg(TI[it.k] || TI.go) + '</i><span><b>' + esc(it.t) + '</b>' + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span><em>' + (it.type === 'open' ? '打开' : it.type === 'new' ? '新建' : it.type === 'ask' ? '提问' : '') + '</em></li>';
+    }).join('') || '<li class="fd-h">正在读取…</li>';
+    var cur = $('lk-fd-list').querySelector('[aria-selected="true"]'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+  }
+  function fdPick(i) {
+    var it = fd.items[i]; if (!it) return;
+    fdClose();
+    if (it.type === 'go') return setTab(it.to);
+    if (it.type === 'ask') { askAI(it.q); return window.scrollTo(0, 0); }
+    if (it.type === 'new') { if (!guard()) return; ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; ui.imp = null; return startPage(null, it.q); }
+    if (it.k === 'source') { if (!guard()) return; ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.sel.sources = it.id; ui.imp = null; ui.edit = false; ui.draft = null; ui.q = ''; return render(); }
+    openNode(it.id);
+  }
+  $('lk-find').addEventListener('click', fdOpen);
+  $('lk-fd').addEventListener('mousedown', function (e) { if (e.target === $('lk-fd')) fdClose(); });
+  $('lk-fd-q').addEventListener('input', fdPaint);
+  $('lk-fd-list').addEventListener('click', function (e) { var li = e.target.closest('[data-i]'); if (li) fdPick(+li.dataset.i); });
+  $('lk-fd-list').addEventListener('mousemove', function (e) { var li = e.target.closest('[data-i]'); if (li && +li.dataset.i !== fd.at) { fd.at = +li.dataset.i; Array.prototype.forEach.call($('lk-fd-list').querySelectorAll('[data-i]'), function (x) { x.setAttribute('aria-selected', String(+x.dataset.i === fd.at)); }); } });
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); return fd.open ? fdClose() : fdOpen(); }
+    if (!fd.open) return;
+    if (e.key === 'Escape') { e.preventDefault(); return fdClose(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); fd.at = (fd.at + (e.key === 'ArrowDown' ? 1 : fd.items.length - 1)) % Math.max(1, fd.items.length); return fdPaint(); }
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); return fdPick(fd.at); }
+  });
+
+  /* 本地模式: one switch for where the work is done. On: this device only — nothing is sent, whatever else is set.
+     Off: Minest AI is used where the user allowed it (设置). It is the same choice as in 设置, within reach. */
+  function paintLocal() {
+    var b = $('lk-local'); if (!b) return; var on = isLocal();
+    b.setAttribute('aria-pressed', String(on)); b.querySelector('small').textContent = on ? '不联网，不发送任何内容' : '用 Minest AI，会发送选中的内容';
+    b.title = on ? '开着：全部在这台设备上完成，不联网，不发送任何内容' : '关着：整理、提问、找关联、综合会用 Minest AI';
+  }
+  $('lk-local').addEventListener('click', function () {
+    var toCloud = isLocal(); lsSet(ENGINE_KEY, toCloud ? 'cloud' : null); paintLocal();
+    if (!toCloud) { toast('本地模式开了：从现在起不联网，不发送任何内容'); return render(); }
+    store.permissions().then(function (p) { toast(p.allowAI ? '本地模式关了：会用 Minest AI' : '本地模式关了。还要在“设置”里允许把内容发给 Minest AI，否则仍然只在本机做'); render(); });
+  });
+
+  /* 引擎: five engines that run on the device (lk-engines.js, drawn by lk-tools.js), and a run of all of them on the
+     EC-6 exam outline. The run happens in a case of its own, so nothing of it reaches the user's own knowledge. */
+  var TL = window.MinestLKTools, EG = window.MinestLKEngines, EC = window.MinestLKEC6, CARD_KEY = 'minest.lk.cards.';
+  function cardGrade(id, ok) { var cs = cardStates(); cs[id] = EG.grade(cs[id], ok, Date.now()); lsSet(CARD_KEY + ns, JSON.stringify(cs)); }
+  var SCN = window.MinestLKScenes;
+  function sceneCtx() {
+    return {
+      open: openNode, merge: mergeDupAction, resolveCf: resolveConflictAction,
+      runEng: function (which) {
+        var job = which === 'clusters' ? EG.applyClusterTags(store).then(function (r) { toast('已为 ' + r.tagged + ' 页写入主题标签'); })
+          : which === 'outline' ? EG.compileOutlines(store, autoOn()).then(function (r) { toast('已挂载提纲并为 ' + r.compiledHubs + ' 页编译下属目录'); })
+          : which === 'scaffold' ? scaffoldGapsAction(5) : Promise.resolve();
+        job.then(function () { render(); });
+      },
+      newPage: function (t) { ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; startPage(null, t); },
+      states: cardStates, grade: cardGrade
+    };
+  }
+  function cardStates() { try { return JSON.parse(lsGet(CARD_KEY + ns) || '{}'); } catch (e) { return {}; } }
+  function libData() { return Promise.all([store.list('page'), store.list('decision'), store.list('source'), store.list('relation'), store.list('insight')]).then(function (r) { return { pages: r[0], decisions: r[1], sources: r[2], relations: r[3], insights: r[4] }; }); }
+  function renderTools() {
+    return libData().then(function (d) {
+      cache.pages = {}; d.pages.forEach(function (p) { cache.pages[p.id] = p; });
+      var which = ui.tool || 'clusters', rv = ui.rv || (ui.rv = { shown: false, done: 0 }), ec = ui.ec, inRun = ui.caseId === 'ec6-run';
+      var steps = EC ? EC.steps.map(function (st, i) {
+        var x = ec && ec.steps[i] || {}, cls = x.state || 'wait';
+        return '<li class="' + cls + '"><i>' + (cls === 'ok' ? svg(TI.yes) : cls === 'bad' ? '!' : '') + '</i><b>' + st[1] + '</b><span>' + esc(st[2]) + (x.msg ? '<small>' + esc(x.msg) + '</small>' : '') + '</span>' + (x.go && cls === 'ok' ? '<button type="button" data-act="ec-go" data-i="' + i + '">看</button>' : '') + '</li>'; }).join('') : '';
+      main.innerHTML = '<div class="tk"><header class="tk-head"><h2>引擎</h2><p>五个引擎都在这台设备上跑：只排列和比较已有的内容，不联网，不改任何东西，同样的知识库每次结果都一样。</p></header>' +
+        (EC ? '<section class="ec"><div class="ec-top"><b>EC-6 考试大纲 · 跑一遍全流程</b><p>' + (inRun ? '这是演示用的案例库，不会进你的知识库。大纲是为演示写的学习简写，题量等数字请以官方备考手册为准。' : '读进一份考试大纲和一份备考笔记，十一个步骤依次跑完：摄入、关联、提纲、覆盖、术语、查重、时间、综合、复习、体检。在单独的案例库里跑，不动你的知识。') + '</p>' +
+          '<button type="button" class="lk-btn" data-act="ec-run"' + (ec && ec.running ? ' disabled' : '') + '>' + (ec && ec.running ? '正在跑…' : ec && ec.done ? '再跑一遍' : '开始') + '</button>' + (inRun && !(ec && ec.running) ? '<button type="button" class="lk-btn ghost" data-act="case" data-id="">回到我的知识库</button>' : '') + '</div>' +
+          (ec ? '<ol class="ec-steps">' + steps + '</ol>' + (ec.done ? '<p class="lk-note">跑完了。下面五个引擎现在显示的就是这个案例库；试着问：' + EC.questions.map(function (q) { return '<button type="button" class="lk-chip" data-act="demo-ask" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</p>' : '') : '') + '</section>' : '') +
+        TL.tabs(which) + '<section class="tk-body sc-host"><div class="sc" id="lk-scene"></div></section></div>';
+      SCN.render(which, $('lk-scene'), d, sceneCtx());
+    });
+  }
+  function ecRun() {
+    if (!EC || (ui.ec && ui.ec.running)) return;
+    var run = ui.ec = { running: true, done: false, steps: EC.steps.map(function () { return {}; }) };
+    var set = function (i, state, msg, go) { run.steps[i] = { state: state, msg: msg || '', go: go || null }; if (ui.tab === 'home' && ui.ec === run) render(); };
+    var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+    var step = function (i, fn) { return function () { if (ui.ec !== run) return; set(i, 'run'); var t0 = Date.now(); return Promise.resolve().then(fn).then(function (r) { return wait(Math.max(0, 450 - (Date.now() - t0))).then(function () { set(i, 'ok', r[0], r[1]); }); }, function (e) { set(i, 'bad', String(e && e.message || e)); }); }; };
+    var ing = function (src) { return function () { return brainIngest([{ text: src.text, title: src.title }], function () {}).then(function (rep) { if (rep.failed) throw new Error(rep.error); return [rep.dup && !rep.sources ? '读过了' : '写入 ' + rep.pages + ' 页、' + rep.claims + ' 条说法' + (rep.pending ? '，' + rep.pending + ' 条待审' : ''), { tab: 'pages' }]; }); }; };
+    // a fresh case each time, so the run always starts from nothing
+    openCase('ec6-run', true).then(function () {
+      ui.tab = 'home'; ui.tool = 'coverage'; render();
+      return [
+        step(0, ing(EC.outline)), step(1, ing(EC.notes)),
+        step(2, function () { return KL.suggest(store, { local: true, auto: true }).then(function () { return store.list('relation'); }).then(function (rels) {
+          var sug = rels.filter(function (r) { return M.relationStatus(r) === 'suggested'; }), take = sug.filter(function (r) { return (r.confidence || 0) >= 0.6 && (r.evidence || []).length; });
+          return take.reduce(function (p, r) { return p.then(function () { return KL.decide(store, r.id, 'confirmed'); }); }, Promise.resolve())
+            .then(function () { return EG.weavePages(store); })
+            .then(function (wv) { return ['确认 ' + take.length + ' 条关联，并为 ' + wv.wovenPages + ' 页织入 [[双链]]', { tab: 'review' }]; }); }); }),
+        step(3, function () { return EG.compileOutlines(store, true).then(function (o) { return [o.placed + '/' + o.count + ' 页归树，编译 ' + o.compiledHubs + ' 页章节目录', { tool: 'outline' }]; }); }),
+        step(4, function () { return libData().then(function (d) { var c = EG.coverage(d); return [c.items.length + ' 个考点：讲到 ' + c.full + '，部分 ' + c.part + '，缺口 ' + c.none, { tool: 'coverage' }]; }); }),
+        step(5, function () { return EG.applyClusterTags(store).then(function (c) { return ['聚成 ' + c.groups + ' 个主题簇，自动打标 ' + c.tagged + ' 页', { tool: 'clusters' }]; }); }),
+        step(6, function () { return EG.autoMergeDuplicates(store, 0.85).then(function (x) { return [(x.autoMerged ? '自动合并 ' + x.autoMerged + ' 处重复' : '扫描完成') + (x.remaining ? '，余 ' + x.remaining + ' 处待定' : ''), { tool: 'dups' }]; }); }),
+        step(7, function () { return EG.enrichTemporal(store).then(function (tm) { return [tm.totalEvents + ' 次演进记录，' + tm.multiSource + ' 页多源互证', { tab: 'brain', mode: 'time' }]; }); }),
+        step(8, function () { return store.list('page').then(function (ps) {
+          var want = ['音素意识', '字母原则', '阅读流利度'], pick = ps.filter(function (p) { return want.indexOf(p.title) >= 0; });
+          if (pick.length < 2) pick = ps.filter(function (p) { return (p.claims || []).length; }).slice(0, 3);
+          return KY.synthesize(store, pick.map(function (p) { return p.id; }), 'synthesize', { local: true }).then(function (res) { return ['提炼洞察卡：' + res.supported + ' 个要点有原文依据', { tab: 'insights', id: res.doc.id }]; }); }); }),
+        step(9, function () { return EG.markConflicts(store).then(function (cf) { return [cf.total ? '锁定 ' + cf.total + ' 处数值/正反冲突，可一键裁决' : '未发现矛盾', { tool: 'conflicts' }]; }); }),
+        step(10, function () { return EG.healLibrary(store, { confirmGrounded: true }).then(function (h) { return ['巡检自愈完成：健康 ' + h.beforeScore + ' → ' + h.afterScore + ' / 100', { tab: 'today' }]; }); })
+      ].reduce(function (p, f) { return p.then(f); }, Promise.resolve());
+    }).then(function () { run.running = false; run.done = true; brainLog('run', 'EC-6 全流程跑完'); if (ui.tab === 'home') render(); }, function (e) { run.running = false; toast('没有跑完：' + (e && e.message || e)); render(); });
+  }
+
+  // what the stage (lk-stage.js) is given, wherever it is shown: 大脑's own look, the console, the paper figure
+  function stageHost(c) {
+    return {
+      store: function () { return store; }, toast: toast, mode: ui.stageMode || (c ? c.mode : 'links'), autoplay: !!ui.caseFresh,
+      onMode: function (m) { ui.stageMode = m; },
+      opts: function () { return { local: isLocal(), transport: transport }; },
+      open: openNode, cards: cardStates, grade: cardGrade,
+      go: function (what, title) {
+        if (what === 'graph') return setTab('graph');
+        ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.q = '';
+        if (what === 'import') { ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.imp = { title: '', url: '', text: '', cards: null, bid: '', cq: '', picked: {}, report: null }; return render(); }
+        ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.imp = null; startPage(null, title);
+      }
+    };
+  }
+  function openNode(id) {
+    if (!guard()) return;
+    var nt = /^dc_/.test(id) ? 'decisions' : /^ins_/.test(id) ? 'insights' : 'pages';
+    ui.tab = nt; lsSet(TAB_KEY, nt); ui.sel[nt] = id; ui.ins = null; ui.imp = null; ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = '';
+    render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  // the user's own knowledge: the account's when signed in, this device's otherwise
+  function openMine() {
+    ui.caseId = null; ui.stageMode = null;
+    return user && fbDb ? openStore(user.uid, S.firestoreCloud(fbDb, user.uid)).then(offerGuest) : openStore(lsGet(LAST_UID) || 'guest', null);
+  }
+  function caseStore(id) { return CS.storeName(id) + '-' + (lsGet(CASE_GEN + id) || '1'); }
+  function openCase(id, again) {
+    if (!guard()) return;
+    ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.q = ''; ui.imp = null; ui.ins = null; ui.ingest = null; ui.run = null;
+    ui.sel = { pages: null, decisions: null, sources: null, insights: null };
+    if (!id) return openMine().then(function () { return render(); });
+    lsSet(CASE_SEEN, '1');
+    if (again) { var old = 'minest.lk.v1:' + caseStore(id); lsSet(CASE_GEN + id, String((+lsGet(CASE_GEN + id) || 1) + 1)); setTimeout(function () { try { indexedDB.deleteDatabase(old); } catch (e) {} }, 3000); }
+    var name = caseStore(id), clock = { t: 0 };
+    return (casePending = openCaseStore(id, name, clock)).then(function () { casePending = null; }, function () { casePending = null; });
+  }
+  var casePending = null;      // a case being opened: what arrives meanwhile (a capture from a conversation) waits for it
+  function openCaseStore(id, name, clock) {
+    var tmp = S.createStore({ local: S.idbLocal('minest.lk.v1:' + name), cloud: null, now: function () { return clock.t || Date.now(); } });
+    return tmp.ready().then(function () { return tmp.list('page'); }).then(function (ps) {
+      if (id === 'declaration' || id === 'ec6-run' || ps.length) return;
+      return CS.build(id, tmp, clock);
+    }).then(function () {
+      ui.caseId = id; ui.stageMode = null; ui.caseFresh = true;
+      if (id === 'ec6-run') { ui.tab = ui.ecBrain ? 'brain' : 'home'; } else { ui.tab = 'brain'; lsSet(LOOK_KEY, 'engines'); }
+      return openStore(name, null);
+    }).then(function () { if (id === 'declaration') { ui.caseFresh = false; runDemo(); } }, function (e) { ui.caseId = null; toast('案例没有打开：' + (e && e.message || e)); return openMine(); });
   }
   function paintChips() {
     if (!store) return;
@@ -314,13 +843,14 @@
   // to open the page (or start one, for a link not written yet), and "新增知识节点" starts a real page here.
   var graphFrame = null, holoFrame = null;
   var GVIEW_KEY = 'minest.lk.gview', HOLO_LAYOUT = 'minest.lk.holoLayout';
-  function gview() { return lsGet(GVIEW_KEY) === '2d' ? '2d' : '3d'; }
+  // 2D first: it is the one that shows suggested links, reasons, the time slider and multi-select; 3D is the star map
+  function gview() { return lsGet(GVIEW_KEY) === '3d' ? '3d' : '2d'; }
   function renderGraph() {
     var v = gview();
     var bar = document.createElement('div'); bar.className = 'lk-viewsw';
-    bar.innerHTML = '<div class="lk-seg" role="group" aria-label="图谱视图"><button type="button" data-act="gview" data-v="3d" aria-pressed="' + (v === '3d') + '">3D 全息星图</button>' +
-      '<button type="button" data-act="gview" data-v="2d" aria-pressed="' + (v === '2d') + '">2D 平面</button></div>' +
-      '<span class="lk-note">' + (v === '3d' ? '单指拖动旋转（甩一下会继续转）· 双指捏合缩放 · 双指拖动平移 · 轻点打开 · 双击聚焦 · 长按取出卡片 · 右下 ✋ 看全部手势' : '单击高亮相邻笔记 · 双击打开 · 右上 ⚙ 图谱设置') + '</span>';
+    bar.innerHTML = '<div class="lk-seg" role="group" aria-label="图谱视图"><button type="button" data-act="gview" data-v="2d" aria-pressed="' + (v === '2d') + '">2D 图谱</button>' +
+      '<button type="button" data-act="gview" data-v="3d" aria-pressed="' + (v === '3d') + '">3D 全息星图</button></div>' +
+      '<span class="lk-note">' + (v === '3d' ? '单指拖动旋转（甩一下会继续转）· 双指捏合缩放 · 双指拖动平移 · 轻点打开 · 双击聚焦 · 长按取出卡片 · 右下 ✋ 看全部手势' : '单击高亮相邻笔记 · 双击打开 · 虚线是待确认的关联，点连线看理由 · 下方时间轴回看历史 · 右上 ⚙ 图谱设置') + '</span>';
     main.innerHTML = ''; main.appendChild(bar);
     if (v === '3d') {
       if (!holoFrame) {
@@ -335,8 +865,19 @@
         graphFrame.className = 'lk-graph'; graphFrame.title = '知识图谱 · 2D 平面'; graphFrame.src = 'graph/index.html';
         graphFrame.setAttribute('allow', 'fullscreen');
       }
-      main.appendChild(graphFrame); sendGraph();
+      main.appendChild(graphFrame); sendGraph(); fillHistory(0);
     }
+  }
+  /* the time slider needs the history of things written on other devices before each document carried its own index:
+     their versions are read from the cloud a few at a time while the graph is open, and kept on this device */
+  var fillT = null;
+  function fillHistory(round) {
+    if (!store || !cloudOn || !store.backfillHistory || round > 8) return;
+    var st = store;
+    st.backfillHistory({ max: 30 }).then(function (res) {
+      if (st !== store || !res.left || res.offline || ui.tab !== 'graph') return;
+      clearTimeout(fillT); fillT = setTimeout(function () { fillHistory(round + 1); }, 2500);
+    }, function () {});
   }
   /* 3D: Minest's 全息操作台 2.0 · 知识星图 (holo-lab-2/), with its own hand gestures. Each page is a star, grouped by type
      (概念, 人物, 事件 … 决策), and every [[link]] or accepted relation is a bright line between two stars. It sends back
@@ -390,10 +931,10 @@
       try { holoFrame.contentWindow.postMessage({ holo: 1, op: 'boot' }, location.origin); } catch (x) {}
       return;
     }
-    if (m.op === 'close') { ui.tab = 'home'; lsSet(TAB_KEY, 'home'); render(); return; }
+    if (m.op === 'close') { ui.tab = 'today'; lsSet(TAB_KEY, 'today'); render(); return; }
     if (m.op === 'save' && m.layout) { lsSet(HOLO_LAYOUT, JSON.stringify(m.layout)); return; }
     var say = function (t) { try { holoFrame.contentWindow.postMessage({ holo: 1, op: 'toast', text: t }, location.origin); } catch (x) {} };
-    if (m.op === 'edit') return say('请在活知识的知识页里编辑 · 这里只是投影');
+    if (m.op === 'edit') return say('请在个人知识库的知识页里编辑 · 这里只是投影');
     if (m.op === 'open' && m.kind === 'knowledge') {
       var id = String(m.id || '');
       if (!guard()) return;
@@ -401,7 +942,7 @@
       if (/^dc_/.test(id)) { ui.tab = 'decisions'; ui.sel.decisions = id; } else if (/^ins_/.test(id)) { ui.tab = 'insights'; ui.ins = null; ui.sel.insights = id; } else { ui.tab = 'pages'; ui.sel.pages = id; }
       render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
     }
-    if (m.op === 'open') return say('这一项在活知识里没有原页');
+    if (m.op === 'open') return say('这一项在个人知识库里没有原页');
   });
   // only confirmed relations are lines in the graph and the projection; a suggested or rejected one is not a link yet
   function liveRel(r) { return M.relationStatus(r) === 'confirmed'; }
@@ -409,16 +950,29 @@
      reason (a suggested one is a dashed line there, a rejected one is only kept for the time slider), and the history kept
      on this device (when each thing was created, changed, confirmed or replaced). It writes nothing itself: confirming or
      rejecting a link and starting a synthesis are asked of this page, and go through the same gate as everywhere else. */
+  var graphT = null;
   function sendGraph() {
     if (!graphFrame || !graphFrame.isConnected || !graphFrame.contentWindow || !store) return;
+    // many writes in a row (an import, a run of the link finder) are sent as one picture
+    clearTimeout(graphT); graphT = setTimeout(sendGraphNow, 120);
+  }
+  function sendGraphNow() {
+    if (!graphFrame || !graphFrame.isConnected || !graphFrame.contentWindow || !store) return;
+    var slim = function (d) { var o = Object.assign({}, d); delete o.hist; delete o.seen; return o; };
     Promise.all([store.list('page'), store.list('decision'), store.list('source'), store.list('relation'), store.list('insight'), store.history ? store.history() : {}]).then(function (r) {
-      try { graphFrame.contentWindow.postMessage({ type: 'lk-graph-data', data: { pages: r[0], decisions: r[1], sources: r[2], relations: r[3], insights: r[4], history: r[5] } }, location.origin); } catch (e) {}
+      // only what the graph draws: of a source its name, where it came from and its first words — never its whole text
+      var used = {}; r[0].forEach(function (p) { (p.sourceIds || []).forEach(function (id) { used[id] = 1; }); (p.claims || []).forEach(function (c) { (c.sources || []).forEach(function (x) { used[x.sourceId] = 1; }); }); });
+      r[3].forEach(function (x) { (x.evidence || []).forEach(function (e) { if (e.sourceId) used[e.sourceId] = 1; }); });
+      var sources = r[2].filter(function (x) { return used[x.id]; }).map(function (x) {
+        return { id: x.id, title: x.title, kind: x.kind, createdAt: x.createdAt, origin: x.origin ? { url: x.origin.url, fileName: x.origin.fileName } : undefined, text: String(x.text || '').slice(0, 160) };
+      });
+      try { graphFrame.contentWindow.postMessage({ type: 'lk-graph-data', data: { pages: r[0].map(slim), decisions: r[1].map(slim), sources: sources, relations: r[3].map(slim), insights: r[4].map(slim), history: r[5] } }, location.origin); } catch (e) {}
     });
   }
   window.addEventListener('message', function (e) {
     if (!graphFrame || e.source !== graphFrame.contentWindow || e.origin !== location.origin) return;
     var m = e.data || {};
-    if (m.type === 'lk-graph-ready') return sendGraph();
+    if (m.type === 'lk-graph-ready') return sendGraphNow();
     if (m.type === 'lk-link-decide') {
       var to = m.to === 'confirmed' || m.to === 'rejected' || m.to === 'suggested' ? m.to : null;
       if (to && /^rl_/.test(String(m.id || ''))) decideLink(String(m.id), to, true);
@@ -451,13 +1005,14 @@
   // ---------------------------------------------------------------- pages
   var cache = { pages: {}, sources: {} };
   function renderPages() {
-    return Promise.all([store.list('page'), store.list('source')]).then(function (r) {
+    return Promise.all([store.list('page'), store.list('source'), store.list('relation'), store.list('decision'), store.list('insight')]).then(function (r) {
       var pages = r[0];
+      prels = r[2]; dcache = {}; r[3].forEach(function (d) { dcache[d.id] = d; }); icache = {}; r[4].forEach(function (n) { icache[n.id] = n; });
       cache.pages = {}; pages.forEach(function (p) { cache.pages[p.id] = p; });
       cache.sources = {}; r[1].forEach(function (s) { cache.sources[s.id] = s; });
       var cur = ui.sel.pages && cache.pages[ui.sel.pages] || null;
       var items = pages.filter(function (p) { return matches(ui.q, [p.title, (p.aliases || []).join(' '), (p.tags || []).join(' '), p.markdown]); }).sort(by('updatedAt'))
-        .map(function (p) { return { id: p.id, title: p.title, sub: (TYPE_NAMES[p.type] || '笔记') + ' · 第 ' + p.rev + ' 版 · ' + when(p.updatedAt) + (p.lockedBy === 'user' ? ' · 🔒' : '') }; });
+        .map(function (p) { return { id: p.id, title: p.title, sub: (TYPE_NAMES[p.type] || '笔记') + (p.state ? ' · ' + (STATE_NAMES[p.state] || p.state) : '') + ' · 第 ' + p.rev + ' 版 · ' + when(p.updatedAt) + (p.lockedBy === 'user' ? ' · 🔒' : '') }; });
       var right;
       if (ui.edit && ui.draft) right = pageEditor(cur);
       else if (cur) right = pageView(cur, pages);
@@ -465,15 +1020,31 @@
       main.innerHTML = '<div class="lk-split' + (cur || ui.edit ? ' editing' : '') + '">' + sideList(items, cur && cur.id, '搜索知识页', '新建') + right + '</div>';
     });
   }
+  /* what this page is tied to: the links the user confirmed, each with its kind, and the ones still waiting */
+  var prels = [];
+  function tiesHtml(p) {
+    var mine = prels.filter(function (r) { return (r.from === p.id || r.to === p.id) && M.relationStatus(r) !== 'rejected'; });
+    if (!mine.length) return '';
+    var row = function (r) {
+      var out = r.from === p.id, other = nodeDoc(out ? r.to : r.from), st = M.relationStatus(r), col = VW.color(other || { id: out ? r.to : r.from });
+      return '<li class="' + st + '"><span class="tie-rel">' + (out ? '' : '← ') + esc(REL_NAMES[r.type] || r.type) + (out ? ' →' : '') + '</span>' +
+        '<button type="button" class="tie-node" data-act="open-node" data-id="' + esc(out ? r.to : r.from) + '" style="--nc:' + col + '"><i></i>' + esc(other ? other.title : (out ? r.to : r.from)) + '</button>' +
+        (r.explanation ? '<small>' + esc(r.explanation) + '</small>' : '') +
+        (st === 'suggested' ? '<span class="tie-acts"><button type="button" class="lk-btn ghost" data-act="link-reject" data-id="' + esc(r.id) + '">不是</button><button type="button" class="lk-btn" data-act="link-confirm" data-id="' + esc(r.id) + '">是</button></span>' : '') + '</li>';
+    };
+    var ok = mine.filter(function (r) { return M.relationStatus(r) === 'confirmed'; }), wait = mine.filter(function (r) { return M.relationStatus(r) === 'suggested'; });
+    return '<div class="lk-ties"><h3>关联</h3><ul>' + wait.map(row).join('') + ok.map(row).join('') + '</ul></div>';
+  }
   function pageView(p, pages) {
     var back = pages.filter(function (x) { return (x.links || []).indexOf(p.id) >= 0 && x.id !== p.id; });
     return '<section class="lk-card lk-ed"><div class="lk-bar"><button type="button" class="lk-btn ghost lk-only-narrow" data-act="back">‹ 列表</button>' +
-      '<span class="lk-badge">' + esc(TYPE_NAMES[p.type] || '笔记') + '</span><span class="lk-note">第 ' + p.rev + ' 版 · ' + esc(when(p.updatedAt)) + ' · ' + esc(p.updatedBy) + '</span>' +
-      (p.lockedBy === 'user' ? '<span class="lk-lock">🔒 已锁定：自动整理只能提建议</span>' : '') + '<span class="sp"></span>' + ((p.claims || []).length && p.lockedBy !== 'user' && AG ? '<button type="button" class="lk-btn ghost" data-act="compose"' + (ui.composing ? ' disabled' : '') + ' title="只用这一页已接受的说法写正文；先给你草稿，保存才生效">' + (ui.composing === p.id ? '正在起草…' : isLocal() ? '用说法排出正文' : 'AI 起草正文') + '</button>' : '') +
+      '<span class="lk-badge">' + esc(TYPE_NAMES[p.type] || '笔记') + '</span>' + (p.state ? '<span class="lk-badge ' + esc(p.state) + '" title="这一页的状态，只有你能改；每次改变都记在时间轴里">' + esc(STATE_NAMES[p.state] || p.state) + '</span>' : '') +
+      '<span class="lk-note">第 ' + p.rev + ' 版 · ' + esc(when(p.updatedAt)) + ' · ' + esc(who(p.updatedBy)) + '</span>' +
+      (p.lockedBy === 'user' ? '<span class="lk-lock">🔒 已锁定：自动整理只能提建议</span>' : p.state === 'Confirmed' ? '<span class="lk-lock">🔒 已确认：AI 不能修改</span>' : '') + '<span class="sp"></span>' + ((p.claims || []).length && p.lockedBy !== 'user' && AG ? '<button type="button" class="lk-btn ghost" data-act="compose"' + (ui.composing ? ' disabled' : '') + ' title="只用这一页已接受的说法写正文；先给你草稿，保存才生效">' + (ui.composing === p.id ? '正在起草…' : isLocal() ? '用说法排出正文' : 'AI 起草正文') + '</button>' : '') +
       '<button type="button" class="lk-btn" data-act="edit">编辑</button></div>' +
       '<h2 style="margin:0">' + esc(p.title) + '</h2>' +
       ((p.aliases || []).length || (p.tags || []).length ? '<div class="lk-note">' + ((p.aliases || []).length ? '别名：' + esc(p.aliases.join('、')) + '　' : '') + ((p.tags || []).length ? '标签：' + esc(p.tags.join('、')) : '') + '</div>' : '') +
-      '<div class="lk-md">' + md(p.markdown, cache.pages) + '</div>' + claimsHtml(p) + sourceChips(p.sourceIds) +
+      '<div class="lk-md">' + md(p.markdown, cache.pages) + '</div>' + claimsHtml(p) + tiesHtml(p) + sourceChips(p.sourceIds) +
       '<div class="lk-links"><span>链接到这里：</span>' + (back.length ? back.map(function (b) { return '<button type="button" data-act="open" data-id="' + esc(b.id) + '">' + esc(b.title) + '</button>'; }).join('') : '<span>（还没有）</span>') + '</div>' +
       histHtml('page', p.id, p) + '</section>';
   }
@@ -489,6 +1060,7 @@
     var d = ui.draft;
     return '<section class="lk-card lk-ed"><div class="head"><input class="title" type="text" data-f="title" value="' + esc(d.title) + '" placeholder="页面标题" aria-label="页面标题"' + (cur ? '' : ' autofocus') + '></div>' +
       '<div class="lk-meta"><label>类型<select data-f="type">' + M.PAGE_TYPES.map(function (t) { return '<option value="' + t + '"' + (t === d.type ? ' selected' : '') + '>' + TYPE_NAMES[t] + '</option>'; }).join('') + '</select></label>' +
+      '<label>状态<select data-f="state"><option value="">（不标状态）</option>' + M.PAGE_STATES.map(function (x) { return '<option value="' + x + '"' + (x === d.state ? ' selected' : '') + '>' + STATE_NAMES[x] + ' ' + x + '</option>'; }).join('') + '</select></label>' +
       '<label>标签（逗号分隔）<input type="text" data-f="tags" value="' + esc(d.tags) + '"></label>' +
       '<label>别名（逗号分隔）<input type="text" data-f="aliases" value="' + esc(d.aliases) + '"></label></div>' +
       (d.aiNote ? '<p class="lk-note lk-ai-note">' + esc(d.aiNote) + '</p>' : '') +
@@ -501,8 +1073,8 @@
   function startPage(cur, title, extra) {
     extra = extra || {};
     ui.edit = true; ui.dirty = !!(title || extra.markdown); ui.hist = null; ui.showRev = null;
-    ui.draft = cur ? { title: cur.title, type: cur.type || 'note', tags: (cur.tags || []).join('，'), aliases: (cur.aliases || []).join('，'), markdown: cur.markdown || '', locked: cur.lockedBy === 'user', baseRev: cur.rev, sourceIds: (cur.sourceIds || []).slice() }
-      : { title: title || '', type: extra.type || 'concept', tags: '', aliases: '', markdown: extra.markdown || '', locked: false, baseRev: 0, sourceIds: (extra.sourceIds || []).slice() };
+    ui.draft = cur ? { title: cur.title, type: cur.type || 'note', state: cur.state || '', tags: (cur.tags || []).join('，'), aliases: (cur.aliases || []).join('，'), markdown: cur.markdown || '', locked: cur.lockedBy === 'user', baseRev: cur.rev, sourceIds: (cur.sourceIds || []).slice() }
+      : { title: title || '', type: extra.type || 'concept', state: '', tags: '', aliases: '', markdown: extra.markdown || '', locked: false, baseRev: 0, sourceIds: (extra.sourceIds || []).slice() };
     render();
   }
   function savePage() {
@@ -512,9 +1084,12 @@
     var id = cur ? cur.id : M.pageId(title);
     if (!cur && cache.pages[id]) { ui.edit = false; ui.dirty = false; ui.sel.pages = id; render(); return toast('已经有这一页了（同名 = 同一页），已为你打开'); }
     var doc = Object.assign({}, cur || {}, { id: id, title: title, type: d.type, tags: words(d.tags), aliases: words(d.aliases), markdown: d.markdown, claims: (cur && cur.claims) || [] });
+    delete doc.autoCompiled;
     if (d.locked) doc.lockedBy = 'user'; else delete doc.lockedBy;
+    if (d.state) doc.state = d.state; else delete doc.state;
     if (d.sourceIds && d.sourceIds.length) doc.sourceIds = d.sourceIds.slice(); else delete doc.sourceIds;
-    store.put('page', doc, { baseRev: d.baseRev, reason: cur ? '编辑' : '新建' }).then(function (r) {
+    var was = (cur && cur.state) || '', why = cur ? (was !== (d.state || '') ? '状态：' + stName('page', was) + ' → ' + stName('page', d.state || '') : '编辑') : '新建';
+    store.put('page', doc, { baseRev: d.baseRev, reason: why }).then(function (r) {
       if (!r.ok) return toast(r.code === 'conflict' ? '保存失败：' + r.error + '。你的文字还在编辑框里，复制后刷新再改。' : '保存失败：' + r.error);
       ui.edit = false; ui.dirty = false; ui.draft = null; ui.sel.pages = id; ui.hist = null;
       toast(r.noop ? '没有变化，不另存一版' : '已保存（第 ' + r.doc.rev + ' 版）');
@@ -523,18 +1098,16 @@
   }
 
   // ---------------------------------------------------------------- decisions
-  var dcache = {};
+  var dcache = {}, VW = window.MinestLKViews;
   function renderDecisions() {
-    return store.list('decision').then(function (ds) {
+    return Promise.all([store.list('decision'), store.list('source'), store.history()]).then(function (r0) {
+      var ds = r0[0];
+      cache.sources = {}; r0[1].forEach(function (x) { cache.sources[x.id] = x; });
       dcache = {}; ds.forEach(function (d) { dcache[d.id] = d; });
-      var cur = ui.sel.decisions && dcache[ui.sel.decisions] || null;
-      var items = ds.filter(function (d) { return matches(ui.q, [d.title, d.requirement, d.decision]); }).sort(by('updatedAt'))
-        .map(function (d) { return { id: d.id, title: d.title, sub: (STATE_NAMES[d.state] || d.state) + ' · 第 ' + d.rev + ' 版 · ' + when(d.updatedAt) }; });
-      var right;
-      if (ui.edit && ui.draft) right = decisionEditor(cur);
-      else if (cur) right = decisionView(cur);
-      else right = '<section class="lk-card lk-ed"><p class="lk-empty">记录一个决定：需求、选项、决定、理由、还没解决的问题。<br>“已确认”的决策只有你能改，AI 只能提出新的提议。</p></section>';
-      main.innerHTML = '<div class="lk-split' + (cur || ui.edit ? ' editing' : '') + '">' + sideList(items, cur && cur.id, '搜索决策', '新建') + right + '</div>';
+      var cur = ui.sel.decisions && dcache[ui.sel.decisions] || null, fresh = ui.fresh; ui.fresh = false;
+      var body = ui.edit && ui.draft ? decisionEditor(cur)
+        : cur ? VW.card(cur, (r0[2].decision || {})[cur.id], { who: who, extra: sourceChips(cur.sourceIds) + histHtml('decision', cur.id, cur) }) : '';
+      main.innerHTML = '<div class="dv">' + (ui.edit && ui.draft ? '' : VW.routes(ds, TM, { sel: cur && cur.id, q: ui.q, fresh: fresh })) + body + '</div>';
     });
   }
   function listHtml(a) { a = (a || []).filter(Boolean); return a.length ? '<ul>' + a.map(function (x) { return '<li>' + esc(typeof x === 'string' ? x : x.text) + '</li>'; }).join('') + '</ul>' : '<p class="lk-note">—</p>'; }
@@ -542,11 +1115,12 @@
     return '<section class="lk-card lk-ed"><div class="lk-bar"><button type="button" class="lk-btn ghost lk-only-narrow" data-act="back">‹ 列表</button>' +
       '<span class="lk-badge ' + esc(d.state) + '">' + esc(STATE_NAMES[d.state] || d.state) + '</span><span class="lk-note">第 ' + d.rev + ' 版 · ' + esc(when(d.updatedAt)) + '</span>' +
       (d.state === 'Confirmed' ? '<span class="lk-lock">🔒 已确认 ' + esc(when(d.confirmedAt)) + '：AI 不能修改</span>' : '') +
-      '<span class="sp"></span><button type="button" class="lk-btn" data-act="edit">编辑</button></div>' +
+      '<span class="sp"></span>' + (d.state === 'Proposed' ? '<button type="button" class="lk-btn ghost" data-act="edit">编辑</button><button type="button" class="lk-btn" data-act="dec-confirm" title="标为已确认：从此只有你能改">确认这个决定</button>' : '<button type="button" class="lk-btn" data-act="edit">编辑</button>') + '</div>' +
+      (d.capturedFrom && d.state === 'Proposed' ? '<p class="lk-ins-note warn">这是从 Minest AI 对话里记下来的。原话已经存为来源，不会再变；这条决定还是“提议中”，标题和文字可以先改，点“确认这个决定”后才算数。</p>' : '') +
       '<h2 style="margin:0">' + esc(d.title) + '</h2><div class="lk-md">' +
       '<h3>需求</h3><p>' + esc(d.requirement || '—') + '</p><h3>选项</h3>' + listHtml(d.options) + '<h3>决定</h3><p>' + esc(d.decision || '—') + '</p>' +
       '<h3>理由</h3>' + listHtml(d.reasons) + '<h3>还没解决的问题</h3>' + listHtml(d.openQuestions) +
-      '</div>' + chainHtml(d) + histHtml('decision', d.id, d) + '</section>';
+      '</div>' + sourceChips(d.sourceIds) + chainHtml(d) + histHtml('decision', d.id, d) + '</section>';
   }
   /* how this decision came to be: the ones it replaced and the ones that replaced it (supersededBy), oldest first.
      The decision in force is the end of that line, when it is Confirmed — an older one is never shown as the current one. */
@@ -658,7 +1232,7 @@
     return '<section class="lk-card lk-ed"><div class="lk-bar"><button type="button" class="lk-btn ghost" data-act="imp-close">‹ 返回</button><h2 style="margin:0;font-size:18px">导入原始资料</h2></div>' +
       '<p class="lk-note">只保存原文和它从哪里来，不会改动任何知识页。同样的内容再导入一次不会多出一份；同一网址或同一张卡片的新内容会另存一份，并标明它是新版本。</p>' +
       (rep ? reportHtml(rep) : '') +
-      '<div class="lk-drop" id="lk-drop"><b>文件</b><span class="lk-note">.txt · .md · .html（可多选，也可以拖到这里）。从活知识导出的 .md 会还原成原来的页面和来源。</span>' +
+      '<div class="lk-drop" id="lk-drop"><b>文件</b><span class="lk-note">.txt · .md · .html（可多选，也可以拖到这里）。从个人知识库导出的 .md 会还原成原来的页面和来源。</span>' +
       '<button type="button" class="lk-btn ghost" data-act="pick">选择文件</button><input type="file" id="lk-file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,text/plain,text/markdown,text/html"></div>' +
       '<div class="lk-sub"><b>粘贴</b><div class="lk-meta"><label>标题（可不填）<input type="text" data-imp="title" value="' + esc(x.title) + '"></label><label>网址（可不填）<input type="text" inputmode="url" data-imp="url" value="' + esc(x.url) + '" placeholder="https://"></label></div>' +
       '<textarea data-imp="text" rows="6" placeholder="粘贴文字或网页内容" aria-label="粘贴的内容">' + esc(x.text) + '</textarea>' +
@@ -698,19 +1272,35 @@
     return [];
   }
 
-  // ---------------------------------------------------------------- conflicts
+  // ---------------------------------------------------------------- conflicts (5.0: both knowledge claim conflicts & multi-device sync conflicts)
+  var lastClaimConflicts = [];
   function renderConflicts() {
-    return store.conflicts().then(function (cs) {
-      if (!cs.length) { main.innerHTML = '<section class="lk-card lk-block"><h2>没有冲突</h2><p class="lk-note">两台设备同时改了同一份内容时，云端那份不会被悄悄覆盖：两份都留在这里，由你选择。</p></section>'; return; }
-      main.innerHTML = cs.map(function (c) {
-        var show = function (d) { return !d ? '（云端没有这一份）' : c.kind === 'page' ? '# ' + d.title + '\n\n' + (d.markdown || '') : c.kind === 'decision' ? M.decisionToMarkdown(d) : JSON.stringify(d, null, 1); };
+    return Promise.all([store.conflicts(), libData()]).then(function (res) {
+      var cs = res[0], d = res[1];
+      var kcfs = EG ? EG.conflicts(d) : [];
+      lastClaimConflicts = kcfs;
+      if (!cs.length && !kcfs.length) {
+        main.innerHTML = '<section class="lk-card lk-block"><h2>没有待裁决冲突</h2><p class="lk-note">知识说法之间的数值出入、正反矛盾，以及多设备同步冲突都会汇总在这里，由你一键裁决。</p></section>';
+        return;
+      }
+      var claimCards = kcfs.map(function (cf, idx) {
+        return '<section class="lk-card lk-block"><h2>⚡ ' + esc(cf.a.title) + (cf.b.title !== cf.a.title ? ' ↔ ' + esc(cf.b.title) : '') + ' <span class="lk-badge" style="color:var(--bad)">' + esc(cf.why || '说法冲突') + '</span></h2>' +
+          '<div class="lk-two"><div><b>说法 A（' + esc(cf.a.title) + '）</b><p style="margin:8px 0 0">' + esc(cf.a.text) + '</p></div><div><b>说法 B（' + esc(cf.b.title) + '）</b><p style="margin:8px 0 0">' + esc(cf.b.text) + '</p></div></div>' +
+          '<div class="lk-bar"><button type="button" class="lk-btn ghost" data-act="open-node" data-id="' + esc(cf.a.pageId) + '">查看原页</button><span class="sp"></span>' +
+          '<button type="button" class="lk-btn ghost" data-act="cf-resolve" data-i="' + idx + '" data-how="coexist">标为不同版本/语境并存</button>' +
+          '<button type="button" class="lk-btn ghost" data-act="cf-resolve" data-i="' + idx + '" data-how="keep-b">保留右条 B</button>' +
+          '<button type="button" class="lk-btn" data-act="cf-resolve" data-i="' + idx + '" data-how="keep-a">保留左条 A</button></div></section>';
+      }).join('');
+      var syncCards = cs.map(function (c) {
+        var show = function (doc) { return !doc ? '（云端没有这一份）' : c.kind === 'page' ? '# ' + doc.title + '\n\n' + (doc.markdown || '') : c.kind === 'decision' ? M.decisionToMarkdown(doc) : JSON.stringify(doc, null, 1); };
         var title = (c.mine && c.mine.title) || (c.theirs && c.theirs.title) || c.id;
-        return '<section class="lk-card lk-block"><h2>' + esc(title) + ' <span class="lk-badge">' + (c.kind === 'page' ? '知识页' : c.kind === 'decision' ? '决策' : c.kind) + '</span></h2>' +
+        return '<section class="lk-card lk-block"><h2>' + esc(title) + ' <span class="lk-badge">' + (c.kind === 'page' ? '多设备同步冲突 · 知识页' : c.kind === 'decision' ? '决策' : c.kind) + '</span></h2>' +
           '<p class="lk-note">你在这台设备上从第 ' + c.baseRev + ' 版改起，同时另一台设备已经保存了第 ' + ((c.theirs && c.theirs.rev) || '?') + ' 版。</p>' +
           '<div class="lk-two"><div><b>云端的（另一台设备）</b><pre>' + esc(show(c.theirs)) + '</pre></div><div><b>这台设备上的</b><pre>' + esc(show(c.mine)) + '</pre></div></div>' +
           '<div class="lk-bar"><span class="sp"></span><button type="button" class="lk-btn ghost" data-act="keep-theirs" data-kind="' + esc(c.kind) + '" data-id="' + esc(c.id) + '">保留云端的</button>' +
           '<button type="button" class="lk-btn" data-act="keep-mine" data-kind="' + esc(c.kind) + '" data-id="' + esc(c.id) + '">保留这台设备的</button></div></section>';
       }).join('');
+      main.innerHTML = claimCards + syncCards;
     });
   }
 
@@ -1015,7 +1605,12 @@
   var REL_NAMES = { related: '相关', part_of: '是…的一部分', person_event: '人物—事件', project_decision: '项目—决策', topic_point: '主题—要点', supports: '支持', contradicts: '反驳', derived_from: '来自', applied_to: '应用于', evolved_from: '演变自' };
   function paintReviewCount() {
     if (!store || !AG) return;
-    Promise.all([store.list('run'), store.list('relation')]).then(function (r) { var n = AG.pendingCount(r[0]) + (KL ? KL.pendingCount(r[1]) : 0), b = $('lk-rcount'); b.hidden = !n; b.textContent = n; });
+    Promise.all([store.list('run'), store.list('relation'), store.conflicts(), libData()]).then(function (r) {
+      var n = AG.pendingCount(r[0]) + (KL ? KL.pendingCount(r[1]) : 0), b = $('lk-rcount');
+      b.hidden = !n; b.textContent = n;
+      var cfN = (r[2] ? r[2].length : 0) + (EG ? EG.conflicts(r[3]).length : 0), c = $('lk-ccount');
+      if (c) { c.hidden = !cfN; c.textContent = cfN || ''; }
+    });
   }
   function defaultChoice(it) {
     if (it.type === 'claim') return it.claim.origin === 'verified';
@@ -1023,8 +1618,10 @@
     return true;
   }
   function renderReview() {
-    return Promise.all([store.list('run'), store.list('source'), store.list('page'), store.list('relation')]).then(function (r) {
+    return Promise.all([store.list('run'), store.list('source'), store.list('page'), store.list('relation'), store.list('decision'), store.list('insight')]).then(function (r) {
       var rels = r[3], waiting = KL ? KL.pendingCount(rels) : 0;
+      dcache = {}; r[4].forEach(function (d) { dcache[d.id] = d; });
+      icache = {}; r[5].forEach(function (n) { icache[n.id] = n; });
       var runs = r[0].sort(function (a, b) { return (b.startedAt || 0) - (a.startedAt || 0); });
       cache.sources = {}; r[1].forEach(function (s) { cache.sources[s.id] = s; });
       cache.pages = {}; r[2].forEach(function (p) { cache.pages[p.id] = p; });
@@ -1038,8 +1635,13 @@
         return { id: x.id, title: x.scope.sourceIds.map(function (id) { return (cache.sources[id] || {}).title || id; }).join('、'), sub: when(x.startedAt) + ' · ' + (n ? n + ' 条待审核' : x.status === 'done' ? '已审核' : x.status === 'empty' ? '没有新内容' : x.status === 'failed' ? '失败' : '已处理') };
       });
       if (KL) items.unshift({ id: 'links', title: '知识关联', sub: waiting ? waiting + ' 条待确认' : '找出页面之间的联系' });
-      var right = links ? linkView(rels) : cur ? runView(cur) : '<section class="lk-card lk-ed"><p class="lk-empty">整理来源后，建议会出现在这里。<br>每一条都要你接受才会写进知识页；没接受的不会有任何影响。</p></section>';
-      main.innerHTML = '<div class="lk-split' + (cur || links ? ' editing' : '') + '">' + sideList(items, links ? 'links' : cur && cur.id, '搜索整理记录', '') + right + '</div>';
+      var fresh = ui.fresh; ui.fresh = false;
+      var right = links ? VW.deck(rels, nodeDoc, linkView(rels, true), { busy: ui.link && ui.link.running, fresh: fresh, relStatus: M.relationStatus }) : cur ? runView(cur) : '<section class="lk-card lk-ed"><p class="lk-empty">整理来源后，建议会出现在这里。<br>每一条都要你接受才会写进知识页；没接受的不会有任何影响。</p></section>';
+      var on = links ? 'links' : cur && cur.id;
+      main.innerHTML = '<div class="rv"><div class="rv-tabs" role="group" aria-label="审核什么">' + items.slice(0, 13).map(function (x) {
+        return '<button type="button" class="rv-tab" data-act="open" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === on) + '"><b>' + esc(x.title) + '</b><small>' + x.sub + '</small></button>';
+      }).join('') + '</div>' + right + '</div>';
+      if (links) VW.bindDeck(main, function (id, to) { decideLink(id, to); });
     });
   }
   function runView(run) {
@@ -1090,12 +1692,13 @@
   var KL = window.MinestLKLink;
   function linkRow(r) {
     var st = M.relationStatus(r);
-    var name = function (id) { var p = cache.pages[id]; return p ? '<button type="button" class="lk-q" data-act="open-page" data-id="' + esc(id) + '">' + esc(p.title) + '</button>' : '<span class="lk-q">' + esc(id) + '</span>'; };
+    var kindTag = function (id) { return /^dc_/.test(id) ? '决策 · ' : /^ins_/.test(id) ? '洞察 · ' : ''; };
+    var name = function (id) { var p = nodeDoc(id); return p ? '<button type="button" class="lk-q" data-act="open-node" data-id="' + esc(id) + '">' + kindTag(id) + esc(p.title) + '</button>' : '<span class="lk-q">' + esc(id) + '</span>'; };
     var badges = (st === 'suggested' ? '<span class="lk-badge ai">' + (r.engine === 'local' ? '本机发现' : 'AI 推断') + '</span>' : r.origin === 'ai_inferred' && st === 'confirmed' && r.explanation ? '<span class="lk-badge Confirmed">你确认的</span>' : '') +
       (r.confidence != null ? '<span class="lk-note">把握 ' + Math.round(r.confidence * 100) + '%</span>' : '') +
       (r.downgraded ? '<span class="lk-note">页面里没有说明是哪一种关系，所以只标为“相关”</span>' : '');
     var quotes = (r.evidence || []).map(function (e) {
-      return e.pageId ? '<button type="button" class="lk-q" data-act="open-page" data-id="' + esc(e.pageId) + '">' + esc((cache.pages[e.pageId] || {}).title || '') + '：“' + esc(e.quote) + '”</button>'
+      return e.pageId ? '<button type="button" class="lk-q" data-act="open-node" data-id="' + esc(e.pageId) + '">' + esc((nodeDoc(e.pageId) || {}).title || '') + '：“' + esc(e.quote) + '”</button>'
         : e.sourceId ? '<button type="button" class="lk-q" data-act="open-src" data-id="' + esc(e.sourceId) + '">原文：“' + esc(e.quote) + '”</button>' : '';
     }).join('');
     var id = ' data-id="' + esc(r.id) + '"';
@@ -1106,7 +1709,7 @@
       (r.explanation ? '<p>' + esc(r.explanation) + '</p>' : '') + (quotes ? '<span class="lk-srcs">' + quotes + '</span>' : (st === 'suggested' ? '<p class="lk-note">没有可以逐字核对的出处，需要你自己判断。</p>' : '')) +
       '<div class="lk-bar"><span class="sp"></span>' + buttons + '</div></li>';
   }
-  function linkView(rels) {
+  function linkView(rels, statusOnly) {
     var g = ui.link, by = { suggested: [], confirmed: [], rejected: [] };
     rels.forEach(function (r) { by[M.relationStatus(r)].push(r); });
     by.suggested.sort(function (a, b) { return (b.confidence || 0) - (a.confidence || 0); });
@@ -1116,18 +1719,19 @@
     else if (g && g.error) status = '<p role="status" style="color:var(--bad)">' + esc(g.error.message || g.error) + '</p>' + (g.error.code === 'ai-not-allowed' ? '<div class="lk-bar"><button type="button" class="lk-btn ghost" data-act="go-perms">去“权限”</button></div>' : '');
     else if (g && g.rep) {
       var p = g.rep;
-      status = '<p role="status">' + (p.status === 'review' ? '找到 ' + p.suggested.length + ' 条可能的关联，在下面等你确认。' : p.status === 'stopped' ? '已停止。' : p.status === 'failed' ? '没有查找成功。' : !p.candidates ? '没有新的候选：在还没有关联的页面之间，没找到互相提到、共有少见的词或来自同一份来源的。' : '比较了 ' + p.judged + ' 对页面，没有发现值得保留的关联。') +
-        ' <span class="lk-note">' + (p.engine === 'local' ? '本机 · 没有联网' : '发送 ' + p.calls + ' 次' + (p.used.input ? ' · 约 ' + (p.used.input + p.used.output) + ' token' : '')) + ' · 候选 ' + p.candidates + ' 对' + (p.none ? ' · ' + p.none + ' 对判断为没有关联（页面不变就不再比较）' : '') + '</span></p>' +
+      status = '<p role="status">' + (p.status === 'review' ? '找到 ' + p.suggested.length + ' 条可能的关联，在下面等你确认。' : p.status === 'stopped' ? '已停止。' : p.status === 'failed' ? '没有查找成功。' : !p.candidates ? '没有新的候选：在还没有关联的内容之间，没找到互相提到、共有少见的词或关键词、或来自同一份来源的。' : '比较了 ' + p.judged + ' 对页面，没有发现值得保留的关联。') +
+        ' <span class="lk-note">' + (p.engine === 'local' ? '本机 · 没有联网' : '发送 ' + p.calls + ' 次' + (p.termCalls ? '（其中 ' + p.termCalls + ' 次是取关键词）' : '') + (p.used.input ? ' · 约 ' + (p.used.input + p.used.output) + ' token' : '')) + ' · 候选 ' + p.candidates + ' 对' + (p.none ? ' · ' + p.none + ' 对判断为没有关联（页面不变就不再比较）' : '') + '</span></p>' +
         (p.errors.length ? '<p class="lk-note" style="color:var(--bad)">' + p.errors.map(esc).join('<br>') + '</p>' : '');
     }
+    if (statusOnly) return status;
     var list = function (title, rows, note, open) {
       return rows.length ? '<details class="lk-lks"' + (open ? ' open' : '') + '><summary><b>' + title + '</b> <span class="lk-note">' + rows.length + ' 条' + (note ? ' · ' + note : '') + '</span></summary><ul>' + rows.slice(0, 100).map(linkRow).join('') + '</ul>' + (rows.length > 100 ? '<p class="lk-note">只显示最近 100 条</p>' : '') + '</details>' : '';
     };
     var busy = g && g.running ? ' disabled' : '';
     return '<section class="lk-card lk-ed"><div class="lk-bar"><button type="button" class="lk-btn ghost lk-only-narrow" data-act="back">‹ 列表</button><b>知识关联</b><span class="sp"></span>' +
       '<button type="button" class="lk-btn ghost" data-act="link-run" data-engine="local"' + busy + '>在本机查找</button><button type="button" class="lk-btn" data-act="link-run" data-engine="cloud"' + busy + '>用 Minest AI 查找</button></div>' +
-      '<p class="lk-note">先在这台设备上挑出可能有关的页面（互相提到、共有少见的词、同一份来源），这一步不联网。“在本机查找”只提出能逐字指给你看的关联；“用 Minest AI 查找”把每一对的标题、开头和几条说法发给 Minest AI，由它判断关系的类型并写出理由。' +
-      '每一页最多 ' + KL.PER_NODE + ' 条待确认的建议。确认之前，它们不会出现在图谱里。</p>' + status +
+      '<p class="lk-note">在知识页、决策和你审阅过的洞察之间找关联。先在这台设备上挑出可能有关的一对（互相提到、共有少见的词、同一份来源），这一步不联网。“在本机查找”只提出能逐字指给你看的关联；“用 Minest AI 查找”先为每一项取几个中英文关键词（只取一次，内容变了才重取），这样说法不同、语言不同的内容也能配成一对，再把每一对的标题、开头和几条说法发给 Minest AI，由它判断关系的类型并写出理由。' +
+      '每一项最多 ' + KL.PER_NODE + ' 条待确认的建议。确认之前，它们在图谱里只是虚线，不算关联。' + slowNote() + '</p>' + status +
       (list('待确认', by.suggested, '', true) + list('已确认', by.confirmed, '', !by.suggested.length) + list('已否决', by.rejected, '保留在这里，不会再被提出', false) ||
         '<p class="lk-empty">还没有关联。<br>有两页以上的知识页后，点上面的按钮查找。</p>') + '</section>';
   }
@@ -1153,10 +1757,10 @@
      marked as a hypothesis when it rests on none. */
   var KY = window.MinestLKSynth, icache = {};
   var ORIGIN_NAMES = { verified: '有原文出处', user: '你写的', ai_inferred: 'AI 推断，未核对' };
-  function nodeDoc(id) { return cache.pages[id] || dcache[id] || null; }
+  function nodeDoc(id) { return cache.pages[id] || dcache[id] || icache[id] || null; }
   function nodeChip(id) {
     var x = nodeDoc(id);
-    return x ? '<button type="button" class="lk-q" data-act="open-node" data-id="' + esc(id) + '">' + (/^dc_/.test(id) ? '决策 · ' : '') + esc(x.title) + '</button>' : '<span class="lk-q">' + esc(id) + '（这台设备上没有）</span>';
+    return x ? '<button type="button" class="lk-q" data-act="open-node" data-id="' + esc(id) + '">' + (/^dc_/.test(id) ? '决策 · ' : /^ins_/.test(id) ? '洞察 · ' : '') + esc(x.title) + '</button>' : '<span class="lk-q">' + esc(id) + '（这台设备上没有）</span>';
   }
   function renderInsights() {
     return Promise.all([store.list('insight'), store.list('page'), store.list('decision')]).then(function (r) {
@@ -1168,7 +1772,7 @@
         return { id: n.id, title: n.title, sub: (INS_NAMES[n.status] || n.status) + ' · ' + ((KY.MODES[n.mode] || {}).name || '综合') + ' · ' + when(n.updatedAt) };
       });
       var right;
-      if (ui.ins) right = builderHtml(r[1], r[2]);
+      if (ui.ins) right = builderHtml(r[1], r[2], r[0]);
       else if (cur && ui.edit && ui.draft) right = insightEditor(cur);
       else if (cur) right = insightView(cur);
       else right = '<section class="lk-card lk-ed"><p class="lk-empty">选几个知识页或决策，综合出一张洞察卡。<br>洞察是推断，不是事实：它单独存放，不会写进任何知识页；要你审阅或确认才算数。<br>也可以在 2D 图谱里多选节点后点“综合”。</p>' +
@@ -1176,20 +1780,22 @@
       main.innerHTML = '<div class="lk-split' + (cur || ui.ins ? ' editing' : '') + '">' + sideList(items, cur && cur.id, '搜索洞察', '新的综合') + right + '</div>';
     });
   }
-  function builderHtml(pages, decs) {
+  function builderHtml(pages, decs, ins) {
     var g = ui.ins, n = Object.keys(g.picks).filter(function (k) { return g.picks[k]; }).length, busy = g.running ? ' disabled' : '';
     var row = function (id, title, sub) {
       return '<label class="lk-check lk-pick" data-t="' + esc(String(title).toLowerCase()) + '"><input type="checkbox" data-ins-pick="' + esc(id) + '"' + (g.picks[id] ? ' checked' : '') + busy + '> <span><b>' + esc(title) + '</b> <small class="lk-note">' + sub + '</small></span></label>';
     };
     var rows = pages.slice().sort(by('updatedAt')).map(function (p) { return row(p.id, p.title, esc(TYPE_NAMES[p.type] || '笔记') + ' · ' + (p.claims || []).length + ' 条说法'); })
-      .concat(decs.slice().sort(by('updatedAt')).map(function (d) { return row(d.id, d.title, '决策 · ' + esc(STATE_NAMES[d.state] || d.state)); })).join('');
+      .concat(decs.slice().sort(by('updatedAt')).map(function (d) { return row(d.id, d.title, '决策 · ' + esc(STATE_NAMES[d.state] || d.state)); }))
+      // an insight can be built on once you reviewed or confirmed it; it goes in as an inference, and is shown as one
+      .concat((ins || []).filter(function (x) { return x.status === 'Reviewed' || x.status === 'Confirmed'; }).sort(by('updatedAt')).map(function (x) { return row(x.id, x.title, '洞察 · ' + esc(INS_NAMES[x.status]) + ' · 推断'); })).join('');
     var status = '';
     if (g.running) status = '<p role="status" class="lk-ans-wait">' + (g.local ? '正在这台设备上比较所选内容的说法…' : '正在请 Minest AI 综合所选的内容…') + ' <button type="button" class="lk-btn ghost" data-act="ins-stop">停止</button></p>';
     else if (g.error) status = '<p role="status" style="color:var(--bad)">' + esc(g.error.message || g.error) + '</p>' +
       (g.error.code === 'ai-not-allowed' ? '<div class="lk-bar"><button type="button" class="lk-btn ghost" data-act="go-perms">去“权限”</button></div>' : '') +
       (g.error.id && icache[g.error.id] ? '<div class="lk-bar"><button type="button" class="lk-btn ghost" data-act="open" data-id="' + esc(g.error.id) + '">打开那条洞察</button></div>' : '');
     return '<section class="lk-card lk-ed"><div class="lk-bar"><button type="button" class="lk-btn ghost lk-only-narrow" data-act="back">‹ 列表</button><b>新的综合</b><span class="sp"></span><button type="button" class="lk-btn ghost" data-act="back"' + busy + '>取消</button></div>' +
-      '<p class="lk-note">选 ' + KY.MIN_NODES + ' 到 ' + KY.MAX_NODES + ' 个知识页或决策。只用到它们的标题、开头和已接受的说法。“在本机综合”不联网，只把用词重合的说法对在一起，不下结论；“用 Minest AI 综合”把这些内容发给 Minest AI，由它写出结论和理由，每个要点都要指出依据的说法，指不出的会标成“假设”。</p>' +
+      '<p class="lk-note">选 ' + KY.MIN_NODES + ' 到 ' + KY.MAX_NODES + ' 个知识页、决策，或你审阅过的洞察。只用到它们的标题、开头和已接受的说法；洞察的要点会标明是推断。“在本机综合”不联网，只把用词重合的说法对在一起，不下结论；“用 Minest AI 综合”把这些内容发给 Minest AI，由它写出结论和理由，每个要点都要指出依据的说法，指不出的会标成“假设”。</p>' +
       '<fieldset class="lk-modes"><legend>要做什么</legend>' + Object.keys(KY.MODES).map(function (k) {
         return '<label class="lk-check"><input type="radio" name="lk-ins-mode" value="' + k + '"' + (g.mode === k ? ' checked' : '') + busy + '> <span>' + KY.MODES[k].name + ' <small class="lk-note">' + KY.MODES[k].en + '</small></span></label>';
       }).join('') + '</fieldset>' +
@@ -1216,7 +1822,7 @@
     var ev = {}; (n.evidence || []).forEach(function (e) { ev[e.claimId] = e; });
     var claimOrigin = function (e) {
       var p = cache.pages[e.nodeId], c = p && (p.claims || []).filter(function (x) { return x.id === e.claimId; })[0];
-      return c ? ORIGIN_NAMES[c.origin] || '知识页里的说法' : /^dc_/.test(e.nodeId) ? '决策记录' : /^s_/.test(e.claimId) ? '页面正文' : '这条说法后来改过或删掉了';
+      return c ? ORIGIN_NAMES[c.origin] || '知识页里的说法' : /^dc_/.test(e.nodeId) ? '决策记录' : /^ins_/.test(e.nodeId) ? '较早的洞察 · 推断，不是事实' : /^s_/.test(e.claimId) ? '页面正文' : '这条说法后来改过或删掉了';
     };
     var quote = function (e) {
       return '<button type="button" class="lk-q" data-act="open-node" data-id="' + esc(e.nodeId) + '" title="' + esc(claimOrigin(e)) + '">' + esc((nodeDoc(e.nodeId) || {}).title || e.nodeId) + '：“' + esc(e.quote) + '”</button>';
@@ -1229,15 +1835,19 @@
     var pts = (n.points || []).map(function (p) {
       var refs = (p.claimIds || []).map(function (c) { return ev[c] ? quote(ev[c]) : ''; }).join('');
       return '<li' + (p.kind === 'supported' ? '' : ' class="inf"') + '>' + esc(p.text) + '<div class="refs">' +
-        (p.kind === 'supported' ? '<span>依据</span>' + refs : '<span class="inf-tag">假设</span><span>没有引用任何说法，尚未验证</span>') + '</div></li>';
+        (p.kind === 'supported' ? (p.basis === 'inference' ? '<span class="inf-tag">依据的也是推断</span>' : '<span>依据</span>') + refs : '<span class="inf-tag">假设</span><span>没有引用任何说法，尚未验证</span>') + '</div></li>';
     }).join('');
+    // the way back to the original material: the sources the quoted claim was accepted with
+    var origin = function (e) {
+      return (e.sources || []).map(function (x) { return '<button type="button" class="lk-q" data-act="open-src" data-id="' + esc(x.sourceId) + '" title="打开原始来源">原文' + (x.quote ? '：“' + esc(x.quote) + '”' : '') + '</button>'; }).join('');
+    };
     var chips = function (a) { return a.map(function (t) { return '<i>' + esc(t) + '</i>'; }).join(''); };
     var id = ' data-id="' + esc(n.id) + '"', busy = ui.insBusy === n.id ? ' disabled' : '';
     var b = function (act, label, cls) { return '<button type="button" class="lk-btn' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"' + id + busy + '>' + label + '</button>'; };
-    var acts = n.status === 'Draft' ? b('ins-reject', '否决', 'ghost') + b('ins-redo', ui.insBusy === n.id ? '正在重新综合…' : '重新综合', 'ghost') + b('ins-review', '标为已审阅', 'ghost') + b('ins-confirm', '确认')
+    var acts = (n.status !== 'Rejected' ? b('ins-promote', '✦ 转存专题页', 'ghost') : '') + (n.status === 'Draft' ? b('ins-reject', '否决', 'ghost') + b('ins-redo', ui.insBusy === n.id ? '正在重新综合…' : '重新综合', 'ghost') + b('ins-review', '标为已审阅', 'ghost') + b('ins-confirm', '确认')
       : n.status === 'Reviewed' ? b('ins-draft', '改回草稿', 'ghost') + b('ins-reject', '否决', 'ghost') + b('ins-confirm', '确认')
       : n.status === 'Confirmed' ? b('ins-draft', '改回草稿', 'ghost')
-      : b('ins-draft', '恢复为草稿', 'ghost') + (changed.length ? b('ins-redo', '重新综合', 'ghost') : '');
+      : b('ins-draft', '恢复为草稿', 'ghost') + (changed.length ? b('ins-redo', '重新综合', 'ghost') : ''));
     return '<section class="lk-card lk-ed lk-ins"><div class="lk-bar"><button type="button" class="lk-btn ghost lk-only-narrow" data-act="back">‹ 列表</button>' +
       '<span class="lk-badge ins-' + esc(n.status) + '">' + esc(INS_NAMES[n.status] || n.status) + '</span><span class="lk-badge ai">' + (n.engine === 'local' ? '本机综合' : 'AI 综合') + '</span>' +
       '<span class="lk-note">' + esc((KY.MODES[n.mode] || {}).name || '') + ' · 第 ' + n.rev + ' 版 · ' + esc(when(n.updatedAt)) + (n.edited ? ' · 你改过' : '') + '</span><span class="sp"></span>' +
@@ -1248,7 +1858,7 @@
       '<h3>依据的知识 <small>Supporting Knowledge</small></h3><div class="lk-srcs">' + (n.supportingNodeIds || []).map(nodeChip).join('') + '</div>' +
       '<h3>推理 <small>Reasoning</small></h3><p>' + esc(n.reasoning || '—') + '</p>' +
       (pts ? '<h3>要点 <small>有依据的和假设分开标出</small></h3><ol class="lk-ans-pts">' + pts + '</ol>' : '') +
-      '<h3>出处 <small>Evidence</small></h3>' + ((n.evidence || []).length ? '<ul class="lk-evi">' + n.evidence.map(function (e) { return '<li>' + quote(e) + '<span class="lk-note">' + esc(claimOrigin(e)) + '</span></li>'; }).join('') + '</ul>' : '<p class="lk-note">没有可以指给你看的出处：这张卡里没有任何有依据的要点。</p>') +
+      '<h3>出处 <small>Evidence</small></h3>' + ((n.evidence || []).length ? '<ul class="lk-evi">' + n.evidence.map(function (e) { return '<li>' + quote(e) + '<span class="lk-note">' + esc(claimOrigin(e)) + '</span>' + origin(e) + '</li>'; }).join('') + '</ul>' : '<p class="lk-note">没有可以指给你看的出处：这张卡里没有任何有依据的要点。</p>') +
       ((n.themes || []).length ? '<h3>共同主题</h3><div class="lk-tags">' + chips(n.themes) + '</div>' : '') +
       ((n.gaps || []).length ? '<h3>知识缺口</h3>' + listHtml(n.gaps) : '') +
       ((n.questions || []).length ? '<h3>可以继续研究的问题</h3>' + listHtml(n.questions) : '') +
@@ -1301,22 +1911,25 @@
   // ---------------------------------------------------------------- permissions
   function renderPerms() {
     return store.permissions().then(function (p) {
-      main.innerHTML = '<section class="lk-card lk-block"><h2>谁可以读写活知识</h2><p class="lk-note">Minest 的其他部分以后通过同一个接口读取或写入。除了活知识本身，其他模块写入时都按“AI / 自动”对待：不能改已确认的决策、不能改锁定的页面、不能改原始来源。</p>' +
+      var loc = isLocal(), sw = function (id, on, title, sub) { return '<label class="set-sw"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><i></i><span><b>' + title + '</b><small>' + sub + '</small></span></label>'; };
+      main.innerHTML = '<div class="set">' +
+        '<section class="set-s"><h2>用什么来整理</h2><p class="set-note">整理来源、回答问题、起草正文、找关联、综合，都用这里选的引擎。</p><div class="set-eng">' +
+        '<label class="set-opt"><input type="radio" name="lk-engine" value="local"' + (loc ? ' checked' : '') + '><span><b>这台设备</b><small>不联网，不发送任何内容。只挑选和整理原文里的句子，不会改写、归纳或翻译。</small></span></label>' +
+        '<label class="set-opt"><input type="radio" name="lk-engine" value="cloud"' + (loc ? '' : ' checked') + '><span><b>Minest AI</b><small>能改写、归纳、跨语言，能判断关系的类型。要把选中的内容发出去，需要下面的许可。</small></span></label></div>' +
+        sw('lk-allow-ai', p.allowAI, '允许把内容发给 Minest AI', '只在选了 Minest AI 时用到。整理时发送那一份来源和已有页面的标题；提问时只发送相关的几页；找关联时发送每一对的标题、开头和几条说法。') +
+        '<div class="set-row"><label>每次最多发送几次<input type="number" id="lk-max-calls" min="1" max="60" value="' + esc(p.maxCallsPerRun || 12) + '"></label>' +
+        '<label>每次回答最多多少 token<input type="number" id="lk-max-tokens" min="500" max="6000" step="500" value="' + esc(p.maxTokensPerCall || 3000) + '"></label></div></section>' +
+        '<section class="set-s"><h2>它自己能做什么</h2><p class="set-note">无论开不开，已确认的决定、锁定或已确认的页、原始来源，它都改不了；它找到的关联和写出的洞察，都要你确认才算数。</p>' +
+        sw('lk-auto-write', autoOn(), '有原文出处的说法直接写进知识页', '读一份资料时，能在原文里逐字找到的说法不再等审核。推断出来的仍然先放进“审核”。') +
+        sw('lk-auto-link', p.autoLink !== false, '空闲时自己找关联', '页面开着、你没有操作时找一找，只在知识有变化时才找；找到的放进“审核”。' + esc(slowNote())) + '</section>' +
+        '<section class="set-s"><h2>Minest 的其他部分</h2><p class="set-note">它们通过同一个接口读写这里，写入时按“自动”对待，受上面同样的限制。</p>' +
         '<table class="lk-perm"><thead><tr><th>模块</th><th class="c">读取</th><th class="c">写入</th></tr></thead><tbody>' +
-        M.MODULES.map(function (m) {
-          var x = (p.modules || {})[m] || {}, self = m === 'living-knowledge';
-          return '<tr><td>' + esc(MODULE_NAMES[m] || m) + '</td><td class="c"><input type="checkbox" data-perm="' + m + '" data-a="read"' + (x.read ? ' checked' : '') + (self ? ' disabled' : '') + ' aria-label="' + esc(MODULE_NAMES[m]) + ' 读取"></td>' +
-            '<td class="c"><input type="checkbox" data-perm="' + m + '" data-a="write"' + (x.write ? ' checked' : '') + (self ? ' disabled' : '') + ' aria-label="' + esc(MODULE_NAMES[m]) + ' 写入"></td></tr>';
-        }).join('') + '</tbody></table>' +
-        '<h2 style="margin-top:8px">整理 · 问答 · 起草：用哪种引擎</h2>' +
-        '<label class="lk-check"><input type="radio" name="lk-engine" value="local"' + (isLocal() ? ' checked' : '') + '> <span><b>本机算法（默认）</b>：全部在这台设备上完成，不联网，不发送任何内容。只挑选和整理原文里的句子，不会改写、归纳或翻译。</span></label>' +
-        '<label class="lk-check"><input type="radio" name="lk-engine" value="cloud"' + (isLocal() ? '' : ' checked') + '> <span><b>Minest AI（云端模型）</b>：能改写、归纳和跨语言，但要把内容发出去，需要下面的许可。</span></label>' +
-        '<h2 style="margin-top:8px">Minest AI 的许可（只在选了云端模型时用到）</h2>' +
-        '<label class="lk-check"><input type="checkbox" id="lk-allow-ai"' + (p.allowAI ? ' checked' : '') + '> 允许把我选中的内容发给 Minest AI：整理来源、回答问题（问 AI）、起草页面正文</label>' +
-        '<p class="lk-note">整理：只在你点“让 AI 整理”时发送那一份来源（分段）和知识页的标题、已有说法的列表；每一条建议都要你在“审核”里接受才会写入。问 AI：相关的页面先在这台设备上找出来，只发送那几页的标题、摘要和说法；回答不会自动写入。起草正文：只发送那一页的说法和其他页面的标题；得到的是草稿，你保存才成为新的一版。Minest AI 用的是你在 Vercel 上配置的模型服务。</p>' +
-        '<div class="lk-meta"><label>每次整理最多发送几段（每段约 6 000 字）<input type="number" id="lk-max-calls" min="1" max="60" value="' + esc(p.maxCallsPerRun || 12) + '"></label>' +
-        '<label>每段回答最多多少 token<input type="number" id="lk-max-tokens" min="500" max="6000" step="500" value="' + esc(p.maxTokensPerCall || 3000) + '"></label></div>' +
-        '<div class="lk-bar"><span class="lk-note">' + (p.rev ? '第 ' + p.rev + ' 版 · ' + esc(when(p.updatedAt)) : '默认：只有活知识本身可以读写；AI 整理关闭') + '</span><span class="sp"></span><button type="button" class="lk-btn" data-act="save-perms">保存权限</button></div></section>';
+        M.MODULES.filter(function (m) { return m !== 'living-knowledge'; }).map(function (m) {
+          var x = (p.modules || {})[m] || {};
+          return '<tr><td>' + esc(MODULE_NAMES[m] || m) + '</td><td class="c"><input type="checkbox" data-perm="' + m + '" data-a="read"' + (x.read ? ' checked' : '') + ' aria-label="' + esc(MODULE_NAMES[m]) + ' 读取"></td>' +
+            '<td class="c"><input type="checkbox" data-perm="' + m + '" data-a="write"' + (x.write ? ' checked' : '') + ' aria-label="' + esc(MODULE_NAMES[m]) + ' 写入"></td></tr>';
+        }).join('') + '</tbody></table></section>' +
+        '<div class="set-save"><span class="lk-note">' + (p.rev ? '上次保存 ' + esc(when(p.updatedAt)) : '还没有改过设置') + '</span><span class="sp"></span><button type="button" class="lk-btn" data-act="save-perms">保存设置</button></div></div>';
     });
   }
 
@@ -1369,7 +1982,55 @@
       if (cache.pages[id]) { ui.sel.pages = id; render(); } else { ui.sel.pages = null; startPage(null, a.dataset.title); }
       return;
     }
+    if (act === 'td-ingest') { capGo('ingest'); return; }
+    if (act === 'td-organize') {
+      var capO = ui.cap || (ui.cap = { text: '' });
+      if (capO.state === 'busy') return;
+      capO.state = 'busy'; capO.msg = '八引擎正在整理全库…'; render();
+      brainOrganize(function (_, st, __, msg) { if (st === 'run' && msg) { capO.msg = msg; var sp = main.querySelector('.td-run span'); if (sp) sp.textContent = msg; } })
+        .then(function (out) { capO.state = 'done'; capO.msg = '整理完成：连通 ' + out.links.n + ' 条关联，聚成 ' + out.clusters.n + ' 个主题簇，归位 ' + out.outline.n + ' 页提纲。'; render(); });
+      return;
+    }
+    if (act === 'td-heal') {
+      var capH = ui.cap || (ui.cap = { text: '' });
+      if (capH.state === 'busy') return;
+      capH.state = 'busy'; capH.msg = '正在巡检并自动修复孤立页与缺失双链…'; render();
+      healAction().then(function (rep) { capH.state = 'done'; capH.msg = '巡检自愈完成：健康度 ' + rep.beforeScore + ' → ' + rep.afterScore + ' 分（自动修复 ' + rep.fixedTotal + ' 项）。'; render(); });
+      return;
+    }
+    if (act === 'cf-resolve') { var cfItem = lastClaimConflicts[+a.dataset.i]; if (cfItem) resolveConflictAction(cfItem, a.dataset.how); return; }
+    if (act === 'ins-promote') { promoteInsightAction(a.dataset.id).then(function (rep) { if (rep && rep.ok) { ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = rep.pageId; render(); } }); return; }
+    if (act === 'td-ask') { capGo('ask'); return; }
+    if (act === 'td-note') { capGo('note'); return; }
+    if (act === 'td-file') { $('td-file').click(); return; }
+    if (act === 'td-new') { ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; startPage(null); return; }
+    if (act === 'td-sample') { var sm = [{ inputs: [SAMPLE_ZH] }].concat(DEMO ? [{ inputs: [{ text: DEMO.text, title: DEMO.title, url: DEMO.url }] }] : [])[+a.dataset.i]; if (sm) capRun(sm.inputs, sm.inputs[0].title); return; }
+    if (act === 'td-lint') { lsSet(LOOK_KEY, 'console'); setTab('brain'); setTimeout(function () { if (brain && brain.submit) brain.submit('lint'); }, 400); return; }
+    if (act === 'td-q') { if (!guard()) return; ui.tab = a.dataset.to; lsSet(TAB_KEY, ui.tab); ui.fresh = true; if (a.dataset.run !== undefined) ui.run = a.dataset.run || null; ui.sel[ui.tab] = null; ui.ins = null; render(); window.scrollTo(0, 0); return; }
+    if (act === 'td-open') {
+      if (a.dataset.to) return setTab(a.dataset.to);
+      if (a.dataset.new) { ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; return startPage(null, a.dataset.new); }
+      var tid = a.dataset.id; if (!tid) return;
+      if (/^src_/.test(tid)) { if (!guard()) return; ui.tab = 'sources'; lsSet(TAB_KEY, 'sources'); ui.sel.sources = tid; ui.imp = null; ui.edit = false; return render(); }
+      return openNode(tid);
+    }
+    if (act === 'tool') { ui.tool = a.dataset.v; ui.rv = { shown: false, done: 0 }; render(); return; }
+    if (act === 'tool-new') { ui.tab = 'pages'; lsSet(TAB_KEY, 'pages'); ui.sel.pages = null; ui.q = ''; startPage(null, a.dataset.title); return; }
+    if (act === 'card-flip') { ui.rv = ui.rv || { done: 0 }; ui.rv.shown = !ui.rv.shown; a.classList.toggle('flip', ui.rv.shown); var gr = main.querySelector('.tk-grade'); if (gr) { gr.classList.toggle('wait', !ui.rv.shown); Array.prototype.forEach.call(gr.querySelectorAll('.yes, .no'), function (b) { b.disabled = !ui.rv.shown; }); } return; }
+    if (act === 'card-grade') { var cs = cardStates(); cs[a.dataset.id] = EG.grade(cs[a.dataset.id], a.dataset.ok === '1', Date.now()); lsSet(CARD_KEY + ns, JSON.stringify(cs)); ui.rv = { shown: false, done: ((ui.rv && ui.rv.done) || 0) + 1 }; render(); return; }
+    if (act === 'ec-run') { if (ui.tab !== 'home') { ui.tab = 'home'; } ecRun(); return; }
+    if (act === 'ec-go') {
+      var g = ui.ec && ui.ec.steps[+a.dataset.i] && ui.ec.steps[+a.dataset.i].go; if (!g) return;
+      if (g.tool) { ui.tool = g.tool; ui.rv = { shown: false, done: 0 }; render(); var tb = main.querySelector('.tk-tabs'); if (tb) tb.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (g.mode) { ui.stageMode = g.mode; lsSet(LOOK_KEY, 'engines'); }
+      if (g.tab === 'review') ui.run = 'links';
+      if (g.id) ui.sel[g.tab] = g.id;
+      ui.tab = g.tab; ui.fresh = true; render(); window.scrollTo(0, 0); return;
+    }
+    if (act === 'look') { lsSet(LOOK_KEY, a.dataset.v); render(); return; }
     if (act === 'gview') { lsSet(GVIEW_KEY, a.dataset.v); render(); return; }
+    if (act === 'case') { if ((a.dataset.id || '') !== (ui.caseId || '')) openCase(a.dataset.id || ''); return; }
+    if (act === 'case-reset') { if (ui.caseId) openCase(ui.caseId, true); return; }
     if (act === 'go') {
       if (!guard()) return;
       var dest = a.dataset.to; ui.tab = dest; lsSet(TAB_KEY, dest); ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.imp = null; ui.q = '';
@@ -1404,12 +2065,7 @@
     if (act === 'link-confirm' || act === 'link-reject' || act === 'link-restore') { decideLink(a.dataset.id, act === 'link-confirm' ? 'confirmed' : act === 'link-reject' ? 'rejected' : 'suggested'); return; }
     if (act === 'review-accept' || act === 'review-accept-close') { submitReview(act === 'review-accept' ? 'accept' : 'close'); return; }
     if (act === 'review-reject-all') { if (confirm('拒绝这次整理里所有还没处理的建议？')) submitReview('reject'); return; }
-    if (act === 'open-node') {
-      if (!guard()) return;
-      var nid = a.dataset.id, nt = /^dc_/.test(nid) ? 'decisions' : 'pages';
-      ui.tab = nt; lsSet(TAB_KEY, nt); ui.sel[nt] = nid; ui.ins = null; ui.imp = null; ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = '';
-      render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
-    }
+    if (act === 'open-node') { openNode(a.dataset.id); return; }
     if (act === 'ins-run') { runSynth(a.dataset.engine === 'local'); return; }
     if (act === 'ins-stop') { if (ui.ins && ui.ins.ctl) ui.ins.ctl.abort(); return; }
     if (act === 'ins-review' || act === 'ins-confirm' || act === 'ins-reject' || act === 'ins-draft') {
@@ -1466,6 +2122,13 @@
       return;
     }
     if (act === 'compose') { composePage(); return; }
+    if (act === 'dec-confirm') {
+      var dc = dcache[ui.sel.decisions]; if (!dc || dc.state !== 'Proposed') return;
+      store.put('decision', Object.assign({}, dc, { state: 'Confirmed' }), { baseRev: dc.rev, reason: '确认决定' }).then(function (res) {
+        toast(res.ok ? '已确认。从现在起只有你能改这条决定' : '没有保存：' + res.error); ui.hist = null; render();
+      });
+      return;
+    }
     if (act === 'edit') { if (tab === 'pages') startPage(cache.pages[ui.sel.pages]); else if (tab === 'insights') startInsight(icache[ui.sel.insights]); else startDecision(dcache[ui.sel.decisions]); return; }
     if (act === 'cancel') { if (!guard()) return; ui.edit = false; ui.draft = null; ui.dirty = false; render(); return; }
     if (act === 'save') { if (tab === 'pages') savePage(); else if (tab === 'insights') saveInsight(); else saveDecision(); return; }
@@ -1498,11 +2161,13 @@
         p = M.clone(p);
         main.querySelectorAll('[data-perm]').forEach(function (c) { var m = c.dataset.perm; p.modules[m] = p.modules[m] || {}; p.modules[m][c.dataset.a] = c.checked; });
         p.allowAI = $('lk-allow-ai').checked;
+        p.autoLink = $('lk-auto-link').checked;
+        lsSet(AUTO_KEY + ns, $('lk-auto-write').checked ? '1' : '0');
         var eng = main.querySelector('input[name="lk-engine"]:checked'); lsSet(ENGINE_KEY, eng && eng.value === 'cloud' ? 'cloud' : null);
         p.maxCallsPerRun = Math.max(1, Math.min(60, Math.round(+$('lk-max-calls').value || 12)));
         p.maxTokensPerCall = Math.max(500, Math.min(6000, Math.round(+$('lk-max-tokens').value || 3000)));
         return store.savePermissions(p);
-      }).then(function (res) { toast(res.ok ? (res.noop ? '已保存' : '权限已保存') : '保存失败：' + res.error); render(); });
+      }).then(function (res) { toast(res.ok ? '设置已保存' : '保存失败：' + res.error); render(); });
     }
   });
   $('lk-ask').addEventListener('submit', function (e) { e.preventDefault(); var i = $('lk-ask-q'); ask(i.value); i.value = ''; i.blur(); });
@@ -1545,12 +2210,78 @@
   window.addEventListener('online', function () { if (store && cloudOn) store.pull().then(function (n) { if (n) render(); }); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && store && cloudOn && !ui.edit) store.pull().then(function (n) { if (n) render(); }); });
 
+  // ================================================================== Slow Lane: links looked for while the page is open and idle
+  /* Not more often than the lanes allow, only when the knowledge changed, never while the user is typing, editing or
+     running something themselves. What it finds waits in 审核 like every other suggestion. */
+  var LN = window.MinestLKLanes, slowBusy = false, SLOW_KEY = 'minest.lk.slow.', lastTouch = Date.now(), SLOW_IDLE = 20000;
+  ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { lastTouch = Date.now(); }, { passive: true, capture: true }); });
+  function slowState() { try { return JSON.parse(lsGet(SLOW_KEY + ns) || 'null'); } catch (e) { return null; } }
+  function slowNote() {
+    var st = slowState();
+    return st && st.at ? ' 上一次后台整理：' + when(st.at) + (st.engine === 'cloud' ? ' · Minest AI' : ' · 本机') + (st.found ? ' · 提出 ' + st.found + ' 条' : ' · 没有新的建议') + '。' : '';
+  }
+  function slowTick() {
+    if (!LN || !KL || !store || slowBusy || ui.caseId || document.visibilityState !== 'visible' || ui.edit || ui.dirty) return;
+    if ((ui.link && ui.link.running) || (ui.ins && ui.ins.running) || (ui.ingest && ui.ingest.running) || ui.insBusy || ui.composing) return;
+    if (Date.now() - lastTouch < SLOW_IDLE) return;
+    var st = store, name = ns;
+    slowBusy = true;
+    LN.slowRun(st, slowState(), { transport: transport, local: isLocal() }).then(function (res) {
+      if (!res.ran) return;
+      var rp = res.rep, fine = rp.status !== 'failed' && rp.status !== 'stopped';
+      // a run that failed is tried again later; one that went through is not repeated until something changes
+      lsSet(SLOW_KEY + name, JSON.stringify({ at: Date.now(), sig: fine ? res.sig : '', found: rp.suggested.length, engine: res.engine }));
+      if (st !== store || !rp.suggested.length) return;
+      paintReviewCount(); postStats();
+      toast('后台整理：发现 ' + rp.suggested.length + ' 条可能的关联，在“审核”里等你确认');
+      if (ui.tab === 'review' && ui.run === 'links' && !ui.dirty) render();
+    }, function () {}).then(function () { slowBusy = false; });
+  }
+  setInterval(slowTick, 15000);
+
+  // ================================================================== Fast Lane: "记为决定" from a Minest AI conversation
+  /* The words are kept at once as a source, and a decision is written from them in state Proposed (lk-lanes.js).
+     Asked by Minest's own page (the same site: MinestLivingKnowledge.capture) it is saved straight away. Arriving in a
+     link (#capture=…, how the app opens this page) it is shown first and saved when the user says so — a link can come
+     from anywhere, and nothing is written into the knowledge on a link's word alone. */
+  function doCapture(payload) {
+    if (!LN || !store) return Promise.resolve({ ok: false, error: '个人知识库还没有打开' });
+    // what is recorded from a conversation belongs to the user's own knowledge, never to a case
+    lsSet(CASE_SEEN, '1');
+    return Promise.resolve(casePending).then(function () { return ui.caseId ? openMine() : null; }).then(function () { return LN.capture(store, payload); }).then(function (res) {
+      if (!res.ok) { toast('没有记下来：' + res.error); return res; }
+      ui.tab = 'decisions'; lsSet(TAB_KEY, 'decisions'); ui.sel.decisions = res.decision.id;
+      ui.edit = false; ui.draft = null; ui.dirty = false; ui.hist = null; ui.cmp = null; ui.q = ''; ui.imp = null; ui.ins = null;
+      render(); window.scrollTo(0, 0);
+      toast(res.existed ? '这段话之前已经记过，已为你打开那条决定' : '已记下：原话存为来源，决定先标为“提议中”，你确认后才算数');
+      return res;
+    }, function (e) { toast('没有记下来：' + (e && e.message || e)); return { ok: false, error: String(e && e.message || e) }; });
+  }
+  function offerCapture() {
+    var p = LN && LN.decode(location.hash);
+    if (!p) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    var b = $('lk-banner'), text = p.text.replace(/\s+/g, ' ').trim();
+    b.innerHTML = '<p><b>记为决定？</b> 来自 Minest AI 对话：“' + esc(text.length > 220 ? text.slice(0, 219) + '…' : text) + '”' + (p.cut ? '（太长，后面的部分没有带过来）' : '') + '</p>' +
+      '<button type="button" class="lk-btn" data-act="cap-yes">记下来</button><button type="button" class="lk-btn ghost" data-act="cap-no">不记</button>';
+    b.hidden = false; b.dataset.cap = '1';
+    b.onclick = function (e) {
+      var a = e.target.closest('[data-act]'); if (!a) return;
+      b.hidden = true; b.onclick = null; delete b.dataset.cap;
+      if (a.dataset.act === 'cap-yes' && guard()) doCapture(p);
+      if (user) offerGuest();
+    };
+  }
+
   // ================================================================== start: this device's last account first (works offline), then the sign-in
-  openStore(lsGet(LAST_UID) || 'guest', null).then(startFirebase);
+  openStore(lsGet(LAST_UID) || 'guest', null).then(function () { offerCapture(); return startFirebase(); });
+  window.addEventListener('hashchange', offerCapture);
   window.MinestLivingKnowledge = { store: function () { return store; }, access: function (module) { return store && store.access(module); },
     // for Minest's Knowledge page, which shows this page inside itself
     go: function (tab) { if (!store || !guard()) return false; ui.dirty = false; if (ui.tab === tab) { ui.edit = false; ui.draft = null; render(); } else setTab(tab); window.scrollTo(0, 0); return true; },
     canLeave: function () { return guard(); },
+    // Fast Lane, from Minest's own page: { text, context, role, at } → kept at once (see doCapture)
+    capture: function (payload) { if (!store || !guard()) return Promise.resolve({ ok: false, error: '还有没保存的修改' }); return doCapture(payload); },
     find: ask, ask: function (q) { $('lk-ask-q').value = q; askAI(q); window.scrollTo(0, 0); },
     stats: stats, setTheme: function (t) { if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); } };
 })();

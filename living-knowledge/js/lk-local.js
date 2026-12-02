@@ -18,6 +18,7 @@
   var STOP = set('a about above after again against all also am among amongst an and any are as at be because been before being below between both but by can cannot could did do does doing down during each either else ever every few for from further get gets got had has hath have having he her here hers him his how however i if in indeed into is it its itself just let may me might more most much must my neither no nor not now of off on once one only or other ought our ours out over own same shall she should so some such than that the their theirs them themselves then there therefore these they this those through thus to too under until up upon us very was we were what when whenever where which while who whom whose why will with within without would yet you your');
   // too general to be a page of their own
   var WEAK = set('thing way part case time kind number lot form many new good great long full first second last another different several various whole general certain present former necessary free example use make take give become come say well even still less year day end fact point object world history cause');
+  var CJK_WEAK = set('怎样 什么 如何 哪些 为什么 多少 学生 老师 教师 人们 我们 他们 自己 内容 过程 部分 方面 方式 能力 规则 问题 情况 时候 地方 东西 重要 常见 基本 简单 具体 动手 抽象 发展 单独 通过 提出 认为 说明 需要 可以 应该 学会 帮助 决定 影响 使用 进行 包括 分为 称为 叫做 一个 一种 一些 每个 各个 不同 相同 一起 之后 之前 其中 例如 比如 备考 笔记 大纲 误区 旧版 旧资料 科目 考试');
   var CJK_STOP = '的了是在和与及或也都就而但这那之以于对被把将很更最没我你他她它们个着过地得所并且吗呢啊吧其为';
   var CJK = /[\u3400-\u9fff]/;
   var NEG_EN = /\b(not|no|never|cannot|neither|nor|without)\b|n't\b/gi, NEG_ZH = /[不没無无非未]/g;
@@ -114,7 +115,7 @@
     }
     return out;
   }
-  function concepts(sents, title) {
+  function concepts(sents, title, knownPages) {
     var flat = sents.map(function (s) { return s.text; }).join(' \n ').replace(/[ \t]+/g, ' ');
     var small = sents.length <= 12, cands = [];
     var uni = {};
@@ -159,6 +160,48 @@
       words.push({ title: cap(forms[0]), key: st, stem: st, stems: [st], count: u.count, weight: u.count * (u.cap ? 1.3 : 1), first: u.first,
         aliases: Object.keys(u.forms).filter(function (f) { return f !== forms[0]; }).map(cap).slice(0, 4) });
     });
+    // Structured headings, bullet key-terms, and explicit Chinese definition subjects
+    var struct = {}, curSec = '', structCount = 0;
+    var cleanTerm = function (raw) {
+      var t = String(raw || '').replace(/^[#\-*·•\d.)、\s“"「]+|[”"」\s]+$/g, '').replace(/（[^）]*）|\([^)]*\)$/g, '').replace(/^(?:其实|另外|但是|不过|并且|而且|例如|比如|其中|旧版笔记写|曾误记)\s*/, '').trim();
+      if (t.length < 2 || t.length > 14 || CJK_WEAK[t] || /^[的了是在有和或与及不没很更最]/.test(t) || /[，。！？；：,.!?;:]/.test(t)) return '';
+      return t;
+    };
+    var addStruct = function (raw, boost, kindHint, sIdx) {
+      var t = cleanTerm(raw); if (!t) return '';
+      var st = struct[t] || (struct[t] = { g: t, count: 0, boost: 0, first: sIdx, kindHint: kindHint || '' });
+      st.count++; st.boost += boost; if (kindHint && !st.kindHint) st.kindHint = kindHint;
+      structCount++;
+      return t;
+    };
+    sents.forEach(function (s) {
+      var line = s.text.trim();
+      var hm = /^(?:#{1,4}\s+|第?[一二三四五六七八九十\d]+[、.．章节部分]\s*|科目[一二三四五六七八九十\d]+[:：]\s*)(.+)$/.exec(line);
+      if (hm && line.length <= 42 && !/[。！？!?]$/.test(line)) {
+        var rawH = hm[1].replace(/[:：].*$/, '');
+        if (/^#/.test(line) && /大纲|笔记|总结|概述|讲义/.test(rawH)) return;
+        var ht = addStruct(rawH, 9, 'topic', s.i);
+        if (ht) { curSec = ht; s.isHeading = ht; }
+        return;
+      }
+      if (curSec) s.sec = curSec;
+      var bm = /^(?:[-*·•]|\d+[.)、])\s*([A-Za-z0-9\u3400-\u9fff][A-Za-z0-9\u3400-\u9fff\s、-]{1,13}?)\s*[:：]\s*(.{4,})$/.exec(line);
+      if (bm) {
+        var bt = addStruct(bm[1], 3.4, 'concept', s.i);
+        if (bt) s.bulletTerm = bt;
+      }
+      var dm = /^(?:[-*·•]\s*)?([A-Za-z0-9\u3400-\u9fff][A-Za-z0-9\u3400-\u9fff\s、-]{1,14}?)\s*(?:是指|指的是|是一种|是一个|是把|是决定|是连接|是听出|是读得|是字母|是从|是德州|是资源|是岩石|是隔|建立在|分成五个|是\s*EC-6)/.exec(line);
+      if (dm) {
+        var dt = cleanTerm(dm[1]);
+        if (dt && CJK.test(dt) && !/[的了在或也都就而但这那之以于对被把将我你他她]/.test(dt)) addStruct(dt, 5, 'concept', s.i);
+      }
+    });
+    // existing wiki pages mentioned in this source are recognised so new notes attach to them instead of splitting into substrings
+    (Array.isArray(knownPages) ? knownPages : []).forEach(function (p) {
+      var pt = p && String(p.title || '').trim();
+      if (pt && pt.length >= 2 && flat.indexOf(pt) >= 0 && CJK.test(pt)) addStruct(pt, 5.5, p.type || '', 0);
+    });
+
     // Chinese: strings of 2–6 characters that come back, the longest form of each
     var zh = {}, zhChars = 0;
     sents.forEach(function (s) {
@@ -166,34 +209,51 @@
         zhChars += run.length;
         run.split(new RegExp('[' + CJK_STOP + ']')).forEach(function (seg) {
           for (var n = 2; n <= 6; n++) for (var i = 0; i + n <= seg.length; i++) {
-            var g = seg.slice(i, i + n), z = zh[g] || (zh[g] = { g: g, count: 0, first: s.i });
+            var g = seg.slice(i, i + n);
+            if (CJK_WEAK[g]) continue;
+            var z = zh[g] || (zh[g] = { g: g, count: 0, first: s.i });
             z.count++;
           }
         });
       });
     });
-    var zhList = Object.keys(zh).map(function (g) { return zh[g]; }).filter(function (z) { return z.count >= (zhChars > 3000 ? 3 : 2); })
-      .sort(function (a, b) { return b.g.length - a.g.length || b.count - a.count || a.first - b.first; });
+    Object.keys(struct).forEach(function (t) {
+      var st = struct[t], hits = flat.split(t).length - 1;
+      var z = zh[t] || (zh[t] = { g: t, count: Math.max(st.count, hits), first: st.first });
+      z.count = Math.max(z.count, st.count, hits);
+      z.boost = (z.boost || 0) + st.boost;
+      z.kindHint = st.kindHint || z.kindHint;
+      z.structured = true;
+    });
+    var zhList = Object.keys(zh).map(function (g) { return zh[g]; }).filter(function (z) { return z.structured || z.count >= (zhChars > 3000 ? 3 : 2); })
+      .sort(function (a, b) { return ((b.structured ? 2 : 0) - (a.structured ? 2 : 0)) || b.g.length - a.g.length || (b.count + (b.boost || 0)) - (a.count + (a.boost || 0)) || a.first - b.first; });
     var zhKept = [];
     zhList.forEach(function (z) {
       var clash = zhKept.some(function (k) {
-        if (k.g.indexOf(z.g) >= 0) return z.count <= k.count + 1;
-        if (k.count !== z.count) return false;
+        if (k.g.indexOf(z.g) >= 0) return z.kindHint !== 'topic' && (!z.structured || k.structured) && z.count <= k.count + 2;
+        if (z.g.indexOf(k.g) >= 0) return false;
+        if (k.count !== z.count || z.structured) return false;
         for (var i = 0; i < z.g.length - 1; i++) if (k.g.indexOf(z.g.slice(i, i + 2)) >= 0) return true;
         return false;
       });
       if (!clash) zhKept.push(z);
     });
-    zhKept.forEach(function (z) { words.push({ title: z.g, key: z.g, zh: true, stems: [z.g], count: z.count, weight: z.count * Math.sqrt(z.g.length), first: z.first, aliases: [] }); });
+    // drop short 2-char fragments that only appeared inside a structured compound
+    zhKept = zhKept.filter(function (z) {
+      if (z.structured || z.g.length > 2) return true;
+      var sub = zhKept.filter(function (k) { return k !== z && k.g.length > z.g.length && k.g.indexOf(z.g) >= 0; }).reduce(function (n, k) { return n + k.count; }, 0);
+      return z.count - sub >= 2;
+    });
+    zhKept.forEach(function (z) { words.push({ title: z.g, key: z.g, zh: true, structured: !!z.structured, kindHint: z.kindHint || '', stems: [z.g], count: z.count, weight: z.count * Math.sqrt(z.g.length) + (z.boost || 0), first: z.first, aliases: [] }); });
 
     var tn = norm(title);
     var all = phrases.concat(words);
     all.forEach(function (c) { if (tn && tn.indexOf(c.zh ? c.key : c.title.toLowerCase()) >= 0) c.weight *= 1.2; });
     all.sort(function (a, b) { return b.weight - a.weight || a.first - b.first; });
-    var k = Math.max(5, Math.min(12, Math.round(sents.length / 2.2)));
+    var k = structCount ? Math.max(8, Math.min(26, Math.round(sents.length * 0.78))) : Math.max(5, Math.min(12, Math.round(sents.length / 2.2)));
     all = all.slice(0, k);
     all.forEach(function (c) {
-      c.type = /^(King|Queen|President|Prince|Princess|Mr|Mrs|Dr)\b/.test(c.title) ? 'person' : /(War|Revolution|Battle|Treaty)$|(战争|革命|运动|会议|事件|起义)$/.test(c.title) ? 'event' : 'concept';
+      c.type = c.kindHint || (/^(King|Queen|President|Prince|Princess|Mr|Mrs|Dr)\b/.test(c.title) ? 'person' : /(War|Revolution|Battle|Treaty)$|(战争|革命|运动|会议|事件|起义)$/.test(c.title) ? 'event' : /(教学|方法|策略|原则|复习|练习)$/.test(c.title) ? 'howto' : 'concept');
       c.mentions = sents.filter(function (s) { return mentions(c, s); }).map(function (s) { return s.i; });
     });
     return all.filter(function (c) { return c.mentions.length; });
@@ -242,62 +302,96 @@
   }
   function pickClaims(sents, cons) {
     var skipped = { short: 0, noConcept: 0 };
+    var hasStruct = cons.some(function (c) { return c.structured; });
     var ok = sents.filter(function (s) {
+      if (s.isHeading) { skipped.short++; return false; }
       var zh = CJK.test(s.text), len = s.text.length;
-      if (len < (zh ? 10 : 30) || Object.keys(s.terms).length < 3) { skipped.short++; return false; }
+      if (len < (zh ? 9 : 30) || Object.keys(s.terms).length < (zh && s.bulletTerm ? 2 : 3)) { skipped.short++; return false; }
       if (!cons.some(function (c) { return c.mentions.indexOf(s.i) >= 0; })) { skipped.noConcept++; return false; }
       return true;
     });
-    var take = Math.min(25, Math.max(5, Math.round(ok.length * 0.55)));
+    var capMax = hasStruct ? 32 : 25;
+    var take = Math.min(capMax, Math.max(5, Math.round(ok.length * (hasStruct ? 0.75 : 0.55))));
     var sorted = ok.slice().sort(function (a, b) { return b.score - a.score || a.i - b.i; });
     var top = sorted.slice(0, take), load = {}, owner = {};
     var has = function (c, s) { return c.mentions.indexOf(s.i) >= 0; };
-    // a sentence goes to the strongest concept it names; a concept that has nothing yet goes first, so pages fill evenly
-    var want = function (c) { return load[c.title] ? c.weight / (1 + load[c.title] * 0.45) : c.weight * 4; };
+    // a sentence that starts by defining a concept belongs to that concept first
+    var subjectBoost = function (c, s) {
+      if (s.bulletTerm === c.title) return 100;
+      var idx = s.text.indexOf(c.title);
+      return idx >= 0 && idx <= 3 ? 2.4 : 1;
+    };
+    var want = function (c, s) { return (load[c.title] ? c.weight / (1 + load[c.title] * 0.45) : c.weight * 4) * subjectBoost(c, s); };
     top.forEach(function (s) {
-      var c = cons.filter(function (x) { return has(x, s); }).sort(function (x, y) { return want(y) - want(x); })[0];
+      var c = cons.filter(function (x) { return has(x, s); }).sort(function (x, y) { return want(y, s) - want(x, s); })[0];
       owner[s.i] = c; load[c.title] = (load[c.title] || 0) + 1;
     });
     // every concept keeps at least its own best sentence, so no page starts empty
     cons.forEach(function (c) {
-      if (load[c.title] || top.length >= 25) return;
+      if (load[c.title] || top.length >= capMax) return;
       var s = sorted.filter(function (x) { return has(c, x) && !owner[x.i]; })[0];
       if (s) { top.push(s); owner[s.i] = c; load[c.title] = 1; }
     });
     var best = top.length ? top[0].score : 1;
     var claims = top.map(function (s) {
       var c = owner[s.i];
-      s.pick = true; s.concept = c.title; s.kind = OPINION.test(s.text) ? 'opinion' : DEFINITION.test(s.text) ? 'definition' : 'fact';
-      return { s: s.i, page: c.title, text: claimText(s.text), kind: s.kind, confidence: Math.round((0.6 + 0.35 * s.score / best) * 100) / 100, quote: s.text.slice(0, 200), start: s.start };
+      var cleanLine = s.text.replace(/^(?:[-*·•]|\d+[.)、])\s*/, '');
+      s.pick = true; s.concept = c.title; s.kind = OPINION.test(cleanLine) ? 'opinion' : (DEFINITION.test(cleanLine) || /^[^，。]{2,12}[:：]/.test(cleanLine) || new RegExp('^' + escRe(c.title) + '\\s*是').test(cleanLine)) ? 'definition' : 'fact';
+      return { s: s.i, page: c.title, text: claimText(cleanLine), kind: s.kind, confidence: Math.round((0.6 + 0.35 * s.score / best) * 100) / 100, quote: s.text.slice(0, 200), start: s.start };
     }).sort(function (a, b) { return a.s - b.s; });
     return { claims: claims, skipped: skipped, load: load };
   }
 
-  // ---------------------------------------------------------------- 5 · relations: concepts named in the same sentence
+  // ---------------------------------------------------------------- 5 · relations: concepts named in the same sentence or outline section
+  function classifyRel(text, aTitle, bTitle) {
+    var ia = text.indexOf(aTitle), ib = text.indexOf(bTitle), aFirst = ia >= 0 && (ib < 0 || ia <= ib);
+    var first = aFirst ? aTitle : bTitle, second = aFirst ? bTitle : aTitle;
+    if (/\b(part of|belongs? to)\b|属于|是.{0,12}的一部分|是.{0,16}的第[一二三四五六七八九十1-9]个/i.test(text)) return { from: first, to: second, type: 'part_of' };
+    if (/\b(consists? of|includ\w+)\b|包括|分为.{0,12}(部分|科目|类|组)|分成.{0,12}(部分|科目|类|组)/i.test(text)) return { from: second, to: first, type: 'part_of' };
+    if (/\b(deriv\w+|based on)\b|来自|源于|产生于|建立在.{0,14}之上|依据是|依据就是|基于/i.test(text)) return { from: first, to: second, type: 'derived_from' };
+    if (/\b(applied to|used (?:in|for|to))\b|应用于|用于|用来|都用.{0,12}来/i.test(text)) {
+      var um = /用([^，。]{2,12})(?:来|帮|去)/.exec(text);
+      if (um && um[1].indexOf(second) >= 0) return { from: second, to: first, type: 'applied_to' };
+      return { from: first, to: second, type: 'applied_to' };
+    }
+    if (/\b(supports?|foundation of)\b|是.{0,14}的基础|是连接.{0,14}的桥|有助于|促进/i.test(text)) return { from: first, to: second, type: 'supports' };
+    if (/\b(contradicts?|contrary to)\b|矛盾|相反|不一致/i.test(text)) return { from: aTitle, to: bTitle, type: 'contradicts' };
+    if (/\b(evolved from|replaced)\b|演变自|发展自|取代了/i.test(text)) return { from: first, to: second, type: 'evolved_from' };
+    return { from: aTitle, to: bTitle, type: 'related' };
+  }
   function relate(sents, cons) {
-    var pairs = {};
+    var pairs = {}, byTitle = {};
+    cons.forEach(function (c) { byTitle[c.title] = c; });
+    var addPair = function (a, b, s, boost, forcedType) {
+      if (!a || !b || a.title === b.title) return;
+      var k = a.title < b.title ? a.title + '\u0001' + b.title : b.title + '\u0001' + a.title;
+      var p = pairs[k] || (pairs[k] = { a: a, b: b, n: 0, best: s, forced: null });
+      p.n += boost || 1;
+      if (forcedType && !p.forced) { p.forced = { from: a.title, to: b.title, type: forcedType }; p.best = s; }
+      else if (!p.forced && s.score > p.best.score) p.best = s;
+    };
     sents.forEach(function (s) {
+      if (s.bulletTerm && s.sec && byTitle[s.bulletTerm] && byTitle[s.sec]) addPair(byTitle[s.bulletTerm], byTitle[s.sec], s, 2.5, 'part_of');
       var here = cons.filter(function (c) { return c.mentions.indexOf(s.i) >= 0; });
       for (var i = 0; i < here.length; i++) for (var j = i + 1; j < here.length; j++) {
         var a = here[i], b = here[j];
-        if (a.key.indexOf(b.key) >= 0 || b.key.indexOf(a.key) >= 0) continue;
-        var k = a.title < b.title ? a.title + '\u0001' + b.title : b.title + '\u0001' + a.title;
-        var p = pairs[k] || (pairs[k] = { a: a, b: b, n: 0, best: s });
-        p.n++; if (s.score > p.best.score) p.best = s;
+        if (!a.structured && !b.structured && (a.key.indexOf(b.key) >= 0 || b.key.indexOf(a.key) >= 0)) continue;
+        addPair(a, b, s, 1, null);
       }
     });
+    var limit = cons.some(function (c) { return c.structured; }) ? 24 : 15;
     return Object.keys(pairs).map(function (k) { return pairs[k]; })
-      .sort(function (x, y) { return y.n * Math.min(y.a.weight, y.b.weight) - x.n * Math.min(x.a.weight, x.b.weight); }).slice(0, 15)
+      .sort(function (x, y) { return ((y.forced ? 4 : 0) + y.n * Math.min(y.a.weight, y.b.weight)) - ((x.forced ? 4 : 0) + x.n * Math.min(x.a.weight, x.b.weight)); }).slice(0, limit)
       .map(function (p) {
-        var t = p.best.text, type = /\b(part of|belongs? to|consists? of|includ\w+)\b|包括|属于|组成/i.test(t) ? 'part_of' : /\bderiv\w+\b|来自|源于|产生于/i.test(t) ? 'derived_from' : 'related';
+        var rel = p.forced || classifyRel(p.best.text, p.a.title, p.b.title);
         p.best.rel = true;
-        return { from: p.a.title, to: p.b.title, type: type, n: p.n, s: p.best.i, quote: p.best.text.slice(0, 200), start: p.best.start };
+        return { from: rel.from, to: rel.to, type: rel.type, n: p.n, s: p.best.i, quote: p.best.text.slice(0, 200), start: p.best.start };
       });
   }
 
-  function analyze(text, title) {
+  function analyze(text, title, knownPages) {
     var sents = sentences(text).map(readWords);
-    var cons = concepts(sents, title);
+    var cons = concepts(sents, title, knownPages);
     rank(sents, cons);
     var picked = pickClaims(sents, cons);
     // a concept none of whose sentences could be kept would be an empty page: it is left out
@@ -319,7 +413,7 @@
     input = input || {};
     var text = String(input.text || ''), offset = Math.max(0, Math.floor(Number(input.offset) || 0));
     if (text.trim().length < 20) throw new Error('这段文字太短，整理不出内容');
-    var a = analyze(text, input.title);
+    var a = analyze(text, input.title, input.pages);
     var known = {};
     (Array.isArray(input.pages) ? input.pages : []).forEach(function (p) {
       if (!p || !/^pg_/.test(p.id || '')) return;
@@ -333,18 +427,20 @@
       return { title: hit ? hit.title : c.title, type: c.type, aliases: c.aliases.slice(0, 8), summary: bestS ? claimText(clip(bestS.text, 400)) : '', matchPageId: hit ? hit.id : '' };
     });
     var titleOf = {}; a.concepts.forEach(function (c, i) { titleOf[c.title] = outConcepts[i].title; });
+    var numUnit = function (s) { var m = /(\d+(?:\.\d+)?)\s*(题|分钟|小时|天|周|年|个|%|％)/.exec(s); return m ? [m[1], m[2]] : null; };
     var old = (Array.isArray(input.claims) ? input.claims : []).filter(function (c) { return c && /^cl_/.test(c.id || ''); })
-      .map(function (c) { return { id: c.id, text: String(c.text || ''), terms: termsOf(c.text), neg: negations(String(c.text || '')) }; });
+      .map(function (c) { var tx = String(c.text || ''); return { id: c.id, page: String(c.page || ''), text: tx, terms: termsOf(tx), neg: negations(tx), num: numUnit(tx) }; });
     var outClaims = a.claims.map(function (c) {
-      var ts = termsOf(c.text), neg = negations(c.text), same = '', against = '';
+      var ts = termsOf(c.text), neg = negations(c.text), nu = numUnit(c.text), same = '', against = '', why = '', pg = norm(titleOf[c.page]);
       old.forEach(function (o) {
-        var v = overlap(ts, o.terms);
-        if (v >= 0.85 && o.neg === neg && !same) same = o.id;
-        else if (v >= 0.55 && o.neg !== neg && !against) against = o.id;
+        var v = overlap(ts, o.terms), samePage = pg && pg === norm(o.page);
+        if (v >= 0.85 && o.neg === neg && (!nu || !o.num || nu[0] === o.num[0]) && !same) same = o.id;
+        else if (v >= 0.55 && o.neg !== neg && !against) { against = o.id; why = '两句话说的几乎是同一件事，但一句肯定、一句否定'; }
+        else if (samePage && v >= 0.45 && nu && o.num && nu[1] === o.num[1] && nu[0] !== o.num[0] && !against) { against = o.id; why = '两句话对同一项给出了不同的数字（' + nu[0] + nu[1] + ' vs ' + o.num[0] + o.num[1] + '）'; }
       });
       return { page: titleOf[c.page], pageId: pageOf[c.page], text: c.text, kind: c.kind, confidence: c.confidence,
         evidence: { start: offset + c.start, end: offset + c.start + c.quote.length, quote: c.quote },
-        sameAsClaimId: same, contradictsClaimId: against, why: against ? '两句话说的几乎是同一件事，但一句肯定、一句否定' : '' };
+        sameAsClaimId: same, contradictsClaimId: against, why: why };
     });
     var outRelations = a.relations.map(function (r) {
       return { from: titleOf[r.from], fromPageId: pageOf[r.from], to: titleOf[r.to], toPageId: pageOf[r.to], type: r.type,
