@@ -203,7 +203,7 @@
       if (state === 'dive') shutter.style.opacity = ease(Math.max(0,(q-.88)/.12));
     } else {
       const q = state === 'dive' ? ease((elapsed-2.32)/(4.65-2.32)) : 1;
-      if (strikeView) look(.47,2.28,tall ? 1.11 : .81,.092,2.103,.065);
+      if (strikeView) look(.47,2.28,tall ? Math.max(1.11,.66/camera.aspect) : .81,tall ? .16 : .092,2.103,.065);
       else look(lerp(.39,.47,q), lerp(2.28,1.80,q), lerp(.63,tall ? 2.41 : 1.75,q),
         lerp(0,tall ? 0 : -.23,q),lerp(2.06,1.759,q),-.025);
       focus = camera.position.distanceTo(target);

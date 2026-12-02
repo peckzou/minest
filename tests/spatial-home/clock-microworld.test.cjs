@@ -147,7 +147,7 @@ console.log('clock optics: horizontal/vertical DOF and bloom use reduced targets
 
 const controls = new Map();
 const reducedMotion = { matches: true, addEventListener() {} };
-let frame, renderedScene;
+let frame, renderedScene, renderedCamera;
 const browserThree = { ...T, PMREMGenerator: class {
   fromScene() { return { texture: null }; }
   dispose() {}
@@ -156,9 +156,11 @@ const browserThree = { ...T, PMREMGenerator: class {
   capabilities = {};
   setPixelRatio() {}
   setSize() {}
-  render(scene) {
+  render(scene, camera) {
     renderedScene = scene;
+    renderedCamera = camera;
     scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
   }
 } };
 const browser = {
@@ -183,3 +185,13 @@ controls.get('#strike').click();
 frame(1300);
 assert.equal(controls.get('#pause').textContent,'暂停','explicit demo starts the mechanism');
 assert.ok(renderedScene.getObjectByName('Strike • pin wheel').rotation.z < 0,'strike advances without pressing resume');
+const hammerHead = renderedScene.getObjectByName('Hammer and pin-lift tail').children.at(-1);
+const vertices = hammerHead.geometry.getAttribute('position');
+const vertex = new T.Vector3();
+for (let step = 1; step <= 19; step++) {
+  frame(1300 + step*150);
+  for (let i = 0; i < vertices.count; i++) {
+    vertex.fromBufferAttribute(vertices,i).applyMatrix4(hammerHead.matrixWorld).project(renderedCamera);
+    assert.ok(Math.abs(vertex.x)<.98 && Math.abs(vertex.y)<.98,'hammer head stays inside a 390 × 844 frame');
+  }
+}
