@@ -4610,7 +4610,7 @@ craftSetup = installCraftSetup({ THREE, scene, M, std, canvasTex, mesh, B, C, V,
 /* 2.0: the holo workspace drives the same production state with light controls instead of the room's hardware */
 const HOLO_COLORS = ['#42d7ff', '#ff5a2a', '#ffb24e', '#52ff9a', '#c77dff', '#ff4f8b', '#f4f1e6'];
 const holoWork = { fab: false, total: 0, color: 0 };
-function holoWord() { return (flow.draft.trim() || cur.buf.text || 'MINEST').slice(0, MAX_WORD); }
+function holoWord() { const t = targetEntry(); return (flow.draft.trim() || cur.buf.text || (t && t.word) || 'MINEST').slice(0, MAX_WORD); }
 function holoAction(id) {
   const st = craftSetup.state, STEP = { material: 0, font: 1, color: 2 };
   if (holoWork.fab) { notice('正在制作，请稍候'); return; }
