@@ -356,6 +356,7 @@ body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
 #wsSwitch button.on{color:#06131a;background:var(--g)}
 @media (hover:hover){#wsSwitch button:not(.on):hover{color:var(--ink)}}
 @media (pointer:coarse){#wsSwitch button{min-height:34px;padding:0 13px}}
+@media (max-width:560px){#viewBtn{position:relative;top:38px}}
 body.ws-wood{--ink:#f1e7d8;--dim:rgba(241,231,216,.52);--faint:rgba(241,231,216,.16);--g:#ff5a2a;--panel:rgba(18,12,8,.76);--warn:#ffb36b}
 body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow{display:none!important}
 </style>
@@ -4114,11 +4115,11 @@ for (const m of Object.values(MODES)) $('modes').append(btn(m.label, () => setMo
 /* ───────────── Touchscreen Console Zone Camera Quick-Focus Bar (#deskFocus) ───────────── */
 const DESK_ZONES = {
   all:     { id: 'all',     label: '全景总览' },
-  setup:   { id: 'setup',   label: '制作步骤',   look: V(3.72, 1.02, 1.62), eye: V(3.72, 1.86, 3.05) },
+  setup:   { id: 'setup',   label: '制作步骤',   look: V(3.72, 1.02, 1.62), eye: V(3.72, 1.86, 3.05), wide: 1.9 },
   mode:    { id: 'mode',    label: '模式总控台', look: V(0.96, TOP_Y + 0.12, 0.44),  eye: V(1.16, TOP_Y + 0.96, 1.62) },
   palette: { id: 'palette', label: '调色盘',     look: V(2.08, TOP_Y + 0.10, 0.64),  eye: V(2.32, TOP_Y + 0.88, 1.68) },
   type:    { id: 'type',    label: '打字台',     look: V(0.04, TOP_Y + 0.16, -0.06), eye: V(0.86, TOP_Y + 0.74, 0.98) },
-  tools:   { id: 'tools',   label: '工具墙',     look: V(-4.82, 1.5, -1.3), eye: V(-4.3, 1.8, 2.5) },
+  tools:   { id: 'tools',   label: '工具墙',     look: V(-4.82, 1.5, -1.3), eye: V(-4.3, 1.8, 2.5), wide: 1.5 },
 };
 function setDeskZone(zId) {
   if (!DESK_ZONES[zId]) zId = 'all';
@@ -4218,12 +4219,12 @@ function updateCamera(dt, time) {
   cam.zw = clamp((cam.zw || 0) + (wantZone - (cam.zw || 0)) * (1 - Math.exp(-dt * 7.5)), 0, 1);
   if (cam.zw > 0.002 && dzSpec && dzSpec.look) {
     const zw = sm(cam.zw);
-    const pk = portrait > 0 ? 1 + portrait * 0.55 : 1;
+    const pk = portrait > 0 ? 1 + portrait * (dzSpec.wide || 0.55) : 1;
     cam.tpT.lerp(dzSpec.look, zw);
     _sf.set(
       dzSpec.eye.x,
-      Math.min(3.05, lerp(dzSpec.look.y, dzSpec.eye.y, pk * 0.96)),
-      Math.min(4.85, dzSpec.look.z + (dzSpec.eye.z - dzSpec.look.z) * pk)
+      Math.min(dzSpec.wide ? 3.6 : 3.05, lerp(dzSpec.look.y, dzSpec.eye.y, pk * 0.96)),
+      Math.min(dzSpec.wide ? 6.4 : 4.85, dzSpec.look.z + (dzSpec.eye.z - dzSpec.look.z) * pk)
     );
     cam.tp.lerp(_sf, zw);
   }
