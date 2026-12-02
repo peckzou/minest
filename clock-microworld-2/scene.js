@@ -158,7 +158,7 @@
     strikeView = !strikeView;
     if (strikeView) {
       clock.demo(mechanism);
-      if (!motion.matches) paused = false;
+      paused = false;
     }
     strike.textContent = strikeView ? '查看整座机芯' : '演示报时';
     pause.textContent = paused ? '继续' : '暂停';

@@ -137,3 +137,42 @@ assert.equal(uniforms(composite).glow.value, bloomY.target.texture);
 assert.equal(renderer.toneMapping, T.ACESFilmicToneMapping);
 console.log('clock micro-world: longcase, trued gear ratios, warning/lift/impact/gather/lock sequence and hourly counts checked');
 console.log('clock optics: horizontal/vertical DOF and bloom use reduced targets; composite retains the sharp image');
+
+const controls = new Map();
+const reducedMotion = { matches: true, addEventListener() {} };
+let frame, renderedScene;
+const browserThree = { ...T, PMREMGenerator: class {
+  fromScene() { return { texture: null }; }
+  dispose() {}
+}, WebGLRenderer: class {
+  shadowMap = {};
+  capabilities = {};
+  setPixelRatio() {}
+  setSize() {}
+  render(scene) {
+    renderedScene = scene;
+    scene.updateMatrixWorld();
+  }
+} };
+const browser = {
+  window: { THREE: browserThree, matchMedia: () => reducedMotion, addEventListener() {} },
+  document: { createElement: () => ({ getContext: () => ctx }), addEventListener() {},
+    querySelector(id) {
+      if (!controls.has(id)) controls.set(id,{ style: {}, addEventListener(type, handler) { this[type] = handler; } });
+      return controls.get(id);
+    }
+  },
+  innerWidth: 390, innerHeight: 844, devicePixelRatio: 1,
+  requestAnimationFrame(callback) { frame = callback; }
+};
+vm.createContext(browser);
+vm.runInContext(source('longcase.js'), browser);
+vm.runInContext(source('scene.js'), browser);
+frame(1000);
+controls.get('#enter').click();
+frame(1150);
+assert.equal(controls.get('#pause').textContent,'继续','reduced motion starts paused');
+controls.get('#strike').click();
+frame(1300);
+assert.equal(controls.get('#pause').textContent,'暂停','explicit demo starts the mechanism');
+assert.ok(renderedScene.getObjectByName('Strike • pin wheel').rotation.z < 0,'strike advances without pressing resume');
