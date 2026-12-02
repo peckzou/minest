@@ -110184,7 +110184,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       ctx.fillStyle = o.color || st.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s, ax, y + size * 0.02);
       return w;
     };
-    function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    function rr(x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
     st.rr = rr;
     st.glow = function (x, y, r, color, a) { var g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r); g.addColorStop(0, rgba(color, a)); g.addColorStop(1, rgba(color, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
     st.mk = function (id, c) { return { id: id, c: c, x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, a: 0, ta: 1, r: 10, delay: 0 }; };
@@ -112240,6 +112240,8 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
       }
     });
   });
+
+  figure.sky = sky; figure.person = person; figure.star = star; figure.gear = gear; figure.lerp = lerp;   // for the thinking models' pictures (tools/toolkit/model-figures.js)
 
   // END MODELS
   return { ids: ids, figure: figure };
