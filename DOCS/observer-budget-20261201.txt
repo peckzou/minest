@@ -1,0 +1,3 @@
+The Knowledge Hub's AI chat capture button added a whole-document observer in c4066698.
+The user and assistant toolbars now attach the same button when they mount, without watching unrelated DOM changes.
+Run python3 tools/knowledge/apply_hub.py to update the app pages and iOS copies.
