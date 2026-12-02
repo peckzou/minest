@@ -538,7 +538,7 @@ export function installGallery(ctx) {
   const _look = V(DOOR.x - 1.1, 1.2, -0.3), _eye = V();
   const view = k => ({ look: _look, eye: _eye.set(_look.x - 1.55 * k, _look.y + 0.75 * k, _look.z + 3.9 * k) });
   /** what a tap can land on: the door and the display — the Gallery panel opens */
-  const pickables = () => { const out = [light, shutter, handle, sign, ...doorParts]; if (state.group) state.group.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
+  const pickables = () => { const out = [light, shutter, sign, ...(handle.visible ? doorParts : doorParts.filter(m => m.parent !== handle))]; if (state.group) state.group.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
   return { sync, update, render, mount, ship, bringBack, dismount, enter, leave, pickables, view,
     get hall() { return { live: hall.live, stands: hall.shown.size + hall.empty.size, displays: hall.shown.size, standing: [...hall.shown.values()].reduce((n, d) => n + d.words.length, 0) }; },
     get state() { const d = bayDisplay(DB.items); return { open: +state.open.toFixed(2), moving: state.moving, bay: d ? { id: d.id, type: d.type, n: d.items.length } : null, standing: state.mounted.size, shipped: galleryDisplays(DB.items).filter(x => x.shipped).length, overlay: !!ov, scenes: scenes() }; } };
