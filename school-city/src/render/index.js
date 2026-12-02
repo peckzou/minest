@@ -5,6 +5,7 @@ import { allStyles, styleVersion } from '../core/style.js';
 import { createLayout } from '../gen/layout.js';
 import { MeshBuilder, parseColor } from '../gen/mesh.js';
 import { seasonOf, weatherOf } from '../life/season.js';
+import { coat } from '../style/coats.js';
 import { GRADE, LOOK } from '../style/look.js';
 import { PALETTE } from '../style/palette.js';
 import { TERRAIN } from '../style/terrain.js';
@@ -547,6 +548,21 @@ export function createTownView(canvas, opts = {}) {
         },
         uPaperAmt: {
             value: 1
+        },
+        uCoat: {
+            value: new THREE.Vector4(0, 1, 1, 0)
+        },
+        uCoatTint: {
+            value: new THREE.Vector3(1, 1, 1)
+        },
+        uCoatLow: {
+            value: new THREE.Vector4(0, 0, 0, 0)
+        },
+        uCoatHigh: {
+            value: new THREE.Vector4(1, 1, 1, 0)
+        },
+        uCoatInk: {
+            value: new THREE.Vector4(0, 0, 0, 0)
         },
         uInk: v3(),
         uTint: v3(),
@@ -1856,6 +1872,14 @@ export function createTownView(canvas, opts = {}) {
             cu.uWobble.value = LOOK.wobble;
             cu.uBoil.value = LOOK.boil;
             cu.uPaperAmt.value = LOOK.paper;
+            {
+                const c = coat();
+                cu.uCoat.value.set(c.id === 'original' ? 0 : 1, c.sat, c.contrast, c.wash);
+                cu.uCoatTint.value.set(...c.tint);
+                cu.uCoatLow.value.set(...c.low, c.duo);
+                cu.uCoatHigh.value.set(...c.high, c.inkTone);
+                cu.uCoatInk.value.set(...c.ink ?? c.low, c.ink ? 1 : 0);
+            }
             cu.uInk.value.set(...grade.ink);
             cu.uTint.value.set(...grade.tint);
             cu.uLift.value.set(...grade.lift);

@@ -217,3 +217,24 @@ console.log('wiki map: ok');
   assert(fs.existsSync(path.join(R, 'philosophers-island/philosophers.html')), 'the Philosophers’ Island page is in the repo');
 }
 console.log('philosophy models: ok');
+
+// ---------------------------------------------------------------- 思维模型 + 概念工具 (2026-12: +100 models, 100 concept cards)
+{
+  const D = rd('tools/toolkit/data/models.json'), Z = rd('tools/toolkit/i18n/zh.json').strings;
+  const MS = D.models, CS = D.concepts || [], mid = new Set(MS.map(m => m.id)), cid = new Set(CS.map(c => c.id));
+  assert(MS.length >= 106 && mid.size === MS.length, 'models: at least 106, unique ids');
+  assert(CS.length >= 100 && cid.size === CS.length, 'concepts: at least 100, unique ids');
+  const IN = new Set(['text', 'list', 'multi', 'choice', 'matrix', 'links', 'cases']);
+  MS.forEach(m => {
+    const st = new Set(m.steps.map(s => s.id));
+    m.steps.forEach(s => assert(IN.has(s.input), m.id + '/' + s.id + ' input'));
+    m.result.forEach(r => assert(st.has(r.from), m.id + ' result from ' + r.from));
+    const shown = [m.title, m.principle, m.limits].concat(...m.steps.map(s => [s.title, s.prompt].concat((s.options || []).map(o => o[1]), Array.isArray(s.cols) ? s.cols : [])), m.result.map(r => r.label), (m.rules || []).map(r => r.say));
+    shown.forEach(t => assert(Z[t], m.id + ': no Chinese for “' + t + '”'));
+  });
+  CS.forEach(c => {
+    ['title', 'definition', 'example', 'use', 'misuse'].forEach(k => assert(c[k] && c[k].en && c[k].zh, c.id + ' ' + k));
+    (c.related || []).forEach(r => assert(cid.has(r) || mid.has(r), c.id + ' related ' + r));
+  });
+}
+console.log('models + concepts: ok');

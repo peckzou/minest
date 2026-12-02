@@ -115,3 +115,37 @@ t('the open world: every blueprint is a toolbox tool with a reason for each part
   n++; console.log('ok ' + n + ' direct sync into Personal Knowledge Base 5.0 (MinestLKStore) passes planWrite');
   console.log('\n' + n + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// ---- the tools' pictures (quest-figures.js): one for every tool, a beacon for every step, and the island's own copy of the stage
+(() => {
+  const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), dir = path.join(__dirname, '..');
+  const made = []; const win = { MinestFxStage: { model: (id) => made.push(id) }, MinestFxModels: { figure: Object.assign(() => ({}), { sky() {}, person() {}, star() {}, gear() {}, lerp() {} }) } };
+  new Function('window', fs.readFileSync(path.join(dir, 'quest-figures.js'), 'utf8').replace("typeof window !== 'undefined' ? window : this", 'window'))(win);
+  const src = fs.readFileSync(path.join(dir, 'quest-figures.js'), 'utf8');
+  t('every tool of the toolbox has a picture, with a beacon for each of its steps', () => {
+    Data.TOOLS.forEach((tool) => {
+      assert.ok(win.PIQuestFigures.has(tool.id), 'no picture for ' + tool.id);
+      const head = src.split("tool('" + tool.id + "'")[1].split('draw:')[0].split('spots:')[1];
+      assert.deepStrictEqual([...head.matchAll(/id: '([^']+)'/g)].map((x) => x[1]).sort(), tool.steps.map((s) => s.id).sort(), tool.id);
+    });
+    assert.deepStrictEqual(made, Data.TOOLS.map((x) => 'q:' + x.id));
+  });
+  t('the island carries its own copy of the stage, in step with the source', () => {
+    const out = execFileSync('/usr/bin/python3', [path.join(dir, 'build_stage.py'), '--check'], { encoding: 'utf8' });
+    assert.ok(/up to date/.test(out));
+    assert.ok(/up to date/.test(execFileSync('/usr/bin/python3', [path.join(dir, 'build_codex.py'), '--check'], { encoding: 'utf8' })), 'the codex files are in step with tools/toolkit');
+    const page = fs.readFileSync(path.join(dir, '..', 'philosophers.html'), 'utf8');
+    assert.ok(page.indexOf('quest/quest-stage.js') < page.indexOf('quest/quest-figures.js') && page.indexOf('quest/quest-figures.js') < page.indexOf('quest/quest-ui.js'), 'stage, then figures, then the UI');
+  });
+  t('the codex has all three shelves: 10 tools, 100 concepts, 106 models, each with a scene to draw its thumbnail from', () => {
+    const w2 = {}; new Function('window', fs.readFileSync(path.join(dir, 'quest-codex-data.js'), 'utf8'))(w2);
+    const d = w2.PICodexData; assert.strictEqual(d.models.length, 106); assert.strictEqual(d.concepts.length, 100); assert.strictEqual(Data.TOOLS.length, 10);
+    const figs = fs.readFileSync(path.join(dir, 'quest-codex-figures.js'), 'utf8');
+    d.models.forEach((m) => assert.ok(figs.includes("tk('" + m.id + "'"), 'no scene for the model ' + m.id));
+    d.concepts.forEach((c) => { assert.ok(figs.includes("cc('" + c.id + "'"), 'no scene for the concept ' + c.id); ['title', 'definition', 'example', 'use', 'misuse'].forEach((k) => assert.ok(c[k], c.id + ' has no ' + k)); });
+    d.models.forEach((m) => assert.ok(/[\u4e00-\u9fff]/.test(m.title), m.id + ' has a Chinese title'));
+    const page = fs.readFileSync(path.join(dir, '..', 'philosophers.html'), 'utf8');
+    assert.ok(page.indexOf('quest/quest-codex.js') > page.indexOf('quest/quest-ui.js') && page.indexOf('quest/quest-codex.js') < page.indexOf('quest/quest-bag.js'), 'the codex loads after the UI and before the bag that shows its shelf');
+    assert.ok(!page.includes('quest-codex-data.js') && !page.includes('quest-codex-figures.js'), 'the two big files are loaded on demand, not with the page');
+  });
+})();

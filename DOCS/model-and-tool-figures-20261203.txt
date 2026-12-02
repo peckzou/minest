@@ -1,0 +1,29 @@
+Pictures for the thinking models (five cards) and for the island's Thought Toolbox
+2026-12-03 · branch feat/framework-figures
+
+What
+- tools/toolkit/model-figures.js: 106 pictures, one per thinking model, registered with the live stage as tk:<id>.
+  The model card (cards/models.js) shows the picture above the steps: a beacon per step; tapping a beacon marks and
+  scrolls to that step, focusing a step lights its beacon; the scene is redrawn from what has been entered.
+  Examples: cause-and-effect = A → B with the ghost stories round it (a third thing, the arrow reversed, chance, a hand
+  on the switch) · base rate = one vivid face beside a crowd of a hundred · premortem = the sunk ship and its holes ·
+  veil of ignorance = writing the rule behind a curtain · stocks and flows = a bathtub · feedback delay = a shower.
+- philosophers-island/quest/quest-figures.js: 10 pictures for the island's tools (two keys and a lock, a net and the
+  fish that gets out, an onion, a one-way pipe, stepping stones, a chair at the bench, two strands twisted into a
+  cord, three lenses and three lamps, a glass bell, a mountain and one step). Shown at the top of the toolbox (tap a
+  card to see its picture) and at the top of a tool while it is being used.
+- philosophers-island/quest/quest-stage.js is generated (build_stage.py): the island's own copy of the stage, since
+  tools/ is not deployed.
+- tools/knowledge/fxstage.js: a rounded rectangle with a negative size no longer throws.
+
+Honest limits
+- A picture reads only counts, choices and "is this step filled". It does not read the words, so e.g. the base-rate
+  crowd shows a fixed 12 in 100 that moves with the adjustment choice, not the rate that was typed; the lamps in the
+  comparative method and the dots in the payoff matrix are a fixed example pattern, not the user's table.
+- Several pictures share small devices for minor steps (a star for "conclusion", three bars for "a table was filled").
+- Checked: unit tests (every model/tool has a picture and exactly its steps as beacons); every picture opened in
+  headless Chrome with made-up entries and one step chosen, no console errors; one screenshot of each was looked at.
+  In the real pages: the model card in toolkit.html (enter, focus, switch model) and the island's toolbox and one tool.
+- Not checked: empty-state look of each picture, phone width, light theme, reduced motion, a real phone.
+- The stage's own buttons ("Tour") are English, also inside the Chinese island UI.
+- Not deployed.

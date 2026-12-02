@@ -29,6 +29,7 @@ import { socketsOfType } from '@/resolve/facts/plan-index.fact';
 import { waterfront } from '@/resolve/facts/waterfront.fact';
 import type { NavGraph, Socket, StructureId } from '@/resolve/plan';
 import { frontDoor, homes, navOf } from './people.lib';
+import { sights } from '@/minest/decor';
 
 export interface HauntData {
   type: SocketType;
@@ -205,6 +206,8 @@ function computeHaunts(ctx: RuleContext, nav: NavGraph): Candidate<HauntData>[] 
     const mid = spots[Math.floor(spots.length / 2)];
     if (mid) add(mid.cell, `bridge${s.id}`, { type: 'haunt-viewpoint', dir: mid.dir, structure: s.id });
   }
+  // minest: what is set out from the backpack is worth going to see.
+  for (const [i, v] of sights.entries()) add(v.cell, `sight${i}`, { type: 'haunt-viewpoint', dir: v.dir });
   return out;
 }
 

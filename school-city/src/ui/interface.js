@@ -309,6 +309,8 @@ export function createInterface(host) {
     const coarse = ()=>typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     let handRun = false;
     const handHeld = ()=>!tray.state.idle && tray.state.item === 'hand' && !growth.active;
+    const syncers = [];
+    let taker = null;
     const undoNow = ()=>{
         tally('undo');
         if (!mischief.undo() && game.undo()) tutorial.undone();
@@ -1303,6 +1305,7 @@ export function createInterface(host) {
         use (x, y) {
             if (dismissing) return;
             if (growth.active) return growth.skip();
+            if (taker) return taker(look(x, y)?.pick ?? null, view.screenToRay(x, y));
             if (copying) return copyAt(x, y);
             if (tray.state.idle) return;
             const item = tray.state.item;
@@ -1344,7 +1347,7 @@ export function createInterface(host) {
             if (item === 'erase') tutorial.undone();
         },
         erase (x, y) {
-            if (dismissing) return;
+            if (dismissing || taker) return;
             if (growth.active) return growth.skip();
             if (tray.state.idle) return;
             const seen = look(x, y);
@@ -1630,7 +1633,7 @@ export function createInterface(host) {
     showStepper();
     const firstVisit = (()=>{
         const q = new URLSearchParams(location.search);
-        return !q.has('scenario') && !q.has('mischief') && !q.has('post') && !location.hash.startsWith('#t=');
+        return !q.has('scenario') && !q.has('mischief') && !q.has('post') && !q.has('console') && !location.hash.startsWith('#t=');
     })();
     const welcome = firstVisit ? maybeWelcome(root, {
         hasTown: ()=>!onlyStartingTrees(game.world, game.terrain),
@@ -1840,7 +1843,26 @@ export function createInterface(host) {
             forum?.frame();
             unlockNotes.frame();
         },
+        keys: {
+            length: heldLength,
+            maxLength: ()=>maxLengthOf(tray.state.item),
+            changeLength,
+            canUndo: ()=>game.canUndo || mischief.active,
+            canRedo: ()=>game.canRedo,
+            undo: undoNow,
+            redo: ()=>void game.redo(),
+            home: ()=>startRecentre(),
+            onSync: (fn)=>void syncers.push(fn),
+            onUse: (fn)=>void (taker = fn),
+            stamp: (edits)=>collector.hand(()=>{
+                    game.begin();
+                    const n = game.editRun(edits);
+                    game.end();
+                    return n > 0;
+                })
+        },
         sync () {
+            for (const fn of syncers)fn();
             worldVersion++;
             undoButton.disabled = !game.canUndo && !mischief.active;
             redoButton.disabled = !game.canRedo;

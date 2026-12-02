@@ -64,15 +64,23 @@ const solve = (p)=>p.melody.map((key)=>({
         }));
 const H = 292;
 const KEY_H = 84;
+let sharedAudio;
+export function sharedAudioContext() {
+    if (sharedAudio === undefined) {
+        const Ctor = globalThis.AudioContext;
+        try {
+            sharedAudio = Ctor ? new Ctor() : null;
+        } catch  {
+            sharedAudio = null;
+        }
+    }
+    return sharedAudio;
+}
 function mount(host, p, ctx) {
     const cap = p.caption ?? '按下落下来的音符';
-    let audio;
     const beep = (key)=>{
         try {
-            if (audio === undefined) {
-                const Ctor = globalThis.AudioContext;
-                audio = Ctor ? new Ctor() : null;
-            }
+            const audio = sharedAudioContext();
             if (!audio) return;
             const o = audio.createOscillator();
             const g = audio.createGain();

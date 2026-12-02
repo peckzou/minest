@@ -4,7 +4,9 @@ import { centerOf, slotOf } from '../../school/school-town.js';
 import { SCHOOLS } from '../../school/schools.js';
 import { el } from '../dom.js';
 import { getKind } from './activities/index.js';
-import { learned, markDone, readProgress, recordMiss, schoolProgress, totalProgress, writeProgress } from './progress.js';
+import { RARITY_INFO, SLOT_INFO, STAT_NAMES } from '../../school/gear.js';
+import { learned, learnOutcome, markDone, gearForSkill, readProgress, recordMiss, schoolMastery, schoolProgress, totalProgress, writeProgress } from './progress.js';
+import { say, word } from './hero/labels.js';
 if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL("./school-panel.css", import.meta.url).href }));
 const LABELS = {
     open: {
@@ -82,6 +84,14 @@ const LABELS = {
     gOther: {
         zh: '其他',
         en: 'Others'
+    },
+    basedOn: {
+        zh: '改编自 Little City（Derek Yao 与贡献者），非官方版',
+        en: 'Adapted from Little City by Derek Yao and contributors; not an official version'
+    },
+    licence: {
+        zh: 'MIT 许可声明',
+        en: 'MIT licence'
     }
 };
 const panelLang = ()=>currentLang() === 'zh' ? 'zh' : 'en';
@@ -112,7 +122,7 @@ function storage() {
         return null;
     }
 }
-export function mountSchoolPanel(parent, store = storage(), locateOn) {
+export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, chooseLanguage) {
     const answers = readProgress(store);
     const active = new Set();
     const stopAll = ()=>{
@@ -221,7 +231,27 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
                     class: 'lc-school-grid'
                 }, list.map(schoolCard))
             ];
-        }));
+        }), el('p', {
+            class: 'lc-school-licence'
+        }, [
+            el('a', {
+                text: label('basedOn'),
+                attrs: {
+                    href: 'https://littlecity.io',
+                    target: '_blank',
+                    rel: 'noopener'
+                }
+            }),
+            ' · ',
+            el('a', {
+                text: label('licence'),
+                attrs: {
+                    href: './LICENSE.txt',
+                    target: '_blank',
+                    rel: 'license noopener'
+                }
+            })
+        ]));
     }
     function schoolCard(s) {
         const p = schoolProgress(answers, s);
@@ -254,7 +284,20 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
                 class: 'lc-school-sub',
                 text: `${p.done}/${p.total} ${label('skills')}`
             }),
-            bar(p.done, p.total)
+            bar(p.done, p.total),
+            el('div', {
+                class: 'lc-school-mastery',
+                attrs: {
+                    'data-mastery': String(schoolMastery(answers, s)),
+                    title: `${word('total')} ${schoolMastery(answers, s)}`
+                }
+            }, [
+                el('i', {
+                    attrs: {
+                        style: `width:${schoolMastery(answers, s)}%`
+                    }
+                })
+            ])
         ]);
     }
     function showSchool(s) {
@@ -297,9 +340,42 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
                 }
             }));
         }
+        if (hooks) {
+            row.append(' ', el('button', {
+                class: 'lc-btn lc-school-locate lc-school-go',
+                text: `🧒 ${word('goSchool')}`,
+                attrs: {
+                    type: 'button',
+                    'data-school': 'go'
+                },
+                on: {
+                    click: ()=>(api.close(), hooks.goToSchool(s))
+                }
+            }));
+        }
         return [
             row
         ];
+    }
+    let peeking = false;
+    function playUnlock(outcome, card) {
+        const r = card.getBoundingClientRect();
+        const from = {
+            x: r.left + Math.min(r.width / 2, 160),
+            y: r.top + 24
+        };
+        const end = ()=>{
+            if (!peeking) return;
+            peeking = false;
+            back.classList.remove('lc-school-peek');
+        };
+        peeking = true;
+        back.classList.add('lc-school-peek');
+        const guard = setTimeout(end, 12000);
+        hooks?.learned(outcome, from, ()=>{
+            clearTimeout(guard);
+            end();
+        });
     }
     function skillCard(s, k) {
         const title = ()=>`${k.icon} ${tr(k.name, panelLang())}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
@@ -312,13 +388,33 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
                 'data-act-host': k.id
             }
         });
-        const say = el('div', {
+        const said = el('div', {
             class: 'lc-school-say',
             attrs: {
                 'aria-live': 'polite'
             }
         });
         let current = null;
+        const gear = gearForSkill(k);
+        const chip = el('div', {
+            class: 'lc-school-gear',
+            attrs: {
+                'data-gear': k.id,
+                'data-got': learned(answers, k) ? '1' : '0',
+                style: `--rarity:${RARITY_INFO[gear.rarity].color}`
+            }
+        }, [
+            el('span', {
+                text: gear.icon
+            }),
+            el('span', {
+                text: `${learned(answers, k) ? word('gearOf') : word('unlocks')}: ${say(gear.name)}`
+            }),
+            el('span', {
+                class: 'lc-school-gear-stat',
+                text: `${say(RARITY_INFO[gear.rarity])} · ${say(SLOT_INFO[gear.slot])} · +${gear.power} ${say(STAT_NAMES[gear.stat])}`
+            })
+        ]);
         const card = el('section', {
             class: 'lc-school-skill',
             attrs: {
@@ -328,6 +424,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
             }
         }, [
             heading3,
+            chip,
             el('p', {
                 class: 'lc-school-lesson',
                 text: tr(k.lesson, panelLang())
@@ -349,7 +446,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
             class: 'lc-act-bar'
         }, [
             go,
-            say
+            said
         ]));
         function play() {
             if (current) {
@@ -358,10 +455,10 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
                 current = null;
             }
             host.replaceChildren();
-            say.textContent = '';
+            said.textContent = '';
             const kind = getKind(k.activity.kind);
             if (!kind) {
-                say.textContent = label('unknown') + k.activity.kind;
+                said.textContent = label('unknown') + k.activity.kind;
                 return;
             }
             try {
@@ -373,19 +470,26 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
                         save();
                     },
                     onDone: ()=>{
+                        const outcome = learnOutcome(answers, k);
                         markDone(answers, k);
                         save();
                         card.setAttribute('data-learned', '1');
                         heading3.textContent = title();
-                        say.textContent = label('right');
+                        said.textContent = label('right');
                         go.textContent = label('replay');
+                        chip.setAttribute('data-got', '1');
+                        chip.children[1].textContent = `${word('gearOf')}: ${say(gear.name)}`;
+                        if (outcome.fresh) {
+                            chip.setAttribute('data-new', '1');
+                            if (hooks) playUnlock(outcome, card);
+                        }
                     }
                 });
                 active.add(current);
                 go.textContent = label('replay');
             } catch (e) {
                 host.replaceChildren();
-                say.textContent = label('unknown') + (e instanceof Error ? e.message : k.activity.kind);
+                said.textContent = label('unknown') + (e instanceof Error ? e.message : k.activity.kind);
             }
         }
         return card;
@@ -410,18 +514,35 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
             text: label('open')
         })
     ]);
+    const zh = panelLang() === 'zh';
+    const langBtn = chooseLanguage ? el('button', {
+        class: 'lc-btn lc-school-btn lc-school-lang',
+        title: zh ? 'Switch to English' : '切换到中文',
+        text: zh ? 'EN' : '中文',
+        attrs: {
+            type: 'button',
+            'aria-label': zh ? 'Switch to English' : '切换到中文',
+            lang: zh ? 'en' : 'zh-Hans',
+            'data-ui': 'school-lang'
+        },
+        on: {
+            click: ()=>chooseLanguage(zh ? 'en' : 'zh')
+        }
+    }) : null;
     const pill = el('div', {
         class: 'lc-card lc-school-pill',
         attrs: {
             'data-ui': 'school-card'
         }
     }, [
-        button
+        button,
+        langBtn
     ]);
     closeBtn.textContent = label('close');
     upBtn.textContent = label('back');
     const api = {
         el: pill,
+        progress: ()=>answers,
         button,
         get isOpen () {
             return !back.hasAttribute('hidden');
@@ -434,6 +555,8 @@ export function mountSchoolPanel(parent, store = storage(), locateOn) {
         },
         close () {
             stopAll();
+            peeking = false;
+            back.classList.remove('lc-school-peek');
             back.setAttribute('hidden', '');
         }
     };

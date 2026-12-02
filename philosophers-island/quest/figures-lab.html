@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>思想工具 · 画面预览</title>
+<!-- Looks at one tool's picture at a time, outside the island. ?t=<tool id> · ?fill=1 fills every step with made-up text. -->
+<style>html,body{margin:0;height:100%;background:#12160f;color:#f3ecd6;font:14px/1.4 -apple-system,"PingFang SC",system-ui,sans-serif}.lab{display:grid;grid-template-columns:200px minmax(0,1fr);height:100%}nav{padding:10px;border-right:1px solid rgba(243,236,214,.2)}nav button{display:block;width:100%;text-align:left;padding:5px 8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}nav button.on{background:rgba(233,196,106,.22)}main{padding:14px}#host .fxs{height:min(74vh,620px)}</style></head>
+<body><div class="lab"><nav id="nav"></nav><main><h2 id="ttl" style="margin:0 0 2px"></h2><p id="sub" style="margin:0 0 10px;opacity:.7"></p><div id="host"></div></main></div>
+<script src="quest-stage.js"></script><script src="quest-figures.js"></script><script src="quest-data.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), D = window.PIQuestData, stage = null, nav = document.getElementById('nav');
+  function fake(t) { var o = {}; t.steps.forEach(function (s) { o[s.id] = s.type === 'choice' ? s.options[0][0] : s.type === 'list' ? ['一', '二', '三', '四'] : '示例'; }); return o; }
+  nav.innerHTML = D.TOOLS.map(function (t) { return '<button data-t="' + t.id + '">' + t.name + '</button>'; }).join('');
+  function open(id) { var t = D.tool(id); if (!t) return; if (stage) stage.destroy(); [].forEach.call(nav.children, function (b) { b.classList.toggle('on', b.dataset.t === id); });
+    document.getElementById('ttl').textContent = t.name + ' · ' + t.en; document.getElementById('sub').textContent = t.when; var v = q.get('fill') ? fake(t) : {};
+    stage = PIQuestFigures.mount(document.getElementById('host'), t, function () { return v; }); window.__stage = stage; }
+  nav.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) open(b.dataset.t); });
+  window.__open = function (k, id) { open(id); }; open(q.get('t') || D.TOOLS[0].id); window.__labReady = true;
+})();
+</script></body></html>

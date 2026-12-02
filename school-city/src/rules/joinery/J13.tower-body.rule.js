@@ -34,6 +34,10 @@ const BY_ROLE = {
     'forge-chimney': {
         body: 'body:square',
         cap: 'flat'
+    },
+    pagoda: {
+        body: 'body:square',
+        cap: 'pyramid'
     }
 };
 export default defineRule({

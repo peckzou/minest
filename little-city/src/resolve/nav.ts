@@ -56,6 +56,7 @@ import {
 import type { Kind } from '@/core/kinds';
 import { MAT } from '@/core/world';
 import { NAV } from '@/style/people';
+import { occupied } from '@/minest/decor';
 import type { DressingDraft } from './engine/api';
 import { roofRegions } from './facts/roofs.fact';
 import {
@@ -238,6 +239,7 @@ export function buildNav(shape: ShapePlan, draft: DressingDraft): NavGraph {
     return under !== NO_CELL && kinds.get(under) === 'house' ? 'roof' : 'deck';
   };
   const node = (cell: CellKey, surface: NavSurface, extra?: Partial<NavNode>): void => {
+    if (occupied.has(cell)) return; // minest
     const clutter = cluttered.has(cell);
     found.set(cell, { cell, surface, cost: NAV[surface] + (clutter ? NAV.clutter : 0), ...(clutter ? { clutter } : {}), ...extra });
   };

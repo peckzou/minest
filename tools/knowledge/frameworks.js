@@ -171,6 +171,7 @@
     '.fw-pi:hover{background:var(--fw-fill)}.fw-pi div{flex:1;min-width:0}.fw-pi small{display:block;color:var(--fw-sub);font-size:12px}.fw-pi i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--fw-line);display:grid;place-items:center;font-style:normal;font-size:13px}.fw-pi.on i{background:var(--fw-blue);border-color:transparent;color:#fff}',
     '@media (prefers-reduced-motion: reduce){.fw *{transition:none!important}}'
   ].join('\n');
+  CSS += '\n.fw-stage{margin:2px 0 0}.fw-live .fw-net,.fw-live .fw-nest,.fw-live .fw-cyc,.fw-live .fw-lv,.fw-live .fw-mx{display:none}';
   function css() { if (document.getElementById('fw-css')) return; var s = document.createElement('style'); s.id = 'fw-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   // ================================================================== shell
@@ -188,7 +189,7 @@
     el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (ui.pick) closePick(); else back(); } });
   }
   function close() {
-    if (!ui.open) return; var el = ui.el; ui.open = false; ui.el = null; ui.pick = null;
+    if (!ui.open) return; var el = ui.el; ui.open = false; ui.el = null; ui.pick = null; dropStage();
     if (!document.querySelector('.mw,.lw,.sk,.wk,.pk,.wc,.dv,.bd,.st')) document.documentElement.classList.remove('kn-open');
     if (el.animate && !reduce) { var an = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); an.onfinish = function () { el.remove(); }; } else el.remove();
     if (ui.onClose) { var f = ui.onClose; ui.onClose = null; setTimeout(f, 60); }
@@ -204,7 +205,7 @@
       '<span class="tx">' + (f.myName ? '<span class="my">' + esc(f.myName) + '</span>' : '') + '<b>' + esc(f.name) + '</b><span class="by">' + esc(f.author || '') + '</span><span class="sm">' + esc(f.summary || '') + '</span>' + (f.reference ? '<span class="ref">● Interactive</span>' : '') + '</span></div>';
   }
   function home() {
-    shell(); ui.view = 'home'; ui.fw = null;
+    shell(); dropStage(); ui.view = 'home'; ui.fw = null;
     head('<div class="ti"><h1>Explore Frameworks</h1><p>Discover ways to understand the world.</p></div>', 'myworld');
     var q = String(ui.q || '').trim().toLowerCase(), colf = ui.col || '';
     var h = '<label class="fw-search">' + ICON.search + '<input data-fq placeholder="Search frameworks, thinkers, ideas" autocomplete="off" value="' + esc(ui.q || '') + '"></label>' +
@@ -228,7 +229,7 @@
   function detail(id, tab) {
     var f = BY[id]; if (!f) return home(); shell();
     if (ui.view === 'home') ui.homeY = ui.body.scrollTop;
-    ui.view = 'detail'; if (ui.fw !== id) { ui.sel = null; ui.focus = null; ui.ses = null; ui.tq = ''; ui.open2 = {}; }
+    ui.view = 'detail'; if (ui.fw !== id) { dropStage(); ui.sel = null; ui.focus = null; ui.ses = null; ui.tq = ''; ui.open2 = {}; }
     ui.fw = id; ui.tab = tab || ui.tab || 'overview'; touch(id);
     var c = COL[f.collection][1], sv = saved(id);
     head('<h2>' + esc(f.myName || f.name) + '</h2>', 'home', '<button type="button" class="fw-b' + (sv ? ' on' : '') + '" data-save="' + esc(id) + '" aria-label="' + (sv ? 'Saved' : 'Save') + '">' + ICON.star + '</button>');
@@ -240,10 +241,38 @@
     ui.body.scrollTop = 0;
   }
   function pane() { return ui.body.querySelector('[data-pane]'); }
+  /* The live stage (tools/knowledge/fxstage.js): the structure drawn as a moving picture that is worked by hand. One
+     stage per framework, kept while the pane under it is drawn again, so a tap does not start the picture over.
+     Without the stage module the page is what it was before. → the element the rest of the pane is drawn into */
+  function dropStage() { if (ui.stage) { try { ui.stage.api.destroy(); } catch (e) {} ui.stage = null; } }
+  function lastRatings(f) { if ((f.recommendedViews || []).indexOf('session') < 0 || f.structureType !== 'dimensions') return null; var s = sessions(f.id)[0]; return s && s.ratings && Object.keys(s.ratings).length ? s.ratings : null; }
+  function withStage(f, p) {
+    var FX = window.MinestFxStage;
+    if (!FX || !FX.mount || ui.ses) { p.classList.remove('fw-live'); if (ui.stage && ui.stage.host.parentNode === p) p.innerHTML = ''; return p; }
+    if (!ui.stage || ui.stage.id !== f.id) {
+      dropStage();
+      var host = document.createElement('div'); host.className = 'fw-stage';
+      ui.stage = { id: f.id, host: host, api: null };
+      ui.stage.api = FX.mount(host, { model: f.id, type: f.structureType, concepts: f.concepts, relationships: f.relationships, color: COL[f.collection][1], title: f.myName || f.name,
+        groupColors: f.id === 'periodic-table' ? ECOL : null, ratings: lastRatings(f), cat: ui.cat || '',
+        onSelect: function (id) {
+          if (!ui.open || ui.fw !== f.id) return;
+          if (f.structureType === 'network') ui.focus = id || ui.focus; else ui.sel = id;
+          if (f.structureType === 'hierarchy' && id) { var x = conceptOf(f, id); while (x && x.parent) { ui.open2[x.parent] = 1; x = conceptOf(f, x.parent); } }
+          if (ui.tab === 'structure') drawPane();
+        } });
+    }
+    var st = ui.stage, rest = st.host.parentNode === p ? p.querySelector('.fw-rest') : null;
+    if (!rest) { p.innerHTML = ''; p.appendChild(st.host); rest = document.createElement('div'); rest.className = 'fw-rest'; p.appendChild(rest); st.api.wake(); }
+    p.classList.add('fw-live');
+    return rest;
+  }
+  function syncStage(f) { var st = ui.stage; if (!st || st.id !== f.id || ui.ses) return; st.api.select(f.structureType === 'network' ? (ui.focus || null) : (ui.sel || null)); st.api.setCat(ui.cat || ''); st.api.setRatings(lastRatings(f)); }
   function drawPane() {
     var f = BY[ui.fw], p = pane(); if (!f || !p) return;
-    if (ui.tab === 'overview') p.innerHTML = overview(f);
-    else if (ui.tab === 'structure') structure(f, p);
+    if (ui.tab !== 'overview' && ui.tab !== 'structure') p.classList.remove('fw-live');
+    if (ui.tab === 'overview') { withStage(f, p).innerHTML = overview(f); syncStage(f); }
+    else if (ui.tab === 'structure') { structure(f, withStage(f, p)); syncStage(f); }
     else if (ui.tab === 'mine') p.innerHTML = myLayer(f);
     else if (ui.tab === 'apply') p.innerHTML = applyPane(f);
     else p.innerHTML = templatesPane(f);
@@ -523,7 +552,7 @@
     // structures
     var y4 = ui.body.scrollTop;
     if ((g = t.closest('[data-node]'))) { var nid = g.getAttribute('data-node'), f = BY[ui.fw], hasKids = f.concepts.some(function (c) { return c.parent === nid; }); if (hasKids) ui.open2[nid] = !ui.open2[nid]; ui.sel = ui.sel === nid && !hasKids ? null : nid; drawPane(); ui.body.scrollTop = y4; return; }
-    if ((g = t.closest('[data-all]'))) { var on2 = g.getAttribute('data-all') === '1'; ui.open2 = {}; if (on2) BY[ui.fw].concepts.forEach(function (c) { ui.open2[c.id] = 1; }); drawPane(); return; }
+    if ((g = t.closest('[data-all]'))) { var on2 = g.getAttribute('data-all') === '1'; ui.open2 = {}; if (on2) BY[ui.fw].concepts.forEach(function (c) { ui.open2[c.id] = 1; }); if (ui.stage) ui.stage.api.expandAll(on2); drawPane(); return; }
     if ((g = t.closest('[data-focus]'))) { ui.focus = g.getAttribute('data-focus'); drawPane(); var net = pane().querySelector('.fw-net'); if (net && net.getBoundingClientRect().top < 0) net.scrollIntoView({ block: 'start' }); else ui.body.scrollTop = y4; return; }
     if ((g = t.closest('[data-cat]'))) { ui.cat = g.getAttribute('data-cat'); drawPane(); ui.body.scrollTop = y4; return; }
     if ((g = t.closest('[data-sel]'))) { if (t.closest('.fw-panel')) return; var s2 = g.getAttribute('data-sel'); ui.sel = ui.sel === s2 && BY[ui.fw].structureType !== 'nested' ? null : s2; drawPane(); ui.body.scrollTop = y4; var pn = pane().querySelector('.fw-panel'); if (pn && BY[ui.fw].id === 'periodic-table') pn.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); return; }

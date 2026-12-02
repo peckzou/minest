@@ -20,6 +20,20 @@
 - Build: `cd tools/living-knowledge-graph && npm install --legacy-peer-deps && npx tsc --noEmit && npm run build`,
   then copy `dist/assets/*` and `dist/index.html` to `living-knowledge/graph/`, and make the asset URLs in `index.html` relative (`./assets/…`). Remove the old hashed bundle.
 
+## Frameworks and world templates: the live stage
+- `tools/knowledge/fxstage.js` (`MinestFxStage`) draws every framework structure and every world template as an interactive canvas scene; `frameworks.js` and My World's template preview mount it. Notes: `tools/knowledge/frameworks/README.md`, `DOCS/framework-live-stage-20261201.txt`.
+- `tools/knowledge/fxmodels.js` gives each framework a picture of its own (by framework id; concept ids are written into it, and a test fails if one no longer exists). A framework without one falls back to the scene of its structure type.
+- After editing `fxstage.js`, `fxmodels.js` or `frameworks.js` run `python3 tools/knowledge/apply_fx.py` (`--check` to verify). The pages' inlined My World is newer than `tools/knowledge/myworld.js`: never replace it whole from the source; `apply_fx.py` only adds the stage's lines.
+- Tests: `node --test tests/knowledge-fxstage/*.cjs`. Preview alone: `/tools/knowledge/fxstage-lab.html`.
+
+## Thinking models and the island's Thought Toolbox: pictures
+- `tools/toolkit/model-figures.js` gives each of the 106 thinking models (`tools/toolkit/data/models.json`) a picture on the live stage, with a beacon per step, drawn from what has been entered (counts and choices only). `cards/models.js` mounts it above the steps. After editing run `python3 tools/toolkit/build.py` (writes `toolkit.html`) and `node tests/toolkit/model-figures.test.cjs`. Preview one alone: `/tools/toolkit/figures-lab.html?m=<id>&fill=1`.
+- `philosophers-island/quest/quest-figures.js` does the same for the island's 10 tools (`quest-data.js` TOOLS); `quest-ui.js` shows it in the toolbox and in `runTool`. The island cannot load `tools/` when deployed, so it has its own generated copy of the stage: `philosophers-island/quest/quest-stage.js`. Never edit that file; after changing `tools/knowledge/fxstage.js` or the head of `fxmodels.js` run `python3 philosophers-island/quest/build_stage.py` (`--check`). Tests: `node philosophers-island/quest/tests/quest.test.cjs`. Preview: `/philosophers-island/quest/figures-lab.html?t=<id>&fill=1`.
+
+## The codex in the island's backpack, and the concept tools' pictures
+- `tools/toolkit/concept-figures.js` gives each of the 100 concept tools (`models.json` → `concepts`) a picture (`cc:<id>`, four beacons: definition, example, use, misuse). The toolkit's concept card mounts it; preview `/tools/toolkit/concepts-lab.html?c=<id>`.
+- `philosophers-island/quest/quest-codex.js` adds a shelf to the backpack (Z) and the view `codex`: thumbnails of all 10 tools, 100 concepts and 106 models, each a still frame of its scene (`MinestFxStage.snapshot`), and a card with the scene alive. Its data and scenes are generated into `quest-codex-data.js` / `quest-codex-figures.js` by `python3 philosophers-island/quest/build_codex.py` (`--check`) and loaded on demand; never edit those two by hand. Run it after changing `models.json`, `i18n/zh.json`, `model-figures.js` or `concept-figures.js`.
+
 ## Knowledge hub in the app pages
 - `tools/knowledge/hub.js` is inlined into the big app pages. After editing it run `python3 tools/knowledge/apply_hub.py` (`--check` to verify). Versioned snapshots such as `iPhoneDuo-v2.1.html` are not patched by it.
 
@@ -56,4 +70,5 @@
   (merged meshes, local frame: front faces -z). Regenerate the built models with `node tools/material-world/build_models.cjs`.
 - 空军一号总统办公区 (`air-force-one/`): `node --test tests/air-force-one/*.cjs`; preview with the same server, `/air-force-one/`.
 - Commit messages with an apostrophe: write the message to a file and `git commit -F` (the `$(cat <<'EOF')` form breaks in this shell).
-- 学校之城 (Little City copy): edit the source in `little-city/` (school rules `src/rules/roles/R-S0*`, schools `src/school/schools.ts`). `school-city/` is generated, never edit it by hand. Rebuild with `node tools/little-city/build-static.mjs`, test with `node --test tests/school-city/*.cjs`. Notes: `DOCS/school-city-littlecity-20261202.txt`.
+- 学校之城 (Little City copy): edit the source in `little-city/` (school rules `src/rules/roles/R-S0*`, schools `src/school/schools.ts`). `school-city/` is generated, never edit it by hand. Rebuild with `node tools/little-city/build-static.mjs` (bundles with esbuild: on PATH, in `little-city/node_modules`, or `ESBUILD=/path`); it writes the bundle (`assets/`) and the unbundled modules beside it for the tests; English words in `src/school/i18n-en.ts`, test with `node --test tests/school-city/*.cjs`. Notes: `DOCS/school-city-littlecity-20261202.txt`.
+- City mode (`tools/city-mode/`, the school-city town inside My World's console): edit `city-mode.js`, then `python3 tools/city-mode/patch_city_mode.py`; `node --test tests/city-mode/*.cjs`; `PLAYWRIGHT=<path>/node_modules/playwright-core node tools/city-mode/walk.cjs` (and `walk-room.cjs` for the rooms, `city-room/`). Notes: `DOCS/city-mode-20261201.txt`.

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thinking-model pictures · lab</title>
+<!-- Looks at one thinking model's picture at a time. Not linked from the app, not deployed.
+     ?m=<model id>  ·  ?fill=1 puts made-up entries in every step, to see the picture filled in. -->
+<style>html,body{margin:0;height:100%;background:#0a0d18;color:#e9ecff;font:14px/1.4 -apple-system,system-ui,sans-serif}.lab{display:grid;grid-template-columns:240px minmax(0,1fr);height:100%}nav{overflow:auto;padding:10px;border-right:1px solid rgba(128,140,190,.25)}nav h4{margin:12px 6px 4px;font-size:11px;opacity:.6}nav button{display:block;width:100%;text-align:left;padding:4px 8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}nav button.on{background:rgba(120,140,255,.22)}nav button.no{opacity:.4}main{padding:14px;overflow:auto}#host .fxs{height:min(74vh,620px)}</style></head>
+<body><div class="lab"><nav id="nav"></nav><main><h2 id="ttl" style="margin:0 0 2px"></h2><p id="sub" style="margin:0 0 10px;opacity:.7"></p><div id="host"></div></main></div>
+<script src="../knowledge/fxstage.js"></script><script src="../knowledge/fxmodels.js"></script><script src="model-figures.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), models = [], stage = null, inp = {}, nav = document.getElementById('nav');
+  function fake(m) { var o = {}; m.steps.forEach(function (s, i) { if (s.input === 'text') o[s.id] = 'something'; else if (s.input === 'list') o[s.id] = ['one', 'two', 'three']; else if (s.input === 'multi') o[s.id] = (s.options || []).slice(0, 2).map(function (x) { return x[0]; }); else if (s.input === 'choice') o[s.id] = ((s.options || [])[1] || (s.options || [])[0] || [])[0]; else if (s.input === 'matrix') o[s.id] = { one: ['x'] }; else if (s.input === 'links') o[s.id] = [{ from: 'one', to: 'two', sign: '+' }, { from: 'two', to: 'one', sign: '-' }]; else o[s.id] = [{ label: 'a', a: true, b: false }]; }); return o; }
+  fetch('data/models.json').then(function (r) { return r.json(); }).then(function (d) {
+    models = d.models; var h = ''; d.angles.forEach(function (a) { h += '<h4>' + a.label + '</h4>' + models.filter(function (m) { return m.angle === a.id; }).map(function (m) { return '<button data-m="' + m.id + '" class="' + (MinestModelFigures.has(m.id) ? '' : 'no') + '">' + m.title + '</button>'; }).join(''); });
+    nav.innerHTML = h; open(q.get('m') || MinestModelFigures.ids[0]); window.__labReady = true;
+  });
+  function open(id) {
+    var m = models.filter(function (x) { return x.id === id; })[0]; if (!m) return; if (stage) stage.destroy(); stage = null;
+    [].forEach.call(nav.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.m === id); });
+    document.getElementById('ttl').textContent = m.title; document.getElementById('sub').textContent = m.principle; inp = q.get('fill') || window.__fill ? fake(m) : {};
+    if (!MinestModelFigures.has(id)) { document.getElementById('host').textContent = 'No picture yet.'; return; }
+    document.getElementById('host').textContent = '';
+    stage = MinestFxStage.mount(document.getElementById('host'), { model: 'tk:' + id, type: 'cycle', color: '#5e9cff', title: m.title, inputs: function () { return inp; },
+      concepts: m.steps.map(function (s, i) { return { id: s.id, name: s.title, summary: s.prompt, order: i, options: s.options }; }) });
+    window.__stage = stage;
+  }
+  nav.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) open(b.dataset.m); });
+  window.__open = function (kind, id) { open(id); }; window.__setFill = function (on) { window.__fill = on; };
+})();
+</script></body></html>

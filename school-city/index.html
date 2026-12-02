@@ -43,7 +43,8 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <!-- seo:data (the game and the site as structured data: tools/seo/site.ts writes them in on deploy) -->
-    <link rel="stylesheet" href="./src/ui/ui.css" />
+    <link rel="stylesheet" href="./assets/ui.css?v=599d945217" />
+    <link rel="stylesheet" href="./assets/main.css?v=599d945217" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #f2ede3; color: #3a2f2a; }
       body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -91,7 +92,7 @@
     </div>
     <script>
       // The loading line in the player's language, before the game's code arrives. Picks the language the
-      // way src/i18n pickLang() does (?lang=, the menu's choice, the browser's languages); keep the two in step.
+      // way src/app/main.ts does (?lang=, the player's choice, else English); keep the two in step.
       var lcWords = (function () {
         var words = {
           zh: ['正在画你的小镇…', '这个浏览器画不出小镇。请刷新页面，或者换个浏览器试试。', 'zh-Hans'],
@@ -105,7 +106,6 @@
         };
         var tags = [];
         try { tags.push(new URLSearchParams(location.search).get('lang') || '', localStorage.getItem('little-city.lang') || ''); } catch (e) {}
-        tags = tags.concat(navigator.languages || [navigator.language || ''], location.pathname.split('/')[1] || '');
         for (var i = 0; i < tags.length; i++) {
           var base = String(tags[i]).toLowerCase().split(/[-_]/)[0];
           if (base === 'en') return null;
@@ -132,7 +132,6 @@
       }
       window.addEventListener('error', lcFailed, true);
     </script>
-    <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","posthog-js":"./vendor/posthog-stub.js"}}</script>
-    <script type="module" src="./src/app/main.js"></script>
+    <script type="module" src="./assets/main.js?v=599d945217"></script>
   </body>
 </html>

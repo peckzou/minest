@@ -3,6 +3,8 @@ import { EXTRAS_SKILLS } from './extras.js';
 import { K12_HUMAN_SKILLS } from './k12-human.js';
 import { K12_LIFE_SKILLS } from './k12-life.js';
 import { K12_STEM_SKILLS } from './k12-stem.js';
+import { STRANDS_SKILLS } from './strands.js';
+import { STRANDS_B_SKILLS } from './strands-b.js';
 import { UNI_A_SKILLS } from './uni-a.js';
 import { UNI_HUMAN_SKILLS } from './uni-human.js';
 import { UNI_LIFE_SKILLS } from './uni-life.js';
@@ -18,7 +20,9 @@ const GROUPS = [
     UNI_HUMAN_SKILLS,
     K12_HUMAN_SKILLS,
     EARLY_SKILLS,
-    US_SKILLS
+    US_SKILLS,
+    STRANDS_SKILLS,
+    STRANDS_B_SKILLS
 ];
 export const SKILLS_BY_SCHOOL = (()=>{
     const out = {};

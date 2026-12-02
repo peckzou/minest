@@ -118,6 +118,7 @@ function buildHouse(s, plan, parts) {
             case 'chimney':
                 return chimneyFrame(h, f);
             case 'bell-cupola':
+            case 'mw-roof':
                 return finialFrame(h, f);
             case 'finial':
                 return finialFrame(h, f);
@@ -149,6 +150,7 @@ function buildHouse(s, plan, parts) {
             case 'portico':
             case 'vista':
             case 'arcade':
+            case 'mw-front':
                 return onWall(f, inset);
             case 'corner-oriel':
                 return cornerFrame(f, inset);

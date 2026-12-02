@@ -14,7 +14,7 @@ import { ENTRIES, type GuideEntry, type GuideGroup } from './entries';
 import { holds, propsOf } from './proof';
 
 /** The groups of things that are built (the rest are things the town does). */
-export const BUILDING_GROUPS: ReadonlySet<GuideGroup> = new Set<GuideGroup>(['houses', 'towers', 'stone', 'bridges', 'waterfront', 'green', 'town', 'play']);
+export const BUILDING_GROUPS: ReadonlySet<GuideGroup> = new Set<GuideGroup>(['my-world', 'schools', 'houses', 'towers', 'stone', 'bridges', 'waterfront', 'green', 'town', 'play']);
 
 /** Everything there is to build, in the almanac's order: the "of N" of "built 34 of N". */
 export const COLLECTION: readonly GuideEntry[] = ENTRIES.filter((e) => BUILDING_GROUPS.has(e.group));
