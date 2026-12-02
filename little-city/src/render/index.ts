@@ -1661,20 +1661,23 @@ export function createTownView(canvas: HTMLCanvasElement, opts: ViewOptions = {}
       // minest: a school-city overview keeps only part of the width and strength (inkOverview*), both back to 1 at playing zoom.
       const farShare = 1 - closeness;
       const thin = 1 - (1 - LOOK.inkOverview) * farShare;
-      // Rough quality levels draw at a pixelRatio under 1, where no line is thinner than 1 / pixelRatio CSS pixels: the overview's
-      // strength also falls with the pixelRatio, so a rough level reads like a clean one (only when a look sets inkOverview*).
+      // Rough quality levels draw at a pixelRatio under 1 (only when a look sets inkOverview*). Measured cause of the near-black specks
+      // there: the silhouette (depth-jump) term; depthEdgeAt clamps its sample offset to at least 1 depth texel (2 CSS px at pixelRatio 0.5),
+      // so a thinner uThick cannot thin it and the silhouette strength has to carry the reduction (roughSil below).
       const roughShare = LOOK.inkOverview < 1 || LOOK.inkOverviewStrength < 1 ? Math.max(0, 1 - Math.min(1, pixelRatio)) : 0;
       // It applies at every zoom short of playing zoom (not only far out: the default zoom is mid-way), fading out as the view comes in.
       const roughW = roughShare * (1 - closeness * closeness);
       const strong = (1 - (1 - LOOK.inkOverviewStrength) * farShare) * (1 - roughW);
-      // A device pixel is the least a line can be: at a pixelRatio under 1 the width in CSS pixels shrinks with it (tree outlines and seams read as specks otherwise).
+      // The (1 - 0.5 * roughW) width factor is kept for seams and creases but is not what removes the specks (the silhouette width is clamped).
       const outline = (LOOK.inkWidthFar + (LOOK.inkWidth - LOOK.inkWidthFar) * closeness) * Math.max(0.7, beyond) * thin * (1 - 0.5 * roughW);
       const ease = Math.min(1, Math.max(0, (closeness - 0.25) / 0.6));
       const inner = outline + (Math.min(outline, LOOK.inkWidthInner) - outline) * ease * ease * (3 - 2 * ease);
       cu.uThick.value = outline;
       cu.uInner.value = inner / Math.max(1e-3, outline);
       cu.uDepthT.value = LOOK.inkDepth;
-      cu.uWeights.value.set(LOOK.inkSilhouette * strong, LOOK.inkSeam * detail * strong, LOOK.inkCrease * detail * strong);
+      // Silhouette only, rough levels only: about x0.3 at the far end, fading to 1 at playing zoom. Seams and creases are unchanged.
+      const roughSil = roughShare > 0 ? 1 - 0.7 * (1 - closeness * closeness) : 1;
+      cu.uWeights.value.set(LOOK.inkSilhouette * strong * roughSil, LOOK.inkSeam * detail * strong, LOOK.inkCrease * detail * strong);
       cu.uWobble.value = LOOK.wobble;
       cu.uBoil.value = LOOK.boil;
       cu.uPaperAmt.value = LOOK.paper;
