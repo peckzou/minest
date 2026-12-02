@@ -239,7 +239,13 @@ public struct MinestWebView: UIViewRepresentable {
         """
         let injectScript = WKUserScript(source: scriptSource, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(injectScript)
-        
+
+        // 1a. The system languages, for Minest's language setting ("Follow system", tools/i18n): navigator.language in a
+        // web view follows the app's own localizations, not the device, so the device's list is handed in here.
+        let systemLangs = Locale.preferredLanguages.map { "\"" + $0.replacingOccurrences(of: "\"", with: "") + "\"" }.joined(separator: ",")
+        let langScript = WKUserScript(source: "window.__minestSystemLangs = [\(systemLangs)];", injectionTime: .atDocumentStart, forMainFrameOnly: false)
+        configuration.userContentController.addUserScript(langScript)
+
         // 1b. Inject My World console bottom-blank-space fix & cricket-chirp mute into all frames (including 3D world iframes)
         let consoleFixScriptSource = """
         (function() {

@@ -29,4 +29,9 @@
   (merged meshes, local frame: front faces -z). Regenerate the built models with `node tools/material-world/build_models.cjs`.
 - 空军一号总统办公区 (`air-force-one/`): `node --test tests/air-force-one/*.cjs`; preview with the same server, `/air-force-one/`.
 - Commit messages with an apostrophe: write the message to a file and `git commit -F` (the `$(cat <<'EOF')` form breaks in this shell).
-- 学校之城 (Little City copy): edit the source in `little-city/` (school rules `src/rules/roles/R-S0*`, schools `src/school/schools.ts`). `school-city/` is generated, never edit it by hand. Rebuild with `node tools/little-city/build-static.mjs`, test with `node --test tests/school-city/*.cjs`. Notes: `DOCS/school-city-littlecity-20261202.txt`.
+- 学校之城 (Little City copy): edit the source in `little-city/` (school rules `src/rules/roles/R-S0*`, schools `src/school/schools.ts`). `school-city/` is generated, never edit it by hand. Rebuild with `node tools/little-city/build-static.mjs`, test with `node --test tests/school-city/*.cjs`. Notes: `DOCS/school-city-littlecity-20261202.txt`.- Interface language (中文 / English / follow the system, one setting `minest.lang` for every page and module):
+  the layer is `tools/i18n/i18n.js` with the wording in `tools/i18n/ui.json` (`[zh, en]`, or `[original, zh, en]` for a
+  mixed label; `{n}` a number, `{x}` any text) and My World's pieces in `tools/i18n/myworld_zh_en.json`. Put it into
+  every page with `python3 tools/i18n/patch_i18n.py`, test with `node --test tests/i18n/*.cjs`. In a page,
+  `MinestLang.missing()` lists what is still shown untranslated. New interface wording goes into `ui.json`; text the
+  user writes is never translated (mark such an element `data-mn-user` or `.mn-i18n-keep`). Notes: `DOCS/i18n-20261201.txt`.

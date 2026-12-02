@@ -1,0 +1,37 @@
+Minest interface language · 2026-12-01
+
+What changed
+- One language setting for the whole app: Follow system (default) · 中文 · English. It is stored in localStorage
+  `minest.lang` (zh / en; removed = follow the system) and every page, module and same-origin frame reads it.
+  "Follow system" uses the iOS app's own preferred languages (MinestWebView.swift injects window.__minestSystemLangs),
+  then navigator.languages: the first 中文 / English entry wins, anything else shows English.
+- The picker sits at the top of Settings → General (More → Settings 设置, the board settings page) and at the top of
+  My World → Settings. Both write the same setting, so there is no per-module language that could disagree again.
+  Switching is live (no reload): the layer puts back each original and translates again.
+- "My World in English" (tools/world-en, <script id="mn-world-en">) is gone. Its zh→en table is now
+  tools/i18n/myworld_zh_en.json, read both ways: My World shows 中文 or English with the rest of the app.
+
+How it works (tools/i18n/i18n.js, put into every page by patch_i18n.py)
+- A display layer: it rewrites interface text nodes and title / aria-label / placeholder, never inputs, textareas,
+  contenteditable, card titles and contents, list titles, board names, or anything marked data-mn-user / .mn-i18n-keep.
+- Wording: tools/i18n/ui.json, about 720 rows of [zh, en] (both ways) or [original, zh, en] (a mixed label such as
+  "Settings 设置", or a one-way pattern). {n} is a number, {x} any text (translated too when it is known wording).
+  Outside My World only whole strings and patterns are translated; inside My World, sentences are also composed from
+  known pieces (English → 中文 only from multi-word pieces, so English names stay as written).
+- Wording the pages' own code looks elements up by (aria-label / title selectors, textContent comparisons, the iOS
+  mastery buttons) is found by patch_i18n.py and never changed in the DOM; when it is all its element holds, the
+  element shows the translation through CSS (data-mn-tr, the original hidden with an inline font-size).
+- One whole-document MutationObserver (the same count as the mn-world-en it replaces); it is batched per frame by
+  mn-polish-mo, so text is translated before the frame is painted.
+
+Not yet covered
+- Full coverage of every module in one pass is not realistic: in a page, MinestLang.missing() lists what was shown
+  untranslated; add rows to ui.json and re-run the patch script.
+- Module pages opened on their own (outside the app shell) do not load the layer; inside the app, same-origin frames do.
+- A few protected aria-labels stay in their original language (only screen readers read them).
+
+Checks
+- node --test tests/i18n/*.cjs (setting, system language, wording both ways, user text untouched, protected wording,
+  dictionary shape, iOS bundle copies), node tools/release/check.mjs (83/83), node tools/perf/static.mjs (in budget).
+- Headless at 390 × 844: Settings → General picker, live switch 中文 → English, My World home and settings in both
+  languages, iPad / Duo pages load with no page errors.
