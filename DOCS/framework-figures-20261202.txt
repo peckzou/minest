@@ -29,7 +29,7 @@ Checked
 - node --test tests/knowledge-fxstage/*.cjs (now also: every framework has a picture; every concept id named in a
   picture exists). Headless Chrome: each of the 36 opened in the lab page with one concept chosen, no console errors;
   six opened inside iphone.html.
-- Looked at one screenshot of each except: unesco-fcs, naics, who-icf, biological-taxonomy (opened without errors,
+- Looked at one screenshot of each except unesco-fcs and who-icf (opened without errors,
   pictures not looked at). Light look, phone width and reduced motion were not re-checked for the new pictures.
 - Not checked on a real phone.
 

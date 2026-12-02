@@ -112014,7 +112014,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
   /* UNESCO — culture as a square on a feast day: a stall for each domain, and one thread of living tradition run
      through all of them. */
   model('unesco-fcs', function (st, ctx, K) {
-    return ringOf(st, ctx, K, { bounds: [-312, -214, 312, 214], rx: 196, ry: 136, cy: 0, hint: 'A square on a feast day — walk to a stall', cols: K.PAL, signs: ['🏛', '🎭', '🎨', '📚', '🎬', '✏️', '🧭', '⚽', '🧵'],
+    return ringOf(st, ctx, K, { bounds: [-400, -214, 400, 214], rx: 196, ry: 136, cy: 0, hint: 'A square on a feast day — walk to a stall', cols: K.PAL, signs: ['🏛', '🎭', '🎨', '📚', '🎬', '✏️', '🧭', '⚽', '🧵'],
       backdrop: function (w, h) { sky(ctx, w, h, [[0, '#1a1430'], [1, '#2a1a3a']]); },
       under: function (e, P) { var t = e.t, k, a = e.act['intangible-cultural-heritage'] || 0; ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.beginPath(); ctx.ellipse(0, 0, 150, 96, 0, 0, TAU); ctx.fill();
         for (k = 0; k < 16; k++) { var x = -280 + k * 37, col = K.PAL[k % K.PAL.length]; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, -200 + Math.sin(k * 0.6) * 8); ctx.lineTo(x + 14, -200 + Math.sin(k * 0.6 + 0.3) * 8); ctx.lineTo(x + 7, -184 + Math.sin(t * 2 + k) * 2); ctx.fill(); }                                   // bunting
@@ -112022,7 +112022,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
   });
   /* NAICS — a town where every kind of work has its house; walk the round of it. */
   model('naics', function (st, ctx, K) {
-    return ringOf(st, ctx, K, { bounds: [-330, -224, 330, 224], rx: 236, ry: 160, cy: 0, hint: 'Twenty kinds of work, one town — walk to any of them', cols: K.PAL, max: 22, name: function (c) { return c.name.replace(/^[\d–-]+\s*/, ''); },
+    return ringOf(st, ctx, K, { bounds: [-430, -224, 430, 224], rx: 236, ry: 160, cy: 0, hint: 'Twenty kinds of work, one town — walk to any of them', cols: K.PAL, max: 22, name: function (c) { return c.name.replace(/^[\d–-]+\s*/, ''); },
       signs: ['🌾', '⛏', '⚡', '🏗', '🏭', '📦', '🛍', '🚚', '📡', '🏦', '🏠', '🔬', '🏢', '🧹', '🎓', '🏥', '🎪', '🍽', '🔧', '🏛'],
       backdrop: function (w, h) { sky(ctx, w, h, [[0, '#101a2c'], [1, '#1c2a3a']]); },
       under: function (e, P) { var t = e.t, k; ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 22; ctx.beginPath(); ctx.ellipse(0, 0, 236, 160, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.2; ctx.setLineDash([8, 10]); ctx.beginPath(); ctx.ellipse(0, 0, 236, 160, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
@@ -112031,7 +112031,7 @@ window.__MINEST_DISCOVER = {"format": "minest.discover.templates/1", "desertIsla
   });
   /* ICF — what a person does in a day and takes part in: nine stations round a life. */
   model('who-icf', function (st, ctx, K) {
-    return ringOf(st, ctx, K, { bounds: [-320, -214, 320, 214], rx: 200, ry: 140, cy: 0, hint: 'The round of a day — walk to what a person does', cols: K.PAL, max: 24, name: function (c) { return c.name.replace(/^d\d\s*/, ''); }, signs: ['📖', '☑️', '💬', '🚶', '🪥', '🍳', '🤝', '💼', '🏘'],
+    return ringOf(st, ctx, K, { bounds: [-400, -214, 400, 214], rx: 200, ry: 140, cy: 0, hint: 'The round of a day — walk to what a person does', cols: K.PAL, max: 24, name: function (c) { return c.name.replace(/^d\d\s*/, ''); }, signs: ['📖', '☑️', '💬', '🚶', '🪥', '🍳', '🤝', '💼', '🏘'],
       backdrop: function (w, h) { sky(ctx, w, h, [[0, '#12202c'], [1, '#1c3038']]); },
       under: function (e) { var t = e.t, k; ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.4; ctx.setLineDash([2, 8]); ctx.beginPath(); ctx.ellipse(0, 0, 148, 96, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
         var sa = t * 0.2 - Math.PI / 2; glowAt(st, Math.cos(sa) * 270, Math.sin(sa) * 190, 40, '#ffe9a8', 0.5); ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(Math.cos(sa) * 270, Math.sin(sa) * 190, 7, 0, TAU); ctx.fill(); } });   // the sun going round the day
