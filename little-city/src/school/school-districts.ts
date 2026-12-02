@@ -9,7 +9,7 @@
 //   Observatory Hill the summit of the mountain, a tower on the highest level (R-T04)
 //   Market Square    the plaza's clock tower (R-T03) and a memorial obelisk (R-M10), beside the fountain (R-F01)
 //   Central Park     a lawn (park lawn, R-G01) with a bandstand (R-M11) on four pillars
-//   Rose Garden      six flower beds (R-G01) round a cross of walks
+//   Rose Garden      six flower beds (R-G01) either side of a walk
 //   Botanical Garden a lawn with three glasshouses (R-H13)
 //   Sports Fields    a football pitch and a basketball court (R-G03), the floor kind 'field'
 //   Orchards         trees on a lattice of 2 (U18): one by the sports fields, one by the windmill meadow
@@ -137,6 +137,8 @@ for (const x of [LAKE_CX - 8, LAKE_CX + 8, COVE_X0 + 4, COVE_X0 - 3]) for (const
 things.push({ kind: 'tower', x: SUMMIT[0], z: SUMMIT[1], floors: 5, color: 7 });
 gates.push([SUMMIT[0], SUMMIT[1] + 2]);
 paths.push([SUMMIT[0], SUMMIT[1] + 2]);
+// Grass round the tower instead of bare ground (the walk down keeps its column).
+gardens.push(...cells(R(SUMMIT[0] - 3, SUMMIT[1] - 3, SUMMIT[0] + 3, SUMMIT[1] + 3), (x, z) => (x === SUMMIT[0] && z === SUMMIT[1]) || (x === SUMMIT[0] && z > SUMMIT[1])));
 
 // Market square: the clock tower and the obelisk at the plaza. The tower stands a column off its edge (R-T03: within 2).
 things.push({ kind: 'tower', x: PX + 7, z: PZ + 1, floors: 5, color: 6 });
@@ -150,11 +152,12 @@ things.push({ kind: 'bandstand', x: parkBand.x, z: parkBand.z, floors: 2, color:
 gardens.push(...cells(R(PARK.x0, PARK.z0, PARK.x1, PARK.z1 - 1)));
 for (let x = PARK.x0 + 2; x <= PARK.x1 - 2; x += 5) trees.push([x, PARK.z0], [x + 2, PARK.z1 - 1]);
 
-// Rose garden: six beds of eight cells (flower gardens) round a cross of walks.
+// Rose garden: six beds of eight cells (flower gardens) either side of a walk.
 {
   const mid = Math.floor((ROSE.z0 + ROSE.z1) / 2);
   const xs = [ROSE.x0, ROSE.x0 + 5, ROSE.x0 + 10];
-  paths.push(...row(ROSE.x0 - 1, ROSE.x1 + 2, mid), ...[ROSE.x0 + 4, ROSE.x0 + 9].flatMap((x) => col(x, ROSE.z0, ROSE.z1)));
+  // One walk through the middle of the beds, to the street on the east (no spur ends in the grass).
+  paths.push(...row(ROSE.x0, ROSE.x1 + 2, mid));
   gates.push([ROSE.x1 + 2, mid]);
   for (const x of xs) gardens.push(...cells(R(x, ROSE.z0, x + 3, mid - 1)), ...cells(R(x, mid + 1, x + 3, ROSE.z1)));
 }
@@ -228,6 +231,8 @@ export const DISTRICT_GATES: readonly Pt[] = gates;
 /** Lots the relief levels (the lakeside, level 1) and the summit lot (the highest level there is). */
 export const DISTRICT_LOTS: readonly Rect[] = [LAKESIDE_LOT, LIBRARY, HARBOUR];
 export const DISTRICT_TOPS: readonly Rect[] = [SUMMIT_LOT];
+/** The land north of the lake, levelled to the shore (level 1) so no plateau stands off the water. */
+export const DISTRICT_LOWS: readonly Rect[] = [R(LAKESIDE_LOT.x0, LAKE_Z0 - 8, LAKESIDE_LOT.x1, LAKE_Z0 - 1)];
 
 /** The columns a thing stands on. */
 export function thingCells(t: Thing): Pt[] {

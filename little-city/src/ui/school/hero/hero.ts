@@ -882,6 +882,7 @@ export function createHero(deps: HeroDeps): Hero {
     if (b.motion && jumpT < 0) startJump(0.4);
     // The XP of the finds may carry the learner over a level: the same sequence as a learned skill's, without the gear.
     const now = deps.learner().level;
+    levelNow = now.level; // the tag over the figure follows at once
     const was = levelOf(now.xp - fresh.length * PLACE_XP);
     if (placed && now.level > was.level) {
       queue.push({

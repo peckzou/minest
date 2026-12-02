@@ -234,3 +234,11 @@ FEAT-003 and FEAT-004: Places to discover, performance, notes (2026-12-05)
   fixed slots the skills panel also reads (school-town.ts), so deriving them from anchors would move the school
   buildings the panel's "where" rows point at; the test proxy (nodes of the plan's paths) matches how the plan lays
   streets. Revisit if the town layout becomes generated.
+
+Finish pass 2 (2026-12-07)
+- Level tag: findPlaces (src/ui/school/hero/hero.ts) sets levelNow from the learner's new level, so the tag over the figure reads the new level at once.
+- Rough-quality ink: src/render/index.ts multiplies the overview edge strength by (1 - farShare * (1 - pixelRatio)) when the look sets inkOverview*, so levels 4-5 (pixelRatio 0.75 / 0.5) read like level 0. Other scenarios unchanged.
+- Observatory hill: the shore limit in school-relief.ts is now one level per two columns of distance from water (wide terraces, no one-column ribbons); the summit gets a cone of two-column terraces down to the field; lone columns above or below all four neighbours are levelled. Summit lot has a grass square round the tower (school-districts.ts), the walk down keeps its column.
+- Lakeside: the plateau north of the pier was natural level-2 land. New `lows` input of designRelief and DISTRICT_LOWS (the strip north of the lake) level it to 1 without raising any sea.
+- Rose garden: the two cross walks and the left stub ended in the grass; now one walk through the beds to the east street.
+- Checks: tests/school-city 111 pass, tests/city-mode 16 pass. Heights were read back from the build (terraces 2 wide, summit 6 over 5).

@@ -249,6 +249,7 @@ paths.push([
     SUMMIT[0],
     SUMMIT[1] + 2
 ]);
+gardens.push(...cells(R(SUMMIT[0] - 3, SUMMIT[1] - 3, SUMMIT[0] + 3, SUMMIT[1] + 3), (x, z)=>x === SUMMIT[0] && z === SUMMIT[1] || x === SUMMIT[0] && z > SUMMIT[1]));
 things.push({
     kind: 'tower',
     x: PX + 7,
@@ -294,10 +295,7 @@ for(let x = PARK.x0 + 2; x <= PARK.x1 - 2; x += 5)trees.push([
         ROSE.x0 + 5,
         ROSE.x0 + 10
     ];
-    paths.push(...row(ROSE.x0 - 1, ROSE.x1 + 2, mid), ...[
-        ROSE.x0 + 4,
-        ROSE.x0 + 9
-    ].flatMap((x)=>col(x, ROSE.z0, ROSE.z1)));
+    paths.push(...row(ROSE.x0, ROSE.x1 + 2, mid));
     gates.push([
         ROSE.x1 + 2,
         mid
@@ -437,6 +435,9 @@ export const DISTRICT_LOTS = [
 ];
 export const DISTRICT_TOPS = [
     SUMMIT_LOT
+];
+export const DISTRICT_LOWS = [
+    R(LAKESIDE_LOT.x0, LAKE_Z0 - 8, LAKESIDE_LOT.x1, LAKE_Z0 - 1)
 ];
 export function thingCells(t) {
     switch(t.kind){

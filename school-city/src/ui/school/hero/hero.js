@@ -961,6 +961,7 @@ export function createHero(deps) {
         });
         if (b.motion && jumpT < 0) startJump(0.4);
         const now = deps.learner().level;
+        levelNow = now.level;
         const was = levelOf(now.xp - fresh.length * PLACE_XP);
         if (placed && now.level > was.level) {
             queue.push({

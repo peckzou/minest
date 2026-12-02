@@ -1,6 +1,6 @@
 import { columnIndex, SIZE_X } from '../../src/core/grid.js';
 import { planTown, HOMES, HOME_LOTS } from '../../src/school/school-plan.js';
-import { DISTRICTS, DISTRICT_LOTS, DISTRICT_THINGS, DISTRICT_TOPS, thingCells } from '../../src/school/school-districts.js';
+import { DISTRICTS, DISTRICT_LOTS, DISTRICT_LOWS, DISTRICT_THINGS, DISTRICT_TOPS, thingCells } from '../../src/school/school-districts.js';
 import { designRelief } from '../../src/school/school-relief.js';
 import { CHAPEL_SLOT, CHAPEL_TOWER, HIGH_SLOTS, KINDER_SLOT, KINDER_TREES, LIGHTHOUSE_SLOT, LOTS, PRIMARY_SLOTS, TOWN_AREA, UNI_SLOTS } from '../../src/school/school-town.js';
 import { scenario } from '../../src/scenario/index.js';
@@ -42,7 +42,8 @@ export default scenario({
             zone,
             water,
             lots,
-            tops: DISTRICT_TOPS
+            tops: DISTRICT_TOPS,
+            lows: DISTRICT_LOWS
         });
         for(let pass = 0; pass < 16; pass++){
             const up = [], down = [];

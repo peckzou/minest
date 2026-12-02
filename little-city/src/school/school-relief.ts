@@ -5,7 +5,7 @@
 //
 //   1. A smooth height field: a broad plain at level 3, a mountain in the north-west, low hills and valleys of one level
 //      with long gentle faces (few steps, so few ink outlines and retaining walls).
-//   2. Near the sea it falls to the shore (a column beside open water is at most 2 high), so no cliff meets the beach.
+//   2. Near the sea it falls to the shore in terraces two columns wide (a column beside open water is 1 high), so no cliff meets the beach.
 //   3. Every flat lot (a building with its yard, a bay of a school mall) is levelled to one height, the field's mean there.
 //   4. Between lots the ground is eased so that no two neighbouring columns differ by more than one level: every street
 //      can climb it by single steps (J17 carves the stairs), and nothing needs a ramp.
@@ -24,6 +24,8 @@ export interface ReliefInput {
   lots: readonly Rect[];
   /** Small lots levelled to the highest level of the whole field (a summit for the observatory). */
   tops?: readonly Rect[];
+  /** Land levelled down to level 1 (no sea is raised for it): the shore beyond a lake, so no plateau stands off the water. */
+  lows?: readonly Rect[];
 }
 
 /** [x, z, height, radius]: a smooth hill (a negative height is a valley). */
@@ -106,17 +108,34 @@ export function designRelief(inp: ReliefInput): Int8Array {
       const w = Math.min(1, edge / M);
       const own = Math.max(1, natural[i]!);
       let h = own * (1 - w) + field(x, z) * w;
-      h = Math.min(h, 1 + dist[i]!);
+      h = Math.min(h, 1 + Math.floor(dist[i]! / 2)); // a level to every two columns of shore: wide terraces, no one-column ribbons
       T[i] = Math.max(1, Math.round(h));
     }
   }
   let peak = 1;
   for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (isLand[at(x, z)]) peak = Math.max(peak, T[at(x, z)]!);
   for (const r of inp.tops ?? []) {
+    // The summit stands at the highest level, with a cone of terraces two columns wide down to the field, so the climb is a
+    // few broad steps and not a cliff round one column (the cone may stand one level over the shore's own limit).
+    const level = peak;
+    for (let z = r.z0 - 2 * level; z <= r.z1 + 2 * level; z++) {
+      for (let x = r.x0 - 2 * level; x <= r.x1 + 2 * level; x++) {
+        if (!inRegion(x, z) || !isLand[at(x, z)]) continue;
+        const d = Math.max(r.x0 - x, x - r.x1, r.z0 - z, z - r.z1, 0);
+        const t = Math.min(level - Math.ceil(d / 2), 2 + Math.floor(dist[at(x, z)]! / 2));
+        if (t > T[at(x, z)]!) T[at(x, z)] = t;
+        if (d === 0) {
+          T[at(x, z)] = level;
+          locked[at(x, z)] = 1;
+        }
+      }
+    }
+  }
+  for (const r of inp.lows ?? []) {
     for (let z = r.z0; z <= r.z1; z++) {
       for (let x = r.x0; x <= r.x1; x++) {
-        if (!inRegion(x, z) || !isLand[at(x, z)]) continue;
-        T[at(x, z)] = peak;
+        if (!inRegion(x, z) || !isLand[at(x, z)] || locked[at(x, z)]) continue;
+        T[at(x, z)] = 1;
         locked[at(x, z)] = 1;
       }
     }
@@ -139,6 +158,28 @@ export function designRelief(inp: ReliefInput): Int8Array {
         if (!inRegion(x, z) || !isLand[at(x, z)]) continue;
         T[at(x, z)] = level;
         locked[at(x, z)] = 1;
+      }
+    }
+  }
+  // Single columns that stand above or below all four neighbours (a rounding speck, a one-column mesa) join the ground round them.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let z = z0 + 1; z < z1; z++) {
+      for (let x = x0 + 1; x < x1; x++) {
+        const i = at(x, z);
+        if (!isLand[i] || locked[i]) continue;
+        let lo = 99, hi = 0, all = true;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const n = at(x + dx, z + dz);
+          if (!isLand[n]) {
+            all = false;
+            break;
+          }
+          lo = Math.min(lo, T[n]!);
+          hi = Math.max(hi, T[n]!);
+        }
+        if (!all) continue;
+        if (T[i]! > hi) T[i] = hi;
+        else if (T[i]! < lo) T[i] = lo;
       }
     }
   }

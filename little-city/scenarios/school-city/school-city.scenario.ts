@@ -17,7 +17,7 @@
 import { columnIndex, SIZE_X } from '@/core/grid';
 import { planTown, HOMES, HOME_LOTS } from '@/school/school-plan';
 import {
-  DISTRICTS, DISTRICT_LOTS, DISTRICT_THINGS, DISTRICT_TOPS, thingCells,
+  DISTRICTS, DISTRICT_LOTS, DISTRICT_LOWS, DISTRICT_THINGS, DISTRICT_TOPS, thingCells,
 } from '@/school/school-districts';
 import { designRelief } from '@/school/school-relief';
 import {
@@ -54,7 +54,7 @@ export default scenario({
     for (let z = 0; z < SIZE_X; z++) for (let x = 0; x < SIZE_X; x++) natural[x + z * SIZE_X] = b.ground(x, z);
 
     // Shape the island to the relief, a level at a time (raise and dig every column that is not at its height yet).
-    const target = designRelief({ size: SIZE_X, area: TOWN_AREA, natural, zone, water, lots, tops: DISTRICT_TOPS });
+    const target = designRelief({ size: SIZE_X, area: TOWN_AREA, natural, zone, water, lots, tops: DISTRICT_TOPS, lows: DISTRICT_LOWS });
     for (let pass = 0; pass < 16; pass++) {
       const up: number[] = [], down: number[] = [];
       for (let z = 5; z < SIZE_X - 5; z++) {

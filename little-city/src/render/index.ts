@@ -1661,7 +1661,10 @@ export function createTownView(canvas: HTMLCanvasElement, opts: ViewOptions = {}
       // minest: a school-city overview keeps only part of the width and strength (inkOverview*), both back to 1 at playing zoom.
       const farShare = 1 - closeness;
       const thin = 1 - (1 - LOOK.inkOverview) * farShare;
-      const strong = 1 - (1 - LOOK.inkOverviewStrength) * farShare;
+      // Rough quality levels draw at a pixelRatio under 1, where no line is thinner than 1 / pixelRatio CSS pixels: the overview's
+      // strength also falls with the pixelRatio, so a rough level reads like a clean one (only when a look sets inkOverview*).
+      const roughShare = LOOK.inkOverview < 1 || LOOK.inkOverviewStrength < 1 ? Math.max(0, 1 - Math.min(1, pixelRatio)) : 0;
+      const strong = (1 - (1 - LOOK.inkOverviewStrength) * farShare) * (1 - roughShare * farShare);
       const outline = (LOOK.inkWidthFar + (LOOK.inkWidth - LOOK.inkWidthFar) * closeness) * Math.max(0.7, beyond) * thin;
       const ease = Math.min(1, Math.max(0, (closeness - 0.25) / 0.6));
       const inner = outline + (Math.min(outline, LOOK.inkWidthInner) - outline) * ease * ease * (3 - 2 * ease);
