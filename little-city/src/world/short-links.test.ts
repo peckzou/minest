@@ -47,7 +47,7 @@ function ruined(w: World): World {
 /** A raised hill and a dug pond. */
 function reshaped(w: World): World {
   const edits = new Map<number, number>();
-  for (let x = 0; x < 84; x++) for (let z = 0; z < 84; z++) {
+  for (let x = 0; x < 150; x++) for (let z = 0; z < 150; z++) {
     if (!landEditable(x, z)) continue;
     const d = Math.hypot(x - 14, z - 30), e = Math.hypot(x - 34, z - 12);
     if (d < 4) edits.set(columnIndex(x, z), Math.min(10, 2 + Math.round(4 - d)));
@@ -87,7 +87,7 @@ describe('version 5 links', () => {
     for (const { name, w } of towns) {
       if (w.blocks.size < 100) continue;
       const code = encodeTown(w);
-      expect(code.startsWith('TEMF'), name).toBe(true);
+      expect(code.startsWith('UzMF'), name).toBe(true);
       expect(code.length, name).toBeLessThan(legacyEncodeTown(w).length * 0.67);
     }
   });
@@ -95,7 +95,7 @@ describe('version 5 links', () => {
   test('a damaged or truncated version 5 code is refused with a sentence, never thrown', () => {
     const w = towns.find((t) => t.name.startsWith('styled, reshaped'))!.w;
     const good = encodeRanged(w);
-    expect(good.startsWith('TEMF')).toBe(true);
+    expect(good.startsWith('UzMF')).toBe(true);
     for (let n = 0; n < good.length; n++) {
       const r = decodeTown(good.slice(0, n));
       expect(r.ok).toBe(false);
@@ -118,7 +118,7 @@ describe('version 5 links', () => {
     for (let k = 0; k < 200; k++) {
       const body = Uint8Array.from({ length: 1 + Math.floor(rand(5, 'len', k) * 300) }, (_, i) => Math.floor(rand(5, 'b', k, i) * 256));
       const all = new Uint8Array(11 + body.length);
-      all.set([0x4c, 0x43, 5, 0, 0, 0, 0, 9, 0, 0, 0]);
+      all.set([0x53, 0x33, 5, 0, 0, 0, 0, 9, 0, 0, 0]);
       all.set(body, 11);
       let h = 0x811c9dc5;
       for (let i = 7; i < all.length; i++) h = Math.imul(h ^ all[i]!, 0x01000193);

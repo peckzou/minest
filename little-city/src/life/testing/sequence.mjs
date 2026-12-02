@@ -193,7 +193,7 @@ try {
   const applyEdits = (list) =>
     page.evaluate(([edits, ship]) => {
       const lc = window.__lc;
-      const key = (x, y, z) => x | (z << 7) | (y << 14);
+      const key = (x, y, z) => x | (z << 8) | (y << 16);
       const done = [];
       for (const e of edits) {
         const cell = key(e.x, e.y, e.z);
@@ -268,7 +268,7 @@ try {
           // Shaping the land: a column (x,z) or a rectangle of them (x0,z0,x1,z1).
           const [x0, z0, x1 = x0, z1 = z0] = e.parts;
           const cols = [];
-          for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) cols.push(x + z * 84);
+          for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) cols.push(x + z * 150);
           const h = lc.terrain().height;
           if (e.verb === 'raise') edit = { type: 'land', up: cols, down: [] };
           else if (e.verb === 'dig') edit = { type: 'land', up: [], down: cols };
@@ -389,8 +389,8 @@ try {
         // The top of the house nearest the camera's target.
         const shape = lc.shape();
         for (const [cell, k] of shape.kinds) {
-          if (k !== 'house' || shape.kinds.get(cell + (1 << 14)) !== undefined) continue;
-          consider((cell & 127) + 0.5, (cell >> 14) * 0.8 + 0.8, ((cell >> 7) & 127) + 0.5);
+          if (k !== 'house' || shape.kinds.get(cell + (1 << 16)) !== undefined) continue;
+          consider((cell & 255) + 0.5, (cell >> 16) * 0.8 + 0.8, ((cell >> 8) & 255) + 0.5);
         }
       } else if (kind === 'person') for (const p of window.__lcPeople?.people ?? []) { if (p.visible && (p.mode === 'walk' || p.mode === 'linger')) consider(p.x, p.y + 0.2, p.z); }
       else for (const c of window.__lcThrown?.critters.values() ?? []) { if (c.kind === kind && !c.body) consider(c.x, c.y + c.height * 0.5, c.z); }

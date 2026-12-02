@@ -52,7 +52,7 @@ if (!flags['no-browser']) {
       const town = [...lc.world().blocks.keys()];
       for (let i = 0; i < n; i++) {
         const c = town[(i * 7919) % town.length];
-        const col = (c & 127) + ((c >> 7) & 127) * 84;
+        const col = (c & 255) + ((c >> 8) & 255) * 150;
         const e = { type: 'land', up: i % 2 ? [col] : [], down: i % 2 ? [] : [col] };
         if (!lc.game.can(e).ok) continue;
         const t0 = performance.now();
@@ -66,7 +66,7 @@ if (!flags['no-browser']) {
       for (let i = 0; i < 6; i++) {
         const z = 14 + i * 3;
         const cols = [];
-        for (let x = 14; x < 34; x++) cols.push(x + z * 84);
+        for (let x = 14; x < 34; x++) cols.push(x + z * 150);
         const e = { type: 'land', up: cols, down: [] };
         if (!lc.game.can(e).ok) continue;
         const t0 = performance.now();

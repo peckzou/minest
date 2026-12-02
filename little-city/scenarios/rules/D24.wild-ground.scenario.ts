@@ -37,7 +37,7 @@ export default scenario({
     const mine = dressing.props.filter((p) => p.rule === 'D24.wild-ground');
     const cellOf = (p: (typeof mine)[number]): [number, number, number] => {
       const c = 'cell' in p.at ? p.at.cell : 0;
-      return [c & 127, c >> 14, (c >> 7) & 127];
+      return [c & 255, c >> 16, (c >> 8) & 255];
     };
     const tufts = mine.filter((p) => p.type === 'tuft');
     // Denser away from the town: compare a block of open country with the same area round the hamlet.

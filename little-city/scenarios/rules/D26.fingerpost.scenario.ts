@@ -33,8 +33,8 @@ export default scenario({
       const arms = [0, 1, 2, 3].filter((d) => mask & (1 << d)).length;
       check.ok(arms >= 3, 'an arm down each branch');
     }
-    check.ok(!posts.some((p) => 'cell' in p.at && (p.at.cell & 127) === 9), 'never at a bend');
-    const seaward = posts.filter((p) => 'cell' in p.at && ((p.at.cell >> 7) & 127) === 20);
+    check.ok(!posts.some((p) => 'cell' in p.at && (p.at.cell & 255) === 9), 'never at a bend');
+    const seaward = posts.filter((p) => 'cell' in p.at && ((p.at.cell >> 8) & 255) === 20);
     for (const p of seaward) check.equal(((p.params as { signs: number }).signs >> 4) & 3, 1, 'the arm down to the sea shows the sea');
   },
 });

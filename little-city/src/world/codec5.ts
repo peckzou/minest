@@ -108,9 +108,9 @@ const C = {
   tallEdges: take(UINT_CONTEXTS),
 };
 const CONTEXTS = size;
-/** A step (each axis −64 to 63) as one number. */
-const moveKey = (dx: number, dy: number, dz: number): number => ((dx + 64) << 14) | ((dy + 64) << 7) | (dz + 64);
-const unMove = (m: number): [number, number, number] => [(m >> 14) - 64, ((m >> 7) & 127) - 64, (m & 127) - 64];
+/** A step (each axis −256 to 255, wider than the map) as one number. */
+const moveKey = (dx: number, dy: number, dz: number): number => ((dx + 256) << 18) | ((dy + 256) << 9) | (dz + 256);
+const unMove = (m: number): [number, number, number] => [(m >> 18) - 256, ((m >> 9) & 511) - 256, (m & 511) - 256];
 
 // ─────────────────────────────────────────────────────────────── walk ──
 
@@ -380,7 +380,7 @@ function walk(c: Coder, src: World | null, moreFlags = 0): Decoded {
       if (more.length === 0) damaged();
       floorList.push(...more);
     }
-    codeEdges(allEdges.filter((e) => !edgeLow(e)), C.tallEdges, (LOW << 13) - 1, LOW, SIZE_Y);
+    codeEdges(allEdges.filter((e) => !edgeLow(e)), C.tallEdges, (LOW << (KEY_LEVEL_SHIFT + 1)) - 1, LOW, SIZE_Y);
     if (!enc && order.length === first && floorList.every(([cell]) => keyY(cell) < LOW) && [...edges.keys()].every(edgeLow)) damaged();
   }
   floorList.sort((a, b) => a[0] - b[0]);

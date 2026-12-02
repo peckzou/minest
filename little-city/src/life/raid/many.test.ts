@@ -34,7 +34,7 @@ describe('many raids at once', () => {
       // Round the town, the first spot clicked twice.
       const clicks = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => {
         const a = (k / 9) * Math.PI * 2;
-        return { x: Math.max(1, Math.min(83, heart.x + Math.cos(a) * 12)), z: Math.max(1, Math.min(83, heart.z + Math.sin(a) * 12)) };
+        return { x: Math.max(1, Math.min(149, heart.x + Math.cos(a) * 12)), z: Math.max(1, Math.min(149, heart.z + Math.sin(a) * 12)) };
       });
       const all: Raid[] = [];
       for (const at of clicks) {

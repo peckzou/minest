@@ -122,9 +122,9 @@ describe('supports at world limits (Review Focus 3)', () => {
   });
 
   test('blocks on the map border and over deep water resolve', () => {
-    const { list } = supports((b) => b.block('house', 0, 0, 0).block('house', 0, 1, 0).block('house', 83, 0, 83).erase(0, 0, 0));
+    const { list } = supports((b) => b.block('house', 0, 0, 0).block('house', 0, 1, 0).block('house', 149, 0, 149).erase(0, 0, 0));
     expect(list.map((s) => [s.carries, s.bottomY])).toEqual([
-      [key(83, 0, 83), 0],
+      [key(149, 0, 149), 0],
       [key(0, 1, 0), 0],
     ]);
   });

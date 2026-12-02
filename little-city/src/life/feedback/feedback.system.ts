@@ -475,7 +475,7 @@ function groundMoved(state: State, ctx: SystemContext, prev: ShapePlan, next: Sh
     busy.add(s.id);
     const act = start(state, ctx, next, 'ride', s, footOf(s), FEEDBACK.landTime * 1.25);
     if (act) {
-      act.dy = d.ground.get((c & 127) + ((c >> 7) & 127) * SIZE_X) ?? 1;
+      act.dy = d.ground.get((c & 255) + ((c >> 8) & 255) * SIZE_X) ?? 1;
       act.dusted = true;
       poseAct(act);
     }

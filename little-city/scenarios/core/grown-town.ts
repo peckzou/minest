@@ -7,7 +7,7 @@
 //   npm run shots -- grown-town-1
 //   npm run shots -- grown-town-1 --time dusk
 
-import { columnIndex, keyX, keyY, keyZ, SIZE_X, SIZE_Z } from '@/core/grid';
+import { columnIndex, KEY_LEVEL, keyX, keyY, keyZ, SIZE_X, SIZE_Z } from '@/core/grid';
 import type { CameraSpec } from '@/scenario';
 import { scenario } from '@/scenario';
 import { generateTerrain } from '@/terrain/terrain';
@@ -25,13 +25,13 @@ import { LEGACY_TOWNS } from './grown-town-legacy';
  * edge pieces. Each is legal when it comes (the scenario builder checks).
  */
 export function editsOf(w: World, t: Terrain): Edit[] {
-  const ground = (c: CellKey): boolean => (c >> 14) === t.height[(c & 127) + ((c >> 7) & 127) * SIZE_X];
+  const ground = (c: CellKey): boolean => (c >> 16) === t.height[(c & 255) + ((c >> 8) & 255) * SIZE_X];
   const out: Edit[] = [];
   for (const [cell, floor] of w.floors) if (ground(cell)) out.push({ type: 'placeFloor', cell, floor });
   const blocks = [...w.blocks].sort((a, b) => a[1].seq - b[1].seq);
   for (const [cell, b] of blocks) {
-    const under = cell - 4096;
-    out.push({ type: 'placeBlock', cell, kind: b.kind, color: b.color, rot: b.rot, from: cell >= 4096 && w.blocks.has(under) ? under : null });
+    const under = cell - KEY_LEVEL;
+    out.push({ type: 'placeBlock', cell, kind: b.kind, color: b.color, rot: b.rot, from: cell >= KEY_LEVEL && w.blocks.has(under) ? under : null });
   }
   for (const [cell, floor] of w.floors) if (!ground(cell)) out.push({ type: 'placeFloor', cell, floor });
   for (const [edge, kind] of w.edges) out.push({ type: 'placeEdge', edge, kind });

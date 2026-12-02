@@ -61,11 +61,11 @@ describe('the rules at their edges', () => {
   const count = (town: ReturnType<typeof resolve>, type: string): number => town.dressing.actors.filter((a) => a.type === type).length;
 
   test('L11: one gull on a shore with no docks, none on an island of no sea, eight at most', () => {
-    const shore = resolve((t) => (t.flat(1), t.water(0, 30, 83, 83)), () => {});
+    const shore = resolve((t) => (t.flat(1), t.water(0, 30, 149, 149)), () => {});
     expect(count(shore, 'gull')).toBe(1);
     expect(shore.dressing.actors.find((a) => a.type === 'gull')!.params).toMatchObject({ index: 0, count: 1, perch: '' });
-    expect(count(resolve((t) => t.rect(0, 0, 83, 83, 1), () => {}), 'gull')).toBe(0);
-    const harbour = resolve((t) => (t.flat(1), t.water(0, 30, 83, 83)), (b) => {
+    expect(count(resolve((t) => t.rect(0, 0, 149, 149, 1), () => {}), 'gull')).toBe(0);
+    const harbour = resolve((t) => (t.flat(1), t.water(0, 30, 149, 149)), (b) => {
       for (let x = 4; x < 44; x++) b.block('dock', x, 0, 30);
     });
     expect(count(harbour, 'gull')).toBe(BIRDS.gullMax);

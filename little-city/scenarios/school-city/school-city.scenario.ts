@@ -22,6 +22,11 @@ export default scenario({
   terrainGen: 2,
   about: 'The School City: 40 universities, 15 high schools, 15 primary schools, a kindergarten, a chapel and a lighthouse on one island.',
   build(b) {
+    // The town's footprint (x 14-70, z 8-70, laid out on the 84 x 84 map) stands on land: water in it rises to the shore level.
+    // The island of the 150 x 150 map is larger and lies differently; the town is laid out on it again later.
+    const water: number[] = [];
+    for (let z = 8; z <= 70; z++) for (let x = 14; x <= 70; x++) if (b.ground(x, z) < 1) water.push(columnIndex(x, z));
+    if (water.length > 0) b.edit({ type: 'land', up: water, down: [] }, 'shore');
     // The generated island has mounds and a hill under the town: level them to the flat ground, a step at a time.
     for (let pass = 0; pass < 4; pass++) {
       const high: number[] = [];
@@ -29,6 +34,11 @@ export default scenario({
       if (high.length === 0) break;
       b.edit({ type: 'land', up: [], down: high }, 'level');
     }
+
+    // A small cove beside the lighthouse: R-L01 makes a Light a lighthouse only with open water within 6 columns (else R-L02, a folly).
+    const cove: number[] = [];
+    for (let z = LIGHTHOUSE_SLOT.z - 1; z <= LIGHTHOUSE_SLOT.z + 1; z++) for (let x = LIGHTHOUSE_SLOT.x + 1; x <= LIGHTHOUSE_SLOT.x + 3; x++) cove.push(columnIndex(x, z));
+    b.edit({ type: 'land', up: [], down: cove }, 'cove');
 
     // Floors are laid once per column: a street crossing another does not lay it twice.
     const laid = new Set<number>();
@@ -89,8 +99,9 @@ export default scenario({
     // The music school: a chapel (R-H01), a house with a tower beside it.
     house(CHAPEL_SLOT);
     b.tower(CHAPEL_TOWER.x, CHAPEL_TOWER.z, { floors: CHAPEL_TOWER.floors });
-    // The sea school: a lighthouse on the east shore (R-L01).
-    b.auto(LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z, { floors: LIGHTHOUSE_SLOT.floors });
+    // The sea school: a lighthouse (R-L01). Placed as a lighthouse, not as Auto: Auto makes one only with the sea in
+    // reach, and the shore of the 150 x 150 island is not at this slot until the town is laid out on it again.
+    b.fill('lighthouse', LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z, LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z, { floors: LIGHTHOUSE_SLOT.floors });
 
     // Homes along the north street, north side, and a few trees.
     for (const [x, z, c] of [[28, 16, 1], [31, 16, 3], [42, 16, 7], [45, 16, 4], [48, 16, 0], [31, 11, 2], [44, 11, 5]] as const) {

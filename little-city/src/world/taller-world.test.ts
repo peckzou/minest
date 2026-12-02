@@ -73,7 +73,7 @@ describe('a town taller than 32 storeys', () => {
   test('round-trips exactly, as version 5, through the link and the old-format fallback', () => {
     expect(isTall(tall)).toBe(true);
     const code = encodeTown(tall);
-    expect(code.startsWith('TEMF')).toBe(true);
+    expect(code.startsWith('UzMF')).toBe(true);
     expect(decodeTown(code)).toEqual({ ok: true, world: tall });
     for (let k = 0; k < 30; k++) {
       const w = randomTown(100 + k, SIZE_Y);
@@ -157,7 +157,7 @@ function randomTown(seed: number, top: number): World {
   const n = Math.floor(r('n') * 200);
   let seq = 1;
   for (let i = 0; i < n; i++) {
-    const x = Math.floor(r('x', i) * 84), z = Math.floor(r('z', i) * 84);
+    const x = Math.floor(r('x', i) * 150), z = Math.floor(r('z', i) * 150);
     const h = Math.floor(r('h', i) * Math.min(top, r('tall') < 0.5 ? top : 12));
     for (let y = Math.max(0, h - 1 - Math.floor(r('run', i) * 6)); y < h; y++) {
       const kind = kinds[Math.floor(r('k', i * 64 + y) * kinds.length)]!;
@@ -170,7 +170,7 @@ function randomTown(seed: number, top: number): World {
   const floors = new Map<number, 'path' | 'plaza' | 'garden' | 'field'>();
   const edges = new Map<number, 'fence' | 'wall'>();
   for (let i = 0; i < 60; i++) {
-    const x = Math.floor(r('fx', i) * 83), z = Math.floor(r('fz', i) * 83), y = Math.floor(r('fy', i) * top);
+    const x = Math.floor(r('fx', i) * 149), z = Math.floor(r('fz', i) * 149), y = Math.floor(r('fy', i) * top);
     if (r('fk', i) < 0.6) floors.set(key(x, y, z), (['path', 'plaza', 'garden', 'field'] as const)[i % 4]);
     else edges.set(edgeKey(x, y, z, r('side', i) < 0.5 ? 'E' : 'S'), i % 2 ? 'fence' : 'wall');
   }

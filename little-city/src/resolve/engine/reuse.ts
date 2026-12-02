@@ -349,7 +349,7 @@ export class ShapeReuse {
     for (const c of st.cells) growBox(box, c);
     for (const e of st.edges) {
       growBox(box, e >> 1);
-      growBox(box, (e >> 1) + (e & 1 ? 128 : 1));
+      growBox(box, (e >> 1) + (e & 1 ? 256 : 1));
     }
     this.boxes.set(s, box);
     return box;

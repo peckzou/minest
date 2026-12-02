@@ -203,7 +203,7 @@ export function buildStructures(w: World, t: Terrain, kinds: ReadonlyMap<CellKey
   }
   // Edge pieces: with each other at shared corners, and with cell pieces of their kind on either side.
   const corners = new Map<number, number[]>();
-  const cornerKey = (x: number, z: number, y: number, kind: string): number => ((y * 128 + z) * 128 + x) * 2 + (kind === 'wall' ? 1 : 0);
+  const cornerKey = (x: number, z: number, y: number, kind: string): number => ((y * 256 + z) * 256 + x) * 2 + (kind === 'wall' ? 1 : 0);
   for (let j = 0; j < edges.length; j++) {
     const e = edges[j]!;
     const kind = w.edges.get(e)!;
@@ -274,7 +274,7 @@ export function buildStructures(w: World, t: Terrain, kinds: ReadonlyMap<CellKey
       for (const dy of [1, -1]) {
         const y = keyY(n) + dy;
         if (y < 0 || y >= SIZE_Y) continue;
-        const m = n + dy * (1 << 14);
+        const m = n + dy * (1 << 16);
         if (w.floors.get(m) === kind && onTerrain(m)) fu.union(i, findex.get(m)!);
       }
     }

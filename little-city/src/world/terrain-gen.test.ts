@@ -44,7 +44,7 @@ describe('the island generator in the saved world', () => {
     const w = town(2);
     expect(deflatedVersion(w)).toBe(3);
     // Either format may be written (the shorter); both must hold the town.
-    expect(encodeDeflated(w).startsWith('TEMD')).toBe(true);
+    expect(encodeDeflated(w).startsWith('UzMD')).toBe(true);
     expect(decodeTown(encodeDeflated(w))).toEqual(decodeTown(encodeTown(w)));
     expect(decodeTown(encodeRanged(w))).toEqual(decodeTown(encodeDeflated(w)));
     const code = encodeTown(w);

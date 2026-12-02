@@ -30,7 +30,7 @@ export const alleys = defineFact<Alleys>('alleys', (f) => {
   /** Standable: on terrain top or a solid block top, and nothing solid in it. */
   const standable = (c: CellKey): boolean => {
     if (c === NO_CELL || occ.flags[c]! & SOLID) return false;
-    return c >> 14 > 0 && (occ.flags[c - (1 << 14)]! & SOLID) !== 0;
+    return c >> 16 > 0 && (occ.flags[c - (1 << 16)]! & SOLID) !== 0;
   };
   const list: Alley[] = [];
   const byCell = new Map<CellKey, Alley>();

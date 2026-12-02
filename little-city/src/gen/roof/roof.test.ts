@@ -80,7 +80,7 @@ describe('roof field', () => {
           if (!set.has(n)) continue;
           // Along the shared edge both cells give the same height.
           for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-            const x = (c & 127) + (d === 1 ? 1 : t), z = ((c >> 7) & 127) + (d === 2 ? 1 : t);
+            const x = (c & 255) + (d === 1 ? 1 : t), z = ((c >> 8) & 255) + (d === 2 ? 1 : t);
             expect(f.heightAt(c, x, z), `${name} edge`).toBeCloseTo(f.heightAt(n, x, z), 6);
           }
         }

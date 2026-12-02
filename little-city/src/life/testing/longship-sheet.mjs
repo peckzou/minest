@@ -88,7 +88,7 @@ try {
     const r = window.__lc.raids.current;
     // The second one just in over the edge, the first ahead of it (the rest still beyond the edge, in a line).
     const b = r?.boats[1];
-    return !!b && !b.edgeCut && Math.min(b.x, b.z, 84 - b.x, 84 - b.z) > 1;
+    return !!b && !b.edgeCut && Math.min(b.x, b.z, 150 - b.x, 150 - b.z) > 1;
   });
   for (const yaw of [45, 225]) await shoot(page, `rowing boats coming in, yaw ${yaw}`, boatAt[1], yaw);
   zoomNow = 17;

@@ -53,7 +53,7 @@ export default defineRule<Placed>({
     const maybe = new Set<CellKey>();
     for (const [c, k] of facts.kinds) {
       if (k === 'stairs' || steps.has(c)) for (const d of DIRS) maybe.add(neighbor(c, d));
-      if (occ.flags[c]! & SOLID) for (const dy of [1, 2]) if (keyY(c) - dy >= 1) maybe.add(c - dy * (1 << 14));
+      if (occ.flags[c]! & SOLID) for (const dy of [1, 2]) if (keyY(c) - dy >= 1) maybe.add(c - dy * (1 << 16));
     }
     const base = hash(seed, RULE, 'pattern');
     const out: Candidate<Placed>[] = [];

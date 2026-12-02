@@ -46,7 +46,7 @@ export const orchards = defineFact<Orchards>('orchards', (f) => {
   };
   const trees = new Set<CellKey>();
   for (const [c, kind] of f.kinds) if (kind === 'tree' && keyY(c) === ground(keyX(c), keyZ(c)) && grassy(c)) trees.add(c);
-  const at = (c: CellKey, dx: number, dz: number): CellKey => c + dx + dz * 128;
+  const at = (c: CellKey, dx: number, dz: number): CellKey => c + dx + dz * 256;
   const lattice = new Set<CellKey>();
   for (const t of trees) {
     const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => f.kinds.get(at(t, dx!, dz!)) === 'tree');
@@ -81,7 +81,7 @@ export const orchards = defineFact<Orchards>('orchards', (f) => {
     for (let z = Math.min(...zs); z <= Math.max(...zs); z++) {
       for (let x = Math.min(...xs); x <= Math.max(...xs); x++) {
         const h = ground(x, z);
-        if (h > 0) cells.push(x | (z << 7) | (h << 14));
+        if (h > 0) cells.push(x | (z << 8) | (h << 16));
       }
     }
     const orchard: Orchard = { trees: group, cells: cells.sort((a, b) => a - b) };

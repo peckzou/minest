@@ -87,7 +87,7 @@ describe('content hashes', () => {
     const after = resolveShape(new TownBuilder(world, t).put('auto', 43, 43).world, t, { skipTownWide: true });
     let compared = 0;
     for (const [id, s] of before.structures) {
-      const far = s.cells.every((c) => Math.max(Math.abs((c & 127) - 43), Math.abs(((c >> 7) & 127) - 43)) > 8);
+      const far = s.cells.every((c) => Math.max(Math.abs((c & 255) - 43), Math.abs(((c >> 8) & 255) - 43)) > 8);
       if (!far || s.cells.length === 0) continue;
       expect(after.structures.get(id)?.hash, `structure ${id}`).toBe(s.hash);
       compared++;

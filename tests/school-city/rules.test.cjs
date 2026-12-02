@@ -74,6 +74,10 @@ test('every school has its own building: slots are on the island, apart, and mat
   const { resolveScenario } = await built('src/scenario/scenario.js');
   const r = resolveScenario(findScenario('school-city'));
   const seen = new Set();
+  // the island with the town's own land edits (the water in the town's footprint rises to shore level)
+  const { islandOf } = await built('src/terrain/land.js');
+  const ground = islandOf(r.world, r.terrain);
+  const { SIZE_X } = await built('src/core/grid.js');
   for (const s of SCHOOLS) {
     const slot = town.slotOf(s);
     assert.ok(slot, s.id + ' has a slot');
@@ -82,7 +86,7 @@ test('every school has its own building: slots are on the island, apart, and mat
     seen.add(k);
     // the ground under the building is land
     for (let dx = 0; dx < slot.w; dx++) for (let dz = 0; dz < slot.d; dz++) {
-      assert.strictEqual(r.terrain.height[slot.x + dx + (slot.z + dz) * 84] >= 1, true, s.id + ' stands on land');
+      assert.strictEqual(ground.height[slot.x + dx + (slot.z + dz) * SIZE_X] >= 1, true, s.id + ' stands on land');
     }
   }
   assert.strictEqual(seen.size, 73);

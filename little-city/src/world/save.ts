@@ -1,13 +1,13 @@
 // Share codec, autosave and the town file (design section 15). Owner: Logic.
 //
-// A share code is base64url of "SC", a version byte, then the town. There are
+// A share code is base64url of "S3", a version byte, then the town. There are
 // two forms. encodeTown writes whichever is shorter for the town (a tie goes
 // to version 5); the link, the town file and the autosave all use it, and
 // decodeTown reads every version.
 //
 // ── Version 5 (2026-11-20, short links): the town range-coded ──
 //
-//   "SC" 5 | checksum (u32 LE, FNV-1a of everything after it) | seed (i32 LE)
+//   "S3" 5 | checksum (u32 LE, FNV-1a of everything after it) | seed (i32 LE)
 //   | body: one adaptive binary range-coded stream (rangecoder.ts), laid out
 //     and modelled in codec5.ts:
 //       generator bit | blocks: count, then per block in seq order: seq gap;
@@ -47,7 +47,7 @@
 // so the same payload deflates about 24% smaller than before; old decoders
 // read either. legacy-codec.ts keeps the old encoder, frozen, for the tests.
 //
-//   "SC" version | checksum (u32 LE, of the payload) | deflate(payload)
+//   "S3" version | checksum (u32 LE, of the payload) | deflate(payload)
 //   payload = seed (i32 LE) | nextSeq (varint)
 //           | blocks: count, then per block in seq order: seq gap (varint),
 //             dx, dy, dz from the previous block (zigzag varints),
@@ -116,16 +116,20 @@ const VERSION_5 = 5;
 const KNOWN_SECTIONS = SECTION_LAND | SECTION_RUINS;
 
 /**
- * The two magic bytes of a code. The map grew from 48 × 48 to 84 × 84 columns and cell keys from
- * 6 to 7 bits an axis (core/grid.ts), so every key and every row-by-row column list in an old
- * code means something else. Old codes began "LC" and are refused by name; new ones begin "SC".
+ * The two magic bytes of a code. The map grew from 48 × 48 to 84 × 84 and then to 150 × 150 columns, and
+ * cell keys from 6 to 7 to 8 bits an axis (core/grid.ts), so every key and every row-by-row column list in
+ * an older code means something else. Codes of the 48 map began "LC" and codes of the 84 map "SC": both are
+ * refused by name. Codes of this map begin "S3".
  */
 const MAGIC_0 = 0x53;
-const MAGIC_1 = 0x43;
+const MAGIC_1 = 0x33;
 const OLD_MAGIC_0 = 0x4c;
 const OLD_MAGIC_1 = 0x43;
+const OLD84_MAGIC_0 = 0x53;
+const OLD84_MAGIC_1 = 0x43;
 
 const OLD_MAP = phrase('This town was built on the smaller 48 × 48 map and cannot be opened on the larger one.');
+const OLD_MAP_84 = phrase('This town was built on the smaller 84 × 84 map and cannot be opened on the larger one.');
 const NOT_A_TOWN = phrase('This is not a Little City town.');
 const DAMAGED = phrase('This town link is damaged or incomplete.');
 const OTHER_VERSION = phrase('This town was made by a different version of Little City.');
@@ -210,7 +214,7 @@ export function encodeTown(w: World): string {
   return deflated.length < ranged.length ? deflated : ranged;
 }
 
-/** Version 5: "SC" 5 | checksum (u32 LE, of everything after it) | seed (i32 LE) | range-coded body. */
+/** Version 5: "S3" 5 | checksum (u32 LE, of everything after it) | seed (i32 LE) | range-coded body. */
 export function encodeRanged(w: World, moreFlags = 0): string {
   const body = encodeBody(w, moreFlags);
   const all = new Uint8Array(11 + body.length);
@@ -407,6 +411,7 @@ function decode(code: string): DecodeResult {
   if (typeof code !== 'string' || code.trim() === '') return { ok: false, reason: phrase('There is no town in this link.') };
   const bytes = fromBase64Url(code.trim());
   if (bytes && bytes.length >= 2 && bytes[0] === OLD_MAGIC_0 && bytes[1] === OLD_MAGIC_1) return { ok: false, reason: OLD_MAP };
+  if (bytes && bytes.length >= 2 && bytes[0] === OLD84_MAGIC_0 && bytes[1] === OLD84_MAGIC_1) return { ok: false, reason: OLD_MAP_84 };
   if (!bytes || bytes.length < 2 || bytes[0] !== MAGIC_0 || bytes[1] !== MAGIC_1) return { ok: false, reason: NOT_A_TOWN };
   if (bytes.length < 3) return { ok: false, reason: DAMAGED };
   const version = bytes[2];
@@ -504,7 +509,7 @@ function decode(code: string): DecodeResult {
   return { ok: true, world };
 }
 
-/** Version 5: "SC" 5 | checksum (u32 LE, of everything after it) | seed (i32 LE) | range-coded body. */
+/** Version 5: "S3" 5 | checksum (u32 LE, of everything after it) | seed (i32 LE) | range-coded body. */
 function decode5(bytes: Uint8Array): DecodeResult {
   if (bytes.length < 11) return { ok: false, reason: DAMAGED };
   const head = new Reader(bytes.subarray(3, 11));

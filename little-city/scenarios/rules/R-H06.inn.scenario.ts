@@ -38,7 +38,7 @@ export default scenario({
     // The inn sign hangs from a bracket by the door (the stand-in for D07 dresses the socket).
     const door = check.hasFeature({ type: 'door', on: [10, 1, 12] })[0]!;
     check.equal(door.dir, 2, 'the inn door is on the street');
-    check.hasSocket({ type: 'sign-bracket', at: [door.cell! & 127, 1, 12] });
+    check.hasSocket({ type: 'sign-bracket', at: [door.cell! & 255, 1, 12] });
     // Which house a prop at a door socket belongs to.
     const owner = (p: (typeof dressing.props)[number]): number | undefined =>
       'socket' in p.at ? _plan.sockets.find((s) => s.id === (p.at as { socket: string }).socket)?.structure : undefined;

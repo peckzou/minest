@@ -181,7 +181,7 @@ describe('arriving and leaving', () => {
     const port = resolve(full.world);
     rec.setTown(port.shape, port.dressing);
     life.sync(port);
-    const frames = port.dressing.actors.filter((a) => a.type === 'port-crane' && a.at && 'cell' in a.at && (a.at as { cell: number }).cell % 64 < 30);
+    const frames = port.dressing.actors.filter((a) => a.type === 'port-crane' && a.at && 'cell' in a.at && ((a.at as { cell: number }).cell & 255) < 30);
     expect(frames.length).toBe(2);
     const sizes = (): number[] => frames.map((f) => scale(rec.of(f.id).matrix));
     const boxes = (): number => rec.spawned.filter((r) => r.spec && 'actor' in r.spec && r.spec.actor === 'container' && !r.released && scale(r.matrix) > 0.9).length;

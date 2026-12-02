@@ -1272,5 +1272,5 @@ export function beachChain(): BeachChain {
 export type { Bather as BeachBather, Day as BeachDay, Castle as BeachCastle, Pitch as BeachPitch };
 export const BEACH_LAYOUT = AT;
 /** The floor height of a cell (for tests). */
-export const floorOf = (cell: CellKey): number => (cell >> 14) * CELL_H;
+export const floorOf = (cell: CellKey): number => (cell >> 16) * CELL_H;
 void DIR_HEADING;

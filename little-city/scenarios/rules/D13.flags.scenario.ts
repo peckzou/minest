@@ -35,7 +35,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const flags = dressing.props.filter((p) => p.type === 'flag');
-    const on = (x: number, z: number): typeof flags => flags.filter((p) => 'socket' in p.at && dressing.props.length > 0 && check.sockets({}).some((s) => s.id === (p.at as { socket: string }).socket && (s.cell & 127) === x && ((s.cell >> 7) & 127) === z));
+    const on = (x: number, z: number): typeof flags => flags.filter((p) => 'socket' in p.at && dressing.props.length > 0 && check.sockets({}).some((s) => s.id === (p.at as { socket: string }).socket && (s.cell & 255) === x && ((s.cell >> 8) & 255) === z));
     // Watchtowers: some but not all.
     const towers = [0, 1, 2, 3, 4, 5].map((i) => on(8 + i * 3, 10).length);
     check.ok(towers.every((n) => n <= 1), 'at most one flag per tower');

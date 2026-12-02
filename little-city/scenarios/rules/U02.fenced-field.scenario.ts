@@ -39,7 +39,7 @@ export default scenario({
   expect(_plan, dressing, check) {
     const mine = dressing.props.filter((p) => p.rule === 'U02.fenced-field');
     const inBox = (x0: number, z0: number, x1: number, z1: number): typeof mine =>
-      mine.filter((p) => 'cell' in p.at && (p.at.cell & 127) >= x0 && (p.at.cell & 127) <= x1 && ((p.at.cell >> 7) & 127) >= z0 && ((p.at.cell >> 7) & 127) <= z1);
+      mine.filter((p) => 'cell' in p.at && (p.at.cell & 255) >= x0 && (p.at.cell & 255) <= x1 && ((p.at.cell >> 8) & 255) >= z0 && ((p.at.cell >> 8) & 255) <= z1);
     const types = (list: typeof mine): Set<string> => new Set(list.map((p) => p.type));
     // The park.
     const park = inBox(8, 10, 13, 14);

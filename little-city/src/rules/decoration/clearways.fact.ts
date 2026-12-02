@@ -71,7 +71,7 @@ function landing(f: Facts, cell: CellKey): CellKey {
   let c = cell;
   for (let k = 0; k < 3 && c >= 0; k++) {
     if (standable(f, c)) return c;
-    c -= 1 << 14;
+    c -= 1 << 16;
   }
   return cell;
 }

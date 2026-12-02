@@ -227,7 +227,7 @@ describe('lineCells', () => {
     expect(diagonal.at(-1)).toBe(key(8, 1, 8));
     let [x, z] = [5, 5];
     for (const c of diagonal) {
-      const [nx, nz] = [c & 127, (c >> 7) & 127];
+      const [nx, nz] = [c & 255, (c >> 8) & 255];
       expect(Math.abs(nx - x) + Math.abs(nz - z)).toBe(1);
       [x, z] = [nx, nz];
     }
@@ -241,7 +241,7 @@ describe('the land brush (shaping the land)', () => {
     expect(BRUSH_MAX).toBe(6);
     const at = (px: number, pz: number): Pick => ({ kind: 'ground', cell: key(20, 1, 20), face: 'top', point: [20 + px, 1, 20 + pz] }) as unknown as Pick;
     const span = (cols: number[]): { x: [number, number]; z: [number, number] } => {
-      const xs = cols.map((c) => c % 84), zs = cols.map((c) => Math.floor(c / 84));
+      const xs = cols.map((c) => c % 150), zs = cols.map((c) => Math.floor(c / 150));
       return { x: [Math.min(...xs), Math.max(...xs)], z: [Math.min(...zs), Math.max(...zs)] };
     };
     for (let n = 1; n <= 6; n++) {
@@ -251,7 +251,7 @@ describe('the land brush (shaping the land)', () => {
       const s = span(cols);
       expect(s.x[1] - s.x[0] + 1).toBe(n);
       expect(s.z[1] - s.z[0] + 1).toBe(n);
-      expect(cols).toContain(20 + 20 * 84);
+      expect(cols).toContain(20 + 20 * 150);
     }
     expect(span(brushAt(at(0.8, 0.2), 5))).toEqual({ x: [18, 22], z: [18, 22] });
     // Even: the longer side lies toward the pointer's corner of the column (here +x, -z).

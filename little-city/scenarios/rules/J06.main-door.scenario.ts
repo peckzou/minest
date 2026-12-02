@@ -43,7 +43,7 @@ export default scenario({
     check.ok(main(26, 11).dir !== 3, 'not into the alley');
     const long = main(25, 16);
     check.equal(long.dir, 2, 'the long house opens south');
-    check.equal(long.cell & 127, 27, 'on the cell the lane touches');
+    check.equal(long.cell & 255, 27, 'on the cell the lane touches');
     // Every house has exactly one, and every door owns its threshold socket.
     const houses = [...plan.structures.values()].filter((s) => s.kind === 'house').length;
     check.equal(check.applied('J06.main-door'), houses, 'main doors');

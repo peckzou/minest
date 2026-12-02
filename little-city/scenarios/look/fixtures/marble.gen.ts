@@ -18,12 +18,12 @@ export default defineGenerator({
     b.setColor(rampColor('marble', s.color)).setPattern(PATTERN.marble).setInk('mass');
     for (const cell of s.cells) {
       const x = keyX(cell), y = keyY(cell) * CELL_H, z = keyZ(cell);
-      const open = !same(cell + (1 << 14));
+      const open = !same(cell + (1 << 16));
       const faces: BoxFace[] = [];
       if (open) faces.push('top');
-      if (!same(cell - (1 << 14))) faces.push('bottom');
-      if (!same(cell - (1 << 7))) faces.push('n');
-      if (!same(cell + (1 << 7))) faces.push('s');
+      if (!same(cell - (1 << 16))) faces.push('bottom');
+      if (!same(cell - (1 << 8))) faces.push('n');
+      if (!same(cell + (1 << 8))) faces.push('s');
       if (!same(cell + 1)) faces.push('e');
       if (!same(cell - 1)) faces.push('w');
       b.box([x, y, z], [x + 1, y + CELL_H, z + 1], { only: faces, bevelTop: open });

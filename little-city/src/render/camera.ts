@@ -162,10 +162,10 @@ export function samePose(a: CameraPose, b: CameraPose): boolean {
 export function columnTops(cells: Iterable<number>): Vec3[] {
   const high = new Map<number, number>();
   for (const c of cells) {
-    const col = c & 0x3fff, y = c >> 14;
+    const col = c & 0xffff, y = c >> 16;
     if ((high.get(col) ?? -1) < y) high.set(col, y);
   }
-  return [...high].map(([col, y]): Vec3 => [(col & 127) + 0.5, (y + 1) * CELL_H + ROOF, (col >> 7) + 0.5]);
+  return [...high].map(([col, y]): Vec3 => [(col & 255) + 0.5, (y + 1) * CELL_H + ROOF, (col >> 8) + 0.5]);
 }
 /** About the tallest roof over a top storey (a spire), world units. */
 const ROOF = 1.5;

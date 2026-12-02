@@ -957,7 +957,7 @@ export function shipyardChain(): ShipyardChain {
     const c = onSlip(y.geo, 0, y.geo.n / 2);
     for (const b of d.bombs) if (b.age >= b.fall && (b.nuke || Math.hypot(b.point[0] - c.x, b.point[2] - c.z) < 5)) return true;
     for (const b of d.engine.burning()) if (b.structure === y.dock) return true;
-    for (const cell of y.geo.slip) if (d.engine.sinceHit(cell - (1 << 14)) < 1.5) return true;
+    for (const cell of y.geo.slip) if (d.engine.sinceHit(cell - (1 << 16)) < 1.5) return true;
     return false;
   };
 

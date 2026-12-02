@@ -71,7 +71,7 @@ describe('the share codec', () => {
     w = applyEdit(w, terrain, { type: 'setRuin', cell: key(14, 1, 10), ruin: packRuin({ stage: 1, cause: 'fire' }) });
     expect(deflatedVersion(w)).toBe(4);
     // Either format may be written (the shorter); both must hold the town.
-    expect(encodeDeflated(w).startsWith('TEME')).toBe(true);
+    expect(encodeDeflated(w).startsWith('UzME')).toBe(true);
     expect(decodeTown(encodeDeflated(w))).toEqual(decodeTown(encodeTown(w)));
     expect(decodeTown(encodeRanged(w))).toEqual(decodeTown(encodeDeflated(w)));
     const code = encodeTown(w);

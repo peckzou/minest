@@ -59,7 +59,7 @@ export default defineRule<{ pieces: Piece[]; urn: boolean }>({
         // with the top step, or a step above it).
         const n = neighbor(t, up);
         if (n === NO_CELL) return;
-        const landing = [n + (1 << 14), n + (2 << 14)].find((c) => standable(facts, c));
+        const landing = [n + (1 << 16), n + (2 << 16)].find((c) => standable(facts, c));
         if (landing === undefined) return;
         const pos = cornerPos(down, side);
         if (clear.free(landing, pos)) pieces.push({ type: 'guardian', cell: landing, pos, face: down, mirror: i as 0 | 1 });

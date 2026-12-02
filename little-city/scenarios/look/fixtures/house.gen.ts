@@ -54,7 +54,7 @@ export default defineGenerator({
     const isHouse = (c: CellKey): boolean => plan.kinds.get(c) === 'house';
     for (const cell of s.cells) {
       const x = keyX(cell), y = keyY(cell), z = keyZ(cell);
-      const below = isHouse(cell - (1 << 14)), above = plan.kinds.has(cell + (1 << 14));
+      const below = isHouse(cell - (1 << 16)), above = plan.kinds.has(cell + (1 << 16));
       const seed = plan.world.seed ^ (x * 73 + z * 151);
       // One builder per column, named by the column, so stacked cells share ink groups.
       const b = new MeshBuilder({ ink: `house:${x}:${z}` });
@@ -102,7 +102,7 @@ export default defineGenerator({
             b.with({ color: PALETTE.brick, pattern: PATTERN.brick, ink: 'chimney' }, () => b.boxAt([cx, top + 0.06, cz], [0.14, 0.4, 0.14], { skip: ['bottom'] }));
             b.with({ color: PALETTE.white, ink: 'chimney-cap' }, () => b.boxAt([cx, top + 0.44, cz], [0.19, 0.05, 0.19]));
           }
-        } else if (!isHouse(cell + (1 << 14))) {
+        } else if (!isHouse(cell + (1 << 16))) {
           // Something else stands on it: a flat terrace with a low parapet.
           b.with({ color: PALETTE.stoneShade, ink: 'terrace' }, () => b.boxAt([0, top, 0], [0.92, 0.04, 0.92], { skip: ['bottom'] }));
         }

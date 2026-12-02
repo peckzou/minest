@@ -40,7 +40,7 @@ export default scenario({
   ],
   expect(_plan, dressing, check) {
     const mine = dressing.props.filter((p) => p.rule === 'U08.nooks');
-    const at = (x: number, z: number): (typeof mine)[number] | undefined => mine.find((p) => 'cell' in p.at && (p.at.cell & 127) === x && ((p.at.cell >> 7) & 127) === z);
+    const at = (x: number, z: number): (typeof mine)[number] | undefined => mine.find((p) => 'cell' in p.at && (p.at.cell & 255) === x && ((p.at.cell >> 8) & 255) === z);
     const what = (p: (typeof mine)[number] | undefined): string => (p ? `${p.type}/${p.variant ?? ''}` : 'nothing');
     // Beside the east stair: the two corners between it and the terrace.
     check.ok(at(14, 11) && at(14, 13), `both corners beside the east stair are used (${what(at(14, 11))}, ${what(at(14, 13))})`);
@@ -51,7 +51,7 @@ export default scenario({
       if (!('cell' in p.at)) continue;
       for (const q of mine) {
         if (p === q || !('cell' in q.at)) continue;
-        const near = Math.abs((p.at.cell & 127) - (q.at.cell & 127)) + Math.abs(((p.at.cell >> 7) & 127) - ((q.at.cell >> 7) & 127)) === 1;
+        const near = Math.abs((p.at.cell & 255) - (q.at.cell & 255)) + Math.abs(((p.at.cell >> 8) & 255) - ((q.at.cell >> 8) & 255)) === 1;
         check.ok(!near || what(p) !== what(q), `two ${what(p)} side by side`);
       }
     }

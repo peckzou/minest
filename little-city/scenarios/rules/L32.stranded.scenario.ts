@@ -31,7 +31,7 @@ export default scenario({
     // Within two cells of the door.
     const door = nav.doors[nav.doorsOf.get(mesa)!.find((i) => nav.doors[i]!.node >= 0)!]!;
     const at = nav.nodes[door.node]!.cell;
-    const far = (c: number): number => Math.abs((c & 127) - (at & 127)) + Math.abs(((c >> 7) & 127) - ((at >> 7) & 127));
+    const far = (c: number): number => Math.abs((c & 255) - (at & 255)) + Math.abs(((c >> 8) & 255) - ((at >> 8) & 255));
     check.ok(stoops.every((s) => far(s.cell) <= 2), 'within two cells of the door');
     check.equal(nav.partFloors[nav.part[door.node]!], 0, 'floor cells reachable from the mesa');
   },

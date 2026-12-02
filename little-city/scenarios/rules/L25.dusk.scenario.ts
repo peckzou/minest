@@ -29,7 +29,7 @@ export default scenario({
     const night = check.sockets({ type: 'haunt-night' });
     check.equal(night.filter((s) => s.name === 'stars').length, 1, 'places to watch the stars from');
     check.equal(night.filter((s) => s.name === 'fisher').length, 2, 'night fishing spots');
-    check.ok(night.filter((s) => s.name === 'stars').every((s) => s.cell >> 14 === 4), 'the stargazer is on the hill');
+    check.ok(night.filter((s) => s.name === 'stars').every((s) => s.cell >> 16 === 4), 'the stargazer is on the hill');
     check.ok(night.every((s) => dressing.nav.nodeAt.has(s.cell)), 'all on the walking graph');
     check.equal(dressing.actors.filter((a) => a.type === 'resident').length, 8, 'residents');
   },
