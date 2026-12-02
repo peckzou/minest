@@ -132,3 +132,38 @@ CALMER OVERVIEW (school-city-beautiful FEAT-001, 2026-12-05)
     hedges                      709             422
     levels in the block      1 to 7          1 to 7 (9040 columns at 3, 2063 at 4, 1249 at 2)
   The 73 schools keep their slots and roles. Tests: school-city 102 pass, city-mode 16 pass.
+
+DISTRICTS AND FACILITIES (school-city-beautiful FEAT-002, 2026-12-05)
+  Why: the overview was a field of buildings on plain grass. Now the free ground between the campuses holds named
+  districts, each built so that a real Little City rule fires (little-city/src/school/school-districts.ts, pure data,
+  every position worked out from the avenue's gate, the plaza's centre, the main street's row and the town block).
+  Districts (English / what fires):
+    Lakeside            north of the gate, one level lot at level 1 (sea inside it raised, then the lake, a cove and a lagoon dug):
+                        pier (R-D02), boardwalk (R-D03), stone bridge (R-A01) on the promenade, flower beds
+    Observatory Hill    tower of 5 on the one highest column of the mountain (R-T04); the relief gives a one column "top" lot the highest level
+    Market Square       clock tower (R-T03) one column off the plaza, memorial obelisk (R-M10) on the plaza (its column leaves the paving)
+    Central Park        lawn (park lawn) with a bandstand on four pillars (R-M11), east of the avenue
+    Rose Garden         six beds of eight cells (flower gardens) round a cross of walks
+    Botanical Garden   lawn with three glasshouses (R-H13)
+    Sports Fields       football pitch and basketball court (floor kind 'field', R-G03), lawn, trees
+    Orchards            lattices of 2 (U18) by the sports fields and by the windmill meadow
+    Windmill Meadow     windmill (R-W01) over a wheat field (R-G01), flower beds, an orchard
+    Library Garden, Harbour Terrace   a marble terrace each, two storeys up, bare (U23 belvedere: citrus pots, pergola, benches) in a level lot, plus a lawn
+    Pocket Parks        two lawns in the north-west and south-west corners
+  Streets: every district's walks are joined to the nearest street that is not a district walk (school-plan.ts); the
+  gate arch on the avenue is now two arches wide (centred on the 2-wide avenue).
+  Trees: the scatter (north-first, cap 220) is a quota of 16 per region of a 6 x 4 grid of the block, clear of the districts.
+  Camera: the first camera (the app opens on it) is 'centre', zoom 1.7 on the middle of the town; 'town' (whole island) is second;
+  new cameras 'lakeside', 'observatory', 'gardens'.
+  Relief: the lakeside lot spans x 50-88 only: a lot touching a hill lot with one free column between cannot ease (found as 10 cliffs).
+  Resolved plan, by role (before -> after): park-lawn 61 -> 68, flower-garden 8 -> 21, reed-bed 2 -> 3, greenhouse 0 -> 3,
+  pier 0 -> 1, boardwalk 0 -> 1, stone-bridge 0 -> 1, bandstand 0 -> 1, obelisk 0 -> 1, clock-tower 0 -> 1, observatory 0 -> 1,
+  windmill 0 -> 1, wheat-field 0 -> 1, terrace 0 -> 2 (two belvederes), football-pitch 0 -> 1, basketball-court 0 -> 1.
+  Floors: plaza 105 -> ~109, path 1614 -> ~1920, garden 1234 -> ~1680, field 0 -> 47.
+  Resolve time: 2.74 s before, about 3.0 to 3.3 s now (same machine, same run; the FEAT-001 figure of 1.7 s was on a quieter run).
+  Tests: tests/school-city/districts.test.cjs (5 tests: every facility role counted, belvederes, orchard, district names and no
+  overlap with a school, facilities on one level of land, decks over water, lakeside one level, summit highest, trees >= 40 in each
+  quarter and in 20 of 24 regions, opening camera). school-city 107 pass, city-mode 16 pass.
+  Not done: homes, kindergarten, chapel and lighthouse are still at typed positions (not derived from waypoints); the walkability
+  test still uses the 4-neighbour "one level a step" walk over planned streets, not hero-logic's graph. No theatre (R-M09), stoa or
+  loggia. No reuse of Magical Backpack models or My World buildings (see NOTICE.md). Not seen in a browser.

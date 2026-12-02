@@ -1,4 +1,5 @@
 import { curveCells, route, widen } from './school-roads.js';
+import { DISTRICT_FIELDS, DISTRICT_GARDENS, DISTRICT_GATES, DISTRICT_PATHS, DISTRICT_PLAZA, DISTRICT_THINGS, DISTRICT_TREES, DISTRICT_WATER, thingCells } from './school-districts.js';
 import { AVENUE, CAMPUS_WALKS, CHAPEL_SLOT, CHAPEL_TOWER, COLLECTOR, HIGH_SLOTS, KINDER_SLOT, LIGHTHOUSE_SLOT, MAIN_STREET, MALL_BAYS, MALL_WALKS, NORTH_STREET, PLAZA, PONDS, PRIMARY_SLOTS, TOWN_AREA, UNI_SLOTS } from './school-town.js';
 const key = (x, z)=>x + z * 1024;
 export const HOMES = [
@@ -67,6 +68,7 @@ export function planTown() {
         x,
         z
     ]);
+    water.push(...DISTRICT_WATER);
     const isWater = new Set(water.map(([x, z])=>key(x, z)));
     const plaza = [];
     for(let z = Math.floor(PLAZA.z - PLAZA.r); z <= Math.ceil(PLAZA.z + PLAZA.r); z++){
@@ -77,6 +79,8 @@ export function planTown() {
             ]);
         }
     }
+    const standing = new Set(DISTRICT_THINGS.flatMap((t)=>thingCells(t).map(([x, z])=>key(x, z))));
+    for(let i = plaza.length - 1; i >= 0; i--)if (standing.has(key(plaza[i][0], plaza[i][1]))) plaza.splice(i, 1);
     const plazaSet = new Set(plaza.map(([x, z])=>key(x, z)));
     for (const c of plaza)laid.add(key(c[0], c[1]));
     addPath(widen(curveCells(AVENUE), 'x'));
@@ -103,6 +107,12 @@ export function planTown() {
         z0: h.z,
         x1: h.x + 1,
         z1: h.z + 1
+    });
+    for (const t of DISTRICT_THINGS)for (const [x, z] of thingCells(t))boxes.push({
+        x0: x,
+        z0: z,
+        x1: x,
+        z1: z
     });
     const blocked = (x, z)=>isWater.has(key(x, z)) || boxes.some((r)=>inside(r, x, z));
     const bounds = {
@@ -146,7 +156,19 @@ export function planTown() {
     arches.push([
         AVENUE[0][0],
         AVENUE[0][1]
+    ], [
+        AVENUE[0][0] + 1,
+        AVENUE[0][1]
     ]);
+    const own = new Set(DISTRICT_PATHS.map(([x, z])=>key(x, z)));
+    const streets = new Set(laid);
+    addPath(DISTRICT_PATHS.filter(([x, z])=>!blocked(x, z)));
+    for (const g of DISTRICT_GATES){
+        if (isWater.has(key(g[0], g[1]))) continue;
+        addPath(route(g, (x, z)=>streets.has(key(x, z)) && !own.has(key(x, z)), blocked, bounds));
+    }
+    const districtPlaza = DISTRICT_PLAZA.filter(([x, z])=>!laid.has(key(x, z)) && !blocked(x, z));
+    for (const c of districtPlaza)plaza.push(c), plazaSet.add(key(c[0], c[1])), laid.add(key(c[0], c[1]));
     const stanford = UNI_SLOTS[4];
     const front = [];
     for(let dz = 0; dz < 2; dz++)for(let dx = 0; dx < 5; dx++)front.push([
@@ -213,6 +235,23 @@ export function planTown() {
             ]);
         }
     }
+    const fields = [];
+    for (const [x, z] of DISTRICT_GARDENS){
+        if (blocked(x, z) || laid.has(key(x, z)) || plazaSet.has(key(x, z)) || garden.has(key(x, z))) continue;
+        garden.add(key(x, z));
+        gardens.push([
+            x,
+            z
+        ]);
+    }
+    for (const [x, z] of DISTRICT_FIELDS)if (!blocked(x, z) && !laid.has(key(x, z)) && !garden.has(key(x, z))) fields.push([
+        x,
+        z
+    ]);
+    for (const [x, z] of DISTRICT_TREES)if (!blocked(x, z) && !laid.has(key(x, z)) && !plazaSet.has(key(x, z)) && !fields.some(([a, b])=>a === x && b === z)) trees.push([
+        x,
+        z
+    ]);
     for(let x = 20; x <= 136; x += 7){
         const cell = [
             ...paths
@@ -229,6 +268,7 @@ export function planTown() {
         paths,
         plaza,
         gardens,
+        fields,
         trees,
         arches,
         water,

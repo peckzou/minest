@@ -131,6 +131,17 @@ export function designRelief(inp) {
             T[i] = Math.max(1, Math.round(h));
         }
     }
+    let peak = 1;
+    for(let z = z0; z <= z1; z++)for(let x = x0; x <= x1; x++)if (isLand[at(x, z)]) peak = Math.max(peak, T[at(x, z)]);
+    for (const r of inp.tops ?? []){
+        for(let z = r.z0; z <= r.z1; z++){
+            for(let x = r.x0; x <= r.x1; x++){
+                if (!inRegion(x, z) || !isLand[at(x, z)]) continue;
+                T[at(x, z)] = peak;
+                locked[at(x, z)] = 1;
+            }
+        }
+    }
     for (const r of inp.lots){
         let sum = 0, n = 0, cap = 99;
         for(let z = r.z0; z <= r.z1; z++){

@@ -22,6 +22,8 @@ export interface ReliefInput {
   /** 1 where a pond or cove stays water. */
   water: ArrayLike<number>;
   lots: readonly Rect[];
+  /** Small lots levelled to the highest level of the whole field (a summit for the observatory). */
+  tops?: readonly Rect[];
 }
 
 /** [x, z, height, radius]: a smooth hill (a negative height is a valley). */
@@ -106,6 +108,17 @@ export function designRelief(inp: ReliefInput): Int8Array {
       let h = own * (1 - w) + field(x, z) * w;
       h = Math.min(h, 1 + dist[i]!);
       T[i] = Math.max(1, Math.round(h));
+    }
+  }
+  let peak = 1;
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (isLand[at(x, z)]) peak = Math.max(peak, T[at(x, z)]!);
+  for (const r of inp.tops ?? []) {
+    for (let z = r.z0; z <= r.z1; z++) {
+      for (let x = r.x0; x <= r.x1; x++) {
+        if (!inRegion(x, z) || !isLand[at(x, z)]) continue;
+        T[at(x, z)] = peak;
+        locked[at(x, z)] = 1;
+      }
     }
   }
   // Every lot to one level (the mean of the field over it), and locked there.

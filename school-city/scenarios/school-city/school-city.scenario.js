@@ -1,5 +1,6 @@
 import { columnIndex, SIZE_X } from '../../src/core/grid.js';
 import { planTown, HOMES, HOME_LOTS } from '../../src/school/school-plan.js';
+import { DISTRICTS, DISTRICT_LOTS, DISTRICT_THINGS, DISTRICT_TOPS, thingCells } from '../../src/school/school-districts.js';
 import { designRelief } from '../../src/school/school-relief.js';
 import { CHAPEL_SLOT, CHAPEL_TOWER, HIGH_SLOTS, KINDER_SLOT, KINDER_TREES, LIGHTHOUSE_SLOT, LOTS, PRIMARY_SLOTS, TOWN_AREA, UNI_SLOTS } from '../../src/school/school-town.js';
 import { scenario } from '../../src/scenario/index.js';
@@ -15,7 +16,8 @@ export default scenario({
         const N = SIZE_X * SIZE_X;
         const lots = [
             ...LOTS,
-            ...HOME_LOTS
+            ...HOME_LOTS,
+            ...DISTRICT_LOTS
         ];
         const zone = new Uint8Array(N);
         const mark = (x0, z0, x1, z1)=>{
@@ -39,7 +41,8 @@ export default scenario({
             natural,
             zone,
             water,
-            lots
+            lots,
+            tops: DISTRICT_TOPS
         });
         for(let pass = 0; pass < 16; pass++){
             const up = [], down = [];
@@ -62,6 +65,7 @@ export default scenario({
         for (const [x, z] of plan.plaza)if (b.ground(x, z) >= 1) b.floor('plaza', x, z);
         for (const [x, z] of plan.paths)if (b.ground(x, z) >= 1) b.floor('path', x, z);
         for (const [x, z] of plan.gardens)if (b.ground(x, z) >= 1) b.floor('garden', x, z);
+        for (const [x, z] of plan.fields)if (b.ground(x, z) >= 1) b.floor('field', x, z);
         b.put('fountain', plan.fountain[0], plan.fountain[1]);
         const house = (s)=>{
             const { w, d, floors } = s.cells;
@@ -118,6 +122,37 @@ export default scenario({
             color: h.color
         });
         for (const [x, z] of plan.arches)b.put('arch', x, z);
+        for (const t of DISTRICT_THINGS){
+            try {
+                if (t.kind === 'tower') b.tower(t.x, t.z, {
+                    floors: t.floors,
+                    color: t.color
+                });
+                else if (t.kind === 'dock') b.block('dock', t.x, 0, t.z);
+                else if (t.kind === 'arch') b.block('arch', t.x, 0, t.z);
+                else if (t.kind === 'terrace') b.fill('marble', t.x0, t.z0, t.x1, t.z1, {
+                    floors: t.floors,
+                    color: t.color
+                });
+                else if (t.kind === 'bandstand') {
+                    for (const [x, z] of thingCells(t))b.stack('pillar', x, z, {
+                        floors: t.floors
+                    }).block('marble', x, b.ground(x, z) + t.floors, z, {
+                        color: t.color
+                    });
+                } else if (t.kind === 'obelisk') b.stack('marble', t.x, t.z, {
+                    floors: t.floors,
+                    color: t.color
+                });
+                else if (t.kind === 'house') b.house(t.x, t.z, {
+                    floors: t.floors,
+                    color: t.color
+                });
+                else if (t.kind === 'windmill') b.put('windmill', t.x, t.z);
+            } catch (e) {
+                if (globalThis.SCHOOL_DEBUG) console.error('facility skipped', JSON.stringify(t), String(e));
+            }
+        }
         const tree = (x, z)=>{
             if (b.ground(x, z) < 1) return;
             try {
@@ -135,16 +170,31 @@ export default scenario({
             ...plan.plaza,
             ...plan.water
         ])reserve(x - 2, z - 2, x + 2, z + 2);
-        let planted = 0;
-        for(let z = TOWN_AREA.z0; z <= TOWN_AREA.z1 && planted < 220; z++){
+        for (const d of DISTRICTS)reserve(d.rect.x0, d.rect.z0, d.rect.x1, d.rect.z1);
+        const REGIONS_X = 6, REGIONS_Z = 4, QUOTA = 16;
+        const rw = (TOWN_AREA.x1 - TOWN_AREA.x0 + 1) / REGIONS_X, rh = (TOWN_AREA.z1 - TOWN_AREA.z0 + 1) / REGIONS_Z;
+        const planted = new Array(REGIONS_X * REGIONS_Z).fill(0);
+        for(let z = TOWN_AREA.z0; z <= TOWN_AREA.z1; z++){
             for(let x = TOWN_AREA.x0; x <= TOWN_AREA.x1; x++){
-                if (busy[x + z * SIZE_X] || b.ground(x, z) < 2 || hash(x * 211 + z) > 0.07) continue;
+                const region = Math.min(REGIONS_Z - 1, Math.floor((z - TOWN_AREA.z0) / rh)) * REGIONS_X + Math.min(REGIONS_X - 1, Math.floor((x - TOWN_AREA.x0) / rw));
+                if (planted[region] >= QUOTA || busy[x + z * SIZE_X] || b.ground(x, z) < 2 || hash(x * 211 + z) > 0.09) continue;
                 tree(x, z);
-                planted++;
+                planted[region]++;
             }
         }
     },
     cameras: [
+        {
+            name: 'centre',
+            yaw: 45,
+            pitch: 38,
+            zoom: 1.7,
+            target: [
+                76,
+                3,
+                60
+            ]
+        },
         {
             name: 'town',
             yaw: 45,
@@ -187,6 +237,39 @@ export default scenario({
                 76,
                 2,
                 53
+            ]
+        },
+        {
+            name: 'lakeside',
+            yaw: 30,
+            pitch: 32,
+            zoom: 2.8,
+            target: [
+                66,
+                1,
+                32
+            ]
+        },
+        {
+            name: 'observatory',
+            yaw: 60,
+            pitch: 30,
+            zoom: 3.2,
+            target: [
+                35,
+                7,
+                43
+            ]
+        },
+        {
+            name: 'gardens',
+            yaw: 45,
+            pitch: 36,
+            zoom: 2.4,
+            target: [
+                68,
+                3,
+                70
             ]
         }
     ],

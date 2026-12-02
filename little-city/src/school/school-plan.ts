@@ -5,6 +5,9 @@
 
 import { curveCells, route, widen, type Pt } from './school-roads';
 import {
+  DISTRICT_FIELDS, DISTRICT_GARDENS, DISTRICT_GATES, DISTRICT_PATHS, DISTRICT_PLAZA, DISTRICT_THINGS, DISTRICT_TREES, DISTRICT_WATER, thingCells,
+} from './school-districts';
+import {
   AVENUE, CAMPUS_WALKS, CHAPEL_SLOT, CHAPEL_TOWER, COLLECTOR, HIGH_SLOTS, KINDER_SLOT, LIGHTHOUSE_SLOT, MAIN_STREET, MALL_BAYS,
   MALL_WALKS, NORTH_STREET, PLAZA, PONDS, PRIMARY_SLOTS, TOWN_AREA, UNI_SLOTS, type Rect, type Slot,
 } from './school-town';
@@ -26,6 +29,8 @@ export interface TownPlan {
   paths: Pt[];
   plaza: Pt[];
   gardens: Pt[];
+  /** Playing fields (the floor kind 'field'). */
+  fields: Pt[];
   trees: Pt[];
   /** Gates (an arch on a street cell). */
   arches: Pt[];
@@ -65,6 +70,7 @@ export function planTown(): TownPlan {
   for (const p of PONDS) water.push(...pondCells(p));
   // The cove east of the lighthouse (R-L01 wants open water within 6 columns).
   for (let z = LIGHTHOUSE_SLOT.z - 1; z <= LIGHTHOUSE_SLOT.z + 1; z++) for (let x = LIGHTHOUSE_SLOT.x + 1; x <= LIGHTHOUSE_SLOT.x + 3; x++) water.push([x, z]);
+  water.push(...DISTRICT_WATER);
   const isWater = new Set(water.map(([x, z]) => key(x, z)));
 
   // The plaza: a disc round the fountain.
@@ -74,6 +80,9 @@ export function planTown(): TownPlan {
       if ((x - PLAZA.x) ** 2 + (z - PLAZA.z) ** 2 <= PLAZA.r ** 2) plaza.push([x, z]);
     }
   }
+  // A thing of a district that stands on the plaza (the obelisk) takes its column out of the paving.
+  const standing = new Set(DISTRICT_THINGS.flatMap((t) => thingCells(t).map(([x, z]) => key(x, z))));
+  for (let i = plaza.length - 1; i >= 0; i--) if (standing.has(key(plaza[i]![0], plaza[i]![1]))) plaza.splice(i, 1);
   const plazaSet = new Set(plaza.map(([x, z]) => key(x, z)));
   for (const c of plaza) laid.add(key(c[0], c[1]));
 
@@ -90,6 +99,7 @@ export function planTown(): TownPlan {
   ].map(rectOf);
   boxes.push({ x0: CHAPEL_TOWER.x, z0: CHAPEL_TOWER.z, x1: CHAPEL_TOWER.x, z1: CHAPEL_TOWER.z });
   for (const h of HOMES) boxes.push({ x0: h.x, z0: h.z, x1: h.x + 1, z1: h.z + 1 });
+  for (const t of DISTRICT_THINGS) for (const [x, z] of thingCells(t)) boxes.push({ x0: x, z0: z, x1: x, z1: z });
   const blocked = (x: number, z: number): boolean => isWater.has(key(x, z)) || boxes.some((r) => inside(r, x, z));
   const bounds = { x0: TOWN_AREA.x0, z0: TOWN_AREA.z0, x1: TOWN_AREA.x1, z1: TOWN_AREA.z1 };
   const connect = (from: Pt): Pt[] => route(from, (x, z) => laid.has(key(x, z)), blocked, bounds);
@@ -117,7 +127,20 @@ export function planTown(): TownPlan {
   addPath(connect([CHAPEL_SLOT.x + 1, CHAPEL_SLOT.z + CHAPEL_SLOT.d]));
   addPath(connect([LIGHTHOUSE_SLOT.x, LIGHTHOUSE_SLOT.z + 1]));
   // The gate to the town, on the avenue.
-  arches.push([AVENUE[0]![0], AVENUE[0]![1]]);
+  arches.push([AVENUE[0]![0], AVENUE[0]![1]], [AVENUE[0]![0] + 1, AVENUE[0]![1]]);
+
+  // The districts: their own walks, then each joined to the nearest street.
+  const own = new Set(DISTRICT_PATHS.map(([x, z]) => key(x, z)));
+  const streets = new Set(laid);
+  addPath(DISTRICT_PATHS.filter(([x, z]) => !blocked(x, z)));
+  // A gate joins the nearest street that is not a district's own walk.
+  for (const g of DISTRICT_GATES) {
+    if (isWater.has(key(g[0], g[1]))) continue;
+    addPath(route(g, (x, z) => streets.has(key(x, z)) && !own.has(key(x, z)), blocked, bounds));
+  }
+  const districtPlaza = DISTRICT_PLAZA.filter(([x, z]) => !laid.has(key(x, z)) && !blocked(x, z));
+
+  for (const c of districtPlaza) plaza.push(c), plazaSet.add(key(c[0], c[1])), laid.add(key(c[0], c[1]));
 
   // Stanford's plaza in front of its door (the 5th university).
   const stanford = UNI_SLOTS[4]!;
@@ -154,6 +177,15 @@ export function planTown(): TownPlan {
       trees.push([Math.floor((bay.x0 + bay.x1) / 2), bay.mz + 1]);
     }
   }
+  // The districts' lawns, fields and trees (a lawn never covers a street, a plaza or a building's cell).
+  const fields: Pt[] = [];
+  for (const [x, z] of DISTRICT_GARDENS) {
+    if (blocked(x, z) || laid.has(key(x, z)) || plazaSet.has(key(x, z)) || garden.has(key(x, z))) continue;
+    garden.add(key(x, z));
+    gardens.push([x, z]);
+  }
+  for (const [x, z] of DISTRICT_FIELDS) if (!blocked(x, z) && !laid.has(key(x, z)) && !garden.has(key(x, z))) fields.push([x, z]);
+  for (const [x, z] of DISTRICT_TREES) if (!blocked(x, z) && !laid.has(key(x, z)) && !plazaSet.has(key(x, z)) && !fields.some(([a, b]) => a === x && b === z)) trees.push([x, z]);
   // Trees along the main street.
   for (let x = 20; x <= 136; x += 7) {
     const cell = [...paths].find(([px, pz]) => px === x && Math.abs(pz - 66) <= 4);
@@ -162,7 +194,7 @@ export function planTown(): TownPlan {
       if (!occupied(t[0], t[1])) trees.push(t);
     }
   }
-  return { paths, plaza, gardens, trees, arches, water, fountain: [PLAZA.x, PLAZA.z] };
+  return { paths, plaza, gardens, fields, trees, arches, water, fountain: [PLAZA.x, PLAZA.z] };
 }
 
 /** The lots that must be level for the homes (2 x 2, one column of margin). */
