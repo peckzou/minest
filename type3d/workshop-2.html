@@ -1672,7 +1672,7 @@ function printGlyph(def, ch) {
 }
 /** a line material that only shows ABOVE uCut (object y): the filament not yet fused */
 function lineAboveMat(u) {
-  const m = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+  const m = new THREE.LineBasicMaterial({ color: TECH ? 0x9fb4bf : 0xffffff, transparent: true, opacity: TECH ? 0.55 : 0.92 });
   m.onBeforeCompile = sh => { sh.uniforms.uCut = u;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLY = transformed.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLY; uniform float uCut;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vLY < uCut) discard;'); };
@@ -1682,7 +1682,7 @@ const printHeadGeo = new THREE.CylinderGeometry(0.05, 0.034, 0.2, 16).translate(
 class PrintLetter extends CraftLetter {
   constructor(ch, def, x, gasKey) {
     super('print', ch, def, x, gasKey); this.formDur = 1.5 + 0.35 * def.G; this.F = null; this.keys = { sk: -1, su: -1 };
-    this.mat = this.own(clipMaterial({ color: 0xb9bbb8, roughness: 0.78, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.35 }, 'print')); this.cu = this.mat.userData.u; this.cu.uRidge.value = 0.35;
+    this.mat = this.own(clipMaterial({ color: 0xb9bbb8, roughness: 0.78, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.35 }, 'print')); this.cu = this.mat.userData.u; this.cu.uRidge.value = TECH ? 0.7 : 0.35;
     this.head = new THREE.Group();
     const steel = this.own(new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.36, metalness: 0.9 })), steelL = this.own(new THREE.MeshStandardMaterial({ color: 0x8e959c, roughness: 0.3, metalness: 0.95 }));
     this.tipMat = this.own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -1693,7 +1693,8 @@ class PrintLetter extends CraftLetter {
     this.goal = V(def.cx, BASE_Y + SIZE + 1.4, 0.2); this.tip = this.goal.clone(); this.lay = V();
     this.gas.light = [0.92, 0.95, 1.0]; this.tint(this.gasKey); this.ensure();
   }
-  tint(k) { this.mat.color.copy(tintOf('print', k, this.customHex)); }
+  // The tech room's light is ~2× the wood room's: untoned, pale filament clips to flat white and a row of letters reads as one blob.
+  tint(k) { this.mat.color.copy(tintOf('print', k, this.customHex)); if (TECH) this.mat.color.multiplyScalar(0.36); }
   ensure() {   // the toolpaths need the font; until it has loaded the letter waits in 'stand' (the head hovers)
     if (this.F) return true; const F = printGlyph(this.def, this.ch); if (!F) return false; this.F = F;
     if (F.empty) return true;
