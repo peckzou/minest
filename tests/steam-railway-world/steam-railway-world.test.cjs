@@ -131,3 +131,22 @@ test('the scene modules build in three.js without a browser, and the levers work
   assert.notStrictEqual(Tr.control(goods, 'doors', true), true, 'a goods train has no passenger doors');
   Tr.control(goods, 'blower', true); assert.ok(goods.blower); Tr.control(goods, 'whistle'); assert.ok(goods.whistle);
 });
+
+// the page with things a visitor saved in the browser: a fresh process, so the layout reads them as it loads
+function withSaved(saved, body) {
+  const code = `globalThis.localStorage = { getItem: () => ${JSON.stringify(JSON.stringify(saved))}, setItem() {} }; const R = require(${JSON.stringify(path.join(dir, 'rail-core.js'))}); ${body}`;
+  return require('node:child_process').execFileSync(process.execPath, ['-e', code], { encoding: 'utf8' }).trim();
+}
+
+test('a loop the visitor saved is built on the next visit', () => {
+  const out = withSaved({ places: [], lines: [{ pts: [[-20, 52], [-6, 52], [-6, 62], [-20, 62]] }], order: ['line'] }, "const l = R.lines[R.lines.length - 1]; console.log(l.user, Math.round(l.length) > 30, R.LAY.trains.some(t => t.line === l.id));");
+  assert.strictEqual(out, 'true true true');
+});
+
+test('the river runs clear under every line that crosses it', () => {
+  for (const line of R.lines) line.samples.forEach((p, i) => {
+    if (R.riverDist(p.x, p.z) > 1.2) return;
+    assert.strictEqual(p.kind, 'bridge', `${line.id} ${i} crosses the river without a bridge`);
+    assert.ok(R.height(p.x, p.z).h < R.WATER, `${line.id} ${i} riverbed ${R.height(p.x, p.z).h}`);
+  });
+});

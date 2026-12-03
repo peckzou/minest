@@ -27,7 +27,9 @@
       { line: 'loop', x: 100, z: 0, y: 4.3, half: 9, kind: 'flyover' },
       { line: 'loop', z: -79.5, half: 6, kind: 'girder', river: true }, { line: 'loop', z: 79.8, half: 7, kind: 'truss', river: true },
       { line: 'north', z: -44.6, half: 6, kind: 'truss', river: true }, { line: 'north', z: -68, half: 6, kind: 'girder', river: true },
-      { line: 'south', z: 44, half: 6, kind: 'girder', river: true }, { line: 'south', z: 69, half: 7, kind: 'viaduct', river: true }
+      { line: 'south', z: 44, half: 6, kind: 'girder', river: true }, { line: 'south', z: 69, half: 7, kind: 'viaduct', river: true },
+      { line: 'north2', z: -48, half: 6, kind: 'girder', river: true }, { line: 'north2', z: -64.6, half: 6, kind: 'girder', river: true },
+      { line: 'south2', z: 47.4, half: 6, kind: 'girder', river: true }, { line: 'south2', z: 65.6, half: 7, kind: 'girder', river: true }
     ],
     flyover: { x: 100, z: 0 },
     roads: [
