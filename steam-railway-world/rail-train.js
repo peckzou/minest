@@ -100,7 +100,7 @@
     const k = line.samples[line.at(train.s, A).i].kind; train.inTunnel = k === 'tunnel';
   }
   // signals drop to clear as a train comes up to them
-  function nearStop(train) { for (const st of train.stops) { let d = (st.s - train.s) * train.dir; const L = train.line.length; d = ((d % L) + L) % L; if (d < 60) return { d, st }; } return null; }
+  function nearStop(train) { for (const st of train.stops) { let d = (st.s - train.s) * train.dir; const L = train.line.length; d = ((d % L) + L) % L; if (d < 20 + train.v * train.v / 1.2) return { d, st }; } return null; }
   function step(train, dt, running) {
     let target = running ? train.cruise : 0;
     const ns = nearStop(train);

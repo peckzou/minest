@@ -97,22 +97,23 @@
   function setView(id) {
     const v = VIEWS[id]; if (!v) return; cam.mode = id; caption.textContent = v.text;
     document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === id)));
-    if (v.t) cam.to = { t: new T.Vector3(...v.t), yaw: v.yaw, pitch: v.pitch, dist: v.dist * (camera.aspect < 1 ? 1.5 : 1) };
+    if (v.t) cam.to = { t: new T.Vector3(...v.t), yaw: v.yaw, pitch: v.pitch, dist: v.dist * (camera.aspect < 1 ? (id === 'overview' ? Math.min(3.2, 1.25 / camera.aspect) : 1.5) : 1) };
     else if (id === 'chase') { cam.to = null; cam.yaw = 0.6; cam.pitch = 0.22; cam.dist = 16; }
     camera.fov = id === 'cab' ? 62 : 42; camera.updateProjectionMatrix();
   }
+  const MAXD = 420;
   const ptrs = new Map(); let pinch = 0;
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cam.to = null; });
   canvas.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
     if (ptrs.size === 1) { cam.yaw -= (e.clientX - p[0]) * 0.005; cam.pitch = R.clamp(cam.pitch + (e.clientY - p[1]) * 0.004, 0.04, 1.45); }
     p[0] = e.clientX; p[1] = e.clientY;
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.dist = R.clamp(cam.dist * pinch / d, 5, 190); pinch = d; }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.dist = R.clamp(cam.dist * pinch / d, 5, MAXD); pinch = d; }
   });
   const up = e => { ptrs.delete(e.pointerId); pinch = 0; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.to = null; cam.dist = R.clamp(cam.dist * Math.exp(e.deltaY * 0.0012), 5, 190); }, { passive: false });
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = e.key; if (k === 'ArrowLeft') cam.yaw += 0.08; else if (k === 'ArrowRight') cam.yaw -= 0.08; else if (k === 'ArrowUp') cam.pitch = R.clamp(cam.pitch + 0.05, 0.04, 1.45); else if (k === 'ArrowDown') cam.pitch = R.clamp(cam.pitch - 0.05, 0.04, 1.45); else if (k === '+' || k === '=') cam.dist = Math.max(5, cam.dist * 0.9); else if (k === '-') cam.dist = Math.min(190, cam.dist * 1.1); else return; cam.to = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.to = null; cam.dist = R.clamp(cam.dist * Math.exp(e.deltaY * 0.0012), 5, MAXD); }, { passive: false });
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = e.key; if (k === 'ArrowLeft') cam.yaw += 0.08; else if (k === 'ArrowRight') cam.yaw -= 0.08; else if (k === 'ArrowUp') cam.pitch = R.clamp(cam.pitch + 0.05, 0.04, 1.45); else if (k === 'ArrowDown') cam.pitch = R.clamp(cam.pitch - 0.05, 0.04, 1.45); else if (k === '+' || k === '=') cam.dist = Math.max(5, cam.dist * 0.9); else if (k === '-') cam.dist = Math.min(MAXD, cam.dist * 1.1); else return; cam.to = null; });
   const P = {}, look = new T.Vector3();
   function placeCamera(dt) {
     const t = trains[follow];

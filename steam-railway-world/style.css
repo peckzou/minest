@@ -12,7 +12,7 @@ button, #throttle-box { font: inherit; font-size: 13px; color: #f4efe2; backgrou
 button:hover { background: rgba(60, 54, 44, .78); }
 button:focus-visible { outline: 2px solid #f0c674; outline-offset: 2px; }
 button[aria-pressed="true"] { background: #f0c674; color: #1c1a16; border-color: #f0c674; }
-#views { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; }
+#views { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; max-height: calc(100% - 96px); overflow-y: auto; scrollbar-width: none; }
 .controls { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px); }
 #throttle-box { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
 #throttle { width: 110px; accent-color: #f0c674; }

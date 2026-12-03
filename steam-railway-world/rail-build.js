@@ -60,7 +60,7 @@
         uv[o / 3 * 2] = q[0]; uv[o / 3 * 2 + 1] = p.s;
       }
     }
-    for (let r = 0; r < rows - 1; r++) for (let k = 0; k < segs; k++) { const a = (r * segs + k) * 2, b = a + 1, c = a + segs * 2, d = c + 1; idx.push(a, b, c, b, d, c); }
+    for (let r = 0; r < rows - 1; r++) for (let k = 0; k < segs; k++) { const a = (r * segs + k) * 2, b = a + 1, c = a + segs * 2, d = c + 1; idx.push(a, c, b, b, c, d); }
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true;
@@ -121,7 +121,7 @@
     ballast.map.repeat.set(2, 2);
     const rail = mat(0xb9bcc0, 0.32, 0.9), centre = mat(0x2a2a2c, 0.5, 0.7), tie = mat(0x4a3526, 0.9);
     const stone = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: stoneTex() }); stone.map.repeat.set(0.6, 0.6);
-    const dark = new T.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 1, side: T.BackSide });
+    const dark = new T.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 1, side: T.DoubleSide });
     const railProfile = o => [[o - 0.03, -0.09], [o - 0.03, 0], [o + 0.03, 0], [o + 0.03, -0.09]];
     R.lines.forEach(line => {
       const S = line.samples, n = S.length;
