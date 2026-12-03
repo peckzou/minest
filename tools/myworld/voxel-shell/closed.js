@@ -475,7 +475,7 @@
 
   function enterBlocks(c, u, place) {
     var o = c.o, w = c.w, B = c.B, AIR = B.AIR || 0, d = u.dr, x, y, z, dx, dz, ins = u.inside || { dir: [0, 1] };
-    if (u.snap) {   // a hole: its round door opens, the player stands two blocks inside
+    if (u.ci) {   // a hole (movable or fixed): its round door opens, the player stands two blocks inside
       var p0 = place(u, u.door[0], u.door[2]), pc = place(u, u.ci[0], u.ci[1]);
       dx = Math.sign(pc[0] - p0[0]); dz = Math.sign(pc[1] - p0[1]);
       if (d && !d.open && d.cells.length) { d.cells.forEach(function (q) { w.set(q[0], q[1], q[2], AIR); }); d.open = true; }
@@ -566,7 +566,7 @@
       built = text; if (timer) clearTimeout(timer);
       timer = setTimeout(function () { timer = 0; o.rebuild(pre + built + post); }, 350);   // a run of clicks is one redraw
     }
-    c.apply = apply;
+    c.apply = function (m) { apply(m); c.sync(); };   // the registry (list, door, HUD map) follows the moved buildings at once; the drawing follows after the debounce
     c.playerPos = function () { var g = o.view(); return { x: g.x / CELL, y: 0, z: g.y / CELL }; };
     c.enter = function (u) {
       var cc = tf(u, u.cm[0], u.cm[1], u.s || NO);

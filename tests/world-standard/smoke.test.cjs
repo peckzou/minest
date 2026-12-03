@@ -20,10 +20,11 @@ const CHROME = [process.env.CHROME, '/usr/local/bin/chrome', '/usr/bin/google-ch
 const skip = process.env.SMOKE === '0' ? 'SMOKE=0' : !PW ? 'playwright-core not found' : !CHROME ? 'chrome not found' : false;
 
 // the page-side helpers, run in the page (native worlds: inside the world's sandbox) or in the iframe (closed bundles)
+const GLOBALS = { alpchalet: 'MinestAlps', admont: 'MinestAdmont', trinity: 'MinestTrinity', study: 'MinestStudy' };   // the engine worlds' globals are not 'Minest' + Id
 const CTX = `(function (id, closed) {
   var W, eng;
   if (closed) { W = window; eng = window.__voxel; }
-  else { var a = window['Minest' + id[0].toUpperCase() + id.slice(1)]; W = a.sandbox().ns; eng = W.__voxel; }
+  else { var a = window[(${JSON.stringify(GLOBALS)})[id] || 'Minest' + id[0].toUpperCase() + id.slice(1)]; W = a.sandbox().ns; eng = W.__voxel; }
   return { W: W, eng: eng, bld: W.MinestWorldBld, tour: W.MinestWorldTour, ls: closed ? localStorage : (W.localStorage || localStorage) };
 })`;
 
@@ -33,7 +34,14 @@ const WORLDS = [
   { id: 'venice', closed: false },
   { id: 'neuschwanstein', closed: false, landmarks: true },   // the castle's four parts are registered as landmarks: the editor refuses to move them
   { id: 'giethoorn', closed: true },
-  { id: 'lauterbrunnen', closed: true }
+  { id: 'lauterbrunnen', closed: true },
+  { id: 'hobbiton', closed: true, page: 'hobbiton.html' },   // top-level pages shown in the overlay: the frame URL is /<id>.html, not /<id>/
+  { id: 'staubbach', closed: true, page: 'staubbach.html' },
+  { id: 'downton', closed: false, landmarks: true },   // the one building is the abbey itself: a landmark,
+  { id: 'alpchalet', closed: false, interior: true },
+  { id: 'admont', closed: false, interior: true },
+  { id: 'trinity', closed: false, interior: true },
+  { id: 'study', closed: false, interior: true }
 ];
 
 test('One-Tap worlds smoke (headless chrome)', { skip, timeout: 1500000 }, async t => {
@@ -64,7 +72,7 @@ test('One-Tap worlds smoke (headless chrome)', { skip, timeout: 1500000 }, async
     async function target(w) {   // the evaluate target: the page, or the world's iframe
       if (!w.closed) return page;
       for (let i = 0; i < 120; i++) {
-        const f = page.frames().find(x => x.url().indexOf('/' + w.id + '/') >= 0);
+        const f = page.frames().find(x => x.url().indexOf(w.page ? '/' + w.page : '/' + w.id + '/') >= 0);
         if (f) { try { if (await f.evaluate(() => !!(window.__voxel && __voxel.world && __voxel.world.buildings && __voxel.world.buildings.length))) return f; } catch (e) {} }
         await page.waitForTimeout(1000);
       }
@@ -72,8 +80,29 @@ test('One-Tap worlds smoke (headless chrome)', { skip, timeout: 1500000 }, async
     }
     async function ready(w) {
       if (w.closed) return target(w);
-      await page.waitForFunction(id => { const a = window['Minest' + id[0].toUpperCase() + id.slice(1)]; return a && a.booted && a.booted(); }, w.id, { timeout: 180000 });
+      await page.waitForFunction(([id, G]) => { const a = window[G[id] || 'Minest' + id[0].toUpperCase() + id.slice(1)]; return a && a.booted && a.booted(); }, [w.id, GLOBALS], { timeout: 180000 });
       return page;
+    }
+
+    // a single-hall interior (alpchalet, admont, trinity, study): there is no house to move, so the checks are the ones that apply to a hall:
+    // it opens, the registry is there, the console's Walk in moves the player, the HUD is mounted, and (study) a book can be added, undone and redone
+    async function interiorSmoke(w, rep) {
+      const g = GLOBALS[w.id], eng = { alpchalet: '__alpine', admont: '__admont', trinity: '__trinity', study: '__study' }[w.id];
+      await page.waitForFunction(([g, e]) => { const a = window[g]; return a && a.isOpen && a.isOpen() && window[e] && window[e].controls; }, [g, eng], { timeout: 180000 });
+      await page.waitForTimeout(2500);
+      const r = await page.evaluate(([g, e]) => {
+        const a = window[g], E = window[e], b = (E.world && E.world.buildings) || (a.buildings && a.buildings()) || [];
+        return { n: b.length, hud: !!document.querySelector('.mn-ihud, #alp-hud'), mode: E.setMode && 'setMode', tp: typeof E.teleport, ctl: typeof E.controls.input };
+      }, [g, eng]);
+      assert.ok(r.hud, w.id + ': the HUD is mounted'); assert.equal(r.ctl, 'function'); assert.equal(r.tp, 'function');
+      rep.buildings = r.n; rep.hud = true;
+      const moved = await page.evaluate(([e]) => new Promise(ok => { const E = window[e], p = E.player.pos, x0 = p.x, z0 = p.z, t0 = Date.now(); if (E.setMode) E.setMode('walk'); E.controls.input({ forward: 1 });
+        (function f() { const q = E.player.pos, d = Math.hypot(q.x - x0, q.z - z0); if (d > 0.5 || Date.now() - t0 > 20000) { E.controls.stop(); ok(d); } else setTimeout(f, 100); })(); }), [eng]);
+      assert.ok(moved > 0.5, w.id + ': Walk in moves the player (' + moved + ')'); rep.walkIn = true;
+      if (w.id === 'study') {
+        const u = await page.evaluate(([e]) => { const E = window[e], o = {}; o.add = E.addBook('Smoke test', 'Minest'); o.canUndo = E.canUndo(); E.undo(); o.canRedo = E.canRedo(); E.redo(); o.canUndo2 = E.canUndo(); E.undo(); return o; }, [eng]);
+        assert.ok(u.canUndo && u.canRedo && u.canUndo2, 'study: add book, undo, redo'); rep.editUndoRedo = 'books only';
+      }
     }
 
     await boot();
@@ -95,6 +124,7 @@ test('One-Tap worlds smoke (headless chrome)', { skip, timeout: 1500000 }, async
         await boot();
         const ids2 = await series(), wi = ids2.indexOf(w.id); assert.ok(wi > 0, w.id + ' is in the series');
         const names = await pick(wi); assert.ok(names.length > wi);
+        if (w.interior) { await interiorSmoke(w, rep); return; }
         const tg = await ready(w);
         const key = 'minest.world.' + w.id + '.bld.v1';
 
