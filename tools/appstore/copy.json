@@ -1,0 +1,107 @@
+[
+ {
+  "scene": "1-islands",
+  "bg": [
+   "#2f6fd6",
+   "#7cc4f2"
+  ],
+  "zh": [
+   "你的学习，\n是一座座小岛",
+   "每块看板都是一座能走进去的 3D 小岛"
+  ],
+  "en": [
+   "Your studies, as islands",
+   "Every board becomes a 3D island you can explore"
+  ]
+ },
+ {
+  "scene": "2-world",
+  "bg": [
+   "#1f7a5a",
+   "#7fd1a3"
+  ],
+  "zh": [
+   "点进去，\n每个清单都有自己的天地",
+   "今天、这周、复习、完成，一眼看清"
+  ],
+  "en": [
+   "Tap in. Every list has its own place",
+   "Today, this week, review and done, all in view"
+  ]
+ },
+ {
+  "scene": "3-cards",
+  "bg": [
+   "#2a1f5c",
+   "#6a4fd1"
+  ],
+  "zh": [
+   "卡片会动，记得更牢",
+   "墙面、扇面、3D 封面，换个角度复习"
+  ],
+  "en": [
+   "Cards that come alive",
+   "Wall, fan or 3D cover: see them a new way"
+  ]
+ },
+ {
+  "scene": "4-board",
+  "bg": [
+   "#0f2a44",
+   "#2f6fa8"
+  ],
+  "zh": [
+   "学习和生活，\n一块看板理清",
+   "标签、清单和进度，随手安排"
+  ],
+  "en": [
+   "Plan it all on one board",
+   "Labels, checklists and progress at a glance"
+  ]
+ },
+ {
+  "scene": "5-arcade",
+  "bg": [
+   "#122046",
+   "#3b5bd9"
+  ],
+  "zh": [
+   "复习，像玩游戏一样",
+   "7 种小游戏，把卡片练到记住"
+  ],
+  "en": [
+   "Review that feels like play",
+   "Seven quick games turn your cards into recall"
+  ]
+ },
+ {
+  "scene": "6-rings",
+  "bg": [
+   "#3a0f2a",
+   "#c2306a"
+  ],
+  "zh": [
+   "每天点亮三个圆环",
+   "专注、完成、目标，一眼看到今天的进度"
+  ],
+  "en": [
+   "Keep your streak glowing",
+   "Focus, cards done and goals, all in one look"
+  ]
+ },
+ {
+  "scene": "7-pet",
+  "bg": [
+   "#06425a",
+   "#2aa3b8"
+  ],
+  "zh": [
+   "一只小章鱼陪你学习",
+   "喂它、陪它玩，学习也有伙伴"
+  ],
+  "en": [
+   "A little octopus keeps you company",
+   "Feed it, play with it, and never study alone"
+  ]
+ }
+]
