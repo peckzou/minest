@@ -275,7 +275,7 @@ export function installHoloConsole(ctx) {
 
   /* ───────── the process dial: fourteen crafts on a ring ───────── */
   const ring = add(root, new THREE.Group(), 0, 0.42, 0), RING_R = 2.52, N = HOLO_CRAFTS.length, FOLD = 0.5;
-  const ringS = { rot: 0, vel: 0, held: false };
+  const ringS = state.ring = { rot: 0, vel: 0, held: false };
   flat(new THREE.RingGeometry(RING_R - 0.33, RING_R - 0.325, 96), glow(CY, 0.5), ring, 0, -0.12, 0); flat(new THREE.RingGeometry(RING_R + 0.3, RING_R + 0.305, 96), glow(CY, 0.3), ring, 0, -0.12, 0);
   const craftKeys = HOLO_CRAFTS.map((id, i) => {
     const a = i / N * TAU, g = add(ring, new THREE.Group(), Math.sin(a) * RING_R, 0, Math.cos(a) * RING_R); g.rotation.y = a;
@@ -310,9 +310,15 @@ export function installHoloConsole(ctx) {
   // the panels keep facing the eye while the core is walked around
   const hud = add(root, new THREE.Group()); for (const o of [slate, leftG, rightG, desk, ring]) hud.add(o);
   /* ───────── the craft's own process: its four tools, each worked on the Item by hand ───────── */
-  const proc = { i: 0, k: 0, sig: '' }; let act = 0, zoomT = 1, zoomK = 1;
+  const proc = state.process = { i: 0, k: 0, sig: '' }; let act = 0, zoomT = 1, zoomK = 1;
   const procActive = () => { const st = read(), s = st.setup || {}; return !!s.ready && !st.fab && proc.i < processFor(st.mode).length; };
   const procKind = () => (processFor(read().mode)[proc.i] || {}).kind;
+  // the tool in the hand: a reticle that rides the pointer over the Item and names what it does
+  const tip = add(scene, new THREE.Group()); tip.visible = false; tip.mat = glow(AM, 0.95); tip.k = 0;
+  tip.ring = add(tip, new THREE.Mesh(new THREE.RingGeometry(0.085, 0.1, 40), tip.mat)); tip.jaw = add(tip, new THREE.Group());
+  for (let i = 0; i < 4; i++) { const m = add(tip.jaw, new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.06), tip.mat), Math.cos(i * TAU / 4) * 0.14, Math.sin(i * TAU / 4) * 0.14, 0); m.rotation.z = i * TAU / 4 + Math.PI / 2; }
+  add(tip, new THREE.Mesh(new THREE.CircleGeometry(0.014, 16), tip.mat)); tip.label = plate(0.62, 0.11, 620, 110, 0.95); add(tip, tip.label, 0.48, 0.16, 0);
+  let mx = 0, my = 0, lastNow = 0;
   function procAdd(d, strike) { proc.k = Math.min(1, proc.k + d); act = 1; if (strike) { burst(AM); state.pulse = 0.7; } }
   /* ───────── the hand: take, carry, throw, hold ───────── */
   let ptr = null, gesture = null, carry = null, injecting = null, hov = null, nudge = 0, charge = 0, curCss = ''; const spin = { yaw: 0, vel: 0 }, fx = { kind: '', t: 9 };
@@ -386,7 +392,7 @@ export function installHoloConsole(ctx) {
       if (carry.inWell || thrown) inject(carry.D, carry.t); else nudge = 1;
       carry = null; cursor('');
     }
-    else if (u.type === 'craft') { ringS.held = false; ringS.vel = reduce ? 0 : clamp(ringS.vel, -6, 6); ringS.settle = true; }
+    else if (u.type === 'craft') { ringS.held = false; ringS.vel = reduce ? 0 : clamp(ringS.vel, -2.6, 2.6); ringS.settle = true; }
     else if (u.type === 'item') { spin.held = false; spin.vel = reduce ? 0 : clamp(spin.vel, -8, 8); }
   }
   function select(obj) {
@@ -400,7 +406,7 @@ export function installHoloConsole(ctx) {
   if (typeof window !== 'undefined') {
     window.addEventListener('pointerdown', e => { ptr = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() }; }, true);
     window.addEventListener('pointermove', e => {
-      const G = gesture;
+      const G = gesture; mx = e.clientX; my = e.clientY;
       if (!G) {      // what the pointer is over answers before it is touched
         if (!state.active || !camera || !dom || e.pointerType === 'touch' || e.target !== dom) { if (hov) { hov = null; cursor(''); } return; }
         aim(e.clientX, e.clientY); const h = rc.intersectObjects(pickables, false)[0]; hov = h ? h.object.userData.holo : null; cursor(hov ? (hov.type === 'opt' || hov.type === 'item' || hov.type === 'craft' ? 'grab' : 'pointer') : '');
@@ -467,7 +473,7 @@ export function installHoloConsole(ctx) {
     gates.forEach((G, i) => drawGate(G, i, st, s, i < 3 ? vals[i] : st.fab ? pc + '%' : inProc ? '工艺 ' + proc.i + '/' + NP : s.ready ? '就绪' : ''));
     const tagVals = ['投影基板', vals[0], vals[1], vals[2] || '未选', craft];
     layers.forEach((L, i) => L.tag.draw(tagVals[i], (x, W, H) => { const c = i === 4 ? '#ffac45' : '#42d7ff'; frame(x, W, H, c, 'rgba(8,30,42,.6)', 12, 3); x.textBaseline = 'middle'; x.fillStyle = c; x.font = '700 24px ' + MONO; x.fillText('L' + (i + 1) + ' ' + L.names[0], 14, H / 2 + 1); x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = '700 26px ' + SANS; let v = String(tagVals[i]); while (v.length > 1 && x.measureText(v).width > 190) v = v.slice(0, -1); x.fillText(v, W - 14, H / 2 + 1); x.textAlign = 'left'; }));
-    pct.draw([pc, st.fab, s.ready].join('|'), (x, W, H) => { x.textBaseline = 'middle'; x.fillStyle = st.fab ? '#52ff9a' : '#42d7ff'; x.font = '700 30px ' + MONO; x.fillText('PROGRESS ' + ('00' + pc).slice(-3) + '%', 4, H / 2); x.textAlign = 'right'; x.fillStyle = '#9fdcec'; x.font = '600 26px ' + SANS; x.fillText(pc === 100 && !st.fab && !s.ready ? '已完成' : st.fab ? '制作中' : procDone ? '可以制作' : '第 ' + ((s.ready ? 3 + proc.i : s.step || 0) + 1) + ' / ' + (4 + NP) + ' 步', W - 4, H / 2); x.textAlign = 'left'; });
+    pct.draw([pc, st.fab, s.ready, proc.i].join('|'), (x, W, H) => { x.textBaseline = 'middle'; x.fillStyle = st.fab ? '#52ff9a' : '#42d7ff'; x.font = '700 30px ' + MONO; x.fillText('PROGRESS ' + ('00' + pc).slice(-3) + '%', 4, H / 2); x.textAlign = 'right'; x.fillStyle = '#9fdcec'; x.font = '600 26px ' + SANS; x.fillText(pc === 100 && !st.fab && !s.ready ? '已完成' : st.fab ? '制作中' : procDone ? '可以制作' : '第 ' + ((s.ready ? 3 + proc.i : s.step || 0) + 1) + ' / ' + (4 + NP) + ' 步', W - 4, H / 2); x.textAlign = 'left'; });
     const kit = KITS[st.mode] || [];
     tools.forEach((T, i) => { const stp = steps[i] || { zh: '—', tool: '' }, done = s.ready && (i < proc.i || st.fab), on = inProc && i === proc.i; T.m.draw([kit[i], done, on, state.tool === i].join('|'), (x, W, H) => { const c = done ? '#52ff9a' : on || state.tool === i ? '#ffac45' : '#42d7ff'; frame(x, W, H, c, done ? 'rgba(10,60,34,.5)' : on ? 'rgba(70,40,6,.5)' : 'rgba(8,30,42,.4)', 16, 4); x.textBaseline = 'middle'; x.fillStyle = c; x.font = '700 24px ' + MONO; x.fillText('T' + (i + 1) + ' ' + String(stp.tool).toUpperCase() + (done ? ' ✓' : on ? ' ●' : ''), 18, 36); x.fillStyle = '#fff'; x.font = '800 40px ' + SANS; x.fillText(stp.zh, 18, 88); }); });
     procKey.draw(st.mode, (x, W, H) => { frame(x, W, H, '#42d7ff', 'rgba(8,30,42,.5)', 20, 4); x.textBaseline = 'middle'; x.fillStyle = '#42d7ff'; x.font = '700 26px ' + MONO; x.fillText('PROCESS 工艺 ▸', 22, 40); x.fillStyle = '#fff'; x.font = '800 62px ' + SANS; x.fillText(craft, 22, 112); });
@@ -491,14 +497,21 @@ export function installHoloConsole(ctx) {
     const st = read(), s = st.setup || {}, step = s.ready ? 3 : s.step || 0, motion = reduce ? 0 : 1, portrait = typeof innerWidth !== 'undefined' && innerWidth < innerHeight;
     bootT += dt; doneT += dt; state.selectedCraft = st.mode || state.selectedCraft;
     let p = clamp(st.progress || 0, 0, 1);
+    const now = typeof performance !== 'undefined' ? performance.now() : 0, hdt = Math.max(dt, Math.min(0.25, lastNow ? (now - lastNow) / 1000 : 0)); lastNow = now;      // a hold is timed by the clock, not by how fast frames arrive
     const steps = processFor(st.mode), NP = steps.length, sig = st.mode + '|' + st.word; if (!s.ready || sig !== proc.sig) { proc.i = 0; proc.k = 0; proc.sig = sig; }
     const inProc = !!s.ready && !st.fab && proc.i < NP, procDone = !!s.ready && proc.i >= NP; act = Math.max(0, act - dt * 3);
-    if (inProc && gesture && gesture.procHold) procAdd(dt / 1.3);
+    if (inProc && gesture && gesture.procHold) procAdd(hdt / 1.3);
     if (inProc && proc.k >= 1) {      // a tool's work is done: the next one arms
       proc.i++; proc.k = 0; burst(GR); fire(proc.i >= NP ? GR : 0xffc47a); fx.kind = ['material', 'font', 'color'][proc.i % 3]; fx.t = 0;
       if (gesture) { gesture.dead = true; gesture.proc = null; gesture.procHold = false; gesture.fired = true; }
     }
     if (s.ready && !st.fab) state.tool = proc.i < NP ? proc.i : -1;
+    const tipOn = inProc && camera && dom && !carry && ((hov && hov.type === 'item') || (gesture && gesture.u.type === 'item')); tip.k += ((tipOn ? 1 : 0) - tip.k) * ease(dt * 14); tip.visible = tip.k > 0.02;
+    if (tip.visible) {
+      const ps = steps[Math.min(proc.i, NP - 1)], ray = aim(mx, my), c = coreAim(); tip.position.copy(ray.origin).addScaledVector(ray.direction, Math.max(0.5, _e.copy(c).sub(ray.origin).dot(ray.direction))); tip.quaternion.copy(camera.quaternion);
+      tip.scale.setScalar(root.scale.x * tip.k * (1.7 + 0.4 * act)); tip.jaw.rotation.z += dt * (1.5 + act * 9) * motion; tip.jaw.scale.setScalar(1 - 0.3 * (ps.kind === 'hold' ? proc.k : act)); tip.mat.color.setHex(act > 0.3 ? 0xffffff : AM);
+      tip.label.draw(proc.i + ps.tool, (x, W, H) => { x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(30,16,2,.75)'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffd9a0'; x.font = '700 56px ' + SANS; x.fillText('T' + (proc.i + 1) + ' ' + ps.zh, W / 2, H / 2 + 2); x.textAlign = 'left'; });
+    }
     if (!st.fab) p = s.ready ? 0.45 + 0.3 * Math.min(1, (proc.i + proc.k) / Math.max(1, NP)) : p * 0.6;
     if (camera) hud.rotation.y = Math.atan2(camera.position.x - root.position.x, camera.position.z - root.position.z);
 
@@ -515,7 +528,7 @@ export function installHoloConsole(ctx) {
     if (!!st.fab !== lastFab) { lastFab = !!st.fab; if (st.fab) { fire(GR); setExplode(0); } else { doneT = 0; fire(0xffffff); } }
     if (!st.fab && doneT < 1.4) p = 1;                                              // hold the full meter while the Item is filed
     // the reactor: held down it charges, a full ring ignites; let go early and it winds down
-    if (gesture && gesture.hold && !gesture.procHold && !gesture.fired && procDone && !st.fab) { charge = Math.min(1, charge + dt / 1.1); if (charge >= 1) { gesture.fired = true; charge = 0; burst(GR); fire(GR); if (onAction) onAction('fabricate'); } } else charge = Math.max(0, charge - dt * 2.2);
+    if (gesture && gesture.hold && !gesture.procHold && !gesture.fired && procDone && !st.fab) { charge = Math.min(1, charge + hdt / 1.1); if (charge >= 1) { gesture.fired = true; charge = 0; burst(GR); fire(GR); if (onAction) onAction('fabricate'); } } else charge = Math.max(0, charge - dt * 2.2);
     if (injecting && !injecting.g.parent) injecting = null; if (carry && !carry.t.g.parent) { carry = null; cursor(''); }      // the craft changed under the hand: its objects are gone
     const CG = charge; nudge = Math.max(0, nudge - dt * 0.8); fx.t += dt / 0.6;
     redraw(st, s, p);
@@ -548,7 +561,7 @@ export function installHoloConsole(ctx) {
     });
     // the docking ring: opens when something is in the hand, tightens and turns green when it may be let go
     const wIn = carry && carry.inWell, wT = carry ? (wIn ? 1 : 0.55 + 0.2 * Math.sin(time * 6) * motion) : injecting ? 1 : inProc ? 0.45 + 0.55 * act : nudge * 0.6; well.mat.opacity += (wT - well.mat.opacity) * ease(dt * 10); well.line.opacity = well.mat.opacity * 0.7; well.label.material.opacity = carry || inProc ? 0.95 : 0; well.segs.forEach((m, i) => { m.material.opacity += ((inProc ? (i < Math.ceil(proc.k * 48) ? 1 : 0.12) : 0) - m.material.opacity) * ease(dt * 14); m.material.color.setHex(proc.k > 0.8 ? GR : AM); });
-    well.mat.color.setHex(wIn || injecting ? GR : AM); well.line.color.copy(well.mat.color); well.visible = well.mat.opacity > 0.01; if (camera) { core.worldToLocal(well.position.copy(coreAim())); well.quaternion.copy(camera.quaternion); } else well.position.y = item.position.y;      // the ring faces the eye from wherever the core is seen well.ring.rotation.z += dt * (wIn ? 2.4 : 0.5) * motion; well.s = (well.s || 1) + ((wIn ? 0.78 : inProc ? 1.1 - 0.25 * proc.k : 1) - (well.s || 1)) * ease(dt * 12); well.ring.scale.setScalar(well.s);
+    well.mat.color.setHex(wIn || injecting ? GR : AM); well.line.color.copy(well.mat.color); well.visible = well.mat.opacity > 0.01; if (camera) { core.worldToLocal(well.position.copy(coreAim())); well.quaternion.copy(camera.quaternion); } else well.position.y = item.position.y; /* the ring faces the eye from wherever the core is seen */ well.ring.rotation.z += dt * (wIn ? 2.4 : 0.5) * motion; well.s = (well.s || 1) + ((wIn ? 0.78 : inProc ? 1.1 - 0.25 * proc.k : 1) - (well.s || 1)) * ease(dt * 12); well.ring.scale.setScalar(well.s);
     const ct = carry ? carry.t : injecting; tether.visible = !!ct && !reduce;
     if (ct) { ct.g.getWorldPosition(_v); core.worldToLocal(_v); core.worldToLocal(_p.copy(coreAim())); tether.geometry.setFromPoints([_v.clone(), _p.clone()]); tether.material.color.set(ct.color); tether.material.opacity = carry && !carry.inWell ? 0.35 + 0.25 * Math.sin(time * 14) : 0.95; }
     // the rig takes the colour in the hand, then the colour that was locked
@@ -595,7 +608,7 @@ export function installHoloConsole(ctx) {
     // the process dial: the chosen craft comes to the front; a thrown ring coasts, then the nearest key is taken
     const sel = Math.max(0, HOLO_CRAFTS.indexOf(st.mode)), home = -craftKeys[sel].a;
     if (!ringS.held) {
-      if (Math.abs(ringS.vel) > 0.4) { ringS.rot += ringS.vel * dt; ringS.vel *= Math.exp(-dt * 2.4); }
+      if (Math.abs(ringS.vel) > 0.4) { ringS.rot += ringS.vel * dt; ringS.vel *= Math.exp(-dt * 3.6); }
       else {
         if (ringS.settle) { ringS.settle = false; ringS.vel = 0; const i = ((Math.round(-ringS.rot / TAU * N) % N) + N) % N; if (HOLO_CRAFTS[i] !== st.mode && onCraft) onCraft(HOLO_CRAFTS[i]); }
         let d = (home - ringS.rot) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; ringS.rot += d * ease(dt * 6);

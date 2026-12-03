@@ -19,5 +19,13 @@ What changed (type3d/holo-console-2.js, one hook in type3d/workshop-2.html; 1.0 
 - The whole console: drag empty space to walk all the way round the core (workshop-2.html lifts the yaw clamp
   in holo mode), wheel zooms in further; the panels turn to face the eye. Wheel over the Item sizes the Item.
 
-Not covered: the 13 crafts other than neon by hand, touch devices, Duo, frame rate on a real GPU.
+Final pass before delivery:
+- Holding (a hold step, the reactor) is timed by the clock, not by the frame step: with slow frames the page's
+  clamped dt made a hold never fill, which stalled 8 of the 14 crafts.
+- While a step is worked, a reticle rides the pointer over the Item and names the step (T1 ...).
+- The craft dial coasts about one key after a drag instead of five.
+- Driven with a scripted mouse: all 14 crafts through their four steps, a throw into the core, wheel over the
+  Item, letting go of the reactor early (nothing is made), dragging and tapping the dial, jelly to inventory.
+
+Not covered: touch devices, Duo, frame rate on a real GPU.
 Tests: node --test tests/type-workshop/*.cjs

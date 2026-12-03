@@ -129,6 +129,8 @@ const WORKSHOP_1_BLOB = 'ce3e777cbc17927b447fee72e9b149faa976fbb3';
   for (const id of H.HOLO_CRAFTS) { const steps = H.processFor(id); assert.equal(steps.length, 4, id + ' has four process steps'); for (const st of steps) assert(H.HOLO_GESTURES[st.kind] && st.zh && st.zh !== st.tool, id + ': ' + st.tool + ' has a gesture and a name'); }
   assert.notDeepEqual(H.processFor('neon').map(x => x.zh), H.processFor('carve').map(x => x.zh), 'the steps change with the craft');
   assert(/WS === 'holo' \? look\.yaw - /.test(two), 'the holo console can be walked all the way round');
+  assert(/procAdd\(hdt \/ /.test(holo) && /charge \+ hdt \/ /.test(holo), 'holding is timed by the clock, so a slow frame does not stall it');
+  assert(/tip\.label\.draw\(/.test(holo), 'the tool in the hand is named at the pointer');
   const ws = two.match(/const WORKSPACES = (\{[^}]*\})/); assert(ws, '2.0 names its workspaces');
   assert.deepEqual(Object.keys(new Function('return ' + ws[1])()), ['wood', 'tech', 'holo'], 'three workspaces: wood, tech, holo');
   assert(/URLSearchParams\(location\.search\)\.get\('ws'\)/.test(two), 'the workspace is read from ?ws=');
