@@ -29,6 +29,38 @@ const cut = (s: string, w: number, size: number): string => {
   }
   return `${out}…`;
 };
+/** Breaks `s` into at most `max` lines of `w` at `size` (words for Latin, characters for CJK); the last is cut. */
+function wrap(s: string, w: number, size: number, max = 2): string[] {
+  const fits = (t: string): boolean => textWidth(t) * size <= w;
+  if (fits(s)) return [s];
+  if (max <= 1) return [cut(s, w, size)];
+  const cjk = /[⺀-￿]/.test(s) && !/ /.test(s.trim());
+  const parts = cjk ? [...s] : s.split(/(?<=\s)/);
+  const lines: string[] = [];
+  let cur = '';
+  const closing = /^[》」』）)、，。！？：；”’]/;
+  for (const part of parts) {
+    // a closing mark never starts a line: it stays with the word before it
+    if (cur && !fits(cur + part) && !(cjk && closing.test(part))) {
+      lines.push(cur.trimEnd());
+      cur = part.trimStart();
+      if (lines.length === max - 1) break;
+    } else cur += part;
+  }
+  const rest = lines.length === max - 1 ? s.slice(lines.join(cjk ? '' : ' ').length).trim() : cur;
+  lines.push(cut(rest, w, size));
+  return lines.filter(Boolean).slice(0, max);
+}
+/** A chip whose label may take two lines (when it does not fit one); h is its height. */
+const chip2 = (w: number, h: number, label: string, fill: string, size = 7.5): string => {
+  const one = textWidth(label) * size <= w - 6;
+  const sz = one ? size : Math.min(size, 7.6);
+  const two = !one && h >= sz * 2 + 2.5;
+  const lines = one ? [label] : wrap(label, w - 6, sz, two ? 2 : 1);
+  const y0 = lines.length === 1 ? sz * 0.36 : -sz * 0.2;
+  return box(-w / 2, -h / 2, w, h, fill, Math.min(6, h / 2), 1.2) + lines.map((l, i) => txt(0, y0 + i * sz * 1.08, l, fit(l, w - 5, sz))).join('');
+};
+
 /** A stable shuffle (never the identity when it can help it). */
 function shuffle<T>(a: readonly T[], r: () => number): T[] {
   const out = [...a];
@@ -48,25 +80,37 @@ const dragSort: Motif = (p: DragSort, x): Art => {
   let body = '';
   if (p.mode === 'zones') {
     const nz = Math.min(4, p.zones.length);
-    const zw = 152 / nz;
-    const cards = p.cards.slice(0, 8);
-    const ts = times(cards.length, 0.9, 5.4, 0.7);
-    const filled = Array(nz).fill(0);
-    p.zones.slice(0, nz).forEach((z, i) => {
-      const zx = 4 + zw * i;
-      body += box(zx + 2, 24, zw - 4, 92, i % 2 ? WHITE : x.tint, 6, 1.3, '', { 'fill-opacity': 0.85 });
-      body += box(zx + 2, 4, zw - 4, 17, YELLOW, 8.5, 1.2) + txt(zx + zw / 2, 15.8, cut(z, zw - 10, 8.5), fit(cut(z, zw - 10, 8.5), zw - 10, 8.5));
-    });
-    cards.forEach((c, k) => {
+    const cols = nz === 4 ? 2 : nz, rows = nz === 4 ? 2 : 1;
+    const zw = 152 / cols, zh = 112 / rows;
+    const at = (i: number): [number, number] => [4 + zw * (i % cols), 4 + zh * Math.floor(i / cols)];
+    const head = 15;
+    const ch = (lab: string): number => (textWidth(lab) * 7.5 <= zw - 16 ? 12 : 19);
+    // as many cards per zone as its height holds
+    const room = Array.from({ length: nz }, () => zh - head - 8);
+    const placed: { c: { label: string; zone: number }; z: number; y: number; h: number }[] = [];
+    const used = Array(nz).fill(0);
+    for (const c of p.cards) {
       const z = Math.min(nz - 1, c.zone);
-      const row = filled[z]++;
-      const tx = 4 + zw * (z + 0.5), ty = 36 + row * 15;
-      const lab = cut(c.label, zw - 12, 7.5);
-      body += walk([[0, 80, 140], [ts[k], 80, 140], [ts[k] + 0.5, tx, ty]], T, chip(zw - 9, 12, lab, WHITE, 7.5), 'out');
+      const h = ch(c.label);
+      if (used[z] + h + 3 > room[z]) continue;
+      placed.push({ c, z, y: used[z], h });
+      used[z] += h + 3;
+    }
+    const ts = times(placed.length, 0.9, 5.4, 0.7);
+    p.zones.slice(0, nz).forEach((z, i) => {
+      const [zx, zy] = at(i);
+      body += box(zx + 2, zy + head + 3, zw - 4, zh - head - 5, (i + Math.floor(i / cols)) % 2 ? WHITE : x.tint, 6, 1.3, '', { 'fill-opacity': 0.85 });
+      const zl = cut(z, zw - 10, 8.5);
+      body += box(zx + 2, zy + 1, zw - 4, head, YELLOW, 7.5, 1.2) + txt(zx + zw / 2, zy + 11.6, zl, fit(zl, zw - 10, 8.5));
+    });
+    placed.forEach(({ c, z, y, h }, k) => {
+      const [zx, zy] = at(z);
+      const tx = zx + zw / 2, ty = zy + head + 8 + y + h / 2;
+      body += walk([[0, 80, 140], [ts[k], 80, 140], [ts[k] + 0.5, tx, ty]], T, chip2(zw - 11, h, c.label, WHITE, 7.5), 'out');
     });
   } else {
     const n = Math.min(6, p.cards.length);
-    const rh = Math.min(17, 104 / n);
+    const rh = Math.min(21, 106 / n);
     const y0 = 60 - ((n - 1) * rh) / 2;
     const ts = times(n, 1.0, 4.6, 0.7);
     // where each card stands at first, then each one moves to its own place
@@ -74,8 +118,7 @@ const dragSort: Motif = (p: DragSort, x): Art => {
     p.start.slice(0, n).forEach((card, pos) => startPos.set(card, pos));
     for (let c = 0; c < n; c++) {
       const from = startPos.get(c) ?? c;
-      const lab = cut(p.cards[c], 108, 8);
-      body += walk([[0, 86, y0 + from * rh], [ts[c], 86, y0 + from * rh], [ts[c] + 0.55, 86, y0 + c * rh]], T, chip(112, rh - 3, lab, x.tint, 8));
+      body += walk([[0, 88, y0 + from * rh], [ts[c], 88, y0 + from * rh], [ts[c] + 0.55, 88, y0 + c * rh]], T, chip2(124, rh - 3, p.cards[c], x.tint, 8));
       body += `<g>${show(ts[c] + 0.55, T)}<circle cx="16" cy="${y0 + c * rh}" r="${Math.min(7, rh / 2 - 1)}" fill="${x.c}"/>${txt(16, y0 + c * rh + 3, String(c + 1), 8, { fill: WHITE })}</g>`;
     }
     body += sparkle(140, y0, ts[n - 1] + 0.7, T);
@@ -88,7 +131,7 @@ const dragSort: Motif = (p: DragSort, x): Art => {
 const pairConnect: Motif = (p: { left: string[]; right: string[] }, x): Art => {
   const T = 8;
   const n = Math.min(5, p.left.length);
-  const rh = Math.min(22, 108 / n);
+  const rh = Math.min(24, 110 / n);
   const y0 = 60 - ((n - 1) * rh) / 2;
   const order = shuffle([...Array(n).keys()], x.rnd); // order[row] = right item shown there
   const rowOf = (i: number): number => order.indexOf(i);
@@ -96,15 +139,15 @@ const pairConnect: Motif = (p: { left: string[]; right: string[] }, x): Art => {
   let body = '';
   for (let i = 0; i < n; i++) {
     const ly = y0 + i * rh, ry = y0 + rowOf(i) * rh;
-    const path = `M54 ${ly} C80 ${ly} 80 ${ry} 106 ${ry}`;
-    body += `<path d="${path}" fill="none" stroke="${x.c}" stroke-width="2.4"${draw(Math.hypot(52, ry - ly) + 10, ts[i], ts[i] + 0.45, T)}</path>`;
-    body += pop(54, ly, ts[i], T, `<circle r="3" fill="${x.c}"/>`) + pop(106, ry, ts[i] + 0.45, T, `<circle r="3" fill="${x.c}"/>`);
+    const path = `M63 ${ly} C80 ${ly} 80 ${ry} 97 ${ry}`;
+    body += `<path d="${path}" fill="none" stroke="${x.c}" stroke-width="2.4"${draw(Math.hypot(34, ry - ly) + 10, ts[i], ts[i] + 0.45, T)}</path>`;
+    body += pop(63, ly, ts[i], T, `<circle r="3" fill="${x.c}"/>`) + pop(97, ry, ts[i] + 0.45, T, `<circle r="3" fill="${x.c}"/>`);
   }
   for (let i = 0; i < n; i++) {
     const ly = y0 + i * rh;
-    body += `<g transform="translate(29 ${ly})">${chip(48, rh - 4, cut(p.left[i], 44, 8), WHITE, 8)}</g>`;
+    body += `<g transform="translate(33 ${ly})">${chip2(60, rh - 3, p.left[i], WHITE, 8)}</g>`;
     const ri = order[i];
-    body += `<g transform="translate(131 ${ly})">${chip(48, rh - 4, cut(p.right[ri], 44, 8), x.tint, 8)}</g>`;
+    body += `<g transform="translate(127 ${ly})">${chip2(60, rh - 3, p.right[ri], x.tint, 8)}</g>`;
   }
   return { body, T, poster: T - 0.9 };
 };
@@ -113,35 +156,61 @@ const pairConnect: Motif = (p: { left: string[]; right: string[] }, x): Art => {
 
 const sentenceBuild: Motif = (p: { words: string[]; hint?: string }, x): Art => {
   const T = 8;
-  const words = p.words.slice(0, 7);
-  const size = 9;
-  const ws = words.map((w) => Math.max(18, textWidth(w) * size + 8));
+  const words = p.words.slice(0, 9);
   const gap = 3;
-  let total = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
-  const k = total > 150 ? 150 / total : 1;
-  total *= k;
-  let cx = 80 - total / 2;
-  const slots = ws.map((w) => {
-    const s = cx + (w * k) / 2;
-    cx += w * k + gap * k;
-    return s;
+  const top = p.hint ? 34 : 14;
+  // the biggest size at which the sentence wraps into at most three rows
+  let size = 11.5;
+  let ws: number[] = [];
+  let rows: number[][] = [];
+  for (; size >= 7; size -= 0.5) {
+    ws = words.map((w) => Math.max(16, textWidth(w) * size + 9));
+    rows = [[]];
+    let line = 0;
+    ws.forEach((w, i) => {
+      if (line && line + gap + w > 148) {
+        rows.push([]);
+        line = 0;
+      }
+      rows[rows.length - 1].push(i);
+      line += (line ? gap : 0) + w;
+    });
+    if (rows.length <= 3 && Math.max(...ws) <= 148) break;
+  }
+  const rh = size * 1.6 + 6;
+  const midY = (top + 116) / 2;
+  const slot: [number, number][] = [];
+  rows.forEach((r, ri) => {
+    const width = r.reduce((a, i) => a + ws[i], 0) + gap * (r.length - 1);
+    let cx = 80 - width / 2;
+    const y = midY + (ri - (rows.length - 1) / 2) * (rh + 4);
+    for (const i of r) {
+      slot[i] = [cx + ws[i] / 2, y];
+      cx += ws[i] + gap;
+    }
   });
-  const ts = times(words.length, 0.9, 4.4, 0.65);
-  const scatter = shuffle([...words.keys()], x.rnd);
-  let body = `<line x1="6" y1="62" x2="154" y2="62"${ink(1.4)} opacity=".5"/>`;
+  const ts = times(words.length, 0.9, 4.6, 0.6);
+  let body = '';
+  // the meaning on top, and the empty slots the words fall into
+  if (p.hint) {
+    const lines = wrap(p.hint, 140, 8.5, 2);
+    body += box(6, 5, 148, lines.length > 1 ? 25 : 17, WHITE, 8, 1.2, '', { 'fill-opacity': 0.9 }) + lines.map((l, i) => txt(80, 16.5 + i * 9.5, l, fit(l, 140, 8.5), { fill: x.c })).join('');
+  }
+  for (const [i, [sx, sy]] of slot.entries()) body += `<rect x="${(sx - ws[i] / 2).toFixed(1)}" y="${(sy - rh / 2).toFixed(1)}" width="${ws[i].toFixed(1)}" height="${rh.toFixed(1)}" rx="5" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="3 2" opacity=".3"/>`;
   words.forEach((w, i) => {
-    const pos = scatter.indexOf(i);
-    const sx = 20 + (pos % 4) * 40, sy = 88 + Math.floor(pos / 4) * 18 + (x.rnd() - 0.5) * 4;
-    const rot = Math.round((x.rnd() - 0.5) * 16);
-    body += walk([[0, sx, sy], [ts[i], sx, sy], [ts[i] + 0.5, slots[i], 50]], T, `<g transform="rotate(${rot})">${turn([[0, 0], [ts[i], 0], [ts[i] + 0.5, -rot]], 0, 0, T, chip(ws[i] * k, 16, w, i === 0 ? YELLOW : WHITE, size * Math.max(0.8, k)))}</g>`);
+    const [tx, ty] = slot[i];
+    const sx = 18 + x.rnd() * 124, sy = top + 6 + x.rnd() * (110 - top);
+    const rot = Math.round((x.rnd() - 0.5) * 24);
+    const face = box(-ws[i] / 2, -rh / 2, ws[i], rh, i === 0 ? YELLOW : WHITE, 5, 1.2) + txt(0, size * 0.36, w, size);
+    body += walk([[0, sx, sy], [ts[i], sx, sy], [ts[i] + 0.5, tx, ty]], T, `<g opacity=".95">${turn([[0, rot], [ts[i], rot], [ts[i] + 0.5, 0]], 0, 0, T, face)}</g>`);
   });
   const doneT = ts[ts.length - 1] + 0.7;
-  if (p.hint) body += `<g>${show(doneT, T)}${txt(80, 26, cut(p.hint, 148, 9), 9, { fill: x.c })}</g>`;
-  body += sparkle(slots[slots.length - 1] + 8, 44, doneT, T);
+  const last = slot[slot.length - 1];
+  body += sparkle(Math.min(150, last[0] + ws[ws.length - 1] / 2), last[1] - rh / 2, doneT, T);
   return { body, T, poster: T - 0.9 };
 };
 
-// ---------- timeline: events drop onto the axis at their years
+// ---------- timeline: events drop onto the axis at their years, above and below in turn, never overlapping
 
 const timeline: Motif = (p: { events: { name: string; year: string }[] }, x): Art => {
   const T = 8.5;
@@ -150,16 +219,28 @@ const timeline: Motif = (p: { events: { name: string; year: string }[] }, x): Ar
   const ax = (i: number): number => 14 + (132 * i) / Math.max(1, n - 1);
   const ts = times(n, 0.9, 5.0, 0.85);
   let body = `<line x1="8" y1="60" x2="152" y2="60"${ink(2.4)}/><path d="M148 55 L155 60 L148 65" fill="none"${ink(2.2)}/>`;
-  ev.forEach((e, i) => {
-    const up = i % 2 === 0;
-    const cy = up ? 30 : 90;
-    const lab = cut(e.name, 50, 7.5);
-    const w = Math.min(56, Math.max(30, textWidth(lab) * 7.5 + 8));
-    const cxp = Math.max(w / 2 + 2, Math.min(158 - w / 2, ax(i)));
-    body += `<line x1="${ax(i)}" y1="60" x2="${ax(i)}" y2="${up ? 39 : 81}"${ink(1)} opacity="0">${anim('opacity', [[0, 0], [ts[i] + 0.45, 0], [ts[i] + 0.5, 1]], T, 'linear')}</line>`;
-    body += `<circle cx="${ax(i)}" cy="60" r="3.6" fill="${WHITE}"${ink(1.4)}>${swap('fill', [[0, WHITE], [ts[i] + 0.5, x.c]], T)}</circle>`;
-    body += walk([[0, cxp, up ? -20 : 140], [ts[i], cxp, up ? -20 : 140], [ts[i] + 0.5, cxp, cy]], T, `${box(-w / 2, -10, w, 20, WHITE, 4, 1.2)}${txt(0, -1.5, lab, fit(lab, w - 4, 7.5))}${txt(0, 7, short(e.year, 7), 6.5, { fill: x.c })}`, 'out');
-  });
+  for (const up of [true, false]) {
+    const idx = ev.map((_, i) => i).filter((i) => (i % 2 === 0) === up);
+    if (!idx.length) continue;
+    const gapSide = idx.length > 1 ? ax(idx[1]) - ax(idx[0]) : 140;
+    const w = Math.max(34, Math.min(70, gapSide - 3, 150 / idx.length - 2));
+    // centres: under their dot, pushed apart to never overlap, kept on the card
+    const cs = idx.map((i) => Math.max(2 + w / 2, Math.min(158 - w / 2, ax(i))));
+    for (let k = 1; k < cs.length; k++) cs[k] = Math.max(cs[k], cs[k - 1] + w + 2);
+    cs[cs.length - 1] = Math.min(cs[cs.length - 1], 158 - w / 2);
+    for (let k = cs.length - 2; k >= 0; k--) cs[k] = Math.min(cs[k], cs[k + 1] - w - 2);
+    idx.forEach((i, k) => {
+      const e = ev[i];
+      const lines = wrap(e.name, w - 6, 7.5, 2);
+      const h = lines.length * 8.4 + 11;
+      const cy = up ? 60 - 14 - h / 2 : 60 + 14 + h / 2;
+      const edge = up ? cy + h / 2 : cy - h / 2;
+      body += `<path d="M${ax(i)} 60 L${cs[k].toFixed(1)} ${edge.toFixed(1)}" fill="none"${ink(1)} opacity="0">${anim('opacity', [[0, 0], [ts[i] + 0.45, 0], [ts[i] + 0.5, 0.7]], T, 'linear')}</path>`;
+      body += `<circle cx="${ax(i)}" cy="60" r="3.6" fill="${WHITE}"${ink(1.4)}>${swap('fill', [[0, WHITE], [ts[i] + 0.5, x.c]], T)}</circle>`;
+      const face = box(-w / 2, -h / 2, w, h, WHITE, 4, 1.2) + lines.map((l, j) => txt(0, -h / 2 + 9 + j * 8.4, l, fit(l, w - 5, 7.5))).join('') + txt(0, h / 2 - 3.2, short(e.year, 9), 6.5, { fill: x.c, 'font-weight': 800 });
+      body += walk([[0, cs[k], up ? -30 : 150], [ts[i], cs[k], up ? -30 : 150], [ts[i] + 0.5, cs[k], cy]], T, face, 'out');
+    });
+  }
   return { body, T, poster: T - 0.9 };
 };
 
@@ -183,7 +264,13 @@ const memoryFlip: Motif = (p: { pairs: [string, string][] }, x): Art => {
     const faceOp: Key[] = [[0, 0], [t + 0.15, 0], [t + 0.16, 1]];
     body += `<g transform="translate(${cx} ${cy})"><g>${tf('scale', flip, T, 'linear')}` +
       `<g>${anim('opacity', backOp, T, 'discrete')}${box(-cw / 2, -chh / 2, cw, chh, x.c, 4, 1.3)}${txt(0, 4, '?', 12, { fill: WHITE })}</g>` +
-      `<g opacity="0">${anim('opacity', faceOp, T, 'discrete')}${box(-cw / 2, -chh / 2, cw, chh, WHITE, 4, 1.3, '', {})}<rect x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" rx="4" fill="${x.tint}" opacity="0">${anim('opacity', [[0, 0], [ts[c.pair] + 0.7, 0], [ts[c.pair] + 0.8, 1]], T, 'linear')}</rect>${txt(0, 3.5, cut(c.s, cw - 4, 9), fit(cut(c.s, cw - 4, 9), cw - 4, 10))}</g>` +
+      `<g opacity="0">${anim('opacity', faceOp, T, 'discrete')}${box(-cw / 2, -chh / 2, cw, chh, WHITE, 4, 1.3, '', {})}<rect x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" rx="4" fill="${x.tint}" opacity="0">${anim('opacity', [[0, 0], [ts[c.pair] + 0.7, 0], [ts[c.pair] + 0.8, 1]], T, 'linear')}</rect>${(() => {
+        // the whole word, smaller if need be, and on two lines before it is ever cut
+        const one = fit(c.s, cw - 4, 10, 6.5);
+        if (textWidth(c.s) * one <= cw - 4) return txt(0, one * 0.36, c.s, one);
+        const ls = wrap(c.s, cw - 4, 7, 2);
+        return ls.map((l, j) => txt(0, -1.6 + j * 7.6, l, fit(l, cw - 4, 7))).join('');
+      })()}</g>` +
       `</g></g>`;
   });
   return { body, T, poster: T - 0.9 };
@@ -209,7 +296,8 @@ const cycleOrder: Motif = (p: { stages: string[]; icons?: string[] }, x): Art =>
     const ic = p.icons?.[i];
     body += `<circle cx="${ax}" cy="${ay}" r="14" fill="${WHITE}"${ink(1.6)}>${swap('fill', [[0, WHITE], [ts[i], x.tint]], T)}</circle>`;
     body += ic ? `<text x="${ax}" y="${ay + 4}" font-size="13" text-anchor="middle">${ic}</text>` : txt(ax, ay + 3, cut(p.stages[i], 24, 8), 8);
-    body += txt(ax, ay + 24, cut(p.stages[i], 40, 8), 8);
+    // the name under its circle (above it for the one at the bottom, inside the ring, so it stays on the card)
+    body += txt(ax, ay > cy + R * 0.7 ? ay - 18 : ay + 24, cut(p.stages[i], 44, 8), 8);
   }
   body += turn([[0, 0], [T, 360]], cx, cy, T, `<path d="M${cx + 9} ${cy - 4} A10 10 0 1 1 ${cx - 2} ${cy - 10}" fill="none"${ink(2)}/><path d="M${cx - 6} ${cy - 13} L${cx - 1} ${cy - 10} L${cx - 5} ${cy - 6}" fill="none"${ink(2)}/>`, 'linear');
   return { body, T, poster: T - 0.9 };

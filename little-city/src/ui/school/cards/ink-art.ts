@@ -36,9 +36,15 @@ export function box(x: number, y: number, w: number, h: number, fill: string, r 
 }
 
 /** Cuts a label to fit a narrow place. */
+/** `s` cut to `max` wide, counting a CJK character as 1 and a Latin one as 0.58 (so English gets its fair room). */
 export function short(s: string, max: number): string {
-  const a = [...s];
-  return a.length <= max ? s : `${a.slice(0, Math.max(1, max - 1)).join('')}…`;
+  if (textWidth(s) <= max) return s;
+  let out = '';
+  for (const ch of s) {
+    if (textWidth(out + ch) > max - 1) break;
+    out += ch;
+  }
+  return `${out.trimEnd() || [...s][0]}…`;
 }
 
 /** A label's visual width in units of a font size (CJK counts double). */

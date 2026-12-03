@@ -1,4 +1,4 @@
-import { GREY, INK, LEAF_DARK, RED, SAND, WHITE, WOOD, YELLOW, box, fit, ink, short, txt } from './ink-art.js';
+import { GREY, INK, LEAF_DARK, RED, SAND, WHITE, WOOD, YELLOW, box, fit, ink, short, textWidth, txt } from './ink-art.js';
 import { anim, draw, pop, show, sparkle, swap, tf, ticker, turn, walk } from './smil.js';
 const f1 = (v)=>String(Math.round(v * 100) / 100);
 const zh = (x, z, e)=>x.lang === 'zh' ? z : e;
@@ -385,15 +385,16 @@ const countTap = (p, x)=>{
     const n = Math.min(12, p.items.length);
     const cols = Math.min(6, Math.ceil(n / 2));
     const rows = Math.ceil(n / cols);
-    const cw = 140 / cols, rh = Math.min(36, 78 / rows);
+    const cw = 128 / cols, rh = Math.min(36, 78 / rows);
     const good = p.good.filter((g)=>g < n);
     const ts = times(good.length, 1.3, 5.0, 0.8);
     const pos = Array.from({
         length: n
     }, (_, i)=>{
         const r = Math.floor(i / cols), c = i % cols;
+        const jig = /^\d+$/.test(p.items[i] ?? '') ? 0.1 : 0.3;
         return [
-            10 + cw * (c + 0.5) + (x.rnd() - 0.5) * cw * 0.3,
+            8 + cw * (c + 0.5) + (x.rnd() - 0.5) * cw * jig,
             40 + rh * (r + 0.5) + (x.rnd() - 0.5) * rh * 0.25
         ];
     });
@@ -435,17 +436,18 @@ const countTap = (p, x)=>{
         const big = [
             ...label
         ].length <= 2;
-        return walk(k.filter((q)=>q[0] <= T).sort((a, b)=>a[0] - b[0]), T, big ? `<text y="6" font-size="${Math.min(20, rh * 0.62)}" text-anchor="middle">${label}</text>` : txt(0, 3, short(label, 5), 8), 'ease');
+        const fs = Math.min(20, rh * 0.62, cw * 0.74 / Math.max(1, textWidth(label)));
+        return walk(k.filter((q)=>q[0] <= T).sort((a, b)=>a[0] - b[0]), T, big ? `<text y="${(fs * 0.32).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle"${/^\d+$/.test(label) ? ` font-weight="800" fill="${INK}"` : ''}>${label}</text>` : txt(0, 3, short(label, 5), 8), 'ease');
     }).join('');
     const rings = good.map((g, k)=>{
         const [ix, iy] = pos[g];
-        const rr = Math.min(15, rh * 0.48);
+        const rr = Math.min(15, rh * 0.48, cw * 0.48);
         return `<circle cx="${ix}" cy="${iy}" r="${rr}" fill="none" stroke="${x.c}" stroke-width="2.6" transform="rotate(-90 ${ix} ${iy})"${draw(rr * 6.3, ts[k], ts[k] + 0.35, T)}</circle>` + pop(ix + rr * 0.8, iy - rr * 0.8, ts[k] + 0.3, T, `<circle r="6" fill="${x.c}"/>${txt(0, 3, String(k + 1), 8, {
             fill: WHITE
         })}`);
     }).join('');
     const doneT = (ts[ts.length - 1] ?? 1) + 0.6;
-    const body = box(6, 6, 148, 20, WHITE, 10, 1.4) + txt(80, 20, short(p.ask, 22), fit(short(p.ask, 22), 136, 10)) + items + rings + `<g>${show(doneT, T)}${pop(144, 108, doneT, T, `<circle r="10" fill="${LEAF_DARK}"/>${txt(0, 4, String(good.length), 11, {
+    const body = box(6, 6, 148, 20, WHITE, 10, 1.4) + txt(80, 20, short(p.ask, 22), fit(short(p.ask, 22), 136, 10)) + items + rings + `<g>${show(doneT, T)}${pop(147, 108, doneT, T, `<circle r="10" fill="${LEAF_DARK}"/>${txt(0, 4, String(good.length), 11, {
         fill: WHITE
     })}`)}</g>`;
     return {

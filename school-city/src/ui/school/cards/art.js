@@ -1,3 +1,4 @@
+import { tr } from '../../../school/i18n-en.js';
 import { FONT_ART, INK, PAPER } from './ink-art.js';
 import { MOTIFS_MATH } from './motifs-math.js';
 import { MOTIFS_SCI } from './motifs-sci.js';
@@ -33,6 +34,25 @@ function fallback(x) {
         poster: 1
     };
 }
+const KEEP = new Set([
+    'kind',
+    'mode',
+    'glyph',
+    'map',
+    'shape',
+    'id',
+    'dir'
+]);
+function inLang(v, lang, key = '') {
+    if (lang !== 'en' || KEEP.has(key)) return v;
+    if (typeof v === 'string') return tr(v, 'en');
+    if (Array.isArray(v)) return v.map((e)=>inLang(e, lang));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, e])=>[
+            k,
+            inLang(e, lang, k)
+        ]));
+    return v;
+}
 export function artOf(skill, color, lang) {
     const spec = artSpec(skill.activity);
     let sol = [];
@@ -51,7 +71,7 @@ export function artOf(skill, color, lang) {
     };
     let art;
     try {
-        art = (MOTIFS[spec.kind] ?? fallback)(spec, x);
+        art = (MOTIFS[spec.kind] ?? fallback)(inLang(spec, lang), x);
     } catch  {
         art = fallback(x);
     }

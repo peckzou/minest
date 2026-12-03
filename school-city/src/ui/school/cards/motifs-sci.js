@@ -1,4 +1,5 @@
-import { GLASS, GREY, INK, LEAF, LEAF_DARK, ORANGE, PINK, PURPLE, RED, SAND, SEA, SKY, STONE, WHITE, WOOD, YELLOW, box, fit, ink, short, txt } from './ink-art.js';
+import { GLASS, GREY, INK, LEAF, LEAF_DARK, ORANGE, PINK, PURPLE, RED, SAND, SEA, SKY, STONE, WHITE, WOOD, YELLOW, box, fit, ink, short, textWidth, txt } from './ink-art.js';
+import { tr } from '../../../school/i18n-en.js';
 import { anim, draw, esc, pop, show, sparkle, swap, tf, ticker, turn, walk } from './smil.js';
 const zh = (x, z, e)=>x.lang === 'zh' ? z : e;
 const times = (count, a, b, most = 0.9)=>{
@@ -43,9 +44,20 @@ const atomBalance = (p, x)=>{
         }));
     const ts = times(steps.length, 1.0, 5.0, 0.7);
     const doneT = (ts[ts.length - 1] ?? 1) + 0.6;
-    const cols = all.length + 1;
-    const cw = 152 / cols;
-    const colX = (i)=>4 + cw * ((i < nr ? i : i + 1) + 0.5);
+    const terms = all.map((sp, i)=>textWidth(`${p.answer[i]}${formula(sp.f)}`) * 1.08);
+    const opW = (i)=>i === nr - 1 ? 1.9 : i < all.length - 1 ? 1.2 : 0;
+    const units = terms.reduce((a, w, i)=>a + w + opW(i), 0);
+    const es = Math.min(12.5, 150 / units);
+    const termX = [];
+    let arrowX = 80;
+    let cxe = 80 - units * es / 2;
+    terms.forEach((w, i)=>{
+        termX.push(cxe + w * es / 2);
+        cxe += w * es;
+        if (i === nr - 1) arrowX = cxe + opW(i) * es / 2;
+        cxe += opW(i) * es;
+    });
+    const colX = (i)=>termX[i];
     let body = '';
     all.forEach((sp, i)=>{
         const cx = colX(i);
@@ -137,7 +149,7 @@ const atomBalance = (p, x)=>{
                 ts[k] + 0.05,
                 st.n
             ]));
-        const size = fit(`${p.answer[i]}${f}`, cw - 11, 11);
+        const size = es;
         states.forEach(([t, c], j)=>{
             const next = states[j + 1]?.[0] ?? T;
             const kf = t <= 0 ? [
@@ -165,9 +177,9 @@ const atomBalance = (p, x)=>{
             ];
             body += `<text x="${cx}" y="${ey}" font-size="${size}" text-anchor="middle" font-weight="800" fill="${INK}">${anim('opacity', kf, T, 'discrete')}${c > 1 ? `<tspan fill="${x.c}">${c}</tspan>` : ''}${esc(f)}</text>`;
         });
-        if (i < all.length - 1 && i !== nr - 1) body += txt(cx + cw / 2, ey, '+', 10);
+        if (i < all.length - 1 && i !== nr - 1) body += txt(cx + terms[i] * es / 2 + opW(i) * es / 2, ey, '+', Math.min(11, es));
     });
-    body += txt(4 + cw * (nr + 0.5), ey, '→', 13);
+    body += txt(arrowX, ey, '→', Math.min(13, es * 1.15));
     const els = [
         ...new Set(all.flatMap((s)=>Object.keys(s.atoms)))
     ];
@@ -185,17 +197,18 @@ const atomBalance = (p, x)=>{
             ...ts.map((t)=>t + 0.06)
         ];
         const val = (t)=>`${count(el, p.reactants, 0, t)} : ${count(el, p.products, nr, t)}`;
-        body += `<circle cx="${cx - 18}" cy="101" r="5" fill="${atomFill(el)}"${ink(1)}/>` + txt(cx - 18, 103.3, el, el.length > 1 ? 5 : 6.5);
-        body += ticker(cx + 4, 104.5, marks.map((t)=>[
+        const k = els.length >= 3 ? 0.82 : 1;
+        body += `<circle cx="${cx - 18 * k}" cy="101" r="5" fill="${atomFill(el)}"${ink(1)}/>` + txt(cx - 18 * k, 103.3, el, el.length > 1 ? 5 : 6.5);
+        body += ticker(cx + 2 * k, 104.5, marks.map((t)=>[
                 t,
                 val(t)
             ]), T, {
-            'font-size': 10,
+            'font-size': 10 * k,
             'text-anchor': 'middle',
             fill: INK,
             'font-weight': 800
         });
-        body += `<g>${show(doneT, T)}<circle cx="${cx + 22}" cy="101" r="4.6" fill="${LEAF_DARK}"/><path d="M${cx + 19.6} 101 l1.8 1.8 l3 -3.4" fill="none" stroke="${WHITE}" stroke-width="1.6"/></g>`;
+        body += `<g>${show(doneT, T)}<circle cx="${cx + 20 * k}" cy="101" r="4.4" fill="${LEAF_DARK}"/><path d="M${cx + 20 * k - 2.4} 101 l1.8 1.8 l3 -3.4" fill="none" stroke="${WHITE}" stroke-width="1.6"/></g>`;
     });
     body += sparkle(80, 70, doneT, T);
     return {
@@ -214,6 +227,9 @@ const NICE = {
     土: '🟫',
     风: '🌬️'
 };
+for (const [k, v] of Object.entries({
+    ...NICE
+}))NICE[tr(k, 'en')] = v;
 const elementMerge = (p, x)=>{
     const T = 8.5;
     const need = new Set([
@@ -325,11 +341,11 @@ const elementMerge = (p, x)=>{
     const doneT = goalB ? goalB.born + 1.1 : T - 2;
     const face = (b, big)=>{
         const em = NICE[b.label];
-        const r = big ? 15 : 10.5;
+        const r = big ? 17 : 10.5;
         const chem = /^[A-Z][A-Za-z0-9]*$/.test(b.label);
         const fill = chem ? b.label.length <= 2 ? atomFill(b.label) : x.tint : WHITE;
         const label = chem ? formula(b.label) : b.label;
-        return `<circle r="${r}" fill="${fill}"${ink(1.6)}/>` + (em ? `<text y="${big ? 6 : 4.5}" font-size="${big ? 17 : 12}" text-anchor="middle">${em}</text>` : txt(0, big ? 4.5 : 3.6, label, fit(label, r * 1.75, big ? 12 : 9), fill === RED || fill === '#5a5048' ? {
+        return `<circle r="${r}" fill="${fill}"${ink(1.6)}/>` + (em ? `<text y="${big ? 6 : 4.5}" font-size="${big ? 17 : 12}" text-anchor="middle">${em}</text>` : txt(0, big ? 4.5 : 3.6, label, fit(label, r * 1.5, big ? 12 : 9), fill === RED || fill === '#5a5048' ? {
             fill: WHITE
         } : {}));
     };
@@ -722,8 +738,8 @@ const launch = (p, x)=>{
         ...kf
     ], T, `<circle r="3.4" fill="${moon ? YELLOW : INK}"/>`, 'linear')}</g>`;
     body += sparkle(tx, gy - 2, t1, T, YELLOW, 14);
-    const chip = `${short(place, 4)} g=${p.g}`;
-    body += box(4, 4, 62, 15, WHITE, 7.5, 1.1) + txt(35, 14.5, chip, fit(chip, 56, 9));
+    const chip = `${short(place, 5)} g=${p.g}`;
+    body += box(4, 4, 74, 15, WHITE, 7.5, 1.1) + txt(41, 14.5, chip, fit(chip, 68, 9));
     body += `<g>${show(t1, T)}${box(112, 4, 44, 15, YELLOW, 7.5, 1.1)}${txt(134, 14.5, `${p.distance} m`, 9)}</g>`;
     return {
         body,

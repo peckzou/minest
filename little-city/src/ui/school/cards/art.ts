@@ -5,6 +5,7 @@
 // `play` runs it (the opened card). Reduced motion keeps the poster.
 
 import type { ActivitySpec, Skill } from '@/school/activity';
+import { tr } from '@/school/i18n-en';
 import { FONT_ART, INK, PAPER } from './ink-art';
 import { MOTIFS_MATH } from './motifs-math';
 import { MOTIFS_SCI } from './motifs-sci';
@@ -63,6 +64,17 @@ function fallback(x: ArtCtx): Art {
   return { body: `<text x="80" y="74" text-anchor="middle" font-size="44">${x.skill.icon}</text>`, T: 4, poster: 1 };
 }
 
+// Words in a spec are Chinese; the activities put them into English as they draw (tr, src/school/i18n-en.ts), so
+// the card does the same with a copy of the spec. Keys that name things (a glyph, a map, a kind) stay as they are.
+const KEEP = new Set(['kind', 'mode', 'glyph', 'map', 'shape', 'id', 'dir']);
+function inLang<V>(v: V, lang: 'zh' | 'en', key = ''): V {
+  if (lang !== 'en' || KEEP.has(key)) return v;
+  if (typeof v === 'string') return tr(v, 'en') as V;
+  if (Array.isArray(v)) return v.map((e) => inLang(e, lang)) as V;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, e]) => [k, inLang(e, lang, k)])) as V;
+  return v;
+}
+
 /** The art of one skill, as markup (a whole <svg>), with its loop and poster time. */
 export function artOf(skill: Skill, color: string, lang: 'zh' | 'en'): Art & { svg: string } {
   const spec = artSpec(skill.activity);
@@ -75,7 +87,7 @@ export function artOf(skill: Skill, color: string, lang: 'zh' | 'en'): Art & { s
   const x: ArtCtx = { c: color, tint: lighten(color, 0.72), rnd: rnd(seedOf(skill.id)), lang, skill, sol };
   let art: Art;
   try {
-    art = (MOTIFS[spec.kind] ?? fallback)(spec, x);
+    art = (MOTIFS[spec.kind] ?? fallback)(inLang(spec, lang), x);
   } catch {
     art = fallback(x);
   }

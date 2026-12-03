@@ -2,7 +2,7 @@
 // over a loop of T seconds, ending on the solved picture (the poster). See ./art.ts and ./smil.ts.
 
 import type { Art, ArtCtx, Motif } from './art';
-import { GREY, INK, LEAF_DARK, RED, SAND, WHITE, WOOD, YELLOW, box, fit, ink, short, txt } from './ink-art';
+import { GREY, INK, LEAF_DARK, RED, SAND, WHITE, WOOD, YELLOW, box, fit, ink, short, textWidth, txt } from './ink-art';
 import { anim, draw, pop, show, sparkle, swap, tf, ticker, turn, walk, type Key } from './smil';
 
 const f1 = (v: number): string => String(Math.round(v * 100) / 100);
@@ -212,23 +212,26 @@ const countTap: Motif = (p: { items: string[]; good: number[]; ask: string }, x)
   const n = Math.min(12, p.items.length);
   const cols = Math.min(6, Math.ceil(n / 2));
   const rows = Math.ceil(n / cols);
-  const cw = 140 / cols, rh = Math.min(36, 78 / rows);
+  // the items keep clear of the right edge, where the count lands at the end
+  const cw = 128 / cols, rh = Math.min(36, 78 / rows);
   const good = p.good.filter((g) => g < n);
   const ts = times(good.length, 1.3, 5.0, 0.8);
   const pos = Array.from({ length: n }, (_, i) => {
     const r = Math.floor(i / cols), c = i % cols;
-    return [10 + cw * (c + 0.5) + (x.rnd() - 0.5) * cw * 0.3, 40 + rh * (r + 0.5) + (x.rnd() - 0.5) * rh * 0.25] as [number, number];
+    const jig = /^\d+$/.test(p.items[i] ?? '') ? 0.1 : 0.3; // numbers stay in their columns, so two never touch
+    return [8 + cw * (c + 0.5) + (x.rnd() - 0.5) * cw * jig, 40 + rh * (r + 0.5) + (x.rnd() - 0.5) * rh * 0.25] as [number, number];
   });
   const items = pos.map(([ix, iy], i) => {
     const d = 2 + x.rnd() * 2, ph = x.rnd() * 2;
     const k: [number, number, number][] = [[0, ix, iy], [ph, ix, iy - d], [ph + 1.5, ix, iy + d], [ph + 3, ix, iy - d], [ph + 4.5, ix, iy + d], [T, ix, iy]];
     const label = p.items[i];
     const big = [...label].length <= 2;
-    return walk(k.filter((q) => q[0] <= T).sort((a, b) => a[0] - b[0]), T, big ? `<text y="6" font-size="${Math.min(20, rh * 0.62)}" text-anchor="middle">${label}</text>` : txt(0, 3, short(label, 5), 8), 'ease');
+    const fs = Math.min(20, rh * 0.62, (cw * 0.74) / Math.max(1, textWidth(label)));
+    return walk(k.filter((q) => q[0] <= T).sort((a, b) => a[0] - b[0]), T, big ? `<text y="${(fs * 0.32).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle"${/^\d+$/.test(label) ? ` font-weight="800" fill="${INK}"` : ''}>${label}</text>` : txt(0, 3, short(label, 5), 8), 'ease');
   }).join('');
   const rings = good.map((g, k) => {
     const [ix, iy] = pos[g];
-    const rr = Math.min(15, rh * 0.48);
+    const rr = Math.min(15, rh * 0.48, cw * 0.48);
     return `<circle cx="${ix}" cy="${iy}" r="${rr}" fill="none" stroke="${x.c}" stroke-width="2.6" transform="rotate(-90 ${ix} ${iy})"${draw(rr * 6.3, ts[k], ts[k] + 0.35, T)}</circle>` +
       pop(ix + rr * 0.8, iy - rr * 0.8, ts[k] + 0.3, T, `<circle r="6" fill="${x.c}"/>${txt(0, 3, String(k + 1), 8, { fill: WHITE })}`);
   }).join('');
@@ -236,7 +239,7 @@ const countTap: Motif = (p: { items: string[]; good: number[]; ask: string }, x)
   const body =
     box(6, 6, 148, 20, WHITE, 10, 1.4) + txt(80, 20, short(p.ask, 22), fit(short(p.ask, 22), 136, 10)) +
     items + rings +
-    `<g>${show(doneT, T)}${pop(144, 108, doneT, T, `<circle r="10" fill="${LEAF_DARK}"/>${txt(0, 4, String(good.length), 11, { fill: WHITE })}`)}</g>`;
+    `<g>${show(doneT, T)}${pop(147, 108, doneT, T, `<circle r="10" fill="${LEAF_DARK}"/>${txt(0, 4, String(good.length), 11, { fill: WHITE })}`)}</g>`;
   return { body, T, poster: T - 0.9 };
 };
 

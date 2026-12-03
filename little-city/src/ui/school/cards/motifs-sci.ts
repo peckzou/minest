@@ -4,7 +4,8 @@
 // moves, inks mix. Each acts out its own skill's activity (see ./art.ts).
 
 import type { Art, ArtCtx, Motif } from './art';
-import { GLASS, GREY, INK, LEAF, LEAF_DARK, ORANGE, PINK, PURPLE, RED, SAND, SEA, SKY, STONE, WHITE, WOOD, YELLOW, box, fit, ink, short, txt } from './ink-art';
+import { GLASS, GREY, INK, LEAF, LEAF_DARK, ORANGE, PINK, PURPLE, RED, SAND, SEA, SKY, STONE, WHITE, WOOD, YELLOW, box, fit, ink, short, textWidth, txt } from './ink-art';
+import { tr } from '@/school/i18n-en';
 import { anim, draw, esc, pop, show, sparkle, swap, tf, ticker, turn, walk, type Key } from './smil';
 
 const zh = (x: ArtCtx, z: string, e: string): string => (x.lang === 'zh' ? z : e);
@@ -30,9 +31,22 @@ const atomBalance: Motif = (p: { reactants: Species[]; products: Species[]; answ
   for (let n = 2; n <= top; n++) all.forEach((_, i) => p.answer[i] >= n && steps.push({ i, n }));
   const ts = times(steps.length, 1.0, 5.0, 0.7);
   const doneT = (ts[ts.length - 1] ?? 1) + 0.6;
-  const cols = all.length + 1; // the arrow takes a column
-  const cw = 152 / cols;
-  const colX = (i: number): number => 4 + cw * ((i < nr ? i : i + 1) + 0.5);
+  // The equation is laid out at one size for every term (the widest coefficient counted), with room for + and →;
+  // each molecule column stands over its own term.
+  const terms = all.map((sp, i) => textWidth(`${p.answer[i]}${formula(sp.f)}`) * 1.08);
+  const opW = (i: number): number => (i === nr - 1 ? 1.9 : i < all.length - 1 ? 1.2 : 0);
+  const units = terms.reduce((a, w, i) => a + w + opW(i), 0);
+  const es = Math.min(12.5, 150 / units);
+  const termX: number[] = [];
+  let arrowX = 80;
+  let cxe = 80 - (units * es) / 2;
+  terms.forEach((w, i) => {
+    termX.push(cxe + (w * es) / 2);
+    cxe += w * es;
+    if (i === nr - 1) arrowX = cxe + (opW(i) * es) / 2;
+    cxe += opW(i) * es;
+  });
+  const colX = (i: number): number => termX[i];
   let body = '';
   // molecules: one cluster per unit, stacked up the column
   all.forEach((sp, i) => {
@@ -57,15 +71,15 @@ const atomBalance: Motif = (p: { reactants: Species[]; products: Species[]; answ
     const f = formula(sp.f);
     const states: [number, number][] = [[0, 1]];
     steps.forEach((st, k) => st.i === i && states.push([ts[k] + 0.05, st.n]));
-    const size = fit(`${p.answer[i]}${f}`, cw - 11, 11);
+    const size = es;
     states.forEach(([t, c], j) => {
       const next = states[j + 1]?.[0] ?? T;
       const kf: Key[] = t <= 0 ? [[0, 1], [next, 0]] : [[0, 0], [t, 1], [next, 0]];
       body += `<text x="${cx}" y="${ey}" font-size="${size}" text-anchor="middle" font-weight="800" fill="${INK}">${anim('opacity', kf, T, 'discrete')}${c > 1 ? `<tspan fill="${x.c}">${c}</tspan>` : ''}${esc(f)}</text>`;
     });
-    if (i < all.length - 1 && i !== nr - 1) body += txt(cx + cw / 2, ey, '+', 10);
+    if (i < all.length - 1 && i !== nr - 1) body += txt(cx + (terms[i] * es) / 2 + (opW(i) * es) / 2, ey, '+', Math.min(11, es));
   });
-  body += txt(4 + cw * (nr + 0.5), ey, '→', 13);
+  body += txt(arrowX, ey, '→', Math.min(13, es * 1.15));
   // atom tallies: each element, left = right
   const els = [...new Set(all.flatMap((s) => Object.keys(s.atoms)))];
   const count = (el: string, side: Species[], off: number, upto: number): number => side.reduce((n, s, i) => n + (s.atoms[el] ?? 0) * Math.min(p.answer[i + off], Math.max(1, coefAt(i + off, upto))), 0);
@@ -79,9 +93,11 @@ const atomBalance: Motif = (p: { reactants: Species[]; products: Species[]; answ
     const cx = 4 + ew * (j + 0.5);
     const marks = [0, ...ts.map((t) => t + 0.06)];
     const val = (t: number): string => `${count(el, p.reactants, 0, t)} : ${count(el, p.products, nr, t)}`;
-    body += `<circle cx="${cx - 18}" cy="101" r="5" fill="${atomFill(el)}"${ink(1)}/>` + txt(cx - 18, 103.3, el, el.length > 1 ? 5 : 6.5);
-    body += ticker(cx + 4, 104.5, marks.map((t) => [t, val(t)] as [number, string]), T, { 'font-size': 10, 'text-anchor': 'middle', fill: INK, 'font-weight': 800 });
-    body += `<g>${show(doneT, T)}<circle cx="${cx + 22}" cy="101" r="4.6" fill="${LEAF_DARK}"/><path d="M${cx + 19.6} 101 l1.8 1.8 l3 -3.4" fill="none" stroke="${WHITE}" stroke-width="1.6"/></g>`;
+    // the element, its count left : right, and a tick once they match (tighter when there are three or more)
+    const k = els.length >= 3 ? 0.82 : 1;
+    body += `<circle cx="${cx - 18 * k}" cy="101" r="5" fill="${atomFill(el)}"${ink(1)}/>` + txt(cx - 18 * k, 103.3, el, el.length > 1 ? 5 : 6.5);
+    body += ticker(cx + 2 * k, 104.5, marks.map((t) => [t, val(t)] as [number, string]), T, { 'font-size': 10 * k, 'text-anchor': 'middle', fill: INK, 'font-weight': 800 });
+    body += `<g>${show(doneT, T)}<circle cx="${cx + 20 * k}" cy="101" r="4.4" fill="${LEAF_DARK}"/><path d="M${cx + 20 * k - 2.4} 101 l1.8 1.8 l3 -3.4" fill="none" stroke="${WHITE}" stroke-width="1.6"/></g>`;
   });
   body += sparkle(80, 70, doneT, T);
   return { body, T, poster: T - 0.9 };
@@ -90,6 +106,8 @@ const atomBalance: Motif = (p: { reactants: Species[]; products: Species[]; answ
 // ---------- element-merge: two things drift together and become a new one, up to the goal
 
 const NICE: Record<string, string> = { 种子: '🌰', 水: '💧', 阳光: '☀️', 石头: '🪨', 小芽: '🌱', 花: '🌸', 土: '🟫', 风: '🌬️' };
+// the same pictures for the English words (the card art gets the spec in the player's language)
+for (const [k, v] of Object.entries({ ...NICE })) NICE[tr(k, 'en')] = v;
 const elementMerge: Motif = (p: { items: string[]; recipes: [string, string, string][]; goal: string }, x): Art => {
   const T = 8.5;
   // the recipes that lead to the goal, in an order that can be made
@@ -141,11 +159,11 @@ const elementMerge: Motif = (p: { items: string[]; recipes: [string, string, str
   const doneT = goalB ? goalB.born + 1.1 : T - 2;
   const face = (b: B, big: boolean): string => {
     const em = NICE[b.label];
-    const r = big ? 15 : 10.5;
+    const r = big ? 17 : 10.5;
     const chem = /^[A-Z][A-Za-z0-9]*$/.test(b.label);
     const fill = chem ? (b.label.length <= 2 ? atomFill(b.label) : x.tint) : WHITE;
     const label = chem ? formula(b.label) : b.label;
-    return `<circle r="${r}" fill="${fill}"${ink(1.6)}/>` + (em ? `<text y="${big ? 6 : 4.5}" font-size="${big ? 17 : 12}" text-anchor="middle">${em}</text>` : txt(0, big ? 4.5 : 3.6, label, fit(label, r * 1.75, big ? 12 : 9), fill === RED || fill === '#5a5048' ? { fill: WHITE } : {}));
+    return `<circle r="${r}" fill="${fill}"${ink(1.6)}/>` + (em ? `<text y="${big ? 6 : 4.5}" font-size="${big ? 17 : 12}" text-anchor="middle">${em}</text>` : txt(0, big ? 4.5 : 3.6, label, fit(label, r * 1.5, big ? 12 : 9), fill === RED || fill === '#5a5048' ? { fill: WHITE } : {}));
   };
   const useful = new Set(chain.flatMap(([a, b]) => [a, b]));
   let body = '';
@@ -282,8 +300,8 @@ const launch: Motif = (p: { g: number; distance: number; width: number; maxPower
   const kf = pts.map(([px, py], i) => [t0 + ((t1 - t0) * i) / 16, px, py] as [number, number, number]);
   body += `<g>${anim('opacity', [[0, 0], [t0, 0], [t0 + 0.05, 1]], T, 'linear')}${walk([[0, gx, gy - 4], ...kf], T, `<circle r="3.4" fill="${moon ? YELLOW : INK}"/>`, 'linear')}</g>`;
   body += sparkle(tx, gy - 2, t1, T, YELLOW, 14);
-  const chip = `${short(place, 4)} g=${p.g}`;
-  body += box(4, 4, 62, 15, WHITE, 7.5, 1.1) + txt(35, 14.5, chip, fit(chip, 56, 9));
+  const chip = `${short(place, 5)} g=${p.g}`;
+  body += box(4, 4, 74, 15, WHITE, 7.5, 1.1) + txt(41, 14.5, chip, fit(chip, 68, 9));
   body += `<g>${show(t1, T)}${box(112, 4, 44, 15, YELLOW, 7.5, 1.1)}${txt(134, 14.5, `${p.distance} m`, 9)}</g>`;
   return { body, T, poster: T - 0.8 };
 };

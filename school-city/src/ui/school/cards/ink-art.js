@@ -43,10 +43,15 @@ export function box(x, y, w, h, fill, r = 4, sw = 1.8, inner = '', extra = {}) {
     })}>${inner}</rect>`;
 }
 export function short(s, max) {
-    const a = [
+    if (textWidth(s) <= max) return s;
+    let out = '';
+    for (const ch of s){
+        if (textWidth(out + ch) > max - 1) break;
+        out += ch;
+    }
+    return `${out.trimEnd() || [
         ...s
-    ];
-    return a.length <= max ? s : `${a.slice(0, Math.max(1, max - 1)).join('')}…`;
+    ][0]}…`;
 }
 export function textWidth(s) {
     let w = 0;
