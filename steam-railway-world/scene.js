@@ -82,7 +82,7 @@
   const cam = { target: new T.Vector3(0, 1, 6), yaw: 0.0, pitch: 0.62, dist: 262, to: null, mode: 'overview' };
   let follow = 0;
   const bridgeAt = k => { const b = R.BRIDGES.find(x => x.kind === k), p = R.lines[b.line].samples[b.c]; return [p.x, p.y, p.z]; };
-  const tp = hill.samples[hill.tunnels[1].i0 - 8];
+  const tn = hill.tunnels[1] || hill.tunnels[0], tp = hill.samples[tn ? (tn.i0 - 8 + hill.samples.length) % hill.samples.length : 0];
   const VIEWS = {
     overview: { t: [0, 1, 6], yaw: 0, pitch: 0.62, dist: 262, text: '火车博览会：九条线、九列车，机库、编组场、博物馆和陈列场都在线路之间。' },
     valley: { t: [0, 1, 2], yaw: 0, pitch: 0.62, dist: 112, text: '明谷：干线绕一周，山线在高处翻山过桥。' },
@@ -347,7 +347,7 @@
   });
   const drop = e => {
     const g = grab; grab = null; if (!g) return;
-    if (!g.moved || e.type === 'pointercancel') { if (g.h.place) claim(g.h.place); select(g.h); return; }
+    if (!g.moved || e.type === 'pointercancel') { if (g.moved) { g.m.position.copy(g.from); if (g.h.place) moveModel(g.h.place, g.start[0], g.start[1]); } if (g.h.place) claim(g.h.place); select(g.h); return; }
     if (g.h.place) {
       const p = g.h.place, x = round1(g.to.x), z = round1(g.to.z), bad = siteProblem(p.type, x, z, p.r || 3);
       if (bad) { moveModel(p, g.start[0], g.start[1]); claim(p); showHandles(); hint.textContent = bad + '，模型放回原处了。'; return; }

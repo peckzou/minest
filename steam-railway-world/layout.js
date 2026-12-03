@@ -104,7 +104,7 @@
     out.order.sort((x, y) => x - y); out.seq = seq; return out;
   };
   // take away one thing that was added, by id; undo takes the newest
-  L.remove = id => { const a = L.additions; a.places = a.places.filter(p => p.id !== id); a.lines = a.lines.filter(l => l.id !== id); a.order = a.order.filter(k => k !== id); };
+  L.remove = id => { const a = L.additions; a.lines.filter(l => l.nodes && l.nodes[0].on === 'user' + id).forEach(l => L.remove(l.id)); a.places = a.places.filter(p => p.id !== id); a.lines = a.lines.filter(l => l.id !== id); a.order = a.order.filter(k => k !== id); };
   L.newest = () => L.additions.order[L.additions.order.length - 1];
   L.add = (kind, o) => { const a = L.additions; o.id = a.seq = (a.seq || 0) + 1; (kind === 'line' ? a.lines : a.places).push(o); a.order.push(o.id); return o; };
   try { const s = root.localStorage && root.localStorage.getItem(L.KEY); if (s) L.additions = L.read(s); } catch (e) { /* nothing saved, or storage is closed */ }

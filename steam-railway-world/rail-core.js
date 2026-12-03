@@ -89,9 +89,13 @@
     l.joined = true; l.thrown = !!(def.add && def.add.thrown); l.from = base; l.fromS = B[j.ia].s; l.backS = b.s;
     // where it is back on the other line's rails: from there to the end of the loop
     let kb = 0, best = 1e9; S.forEach((p, k) => { const dd = Math.hypot(p.x - b.x, p.z - b.z); if (k > 8 && dd < best) { best = dd; kb = k; } }); l.joinS = S[kb].s;
-    for (let k = kb; k < S.length; k++) { const p = S[k], q = B[nearest(base, p.x, p.z).i], w = clamp(Math.min(p.s - l.joinS, l.length - p.s) / 6, 0, 1); p.shared = q; p.x = lerp(p.x, q.x, w); p.y = lerp(p.y, q.y, w); p.z = lerp(p.z, q.z, w); }
+    // by distance along the line, not by the nearest rail: where the line crosses itself there are two decks
+    const nB = B.length, span = ((l.fromS - l.backS) % base.length + base.length) % base.length;
+    for (let k = kb; k < S.length; k++) { const p = S[k], q = B[(j.ib + Math.round((p.s - l.joinS) / (l.length - l.joinS) * span / base.step)) % nB], w = clamp(Math.min(p.s - l.joinS, l.length - p.s) / 6, 0, 1); p.shared = q; p.x = lerp(p.x, q.x, w); p.y = lerp(p.y, q.y, w); p.z = lerp(p.z, q.z, w); }
     lines.push(l);
   });
+  // a joined line whose own line has gone, or has moved away from under its ends, is dropped rather than kept unseen
+  { const lost = LAY.lines.filter(d => d.nodes && d.add && !lines.some(l => l.def === d)); lost.forEach(d => LAY.remove(d.add.id)); if (lost.length) LAY.save(); }
   function riverDist(x, z) { let best = 1e9; for (let i = 0; i < river.length; i += 2) { const d = (river[i].x - x) ** 2 + (river[i].z - z) ** 2; if (d < best) best = d; } return Math.sqrt(best); }
   const WATER = -0.55;
 

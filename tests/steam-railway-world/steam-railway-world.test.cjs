@@ -185,11 +185,22 @@ test('a line joined to the west line shares its rails, and its switch sends a tr
     const route = new Function('R', body + '; return route;')(R);
     const t = { line: w, s: mod(j.fromS - 30, w.length), dir: 1, length: 14, state: 'run', stops: [{ s: 5, wait: 1 }] };
     const log = []; let onBranch = 0;
-    for (let k = 0; k < 4000; k++) { if (k === 1500) j.thrown = false; route(t); t.s = mod(t.s + 0.2, t.line.length); if (log[log.length - 1] !== t.line.id) log.push(t.line.id); if (t.line === j && !t.line.samples[t.line.at(t.s, {}).i].shared) onBranch++; }
+    for (let k = 0; k < 4000; k++) { if (k === 900) j.thrown = false; route(t); t.s = mod(t.s + 0.2, t.line.length); if (log[log.length - 1] !== t.line.id) log.push(t.line.id); if (t.line === j && !t.line.samples[t.line.at(t.s, {}).i].shared) onBranch++; }
     console.log(JSON.stringify({ id: j.id, joined: j.joined, thrown0: R.LAY.additions.lines[0].thrown, from: w.id, shared: shared.length, own: j.samples.length - shared.length, dev, log, onBranch, stops: t.stops.length, lent: j.tunnels.length, bridges: R.BRIDGES.filter(b => R.lines[b.line] === j).length }));`));
   assert.strictEqual(out.joined, true); assert.strictEqual(out.from, 'west'); assert.ok(out.thrown0);
   assert.ok(out.shared > 400 && out.own > 100, 'most of the loop is the west line, the rest is new track');
   assert.ok(out.dev < 0.02, 'on the shared stretch it is on the west rails: ' + out.dev);
-  assert.deepStrictEqual(out.log, [out.id, 'west'], 'thrown: onto the joined line; put back: home again');
+  assert.deepStrictEqual(out.log, ['west', out.id, 'west'], 'thrown: onto the joined line; put back: home again');
   assert.ok(out.onBranch > 50, 'it ran over the new track'); assert.strictEqual(out.stops, 1, 'home again it has its stops back');
+});
+
+test('a joined line goes with the loop it was joined to, and one that no longer reaches its line is dropped', () => {
+  const L = R.LAY, keep = L.additions;
+  L.additions = { places: [], lines: [], order: [], seq: 0 };
+  const loop = L.add('line', { pts: [[0, 0], [40, 0], [40, 40], [0, 40]] });
+  L.add('line', { nodes: [{ x: 0, z: 0, on: 'user' + loop.id }, { x: 10, z: -8 }, { x: 40, z: 0, on: 'user' + loop.id }], thrown: true });
+  L.remove(loop.id); assert.strictEqual(L.additions.lines.length, 0); assert.deepStrictEqual(L.additions.order, []);
+  L.additions = keep;
+  const out = withSaved({ places: [], lines: [{ nodes: [{ x: 60, z: 80, on: 'west' }, { x: 70, z: 84 }, { x: 80, z: 80, on: 'west' }], thrown: true }], order: [] }, "console.log(R.LAY.additions.lines.length, R.lines.some(l => l.joined));");
+  assert.strictEqual(out, '0 false');
 });

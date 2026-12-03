@@ -111,19 +111,22 @@
   // Switches. A joined line and the line it left share rails from where it comes back round to where it leaves again;
   // a train wholly on that stretch is moved onto the joined line when its switch is thrown, and back when it is not.
   const mod = (v, L) => ((v % L) + L) % L;
+  // Where the two are one, a train runs on the line the branch left; it is put on the branch only as it comes up
+  // to a switch that is thrown, so one branch never carries it past the switch of another.
   function route(train) {
     if (train.state === 'wait') return false;
-    const line = train.line, tail = train.s - train.dir * train.length;
+    const line = train.line, tail = train.s - train.dir * train.length, near = train.length + 12;
+    const due = (j, f, span) => j.thrown && (train.dir > 0 ? f > span - near : f < near);
     if (line.joined) {
-      if (line.thrown) return false; const within = s => { const f = mod(s, line.length); return f > line.joinS + 1 && f < line.length - 1; };
-      if (!within(train.s) || !within(tail)) return false;
-      const base = line.from, span = mod(line.fromS - line.backS, base.length);
-      return move(train, base, mod(line.backS + (mod(train.s, line.length) - line.joinS) * span / (line.length - line.joinS), base.length));
+      const base = line.from, span = mod(line.fromS - line.backS, base.length), k = span / (line.length - line.joinS);
+      const f = s => (mod(s, line.length) - line.joinS) * k, ok = s => f(s) > 1 && f(s) < span - 1;
+      if (!ok(train.s) || !ok(tail) || due(line, f(train.s), span)) return false;
+      return move(train, base, mod(line.backS + f(train.s), base.length));
     }
     for (const j of R.lines) {
-      if (!j.joined || !j.thrown || j.from !== line) continue;
+      if (!j.joined || j.from !== line) continue;
       const span = mod(j.fromS - j.backS, line.length), f = s => mod(s - j.backS, line.length), ok = s => f(s) > 1 && f(s) < span - 1;
-      if (ok(train.s) && ok(tail)) return move(train, j, j.joinS + f(train.s) * (j.length - j.joinS) / span);
+      if (ok(train.s) && ok(tail) && due(j, f(train.s), span)) return move(train, j, j.joinS + f(train.s) * (j.length - j.joinS) / span);
     }
     return false;
   }
