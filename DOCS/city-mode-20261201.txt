@@ -92,3 +92,18 @@ The first layer, and things that go about
   - Go in works on backpack buildings, interiors, worlds and sub-islands: each row of `d` has a seventh value, its room's
     number; the room's key is 10000000 + that number.
   - Walk: tools/city-mode/walk-moves.cjs. main has since gone to an 84 × 84 map with 7-bit cell keys (d72e67d0): not merged here.
+
+2026-12-02 · School City (150 × 150, PR #79) in City mode: Walk and Terrain
+- 🚶 Walk (漫步): the School City's learner, the little person, explores the town. A tap on the ground walks it to the nearest
+  walkable spot; a tap on a building walks it to the door and, there, in: the building's room opens (what is on display).
+  Follow keeps the camera on it, Put here stands it in the middle of the picture, Find glides to it; Places it passes are found
+  (n / 25 in the panel). Tapping the figure opens its sheet (level, gear). little-city/src/ui/console-keys.ts setWalking,
+  hero.placeAt (src/ui/school/hero/hero.ts).
+- ⛰ Terrain (地形): My World's terrain panel on the town's own land (little-city/src/minest/landscape.ts): Smart terrain and
+  Another landscape (hills, a river and a lake in the free land), the Hill / Lower / River / Lake / Flatten brushes (Raise, Dig,
+  Level; River and Lake level to the water), and More land: a ring all round, or as much again up to the map's edge. Each is
+  ordinary land edits: what stands on the ground moves with it, Undo takes it back in one step.
+- Whole fits all the land there is (main.ts landView), also after More land.
+- Walks: tools/city-mode/walk-explore.cjs. Tests: tests/school-city/explore.test.cjs.
+- Known: tools/city-mode/walk-room.cjs fails at "a tap on a building goes in" on main too (its fixed taps miss the bigger
+  city's buildings); walk-explore goes in by a building found near the figure.

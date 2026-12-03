@@ -1133,6 +1133,20 @@ export function createHero(deps) {
             };
         },
         screenPoint,
+        placeAt (x, z) {
+            if (!placed || ui.fly.active || nodes === 0) return false;
+            stand();
+            warp = null;
+            studyAt = null;
+            studying = 0;
+            mode = 'idle';
+            place(x, z);
+            startJump(0.7);
+            saved = false;
+            lastSave = 0;
+            camLast = null;
+            return true;
+        },
         dispose () {
             canvas.removeEventListener('pointerdown', onDown, {
                 capture: true

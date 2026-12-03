@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-<script id="mn-build">window.MINEST_BUILD = {"line": "iPhoneDuo", "version": "2.3", "name": "iPhoneDuo v2.3", "device": "iPhone Duo", "snapshot": "iPhoneDuo-v2.3.html"};</script>
+<script id="mn-build">window.MINEST_BUILD = {"line": "iPhoneDuo", "version": "2.5", "name": "iPhoneDuo v2.5", "device": "iPhone Duo", "snapshot": "iPhoneDuo-v2.5.html"};</script>
 <script id="mn-workspace-cloud-v2">
 /* Workspace names remain compatible with v1. Cloud records also retain deletion
    timestamps, so an older/offline device cannot resurrect a removed empty folder. */
@@ -403,7 +403,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focusboard" />
     <meta name="theme-color" content="#0b1117" />
-    <title>Minest · iPhoneDuo v2.3</title>
+    <title>Minest · iPhoneDuo v2.5</title>
     <script>
       /* Student Mode Detection & State Lock */
       window.__isStudentSession = (function () {
@@ -176370,7 +176370,7 @@ window.__MTW_STROKE = { strokeGlyph: strokeGlyph, strokeAdvance: strokeAdvance, 
 (function () {
   'use strict';
   if (window.MinestTypeWorkshop) return;
-  var SITE = 'https://minest-app.vercel.app/', PAGE = 'type3d/workshop.html', VERSION = '0.1.0';
+  var SITE = 'https://minest-app.vercel.app/', PAGE = 'type3d/workshop-2.html', VERSION = '0.2.0';
   var KN = function () { return window.MinestKnowledge || null; };
   var ov = null, frame = null, from = null;
 
@@ -191940,7 +191940,14 @@ html.wf-on aside.wf .wf-center button { min-height: 40px; }
     k_building: ['Buildings', '建筑'], k_object: ['Objects', '物件'], k_fixture: ['Furniture', '家具陈列'], k_diorama: ['Interiors', '室内'], k_subisland: ['Islands', '小岛'], k_world: ['Worlds', '世界'], k_center: ['Centre styles', '中心岛'],
     paint: ['Paint', '画风'], original: ['Original', '原版'], minest: ['Minest', 'Minest 版'], origD: ['Little City as it was made: no coat, no My World or school buildings, its own tools. Your city is unchanged.', 'Little City 原版：没有涂层、没有 My World 和学校建筑，用原作工具栏。你的城市没有变。'], coat: ['Coat', '涂层'], time: ['Time', '时间'], season: ['Season', '季节'], weather: ['Weather', '天气'],
     nlevel: ['It needs level ground', '需要平地'], ntaken: ['Something is in the way', '那里被占了'], noutside: ['No room for it there', '那里放不下'],
-    lost: ['The city could not be saved on this device', '小城没能保存到这台设备']
+    lost: ['The city could not be saved on this device', '小城没能保存到这台设备'],
+    land: ['Terrain', '地形'], landD: ['My World\'s terrain tools on the town\'s own land: what stands on it moves with it, and Undo takes it back.', 'My World 的地形工具，改的是小城自己的地面：上面的东西跟着动，撤销可还原。'],
+    smart: ['Smart terrain', '智能地形'], smartD: ['hills, a river and a lake in the free land', '在空地上生成山丘、河流和湖'], again2: ['Another landscape', '换一种地貌'], again2D: ['new hills, a new river', '新的山丘和河流'],
+    brushH: ['Brush · tap or drag on the town above', '笔刷 · 在上面的画面点或拖'], b_raise: ['Hill', '山丘'], b_lower: ['Lower', '降低'], b_river: ['River', '河流'], b_lake: ['Lake', '湖泊'], b_erase: ['Flatten', '铲平'],
+    moreL: ['More land', '扩充土地'], ring: ['A ring all round', '四周扩一圈'], ringD: ['one column of new land on every shore', '每条海岸往外长出一格新地'], dbl: ['Double the land', '土地翻倍'], dblD: ['rings all round until there is twice the ground', '一圈圈往外扩，直到地面翻倍'],
+    walk: ['Walk', '漫步'], walkD: ['Tap the ground: the little person walks there. Tap a building: it walks to the door and goes in, to what is on display there. Places it passes are found.', '点地面，小人就走过去；点一栋楼，小人走到门口进去，看里面陈列的东西。路过的地点会被发现。'],
+    follow: ['Follow', '跟随'], here: ['Put here', '放到这里'], hereD: ['in the middle of the picture', '画面正中'], find: ['Find', '找小人'], placesH: ['Places found', '已发现地点'], nwalk: ['The little person cannot stand there', '小人站不到那里'],
+    nedge: ['No more room: this is the edge of the map', '扩不了了：已到地图边缘'], nfree: ['No free land for hills or water. More land first', '没有空地造山造水，先扩充土地']
   };
   var S = null, mem = {}, lang = 'en';
   try { lang = localStorage.getItem(LANG) === 'zh' ? 'zh' : 'en'; } catch (e) {}
@@ -192027,9 +192034,9 @@ html.wf-on aside.wf .wf-center button { min-height: 40px; }
       (isOriginal(s) ? '<button type="button" class="on" data-ct="original">✦ ' + esc(t('minest')) + '</button>' : '') + '<button type="button" data-ct="lang" lang="' + (lang === 'zh' ? 'en' : 'zh-Hans') + '">' + (lang === 'zh' ? 'EN' : '中文') + '</button><button type="button" class="x" data-ct="mini" aria-expanded="' + !s.mini + '" aria-label="Console">' + (s.mini ? '▴' : '▾') + '</button>';
     if (s.room) return drawRoom(s);
     if (isOriginal(s)) { s.el.setAttribute('data-plain', ''); } else s.el.removeAttribute('data-plain');
-    var acts = s.drawers.map(function (d) { return key('drawer:' + d.id, DI[d.id] || '▫', d.label, !st, on && !st.entering && !s.mw && !s.pack && !s.paint && st.drawer === d.id ? ' class="on"' : ''); }).join('') + key('mw', '🏛', t('mw'), !st, on && s.mw ? ' class="on"' : '') + key('pack', '🎒', t('pack'), !st, on && s.pack ? ' class="on"' : '') + key('paint', '🎨', t('paint'), !st, on && s.paint ? ' class="on"' : '') + key('enter', '🚪', t('enter'), !st, on && st.entering ? ' class="on"' : '') + key('new', '＋', t('neu'), false, s.choosing ? ' class="on"' : '');
+    var acts = s.drawers.map(function (d) { return key('drawer:' + d.id, DI[d.id] || '▫', d.label, !st, on && !st.entering && !st.walking && !s.mw && !s.pack && !s.paint && !s.land && st.drawer === d.id ? ' class="on"' : ''); }).join('') + key('mw', '🏛', t('mw'), !st, on && s.mw ? ' class="on"' : '') + key('pack', '🎒', t('pack'), !st, on && s.pack ? ' class="on"' : '') + key('paint', '🎨', t('paint'), !st, on && s.paint ? ' class="on"' : '') + key('land', '⛰', t('land'), !st, on && s.land ? ' class="on"' : '') + (st && st.walking !== null && st.walking !== undefined ? key('walk', '🚶', t('walk'), !st, on && st.walking ? ' class="on"' : '') : '') + key('enter', '🚪', t('enter'), !st, on && st.entering ? ' class="on"' : '') + key('new', '＋', t('neu'), false, s.choosing ? ' class="on"' : '');
     var menu = key('undo', '↶', t('undo'), !on || !st.canUndo) + key('redo', '↷', t('redo'), !on || !st.canRedo) + key('turn:-1', '⟲', t('turnl'), !on) + key('turn:1', '⟳', t('turnr'), !on) + key('zoom:1', '＋', t('zin'), !on) + key('zoom:-1', '－', t('zout'), !on) + key('home', '⛶', t('whole'), !on) + key('schools', '🏫', t('schools'), !on) + key('almanac', '📖', t('almanac'), !on) + key('original', '↺', t('original'), !on);
-    set(s.acts, acts); set(s.menu, menu); set(s.center, s.choosing ? chooser(s) : on ? (st.entering ? doors(s) : s.pack ? pack(s) : s.mw ? shelf(s) : s.paint ? paints(s) : pieces(s)) : '<p class="ct-hint">' + esc(t('loading')) + '</p>');
+    set(s.acts, acts); set(s.menu, menu); set(s.center, s.choosing ? chooser(s) : on ? (st.entering ? doors(s) : s.pack ? pack(s) : s.mw ? shelf(s) : s.paint ? paints(s) : s.land ? lands(s) : st.walking ? walker(s) : pieces(s)) : '<p class="ct-hint">' + esc(t('loading')) + '</p>');
     fit();
   }
   function set(el, html) { var f = document.activeElement; if (el.__h === html || (f && el.contains(f) && f.hasAttribute('data-ct-q') && S && S.pack && S.state && !S.state.chosen)) return;   // the search box keeps its focus
@@ -192056,6 +192063,22 @@ html.wf-on aside.wf .wf-center button { min-height: 40px; }
     var st = s.state, zh = lang === 'zh';
     return '<h4>' + esc(t('coat')) + '</h4><div class="ct-row">' + s.coats.map(function (c) { return '<button type="button" data-ct="look:coat=' + c.id + '"' + (st.coat === c.id ? ' class="on"' : '') + '>' + esc(zh ? c.zh : c.name) + '</button>'; }).join('') + '</div>' +
       ['season', 'weather', 'time'].map(function (w) { return '<h4>' + esc(t(w)) + '</h4><div class="ct-row">' + (s.sky[w] || []).map(function (v) { var n = SKYW[v] || [v, v]; return '<button type="button" data-ct="look:' + w + '=' + v + '"' + (st.sky && st.sky[w] === v ? ' class="on"' : '') + '>' + esc(n[zh ? 1 : 0]) + '</button>'; }).join('') + '</div>'; }).join('');
+  }
+  /* 🚶 Walk: the little person explores the town (little-city/src/ui/console-keys.ts setWalking) */
+  function walker(s) {
+    var st = s.state || {}, pl = st.places;
+    return '<p class="ct-hint">' + esc(t('walkD')) + '</p><div class="ct-row"><button type="button" data-ct="hw:follow" aria-pressed="' + !!st.follow + '"' + (st.follow ? ' class="on"' : '') + '>👁 ' + esc(t('follow')) + '</button><button type="button" data-ct="hw:here">📍 ' + esc(t('here')) + '</button><button type="button" data-ct="hw:find">🔎 ' + esc(t('find')) + '</button></div>' +
+      (pl ? '<h4>' + esc(t('placesH')) + '</h4><div class="ct-row"><b>' + pl[0] + ' / ' + pl[1] + '</b><button type="button" data-ct="schools">🏫 ' + esc(t('schools')) + '</button></div>' : '');
+  }
+  /* ⛰ Terrain: My World's terrain panel (iPhoneDuo.html terrPanel), working the town's land (little-city/src/minest/landscape.ts) */
+  var BRUSHES = [['raise', '⛰'], ['lower', '⛏'], ['river', '〰'], ['lake', '💧'], ['erase', '▭']];
+  function lands(s) {
+    var st = s.state || {};
+    function card(k, d, act) { return '<button type="button" data-ct="' + act + '"><b>' + esc(t(k)) + '</b>' + esc(t(d)) + '</button>'; }
+    return '<p class="ct-hint">' + esc(t('landD')) + '</p><div class="ct-new">' + card('smart', 'smartD', 'tp:smart') + card('again2', 'again2D', 'tp:again') + '</div>' +
+      '<h4>' + esc(t('brushH')) + '</h4><div class="ct-row ct-brush">' + BRUSHES.map(function (b) { return '<button type="button" data-ct="tb:' + b[0] + '"' + (st.terrain === b[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + b[1] + ' ' + esc(t('b_' + b[0])) + '</button>'; }).join('') + '</div>' +
+      (st.terrain && st.length != null ? '<div class="ct-row"><b>' + esc(t('brush')) + '</b><button type="button" data-ct="length:-1"' + (st.length <= 1 ? ' disabled' : '') + '>−</button><b>' + st.length + '</b><button type="button" data-ct="length:1"' + (st.length >= st.maxLength ? ' disabled' : '') + '>＋</button></div>' : '') +
+      '<h4>' + esc(t('moreL')) + '</h4><div class="ct-new">' + card('ring', 'ringD', 'tp:ring') + card('dbl', 'dblD', 'tp:double') + '</div>';
   }
   var KINDS = ['building', 'object', 'fixture', 'diorama', 'subisland', 'world', 'center'];
   function packRes(s) {
@@ -192191,6 +192214,9 @@ html.wf-on aside.wf .wf-center button { min-height: 40px; }
     else if (m.op === 'look') { var o = s.look.original; s.look = look(m); if (o) s.look.original = o; keepRooms(s); }
     else if (m.op === 'models') { s.models = (Array.isArray(m.list) ? m.list : []).map(function (x, i) { return { i: i, id: String(x.id), k: String(x.k), n: String(x.n), s: String(x.s || ''), c: String(x.c || ''), z: (String(x.s || '').match(/^[^·(（]*[\u4e00-\u9fff][^·(（]*/) || [''])[0].trim() }; }).filter(function (x) { return /^[\w-]{2,80}$/.test(x.id); }); if (S === s && s.pack) draw(); }
     else if (m.op === 'decor') { s.decor = decor(m.rows); keepRooms(s); }
+    else if (m.op === 'noland') toast(t('n' + (m.why === 'edge' ? 'edge' : 'free')));
+    else if (m.op === 'landed') hap();
+    else if (m.op === 'nowalk') toast(t('nwalk'));
     else if (m.op === 'nodecor') toast(t('n' + (T['n' + m.why] ? m.why : 'outside')));
     else if (m.op === 'stamped') hap();
     else if (m.op === 'nostamp') toast(t('n' + (T['n' + m.why] ? m.why : 'outside')));
@@ -192220,6 +192246,13 @@ html.wf-on aside.wf .wf-center button { min-height: 40px; }
     if (a === 'close') return close();
     if (a === 'mini') { s.mini = !s.mini; return draw(); }
     if (a === 'new') { s.choosing = s.frame ? !s.choosing : true; s.mini = false; return draw(); }
+    if (a !== 'land' && a !== 'tb' && a !== 'tp' && a !== 'length' && a !== 'undo' && a !== 'redo' && a !== 'turn' && a !== 'zoom' && a !== 'home' && a !== 'tilt' && s.land && /^(pieces|mw|pack|paint|enter|drawer|select|new|original)$/.test(a)) { s.land = false; doIt('terrain', { what: 'off' }); }
+    if (a === 'walk') { s.choosing = s.mw = s.pack = s.paint = false; if (s.land) { s.land = false; doIt('terrain', { what: 'off' }); } doIt('stamp', { id: null }); doIt('decor', { id: null, on: false }); return doIt('hero', { what: 'walk', on: !(s.state && s.state.walking) }); }
+    if (a === 'hw') return doIt('hero', { what: v });
+    if (s.state && s.state.walking && /^(pieces|mw|pack|paint|land|enter|drawer|select|new|original)$/.test(a)) doIt('hero', { what: 'walk', on: false });
+    if (a === 'land') { s.choosing = s.mw = s.pack = s.paint = false; s.land = !s.land; doIt('enter', { on: false }); doIt('stamp', { id: null }); if (!s.land) doIt('terrain', { what: 'off' }); return draw(); }
+    if (a === 'tb') return doIt('terrain', s.state && s.state.terrain === v ? { what: 'off' } : { tool: v });
+    if (a === 'tp') return doIt('terrain', { what: v });
     if (a === 'pieces') { if (s.frame) s.choosing = false; s.mw = s.paint = s.pack = false; doIt('enter', { on: false }); return draw(); }
     if (a === 'start') return begin(s, v);
     if (a === 'retry') { s.hello = false; return show(s, s.code, s.start); }

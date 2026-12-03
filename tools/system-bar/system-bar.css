@@ -39,6 +39,8 @@ html.mn-sys-tools-off .mn-eq i:last-child { transform: translateX(3.6px) rotate(
 /* the tools of the screen in use: the Dock's apps on the board, the room's tools in Spatial Home */
 html body .mn-bdock .mn-bapp.mn-ctx-key { display: none !important; }
 html[data-mn-ctx=room] body .mn-bdock .mn-bapp.mn-ctx-key[data-ctx=room] { display: inline-flex !important; }
+/* My World's keys (🖋 Type Workshop, 🎒 Backpack): shown in My World, also with the tools folded away (||) */
+html[data-mn-ctx=world] body .mn-bdock .mn-bapp.mn-ctx-key[data-ctx=world] { display: inline-flex !important; }
 html.mn-sys-tools-off[data-mn-ctx=room] body .mn-bdock .mn-bapp.mn-ctx-key { display: none !important; }
 html[data-mn-ctx=room]:not(.mn-ctx-apps) .mn-bdock .mn-bapp:not(.mn-sys-key):not(.mn-ctx-key) { display: none !important; }
 html.mn-sysbar[data-mn-ctx=room] #sh-top > .sh-ic, html.mn-sysbar[data-mn-ctx=room] #sh-modeSeg { display: none !important; }   /* the room's own top bar gives way */

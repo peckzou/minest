@@ -133,6 +133,8 @@ export interface Interface {
     onUse(fn: ((pick: Pick | null, ray: { origin: Vec3; dir: Vec3 }) => void) | null): void;
     /** A building set down in one press: one undo step, and it counts as built by hand (the Almanac's stamp). */
     stamp(edits: readonly Edit[]): boolean;
+    /** Level strokes go to this height, not the height where they begin (My World's River and Lake: 0); null as before. */
+    levelTo(h: number | null): void;
   };
   /** Fly mode (design section 7, "Fly mode"). main.ts calls fly.frame before each frame is drawn. */
   readonly fly: FlyMode;
@@ -1171,6 +1173,8 @@ export function createInterface(host: InterfaceHost): Interface {
   // undo step. Columns gathered while the pointer moves are applied once per
   // frame, in one edit, so a fast stroke over twenty columns costs one
   // resolve and one rebuild a frame rather than one per pointer event.
+  /** minest: keys.levelTo, the height a Level stroke goes to whatever it begins on (null: where it begins). */
+  let landTo: number | null = null;
   let stroke: {
     item: ItemId;
     /** The town when the stroke began: the pointer is picked against it, so the ground does not move under it. */
@@ -1222,7 +1226,7 @@ export function createInterface(host: InterfaceHost): Interface {
     if (!seen) return false;
     const { x: cx, z: cz } = landColumn(seen.pick);
     const brush = heldLength() ?? 1;
-    const levelTo = game.terrain.height[columnIndex(cx, cz)]!;
+    const levelTo = landTo ?? game.terrain.height[columnIndex(cx, cz)]!;
     setGhost(null, '');
     game.begin();
     stroke = { item: tray.state.item, world0: game.world, terrain0: game.terrain, levelTo, brush, done: new Set(), pending: [], last: { x: cx, z: cz }, refused: '', at: [x, y] };
@@ -1825,6 +1829,7 @@ export function createInterface(host: InterfaceHost): Interface {
       home: () => startRecentre(),
       onSync: (fn) => void syncers.push(fn),
       onUse: (fn) => void (taker = fn),
+      levelTo: (h) => void (landTo = h),
       stamp: (edits) =>
         collector.hand(() => {
           game.begin();
