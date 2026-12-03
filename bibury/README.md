@@ -58,3 +58,8 @@ Minest "My World" 的独立场景，打开 `bibury.html` 即可。复用唐顿�
 - 酒店和磨坊的楼上不能进。
 - 芦苇不随风摆动，天鹅和鸭子是静止的。
 - 中文字体在沙箱截图里显示为方框，浏览器中正常。
+
+## My World 控制台：陈列与导览
+- 陈列：每栋可进入的建筑门边有一个展位，可挂上 My World 看板的卡片（`minest.world.<id>.disp.v1`）。
+- 导览：镜头依次飞到每栋建筑门前，可暂停、上一站、下一站、结束。
+- 测试：`node --test tests/world-standard/bibury.test.cjs`；说明见 `DOCS/one-tap-worlds-exhibit-tour-20261202.txt`。

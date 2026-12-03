@@ -19,7 +19,7 @@ test('every in-scope world is scored on S1-S8 with a valid state', () => {
 
 test('no world is below its recorded minimum, and the gate can fail', () => {
   assert.deepStrictEqual(A.regressions(res), []);
-  assert.ok(A.regressions(res, Object.assign({}, A.MIN, { bibury: 8 })).length === 1);
+  assert.ok(A.regressions(res, Object.assign({}, A.MIN, { bibury: 9 })).length === 1);
   assert.ok(Object.keys(A.MIN).every((id) => res.worlds[id]));
   const r = require('child_process').spawnSync(process.execPath, ['tools/world-standard/audit.cjs', '--check'], { cwd: require('path').join(__dirname, '../..') });
   assert.strictEqual(r.status, 0);

@@ -71,3 +71,8 @@ WASD move, mouse look, Space jump, Shift run, F or double Space to fly, E door /
 - `ns-world/app.js`: the app.
 - `tools/bfs.js`: reachability check (`node tools/bfs.js`).
 - `tests/`: Playwright scripts used for the checks.
+
+## My World 控制台：陈列与导览
+- 陈列：每栋可进入的建筑门边有一个展位，可挂上 My World 看板的卡片（`minest.world.<id>.disp.v1`）。
+- 导览：镜头依次飞到每栋建筑门前，可暂停、上一站、下一站、结束。
+- 测试：`node --test tests/world-standard/neuschwanstein.test.cjs`；说明见 `DOCS/one-tap-worlds-exhibit-tour-20261202.txt`。

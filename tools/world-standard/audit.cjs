@@ -15,6 +15,8 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const PAGES = ['iPhoneDuo.html', 'iPhoneDuo72.html', 'index.html', 'iphone.html', 'ipad.html'];
 const EDITOR = ['tools/santorini-68/oiabld68.js', 'tools/santorini-69/oiabld69.js', 'ui/world-displays.js', 'tools/myworld/voxel-shell/buildings.js'];
+const EXHIBIT = ['tools/myworld/voxel-shell/exhibition.js'];   // the display slots of the engine worlds (74)
+const TOUR = ['tools/myworld/voxel-shell/tour.js'];
 const SECTIONS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'];
 
 /* kind 'native': engine inlined in My World's pages as inert <script id="mn-<key>-..."> blocks, built by `patch`.
@@ -26,16 +28,16 @@ const WORLDS = [
   { id: 'hobbiton', name: '霍比屯', kind: 'own', files: ['hobbiton.html'], shell: 'lite', extra: ['ui/voxel-perf.js'], docs: ['DOCS/one-tap-worlds-standard-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs'] },
   { id: 'lauterbrunnen', name: '劳特布龙嫩', kind: 'own', files: ['lauterbrunnen/index.html'], shell: 'lite', extra: ['ui/voxel-perf.js'], docs: ['DOCS/one-tap-worlds-standard-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs'] },
   { id: 'bibury', name: '拜伯里', kind: 'engine', key: 'bb', files: ['bibury/bibury.html', 'bibury/bb-world/world.js', 'bibury/bb-world/app.js'], glob: '__bb', tests: ['bibury/tests'],
-    patch: ['tools/voxel-bibury/patch_bibury.py'] },
+    patch: ['tools/voxel-bibury/patch_bibury.py'], docs: ['bibury/README.md', 'DOCS/one-tap-worlds-exhibit-tour-20261202.txt'] },
   { id: 'downton', name: '唐顿庄园', kind: 'engine', key: 'da', files: ['downton/downton.html', 'downton/da-world/world.js', 'downton/da-world/app.js'], glob: '__da', tests: ['downton/tests'],
     patch: ['tools/voxel-downton/patch_downton.py'] },
   { id: 'hallstatt', name: '哈尔施塔特', kind: 'engine', key: 'hs', files: ['hallstatt/hallstatt.html', 'hallstatt/hallstatt-world/world.js', 'hallstatt/hallstatt-world/app.js'], glob: '__hallstatt',
-    patch: ['tools/voxel-hallstatt/patch_hallstatt.py'] },
+    patch: ['tools/voxel-hallstatt/patch_hallstatt.py'], docs: ['hallstatt/README.md', 'DOCS/one-tap-worlds-exhibit-tour-20261202.txt'] },
   { id: 'giethoorn', name: '羊角村', kind: 'own', files: ['giethoorn/index.html'], shell: 'lite', extra: ['ui/voxel-perf.js'], docs: ['DOCS/one-tap-worlds-standard-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs'] },
   { id: 'neuschwanstein', name: '新天鹅堡', kind: 'engine', key: 'ns', files: ['neuschwanstein/neuschwanstein.html', 'neuschwanstein/ns-world/world.js', 'neuschwanstein/ns-world/app.js'], glob: '__ns', tests: ['neuschwanstein/tests'],
-    patch: ['tools/voxel-neuschwanstein/patch_neuschwanstein.py'] },
+    patch: ['tools/voxel-neuschwanstein/patch_neuschwanstein.py'], docs: ['neuschwanstein/README.md', 'DOCS/one-tap-worlds-exhibit-tour-20261202.txt'] },
   { id: 'venice', name: '威尼斯', kind: 'engine', key: 'vn', files: ['venice.html', 'venice-world/world.js', 'venice-world/app.js'], glob: '__venice',
-    patch: ['tools/voxel-venice/patch_venice.py'] },
+    patch: ['tools/voxel-venice/patch_venice.py'], docs: ['venice-world/README.md', 'DOCS/one-tap-worlds-exhibit-tour-20261202.txt'] },
   { id: 'staubbach', name: '施陶巴赫瀑布', kind: 'own', files: ['staubbach.html'], docs: ['DOCS/one-tap-worlds-standard-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs'] },
   { id: 'alpchalet', name: '阿尔卑斯木屋', kind: 'native', key: 'alp', files: ['alpine-world/world.js', 'alpine-world/app.js'], glob: '__alpine',
     patch: ['tools/voxel-alps/patch_alps.py'], docs: ['tools/voxel-alps/README.md'] },
@@ -52,7 +54,7 @@ const IN_SCOPE = ['hobbiton', 'lauterbrunnen', 'bibury', 'downton', 'hallstatt',
    falls below it, so a regression shows in CI. Raise a number when a world gains a section; never lower one to hide a loss.
    The four closed-engine worlds (hobbiton, lauterbrunnen, giethoorn, staubbach) and S6 (exhibition) of the engine worlds are out of scope of
    the one-tap standard work and recorded as they are: see DOCS/one-tap-worlds-standard-20261202.txt. */
-const MIN = { santorini: 8, hobbiton: 2, lauterbrunnen: 2, bibury: 6, downton: 6, hallstatt: 6, giethoorn: 2, neuschwanstein: 6, venice: 6, staubbach: 1, alpchalet: 7, admont: 6, trinity: 6, study: 6 };
+const MIN = { santorini: 8, hobbiton: 2, lauterbrunnen: 2, bibury: 8, downton: 6, hallstatt: 8, giethoorn: 2, neuschwanstein: 8, venice: 8, staubbach: 1, alpchalet: 7, admont: 6, trinity: 6, study: 6 };
 function passed(c) { return SECTIONS.filter(function (s) { return c[s].s === 'pass' || c[s].s === 'na'; }).length; }
 function regressions(res, min) {
   min = min || MIN;
@@ -155,7 +157,10 @@ function scoreWorld(w, ctx) {
   const disp = find(all, /MinestDisplay/), vd = (ctx.editor || []).some(function (u) { return /world-displays\.js$/.test(u.file); });
   const bldS = find(ctx.editor || [], new RegExp((w.glob || '__none__') + '\\b'));   // displays are still driven by the Santorini editor only
   const slots6 = w.kind === 'native' && disp && find(src, /shelfSlot\(|__stBooks\.add|__stBooks\s*=/);   // 3D slots that show the user's items
-  if (slots6) r.S6 = cell('pass', [slots6, disp], 'display slots in the 3D room + Dollhouse link (Room, Display, Item)');
+  /* 74: an engine world on the full shell carries the exhibition: one display slot per enterable building, the console's 陈列 tool, saved per world */
+  const exh6 = shared && find(ctx.exhibit || [], /MinestWorldExhibit\s*=/) && find(ctx.exhibit || [], /disp\.v1/) && find(ctx.exhibit || [], /slotBuildings/);
+  if (exh6) r.S6 = cell('pass', [exh6, disp], 'display slot per enterable building (voxel-shell/exhibition.js, 陈列 tool, saved per world)');
+  else if (slots6) r.S6 = cell('pass', [slots6, disp], 'display slots in the 3D room + Dollhouse link (Room, Display, Item)');
   else if (own5 && disp) r.S6 = cell('pass', [disp, own5], 'Dollhouse link per building (p.' + w.key + ') + the building editor');
   else if (w.mesh && disp) r.S6 = cell('na', [disp], 'n/a (single hall): Dollhouse link to its rooms, displays and items; the frescoed walls have no free slot');
   else r.S6 = cell(bldS && vd ? 'pass' : disp ? 'partial' : 'fail', [bldS && vd ? 'ui/world-displays.js driven by the editor of ' + w.glob : disp], disp && !bldS ? 'link to the Dollhouse display only, no display editor' : '');
@@ -163,7 +168,7 @@ function scoreWorld(w, ctx) {
   /* S7 HUD / UX */
   const sig = {
     fps: find(all, /\bfps\b/i), weather: find(all, /\b(rain|weather|snow|fog)\b/i), minimap: find(all, /minimap|getElementById\(\s*['"]mm['"]\)/i),
-    tour: find(all, /landmark|\btour\b|teleport/i), sound: find(all, /AudioContext/), time: find(all, /S\.time|dayTime|timeOfDay/),
+    tour: find(all.concat(ctx.tour || []), /landmark|\btour\b|teleport/i), sound: find(all, /AudioContext/), time: find(all, /S\.time|dayTime|timeOfDay/),
     i18n: ctx.i18n && ctx.i18n.indexOf(w.name) >= 0 ? 'tools/i18n/myworld_zh_en.json' : null,
   };
   const n = Object.keys(sig).filter(function (k) { return sig[k]; });
@@ -201,8 +206,12 @@ function gather(w, root) {
   listDir('tests/world-standard', root).forEach(function (f) { if (f.indexOf(w.id) >= 0) tests.push('tests/world-standard/' + f); });
   (w.testFiles || []).forEach(function (f) { if (read(f, root) != null) tests.push(f); });
   if (['alpchalet', 'admont', 'trinity', 'study'].indexOf(w.id) >= 0) tests.push('tests/world-standard/interiors.test.cjs');
-  return { units, patch, pages, shellTag, editor, i18n: read('tools/i18n/myworld_zh_en.json', root) || '', tests, docs: wdocs };
+  const exhibit = EXHIBIT.map(function (f) { const t = read(f, root); return t == null ? null : unit(f, t); }).filter(Boolean);
+  const tour = TOUR.map(function (f) { const t = read(f, root); return t == null ? null : unit(f, t); }).filter(Boolean);
+  return { units, patch, pages, shellTag, editor, exhibit, tour: shared74(w, shellTag) ? tour : [], i18n: read('tools/i18n/myworld_zh_en.json', root) || '', tests, docs: wdocs };
 }
+
+function shared74(w, shellTag) { return w.kind === 'engine' && shellTag === 'full'; }
 
 function audit(opts) {
   opts = opts || {};
