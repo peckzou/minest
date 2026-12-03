@@ -95,6 +95,11 @@
   const player = { pos: new V3(0, 0, 0), vel: new V3(), yaw: 0, pitch: 0, onGround: true, fly: false };
   const joy = { x: 0, y: 0 };
   const touchBtn = { jump: false, down: false };
+  let consoleInput = {};   /* My World 71: the console's Walk in (as in Santorini) */
+  const consoleControls = {
+    input: function (next) { consoleInput = Object.assign({}, next); },
+    stop: function () { consoleInput = {}; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; touchBtn.jump = touchBtn.down = false; player.vel.set(0, 0, 0); }
+  };
 
   /* ================= collision ================= */
   const HW = 0.3, PH = 1.7, EYE = 1.62;
@@ -205,16 +210,18 @@
 
   /* ================= player physics ================= */
   function movePlayer(dt) {
-    const p = player;
-    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
-    const side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+    const p = player, n = consoleInput;
+    p.yaw += ((n.lookLeft ? 1 : 0) - (n.lookRight ? 1 : 0) - (n.lookX || 0)) * dt * 1.6;
+    p.pitch = Math.max(-1.5, Math.min(1.5, p.pitch + ((n.lookUp ? 1 : 0) - (n.lookDown ? 1 : 0) + (n.lookY || 0)) * dt * 1.2));
+    const fwd = (keys.KeyW || keys.ArrowUp || n.forward ? 1 : 0) - (keys.KeyS || keys.ArrowDown || n.back ? 1 : 0) - joy.y + (n.moveY || 0);
+    const side = (keys.KeyD || keys.ArrowRight || n.right ? 1 : 0) - (keys.KeyA || keys.ArrowLeft || n.left ? 1 : 0) + joy.x + (n.moveX || 0);
     let ix = side, iz = -fwd;
     const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
     const wx = cos * ix + sin * iz, wz = -sin * ix + cos * iz;
-    const sprint = !!(keys.ShiftLeft || keys.ShiftRight);
-    const jump = !!(keys.Space || touchBtn.jump);
-    const down = !!(keys.KeyC || touchBtn.down);
+    const sprint = !!(n.fast || keys.ShiftLeft || keys.ShiftRight);
+    const jump = !!(n.up || keys.Space || touchBtn.jump);
+    const down = !!(keys.KeyC || touchBtn.down || n.down);
     const speed = p.fly ? (sprint ? 20 : 9) : (sprint ? 6.2 : 3.8);
     const k = 1 - Math.exp(-14 * dt);
     p.vel.x += (wx * speed - p.vel.x) * k; p.vel.z += (wz * speed - p.vel.z) * k;
@@ -417,7 +424,7 @@
 
       // expose the SAME API shape as Alpine's __alpine (+ books and stats)
       window.__admont = {
-        world, player, scene, camera, S, built,
+        controls: consoleControls, world, player, scene, camera, S, built,
         setMode, teleport, markDirty: function () {}, interact, toggleDoor, sitOn,
         books: {
           count: built.books.count,
@@ -440,6 +447,7 @@
         }
       };
 
+      if (window.MinestInteriorHud) MinestInteriorHud.mount(window.__admont, { key: 'adm', root: window.__admRoot || document.body, on: function () { return window.__admOn !== false; } });
       setLoad('完成', 1);
       applyURLCamera();
       setMode(S.mode);

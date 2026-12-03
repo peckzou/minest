@@ -1,0 +1,22 @@
+Interiors on the Santorini standard, second pass (alpchalet, admont, trinity, study), 2026-12-03
+
+Result (tools/world-standard/audit.cjs): alpchalet 8/8, admont 8/8, trinity 8/8, study 8/8 (S5 / S6 stay n/a where a single hall has no house or free wall slot).
+
+S3, the console's Walk in
+- alpine-world/app.js, admont/admont-world/app.js, trinity/trinity-world/app.js and study/study-world/app.js now have consoleControls
+  (input / stop) exposed as controls on window.__alpine / __admont / __trinity / __study, and movePlayer reads the console input
+  (forward, back, left, right, moveX / moveY, lookLeft / lookRight / lookUp / lookDown, lookX / lookY, up, down, fast), the same as Downton and Bibury.
+- audit.cjs: a native world whose own building editor (mn-alp-bld) is bound counts as editor-bound; a single-hall mesh world passes S3 with
+  controls.input / stop plus the Dollhouse and display slots (it has no house to edit).
+
+S7, the HUD
+- tools/myworld/voxel-shell/interior-hud.js (MinestInteriorHud.mount) adds an fps counter, the world clock (S.time, starts at the local time,
+  a day takes 24 minutes), the weather outside (MinestWX when My World has it), a top-down minimap of the building footprints with the player's
+  heading, and a 🔊 button for a soft room tone (AudioContext, started only by a tap). It draws nothing while the page is closed.
+- admont/tools/patch_admont.py, trinity/tools/patch_trinity.py and study/tools/patch_study.py inline it ahead of the engine sources
+  (mn-adm-src, mn-tr-src, mn-st-src); the engines call it when it exists, so the standalone pages do not change.
+- Regenerate: python3 tools/voxel-alps/patch_alps.py --all; python3 admont/tools/patch_admont.py --all; python3 trinity/tools/patch_trinity.py --all;
+  python3 study/tools/patch_study.py --all (a second run changes nothing).
+
+Tests: tests/world-standard/interior-hud.test.cjs (the HUD over a stub DOM, the engine controls, the pages carry both).
+Not verified in a browser: the look of the HUD on a phone, the room tone, and the console driving the player in the real pages.

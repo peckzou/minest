@@ -54,7 +54,7 @@ const IN_SCOPE = ['hobbiton', 'lauterbrunnen', 'bibury', 'downton', 'hallstatt',
    falls below it, so a regression shows in CI. Raise a number when a world gains a section; never lower one to hide a loss.
    hobbiton and staubbach (inline closed engines) and lauterbrunnen and giethoorn (closed React bundles) reach 7/8
    through a hook patched into the bundle (S1 stays FAIL: their engine cannot be inlined): see DOCS/one-tap-worlds-closed-20261202.txt. */
-const MIN = { santorini: 8, hobbiton: 7, lauterbrunnen: 7, bibury: 8, downton: 6, hallstatt: 8, giethoorn: 7, neuschwanstein: 8, venice: 8, staubbach: 7, alpchalet: 7, admont: 6, trinity: 6, study: 6 };
+const MIN = { santorini: 8, hobbiton: 7, lauterbrunnen: 7, bibury: 8, downton: 8, hallstatt: 8, giethoorn: 7, neuschwanstein: 8, venice: 8, staubbach: 7, alpchalet: 8, admont: 8, trinity: 8, study: 8 };
 function passed(c) { return SECTIONS.filter(function (s) { return c[s].s === 'pass' || c[s].s === 'na'; }).length; }
 function regressions(res, min) {
   min = min || MIN;
@@ -140,10 +140,14 @@ function scoreWorld(w, ctx) {
 
   /* S3 shared console: console input bound into the engine + the editor behind it */
   const input = find(src, /consoleInput|consoleControls/), shell = ctx.shellTag;
-  const edBound = !!(w.glob && ctx.editor && find(ctx.editor, new RegExp(w.glob + '\\b')));
+  const own5 = w.kind === 'native' && find(src, /MinestWorldBld|mn-alp-bld/);   // the building editor (voxel-shell/buildings.js) bound to a native world's own engine
+  const edBound = !!(w.glob && ctx.editor && find(ctx.editor, new RegExp(w.glob + '\\b'))) || !!own5;
+  /* a single-hall mesh world (admont, trinity, study): the console's Walk in is bound to the engine (controls.input / stop); there is no house to edit, and its rooms / displays are the Dollhouse and the 3D slots (S5 / S6) */
+  const meshBound = !!(w.mesh && find(src, /controls:\s*consoleControls/) && find(src, /MinestDisplay/));
   /* 71: the shell bundle's editor (voxel-shell/buildings.js) works on __voxel over world.buildings, for an engine page that carries the full shell */
   const shared = !!(w.kind === 'engine' && shell === 'full' && find(src, /registerBuildings71/) && find(ctx.editor || [], /MinestWorldBld\s*=/));
   if (input && (edBound || shared)) r.S3 = cell('pass', [input, 'editor binds ' + (shared ? '__voxel' : w.glob)]);
+  else if (input && meshBound) r.S3 = cell('pass', [input, find(src, /MinestDisplay/)], 'Walk in bound to ' + w.glob + ' (controls.input / stop); single hall: Dollhouse and display slots instead of a house editor');
   else if (input || shell) r.S3 = cell('partial', [input, shell ? 'ui/voxel-shell' + (shell === 'lite' ? '-lite' : '') + '.js tag' : null],
     shell === 'lite' ? 'proxy console only (no 建筑/元素/陈列)' : 'walk/view/map only, no 建筑/元素/陈列');
   else if (w.kind === 'native') r.S3 = cell('partial', [find(U.concat(P), /MinestDisplay|MinestWorld|WKIN/)], 'My World console around it, but no Walk in / 建筑 / 元素 / 陈列 bound to the engine');
@@ -161,7 +165,6 @@ function scoreWorld(w, ctx) {
   /* S5 whole-building editor with save */
   const bld = find(ctx.editor || [], new RegExp((w.glob || '__none__') + '\\b')) || (shared ? find(ctx.editor || [], /MinestWorldBld\s*=/) : null);
   const save = find(all, /localStorage|vox\.bld/);
-  const own5 = w.kind === 'native' && find(src, /MinestWorldBld|mn-alp-bld/);   // the building editor (voxel-shell/buildings.js) bound to a native world's own engine
   const hist5 = w.mesh && find(src, /undoBooks|life\.redo|redo\(\)|redo:\s*redoBooks/);   // a mesh scene: undo / redo of what the user places
   if (own5) r.S5 = cell('pass', [own5], 'MinestWorldBld bound to ' + w.glob + ' (move, rotate, delete, restore, undo / redo, reset / restore, autosave)');
   else if (hist5) r.S5 = cell('na', [hist5], 'n/a (single room / historic mesh buildings): no house editing; undo / redo of the user\'s placements instead');

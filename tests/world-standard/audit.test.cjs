@@ -28,7 +28,9 @@ test('no world is below its recorded minimum, and the gate can fail', () => {
 test('the scanner tells worlds apart (not a stub)', () => {
   const states = new Set();
   A.IN_SCOPE.forEach((id) => A.SECTIONS.forEach((s) => states.add(res.worlds[id][s].s)));
-  assert.ok(states.has('fail') && states.has('partial') && states.has('pass'));
+  assert.ok(states.has('fail') && states.has('pass') && states.has('na'));   // no 'partial' is left in the repo: the interiors and Downton close their gaps
+  const part = A.scoreWorld(W, { units: U('var consoleInput = {};'), patch: [], pages: [], shellTag: 'lite', editor: U('x'), i18n: '', tests: [], docs: [] });
+  assert.strictEqual(part.S3.s, 'partial');
   assert.strictEqual(res.worlds.alpchalet.S1.s, 'pass');   // native
   assert.strictEqual(res.worlds.bibury.S1.s, 'pass');      // native since FEAT-003
 });

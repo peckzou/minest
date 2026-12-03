@@ -22,6 +22,9 @@ sys.path.insert(0, str(HERE.parents[1] / 'tools' / 'voxel-common'))
 import refresh_lib
 
 
+HUD = (Path(__file__).resolve().parents[2] / 'tools/myworld/voxel-shell/interior-hud.js').read_text(encoding='utf-8')   # S7 HUD shared by the interiors
+
+
 def must(s, a, b, n=1):
     assert s.count(a) == n, (a[:80], s.count(a))
     return s.replace(a, b)
@@ -289,7 +292,7 @@ def upgrade(t):
 
 
 def srcblocks():
-    srcs = '\n'.join(js(n) for n in SRC_FILES)
+    srcs = HUD + '\n' + '\n'.join(js(n) for n in SRC_FILES)
     return ('<script type="text/plain" id="mn-tr-world">\n' + js('world.js') + '\n</script>\n'
             '<script type="text/plain" id="mn-tr-src">\n' + srcs + '\n</script>\n')
 
@@ -302,7 +305,7 @@ def refresh(s):
     """A page that already has the Trinity layer: its blocks and bridge are replaced where they are (nothing else changes)."""
     s = refresh_lib.block(s, 'mn-tr-style', css(), '</head>')
     for tid, html in (('mn-tr-world', '<script type="text/plain" id="mn-tr-world">\n' + js('world.js') + '\n</script>\n'),
-                      ('mn-tr-src', '<script type="text/plain" id="mn-tr-src">\n' + '\n'.join(js(n) for n in SRC_FILES) + '\n</script>\n')):
+                      ('mn-tr-src', '<script type="text/plain" id="mn-tr-src">\n' + HUD + '\n' + '\n'.join(js(n) for n in SRC_FILES) + '\n</script>\n')):
         s = refresh_lib.block(s, tid, html, '</body>')
     s = refresh_lib.block(s, 'mn-tr-run', RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/')), '</body>')
     return refresh_lib.span(s, MYWORLD[:MYWORLD.index('\n')], MYWORLD)
@@ -320,7 +323,7 @@ EDITS = [(a, upgrade(b)) for a, b in EDITS]
 s = page
 for a, b in EDITS:
     s = must(s, a, b)
-srcs = '\n'.join(js(n) for n in ['textures.js', 'hall.js', 'nevile.js', 'wren.js', 'backs.js', 'scene.js', 'app.js'])
+srcs = HUD + '\n' + '\n'.join(js(n) for n in ['textures.js', 'hall.js', 'nevile.js', 'wren.js', 'backs.js', 'scene.js', 'app.js'])
 SRCTAG = srcblocks()
 RUN = RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/'))
 s = s.replace('</head>', css() + '</head>', 1)

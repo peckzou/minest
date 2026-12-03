@@ -1,0 +1,15 @@
+Downton Abbey on the Santorini standard (S1-S8), 2026-12-03
+
+State: 8/8 in tools/world-standard/audit.cjs (it was 7/8, S8 partial: only the Playwright files in downton/tests/ existed).
+
+What the standard asks of Downton and where it lives
+- S1 native: the engine sources are inlined in My World's pages (mn-da-* blocks), built by tools/voxel-downton/patch_downton.py.
+- S3 / S4 / S5 / S6: the console (Walk in, 建筑, 元素, 陈列) binds __voxel in downton/da-world/app.js; world.buildings is the registry
+  (registerBuildings71); the exhibition slots and the guided tour come from tools/myworld/voxel-shell/exhibition.js and tour.js.
+- S7: fps, weather, minimap, tour, sound, time of day are in da-world/app.js and world.js.
+
+Tests (S8)
+- tests/world-standard/downton.test.cjs runs the shared exhibition / tour suite (tests/world-standard/exhibit-tour-lib.cjs) over the real
+  generated world: one slot per enterable building on the side of its door, boards shown and saved per world, the tour visits every enterable building and stops cleanly.
+  Run: SMOKE=0 node --test tests/world-standard/downton.test.cjs
+- downton/tests/*.pw.js stay as the browser checks (Playwright, not run by node --test).

@@ -46,6 +46,11 @@
   const keys = Object.create(null);
   const player = { pos: new V3(), vel: new V3(), yaw: 0, pitch: 0, onGround: true, fly: false };
   const joy = { x: 0, y: 0 }, touchBtn = { jump: false, down: false };
+  let consoleInput = {};   /* My World 71: the console's Walk in (as in Santorini) */
+  const consoleControls = {
+    input: function (next) { consoleInput = Object.assign({}, next); },
+    stop: function () { consoleInput = {}; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; touchBtn.jump = touchBtn.down = false; player.vel.set(0, 0, 0); }
+  };
   const HW = 0.28, PH = 1.7, EYE = 1.62;
 
   /* ================= books: where they come from ================= */
@@ -181,12 +186,14 @@
   /* ================= player physics, ladder push ================= */
   function ladderXAt(h) { const L = world.ladder; return L.baseX + (L.topX - L.baseX) * (h / L.railY); }
   function movePlayer(dt) {
-    const p = player, L = world.ladder;
-    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
-    const side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+    const p = player, L = world.ladder, n = consoleInput;
+    p.yaw += ((n.lookLeft ? 1 : 0) - (n.lookRight ? 1 : 0) - (n.lookX || 0)) * dt * 1.6;
+    p.pitch = Math.max(-1.5, Math.min(1.5, p.pitch + ((n.lookUp ? 1 : 0) - (n.lookDown ? 1 : 0) + (n.lookY || 0)) * dt * 1.2));
+    const fwd = (keys.KeyW || keys.ArrowUp || n.forward ? 1 : 0) - (keys.KeyS || keys.ArrowDown || n.back ? 1 : 0) - joy.y + (n.moveY || 0);
+    const side = (keys.KeyD || keys.ArrowRight || n.right ? 1 : 0) - (keys.KeyA || keys.ArrowLeft || n.left ? 1 : 0) + joy.x + (n.moveX || 0);
     let ix = side, iz = -fwd; const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw), wx = cos * ix + sin * iz, wz = -sin * ix + cos * iz;
-    const sprint = !!(keys.ShiftLeft || keys.ShiftRight), jump = !!(keys.Space || touchBtn.jump), down = !!(keys.KeyC || touchBtn.down);
+    const sprint = !!(n.fast || keys.ShiftLeft || keys.ShiftRight), jump = !!(n.up || keys.Space || touchBtn.jump), down = !!(keys.KeyC || touchBtn.down || n.down);
     const speed = p.fly ? (sprint ? 12 : 5) : (S.grab ? 1.5 : sprint ? 4.6 : 2.6);
     const k = 1 - Math.exp(-14 * dt);
     p.vel.x += (wx * speed - p.vel.x) * k; p.vel.z += (wz * speed - p.vel.z) * k;
@@ -371,7 +378,7 @@
       built = StudyScene.build(world, THREE, window.StudyTex, { books: loadBooks() });
       scene.add(built.group); colliders = built.colliders; initTour();
       window.__study = {
-        world, player, scene, camera, S, built, setMode, teleport, interact, sitOn, toggleGrab, toggleRead, addBook, undo: undoBooks, redo: redoBooks, canUndo: () => HIST.length, canRedo: () => FUT.length,
+        controls: consoleControls, world, player, scene, camera, S, built, setMode, teleport, interact, sitOn, toggleGrab, toggleRead, addBook, undo: undoBooks, redo: redoBooks, canUndo: () => HIST.length, canRedo: () => FUT.length,
         take: (id) => { takeBook(id); return id; }, putBack, aim: aimBook,
         reload: () => { if (S.held) { built.books.take(S.held, false); S.held = null; hideCard(); } built.books.set(loadBooks()); },
         stats: function () {
@@ -381,6 +388,7 @@
           return { drawCalls: r.calls, renderedTris: r.triangles, sceneTris: Math.round(tris), meshes: geos, books: built.books.count, userBooks: built.books.userCount, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, shadows: renderer.shadowMap.enabled };
         }
       };
+      if (window.MinestInteriorHud) MinestInteriorHud.mount(window.__study, { key: 'st', root: window.__stRoot || document.body, on: function () { return window.__stOn !== false; } });
       setLoad('完成', 1); applyURL(); setMode(S.mode);
       const loading = $('loading'); if (loading) loading.classList.add('done');
       requestAnimationFrame(frame);

@@ -42,9 +42,14 @@
   let world = null;
   const S = { mode: 'tour', sit: null, time: parseFloat(qs.get('t')) || 10.5, auto: qs.get('auto') === '1', shadows: wantShadow, tourT: 0, hudT: 0, lampT: 0, held: 0, locked: false, elapsed: 0 };
   const keys = Object.create(null);
+  let consoleInput = {};   /* My World 71: the console's Walk in (as in Santorini) */
   const player = { pos: new V3(90.5, 22, 103.5), vel: new V3(), yaw: 0, pitch: 0.02, onGround: false, swim: false, fly: false, stepOff: 0, lastSpace: 0, climbT: 0 };
   const joy = { x: 0, y: 0 };
   const touchBtn = { jump: false, down: false };
+  const consoleControls = {
+    input: function (next) { consoleInput = Object.assign({}, next); },
+    stop: function () { consoleInput = {}; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; touchBtn.jump = touchBtn.down = false; player.vel.set(0, 0, 0); }
+  };
 
   /* ================= lights ================= */
   const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x6a5a48, 0.6);
@@ -639,16 +644,18 @@
     return false;
   }
   function movePlayer(dt) {
-    const p = player;
-    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
-    const side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+    const p = player, n = consoleInput;
+    p.yaw += ((n.lookLeft ? 1 : 0) - (n.lookRight ? 1 : 0) - (n.lookX || 0)) * dt * 1.6;
+    p.pitch = Math.max(-1.5, Math.min(1.5, p.pitch + ((n.lookUp ? 1 : 0) - (n.lookDown ? 1 : 0) + (n.lookY || 0)) * dt * 1.2));
+    const fwd = (keys.KeyW || keys.ArrowUp || n.forward ? 1 : 0) - (keys.KeyS || keys.ArrowDown || n.back ? 1 : 0) - joy.y + (n.moveY || 0);
+    const side = (keys.KeyD || keys.ArrowRight || n.right ? 1 : 0) - (keys.KeyA || keys.ArrowLeft || n.left ? 1 : 0) + joy.x + (n.moveX || 0);
     let ix = side, iz = -fwd;
     const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
     const wx = cos * ix + sin * iz, wz = -sin * ix + cos * iz;
-    const sprint = !!(keys.ShiftLeft || keys.ShiftRight || keys.ControlLeft && !p.fly);
-    const jump = !!(keys.Space || touchBtn.jump);
-    const down = !!(keys.KeyC || (p.fly && (keys.ShiftLeft || keys.ShiftRight)) || touchBtn.down);
+    const sprint = !!(n.fast || keys.ShiftLeft || keys.ShiftRight || keys.ControlLeft && !p.fly);
+    const jump = !!(n.up || keys.Space || touchBtn.jump);
+    const down = !!(keys.KeyC || (p.fly && (keys.ShiftLeft || keys.ShiftRight)) || touchBtn.down || n.down);
     const feetCellWater = p.pos.y + 1.0 < VW.WATER_Y && !solidAt(Math.floor(p.pos.x), Math.floor(p.pos.y + 0.5), Math.floor(p.pos.z));
     p.swim = !p.fly && feetCellWater;
     if (p.climbT > 0) p.climbT -= dt;
@@ -1053,7 +1060,7 @@
       setLoad('堆起雪山、铺开草坡…', 0.04); await nextFrame();
       world = window.__alpWorld || VW.create(1291); window.__alpWorld = world;
       if (window.__alpApply) window.__alpApply(world, null);   // My World: this island's own edits on the world
-      window.__alpine = { world, player, scene, camera, S, setMode, teleport, markDirty, interact, toggleDoor, sitOn };
+      window.__alpine = { controls: consoleControls, world, player, scene, camera, S, setMode, teleport, markDirty, interact, toggleDoor, sitOn };
       { const l = world.landmarks.find((q) => q.id === 'lake'); if (l) { waterMesh.position.x = l.x + 6; waterMesh.position.z = l.z + 2; } }
       player.pos.set(world.spawn.x, world.spawn.y, world.spawn.z);
       setLoad('烘焙像素贴图…', 0.16); await nextFrame();

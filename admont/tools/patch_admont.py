@@ -22,6 +22,9 @@ sys.path.insert(0, str(HERE.parents[1] / 'tools' / 'voxel-common'))
 import refresh_lib
 
 
+HUD = (Path(__file__).resolve().parents[2] / 'tools/myworld/voxel-shell/interior-hud.js').read_text(encoding='utf-8')   # S7 HUD shared by the interiors
+
+
 def must(s, a, b, n=1):
     assert s.count(a) == n, (a[:80], s.count(a))
     return s.replace(a, b)
@@ -265,7 +268,7 @@ EDITS = [
 
 def refresh(s):
     """A page that already has the Admont layer: its blocks and bridge are replaced where they are (nothing else changes)."""
-    srcs = '\n'.join(js(n) for n in ['textures.js', 'frescoes.js', 'scene.js', 'app.js'])
+    srcs = HUD + '\n' + '\n'.join(js(n) for n in ['textures.js', 'frescoes.js', 'scene.js', 'app.js'])
     s = refresh_lib.block(s, 'mn-adm-style', css(), '</head>')
     s = refresh_lib.block(s, 'mn-adm-world', '<script type="text/plain" id="mn-adm-world">\n' + js('world.js') + '\n</script>\n', '</body>')
     s = refresh_lib.block(s, 'mn-adm-src', '<script type="text/plain" id="mn-adm-src">\n' + srcs + '\n</script>\n', '</body>')
@@ -284,7 +287,7 @@ if 'id="mn-adm-run"' in page:      # already patched: refresh in place
 s = page
 for a, b in EDITS:
     s = must(s, a, b)
-srcs = '\n'.join(js(n) for n in ['textures.js', 'frescoes.js', 'scene.js', 'app.js'])
+srcs = HUD + '\n' + '\n'.join(js(n) for n in ['textures.js', 'frescoes.js', 'scene.js', 'app.js'])
 SRCTAG = ('<script type="text/plain" id="mn-adm-world">\n' + js('world.js') + '\n</script>\n'
           '<script type="text/plain" id="mn-adm-src">\n' + srcs + '\n</script>\n')
 RUN = RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/'))
