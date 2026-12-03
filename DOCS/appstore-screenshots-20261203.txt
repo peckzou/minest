@@ -43,3 +43,13 @@ Left as they are, worth a decision
     Glossary built-ins). The pictures use the demo account instead.
   - Minest AI's model menu shows "ChatGPT" as its label, so the AI board builder is left out of the screenshots.
   - In Chinese, the world's centre island reads 我的世界, the Chinese name of Minecraft.
+
+Review fixes (same day, after the PR's first review):
+- The islands picture now shows the demo boards (Finals Sprint, Spanish A2, Life) among the built-in islands. The capture
+  registers each demo board as a world (lom:world:<id>, as "Make it an island" does), puts its First steps card away,
+  and turns on "Show all islands" (minest.bi.all), since by default the sky shows only the built-in islands.
+- The demo account uses the Original board view (minest.kanban.view.v1). The board picture is the expanded Contents
+  stack, which draws no label chips or checklist progress in either view, so that picture is unchanged.
+- The screenshot workflow commits pictures only when the capture succeeded.
+- School City's language bridge keeps a language Minest has no setting for (Español, 日本語 ...), and a 中文 / English
+  choice in the game's own Language menu now changes Minest's setting instead of being undone on reload.
