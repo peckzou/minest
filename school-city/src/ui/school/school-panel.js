@@ -12,6 +12,9 @@ import { openSkillScreen, pips } from './journey/skill-screen.js';
 import { growthView } from './journey/growth.js';
 import { compassView } from './journey/skill-compass.js';
 import { starsAll, starsOf } from '../../school/skill-system.js';
+import { frameworkOf } from '../../school/framework.js';
+import { artElement, play as playArt, stillAt } from './cards/art.js';
+import { colorOf } from './cards/skill-card.js';
 if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL("./school-panel.css", import.meta.url).href }));
 const LABELS = {
     open: {
@@ -356,17 +359,16 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
                         title: tr(k.name, panelLang())
                     },
                     on: {
-                        click: ()=>openSkill(s, k)
+                        click: ()=>openSkill(s, k),
+                        pointerenter: (e)=>playArt(e.currentTarget.querySelector('.lc-sk-node-art')),
+                        pointerleave: (e)=>stillAt(e.currentTarget.querySelector('.lc-sk-node-art'))
                     }
                 }, [
                     el('span', {
                         class: 'lc-sk-node-num',
                         text: String(i + 1)
                     }),
-                    el('span', {
-                        class: 'lc-sk-node-icon',
-                        text: k.icon
-                    }),
+                    artElement(k, colorOf(frameworkOf(k.id)), panelLang(), 'lc-sk-node-art'),
                     el('span', {
                         class: 'lc-sk-node-gear',
                         attrs: {
@@ -519,6 +521,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
                 closeScreen();
                 showCompass(x.id);
             },
+            seeCard: (x)=>api.story.card?.(x),
             exit: ()=>{
                 closeScreen();
                 showSchool(s);

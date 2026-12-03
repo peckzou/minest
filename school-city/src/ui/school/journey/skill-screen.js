@@ -4,6 +4,8 @@ import { el } from '../../dom.js';
 import { getKind } from '../activities/index.js';
 import { domainInfo, frameworkOf, p21Info, strandInfo } from '../../../school/framework.js';
 import { MAX_STARS, neighbours, starsAll } from '../../../school/skill-system.js';
+import { artElement, play as playArt } from '../cards/art.js';
+import { colorOf } from '../cards/skill-card.js';
 if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL("./journey.css", import.meta.url).href }));
 const W = {
     back: {
@@ -93,6 +95,14 @@ const W = {
     compass: {
         zh: '罗盘',
         en: 'Compass'
+    },
+    newCard: {
+        zh: '🃏 新技能卡！已收进背包',
+        en: '🃏 New skill card! In your backpack'
+    },
+    seeCard: {
+        zh: '看卡牌',
+        en: 'See the card'
     }
 };
 const STEPS = [
@@ -495,16 +505,23 @@ export function openSkillScreen(parent, s, k, deps) {
                 text: `×${missCount} · ${w('errorsOk')}`
             })
         ]));
+        const stampArt = artElement(k, colorOf(frameworkOf(k.id)), L, 'lc-sk-stamp-art');
         result.replaceChildren(el('div', {
             class: 'lc-sk-stamp',
             attrs: {
                 'data-sk': 'stamp'
             }
         }, [
-            el('span', {
-                class: 'lc-sk-stamp-icon',
-                text: k.icon
-            }),
+            ...starsBefore === 0 ? [
+                el('span', {
+                    class: 'lc-sk-newcard',
+                    attrs: {
+                        'data-sk': 'new-card'
+                    },
+                    text: w('newCard')
+                })
+            ] : [],
+            stampArt,
             el('span', {
                 class: 'lc-sk-stamp-name',
                 text: name
@@ -585,6 +602,19 @@ export function openSkillScreen(parent, s, k, deps) {
                     click: leave(()=>deps.exit())
                 }
             }),
+            ...deps.seeCard ? [
+                el('button', {
+                    class: 'lc-btn',
+                    attrs: {
+                        type: 'button',
+                        'data-sk': 'card'
+                    },
+                    text: `🃏 ${w('seeCard')}`,
+                    on: {
+                        click: leave(()=>deps.seeCard(k))
+                    }
+                })
+            ] : [],
             ...deps.compass ? [
                 el('button', {
                     class: 'lc-btn',
@@ -627,6 +657,7 @@ export function openSkillScreen(parent, s, k, deps) {
             ] : []
         ]));
         result.removeAttribute('hidden');
+        requestAnimationFrame(()=>playArt(stampArt));
         (result.querySelector('[data-sk="next"]') ?? result.querySelector('[data-sk="map"]'))?.focus({
             preventScroll: true
         });

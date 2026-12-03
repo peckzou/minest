@@ -241,11 +241,11 @@ function mount(host: HTMLElement, p: CircuitSpec, ctx: ActivityContext): Mounted
       draw(c, w, _h, dt, t) {
         const f = flowOf(p.parts, session.state.slots, session.state.closed);
         const over = f.live && f.amps > p.goal + 1e-6;
-        const L = 28;
+        const X0 = 28; // the loop's left edge (not L: that is the zh/en text helper)
         const R = w - 28;
         // Wire.
         c.beginPath();
-        c.rect(L, loop.t, R - L, loop.b - loop.t);
+        c.rect(X0, loop.t, R - X0, loop.b - loop.t);
         c.strokeStyle = INK;
         c.lineWidth = 2.4;
         c.lineJoin = 'round';
@@ -271,7 +271,7 @@ function mount(host: HTMLElement, p: CircuitSpec, ctx: ActivityContext): Mounted
         }
         // Current dots.
         if (f.live) {
-          const per = 2 * (R - L + loop.b - loop.t);
+          const per = 2 * (R - X0 + loop.b - loop.t);
           const speed = api.ctx.reduceMotion ? 0 : 30 + f.amps * 90;
           const r = rng(5);
           for (let i = 0; i < 18; i++) {
@@ -288,8 +288,8 @@ function mount(host: HTMLElement, p: CircuitSpec, ctx: ActivityContext): Mounted
         // Readout.
         const goalTxt = L(`目标 ${p.goal} A`, `Target ${p.goal} A`);
         inkText(c, goalTxt, w - 14, 16, { size: 13, align: 'right', color: GOOD });
-        inkText(c, f.live ? `I = ${f.volts}V ÷ ${f.ohms}Ω = ${Number(f.amps.toFixed(2))} A` : '电路没有接通', 14, 16, { size: 13, align: 'left', color: over ? BAD : INK });
-        if (over) inkText(c, '电流太大，灯泡要烧了', w / 2, 96, { size: 12, color: BAD });
+        inkText(c, f.live ? `I = ${f.volts}V ÷ ${f.ohms}Ω = ${Number(f.amps.toFixed(2))} A` : L('电路没有接通', 'The circuit is open'), 14, 16, { size: 13, align: 'left', color: over ? BAD : INK });
+        if (over) inkText(c, L('电流太大，灯泡要烧了', 'Too much current: the bulb will burn out'), w / 2, 96, { size: 12, color: BAD });
         // Tray.
         inkLine(c, 14, H - 72, w - 14, H - 72, { seed: 77, width: 1.4, color: 'rgba(58,47,42,0.4)' });
         for (let i = 0; i < p.parts.length; i++) {

@@ -583,7 +583,13 @@ const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, pla
         x,
         y,
         z
-    ], 5));
+    ], 5), {
+    journey: ()=>schools.journey(),
+    learned: (id)=>schools.progress()[id]?.done === true,
+    play: (s, k)=>(heroPanel.close(), schools.play(s, k)),
+    take: (s, k)=>(heroPanel.close(), quest ? quest.navigate(s, k) : schools.open(s.id)),
+    system: (id)=>(heroPanel.close(), schools.showCompass(id))
+});
 hero.onTap = ()=>heroPanel.open();
 hero.onDiscover = (found)=>{
     heroPanel.refresh(true);
@@ -620,6 +626,7 @@ const quest = consoleMode ? null : mountQuestUi({
 schools.story.extra = (k)=>quest?.transferFor(k) ?? null;
 schools.story.changed = ()=>quest?.refresh();
 schools.story.navigate = (s, k)=>quest?.navigate(s, k);
+schools.story.card = (k)=>(schools.close(), heroPanel.openCard(k.id));
 if (consoleMode) {
     decorNow = connectConsole({
         ui,

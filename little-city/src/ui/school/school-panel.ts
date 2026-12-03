@@ -23,6 +23,9 @@ import { openSkillScreen, pips, type SkillScreen } from './journey/skill-screen'
 import { growthView } from './journey/growth';
 import { compassView } from './journey/skill-compass';
 import { starsAll, starsOf } from '@/school/skill-system';
+import { frameworkOf } from '@/school/framework';
+import { artElement, play as playArt, stillAt } from './cards/art';
+import { colorOf } from './cards/skill-card';
 import './school-panel.css';
 
 const LABELS = {
@@ -91,7 +94,7 @@ export interface SchoolPanel {
   journey(): Journey;
   saveJourney(): void;
   /** The story: more for a skill's result screen, told when a skill is won, and where the town's compass points. */
-  story: { extra?(k: Skill): HTMLElement | null; changed?(): void; navigate?(s: School, k: Skill): void };
+  story: { extra?(k: Skill): HTMLElement | null; changed?(): void; navigate?(s: School, k: Skill): void; card?(k: Skill): void };
   /** Opens the skill compass. */
   showCompass(focus?: string): void;
 }
@@ -221,10 +224,15 @@ export function mountSchoolPanel(
             'aria-label': `${i + 1}. ${tr(k.name, panelLang())}${got ? ' ✓' : ''}`,
             title: tr(k.name, panelLang()),
           },
-          on: { click: () => openSkill(s, k) },
+          on: {
+            click: () => openSkill(s, k),
+            // the thumbnail is the skill card's art: it plays while pointed at
+            pointerenter: (e) => playArt((e.currentTarget as HTMLElement).querySelector('.lc-sk-node-art') as HTMLElement),
+            pointerleave: (e) => stillAt((e.currentTarget as HTMLElement).querySelector('.lc-sk-node-art') as HTMLElement),
+          },
         }, [
           el('span', { class: 'lc-sk-node-num', text: String(i + 1) }),
-          el('span', { class: 'lc-sk-node-icon', text: k.icon }),
+          artElement(k, colorOf(frameworkOf(k.id)), panelLang(), 'lc-sk-node-art'),
           el('span', { class: 'lc-sk-node-gear', attrs: { 'data-got': got ? '1' : '0', style: `--rarity:${RARITY_INFO[gear.rarity].color}`, title: `${say(gear.name)} · ${say(RARITY_INFO[gear.rarity])} · +${gear.power} ${say(STAT_NAMES[gear.stat])}` }, text: gear.icon }),
           ...(got ? [el('span', { class: 'lc-sk-node-check', text: '✓', attrs: { 'aria-hidden': 'true' } })] : []),
         ]),
@@ -323,6 +331,7 @@ export function mountSchoolPanel(
         closeScreen();
         showCompass(x.id);
       },
+      seeCard: (x) => api.story.card?.(x),
       exit: () => {
         closeScreen();
         showSchool(s);

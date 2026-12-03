@@ -867,7 +867,7 @@ const CHINA = {
         ]
     ]
 };
-const MAPS = {
+export const MAPS = {
     world: WORLD,
     china: CHINA
 };

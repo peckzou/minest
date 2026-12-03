@@ -631,7 +631,14 @@ schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answer
   goToSchool: (s) => hero.goToSchool(s),
   bonusXp: () => placesXp(placesFound),
 }, chooseLanguage); // minest: the 中文 / EN key, and in My World the answers are Minest's
-const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z) => ui.glideTo([x, y, z], 5));
+const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z) => ui.glideTo([x, y, z], 5), {
+  // minest: the backpack's skill cards (the shelf reads the journey; its buttons close the backpack first)
+  journey: () => schools.journey(),
+  learned: (id) => schools.progress()[id]?.done === true,
+  play: (s, k) => (heroPanel.close(), schools.play(s, k)),
+  take: (s, k) => (heroPanel.close(), quest ? quest.navigate(s, k) : schools.open(s.id)),
+  system: (id) => (heroPanel.close(), schools.showCompass(id)),
+});
 hero.onTap = () => heroPanel.open();
 hero.onDiscover = (found) => {
   heroPanel.refresh(true);
@@ -658,6 +665,7 @@ const quest: QuestUi | null = consoleMode ? null : mountQuestUi({
 schools.story.extra = (k) => quest?.transferFor(k) ?? null;
 schools.story.changed = () => quest?.refresh();
 schools.story.navigate = (s, k) => quest?.navigate(s, k);
+schools.story.card = (k) => (schools.close(), heroPanel.openCard(k.id)); // minest: a result screen's 🃏 opens the card in the backpack
 if (consoleMode) {
   decorNow = connectConsole({ ui, game, view, schools, flush: () => autosave.flush(), chooseLanguage, look: asked?.look ?? {}, decor: asked?.decor, hero, places: placesFound, air: { wind: (x, z) => signals.wind(x, z), night: () => signals.time.isNight }, sky: {
     state: () => ({ time: signals.holding, season: signals.seasonHolding, weather: signals.weatherHolding }),

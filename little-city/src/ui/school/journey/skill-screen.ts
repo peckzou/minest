@@ -12,6 +12,8 @@ import { getKind } from '../activities';
 import type { Mounted } from '../activities/types';
 import { domainInfo, frameworkOf, p21Info, strandInfo } from '@/school/framework';
 import { MAX_STARS, neighbours, starsAll } from '@/school/skill-system';
+import { artElement, play as playArt } from '../cards/art';
+import { colorOf } from '../cards/skill-card';
 import './journey.css';
 
 const W = {
@@ -37,6 +39,8 @@ const W = {
   byTopic: { zh: '按主题归类', en: 'placed by topic' },
   step: { zh: '第', en: 'rung' },
   compass: { zh: '罗盘', en: 'Compass' },
+  newCard: { zh: '🃏 新技能卡！已收进背包', en: '🃏 New skill card! In your backpack' },
+  seeCard: { zh: '看卡牌', en: 'See the card' },
 } as const;
 
 const STEPS = [
@@ -66,6 +70,8 @@ export interface SkillScreenDeps {
   openAny?(s: School, k: Skill): void;
   /** Opens the skill compass on this skill's strand. */
   compass?(k: Skill): void;
+  /** Opens this skill's card in the learner's backpack. */
+  seeCard?(k: Skill): void;
 }
 
 export interface SkillScreen {
@@ -270,9 +276,12 @@ export function openSkillScreen(parent: HTMLElement, s: School, k: Skill, deps: 
       : [el('span', { class: 'lc-sk-none', text: w('noNew') })];
     if (missCount > 0) chips.push(el('span', { class: 'lc-sk-chip lc-sk-chip-soft', attrs: { style: '--ab:#c24a5b' } }, [el('b', { text: '💥' }), el('span', { text: `×${missCount} · ${w('errorsOk')}` })]));
 
+    const stampArt = artElement(k, colorOf(frameworkOf(k.id)), L, 'lc-sk-stamp-art');
     result.replaceChildren(
       el('div', { class: 'lc-sk-stamp', attrs: { 'data-sk': 'stamp' } }, [
-        el('span', { class: 'lc-sk-stamp-icon', text: k.icon }),
+        // the stamp is the skill card: its art, playing (the first win puts the card in the backpack)
+        ...(starsBefore === 0 ? [el('span', { class: 'lc-sk-newcard', attrs: { 'data-sk': 'new-card' }, text: w('newCard') })] : []),
+        stampArt,
         el('span', { class: 'lc-sk-stamp-name', text: name }),
         el('span', { class: 'lc-sk-stamp-level' }, [pips(level), el('span', { text: `${w('concept')} · ${CONCEPT_LEVELS[level]![L]}` })]),
       ]),
@@ -290,6 +299,7 @@ export function openSkillScreen(parent: HTMLElement, s: School, k: Skill, deps: 
       el('div', { class: 'lc-sk-go' }, [
         el('button', { class: 'lc-btn', attrs: { type: 'button', 'data-sk': 'again' }, text: `↻ ${w('again')}`, on: { click: leave(start) } }),
         el('button', { class: 'lc-btn', attrs: { type: 'button', 'data-sk': 'map' }, text: `🗺 ${w('map')}`, on: { click: leave(() => deps.exit()) } }),
+        ...(deps.seeCard ? [el('button', { class: 'lc-btn', attrs: { type: 'button', 'data-sk': 'card' }, text: `🃏 ${w('seeCard')}`, on: { click: leave(() => deps.seeCard!(k)) } })] : []),
         ...(deps.compass ? [el('button', { class: 'lc-btn', attrs: { type: 'button', 'data-sk': 'compass' }, text: `🧭 ${w('compass')}`, on: { click: leave(() => deps.compass!(k)) } })] : []),
         ...(nextSkill && nextSkill !== k
           ? [el('button', { class: 'lc-btn lc-sk-next', attrs: { type: 'button', 'data-sk': 'next' }, text: `${nextSkill.icon} ${w('next')} ▶`, on: { click: leave(() => deps.open(nextSkill)) } })]
@@ -300,6 +310,7 @@ export function openSkillScreen(parent: HTMLElement, s: School, k: Skill, deps: 
       ]),
     );
     result.removeAttribute('hidden');
+    requestAnimationFrame(() => playArt(stampArt));
     (result.querySelector<HTMLElement>('[data-sk="next"]') ?? result.querySelector<HTMLElement>('[data-sk="map"]'))?.focus({ preventScroll: true });
     api.keep = keep;
   }

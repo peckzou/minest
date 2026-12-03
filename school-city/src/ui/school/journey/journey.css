@@ -1640,3 +1640,61 @@ details.lc-school-build p {
 .lc-ui.lc-flying > .lc-nc > * {
   pointer-events: none; /* flying: the whole screen steers */
 }
+
+/* the path's stops are little cards now: the skill card's art as a thumbnail (src/ui/school/cards/art.ts) */
+.lc-sk-node:has(.lc-sk-node-art) {
+  width: 96px;
+  height: 74px;
+  padding: 3px;
+  border-radius: 13px;
+}
+.lc-sk-node-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1.5px solid var(--lc-ink);
+  box-sizing: border-box;
+}
+.lc-sk-node-art svg { display: block; width: 100%; height: 100%; transition: filter 0.2s; }
+.lc-sk-node[data-learned='0'] .lc-sk-node-art svg { filter: saturate(0.35); }
+.lc-sk-node[data-learned='0']:hover .lc-sk-node-art svg,
+.lc-sk-node[data-next='1'] .lc-sk-node-art svg { filter: none; }
+.lc-sk-stop:has(.lc-sk-node-art) + .lc-sk-stop::before { top: 37px; right: calc(50% + 48px); width: calc(100% - 88px); }
+.lc-sk-node:has(.lc-sk-node-art) .lc-sk-node-check {
+  top: -9px;
+  right: auto;
+  left: 50%;
+  margin-left: -11px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2f8a46;
+  color: #fff;
+  font-size: 13px;
+  border: 1.6px solid var(--lc-ink);
+}
+/* the stamp of a win shows the skill card's art, playing */
+.lc-sk-stamp-art {
+  width: 176px;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--lc-ink);
+  background: #f2ede3;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--school-color) 50%, var(--lc-ink));
+}
+.lc-sk-stamp-art svg { display: block; width: 100%; height: 100%; }
+.lc-sk-newcard {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #ffd96e;
+  border: 1.5px solid var(--lc-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  animation: lc-sk-newcard 0.6s 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes lc-sk-newcard { from { transform: translateY(8px) scale(0.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lc-sk-newcard { animation: none; } }

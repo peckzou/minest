@@ -32,7 +32,7 @@ export interface MapPinState {
 }
 
 type Poly = [number, number][];
-interface MapDef {
+export interface MapDef {
   lon0: number;
   lon1: number;
   lat0: number;
@@ -73,7 +73,7 @@ const CHINA: MapDef = {
   ],
 };
 
-const MAPS: Record<string, MapDef> = { world: WORLD, china: CHINA };
+export const MAPS: Record<string, MapDef> = { world: WORLD, china: CHINA };
 
 function validate(p: MapPinSpec): string | null {
   if (!MAPS[p.map]) return 'map: world or china';
