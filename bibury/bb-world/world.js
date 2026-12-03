@@ -202,8 +202,8 @@ function registerBuildings71(world, cfg) {
     function box(x0, y0, z0, x1, y1, z1, id, c) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) set(x, y, z, id, c); }
     function clear(x0, y0, z0, x1, y1, z1) { box(x0, y0, z0, x1, y1, z1, B.AIR, 0); }
     const C = {
-      stone: [pal(0.86, 0.8, 0.69), pal(0.83, 0.78, 0.67), pal(0.89, 0.83, 0.71), pal(0.8, 0.76, 0.66), pal(0.87, 0.82, 0.73)],
-      stoneL: pal(0.95, 0.91, 0.82), stoneD: pal(0.72, 0.67, 0.58), honey: pal(0.96, 0.85, 0.65), honeyL: pal(1.0, 0.92, 0.76), church: pal(0.9, 0.85, 0.74),
+      stone: [pal(0.9, 0.78, 0.58), pal(0.86, 0.75, 0.56), pal(0.92, 0.81, 0.62), pal(0.84, 0.73, 0.55), pal(0.9, 0.8, 0.63)],   // visual v2: honey Cotswold limestone
+      stoneL: pal(0.96, 0.88, 0.72), stoneD: pal(0.74, 0.64, 0.48), honey: pal(0.97, 0.82, 0.56), honeyL: pal(1.0, 0.9, 0.68), church: pal(0.9, 0.8, 0.63),
       roofV: pal(0.74, 0.72, 0.66), flag: pal(0.86, 0.82, 0.74), beam: pal(1.0, 0.96, 0.9),
       oak: pal(0.5, 0.33, 0.19), oakD: pal(0.32, 0.21, 0.12), oakL: pal(0.66, 0.48, 0.3), white: pal(0.97, 0.96, 0.92),
       cream: pal(0.94, 0.88, 0.74), red: pal(0.62, 0.16, 0.16), crimson: pal(0.7, 0.2, 0.22), green: pal(0.4, 0.56, 0.42), blue: pal(0.36, 0.46, 0.66), rose: pal(0.84, 0.62, 0.6),
