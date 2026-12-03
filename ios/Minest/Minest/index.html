@@ -188983,6 +188983,9 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
    · charts     every card of the EC–6 Anchor Charts board (subject = its column), today's picks first
    · knowledge  cards of boards titled knowledge / 知识
    · works      Type Workshop works (MinestBackpack.works)
+   · knowledge  also the School City's skill cards the learner collected (MinestKnowledge 'uv:school:learner' and City
+                mode's 'uv:city:skills'; names from school-city/skills.json): skill → its domain → thinking models of the
+                Cognitive Toolkit that work in that domain (a fixed, hand-chosen list, SCHOOL_MODELS below); the newest 12
    · layout     the lab's own layout, kept in MinestKnowledge 'holo:layout' (and this device as a copy)
    Messages ({holo:1}): ready → content · save → keep the layout · edit → MinestAI.patchCard on the real card ·
    open → close the lab and open the original · close. Nothing here invents data; an edit is written only to the card
@@ -189005,6 +189008,52 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   var SUBS = [['ela', /language\s*arts|\bela\b|英语语言|reading|writing/i, 'Language Arts', '#2f6fd6'], ['math', /math/i, 'Math', '#d9463e'], ['sci', /science|科学/i, 'Science', '#2f9a5a'], ['ss', /social\s*studies|社会|history|geograph/i, 'Social Studies', '#b8862b']];
   function subOf(title) { for (var i = 0; i < SUBS.length; i++) if (SUBS[i][1].test(title || '')) return SUBS[i]; return ['other', null, 'Other', '#8a5ad0']; }
 
+  /* ---- the School City's skill cards in 知识星图 */
+  var SCHOOL_MODELS = {   // domain → Cognitive Toolkit thinking models (tools/toolkit/data/models.json ids) that are used in it
+    math: [['first-principles', '第一性原理'], ['reductio', '归谬法'], ['base-rate', '基础比率检查']],
+    ela: [['argument-map', '论证地图'], ['perspectives', '多重视角'], ['hermeneutic-circle', '诠释循环']],
+    science: [['falsification-test', '证伪检验'], ['causal-analysis', '因果分析'], ['competing-hypotheses', '竞争假设分析']],
+    social: [['stakeholder-ethics', '利益相关者分析'], ['systems-thinking', '系统思维'], ['social-contract', '社会契约检验']],
+    tech: [['systems-thinking', '系统思维'], ['first-principles', '第一性原理'], ['premortem', '事前验尸']],
+    arts: [['perspectives', '多重视角'], ['analogy-check', '类比检验'], ['phenomenological-description', '现象学描述']],
+    life: [['stoic-control', '斯多葛控制二分'], ['opportunity-cost', '机会成本'], ['consequences-weighing', '后果权衡']]
+  };
+  var skillsTable = null, skillsAsked = false;
+  function skillsUrl() {
+    if (/^https?:$/.test(location.protocol)) return /\/spatial-home\//.test(location.pathname) ? '../school-city/skills.json' : 'school-city/skills.json';
+    return 'https://minest-app.vercel.app/school-city/skills.json';
+  }
+  function askSkills() {
+    if (skillsAsked || typeof fetch !== 'function') return; skillsAsked = true;
+    fetch(skillsUrl()).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || d.v !== 1 || !Array.isArray(d.skills)) return; skillsTable = d;
+      if (el && frame) post({ holo: 1, op: 'content', data: snapshot() });
+    }).catch(function () { skillsAsked = false; });
+  }
+  function collected() {   // skill id → when it was last won (0: learned, time unknown), on any device of this account
+    var K = KN(), done = {}, add = function (p) { if (p && typeof p === 'object') Object.keys(p).forEach(function (id) { if (p[id] && p[id].done === true && !(id in done)) done[id] = 0; }); };
+    try { var l = K && K.get && K.get('uv:school:learner'); if (typeof l === 'string') l = JSON.parse(l);
+      add(l && l.p); (l && Array.isArray(l.j) ? l.j : []).forEach(function (e) { if (Array.isArray(e) && e[1] === 3 && typeof e[2] === 'string' && e[2] in done) done[e[2]] = Math.max(done[e[2]], +e[0] || 0); }); } catch (e) {}
+    try { var a = K && K.get && K.get('uv:city:skills'); if (typeof a === 'string') a = JSON.parse(a); add(a); } catch (e) {}
+    return done;
+  }
+  /* first in the knowledge list (知识星图 shows its first 48): the newest 12 cards, their domains, two models a domain */
+  function schoolStars(out) {
+    if (!skillsTable) return;
+    var done = collected(), dom = {}, mine = [], used = {}, models = {}, B = '学校之城 · 技能卡', D = '学校之城 · 领域', M = '思维模型 · Thinking Models';
+    skillsTable.domains.forEach(function (d) { dom[d.id] = d; });
+    skillsTable.skills.filter(function (k) { return k.id in done; }).sort(function (a, b) { return done[b.id] - done[a.id]; }).slice(0, 12).forEach(function (k) {
+      used[k.d] = 1;
+      mine.push({ id: 'school:' + k.id, t: done[k.id], title: clip((k.icon ? k.icon + ' ' : '') + k.zh, 80), text: clip(k.en + ' · ' + k.school + (k.s ? ' · ' + k.s : ''), 220), tags: k.s ? [k.s] : [], board: B, parents: dom[k.d] ? ['school:d:' + k.d] : [] });
+    });
+    Object.keys(used).forEach(function (d) {
+      var info = dom[d]; if (!info) return;
+      var ms = (SCHOOL_MODELS[d] || []).slice(0, 2);
+      mine.push({ id: 'school:d:' + d, t: 0, title: info.icon + ' ' + info.zh, text: info.en + ' · 这个领域里常用的思维模型', tags: [], board: D, parents: ms.map(function (m) { return 'tm:' + m[0]; }) });
+      ms.forEach(function (m) { if (!models[m[0]]) { models[m[0]] = 1; mine.push({ id: 'tm:' + m[0], t: 0, title: m[1], text: '认知工具箱 · Cognitive Toolkit', tags: [], board: M, parents: [] }); } });
+    });
+    out.knowledge = mine.concat(out.knowledge);
+  }
   function snapshot() {
     var out = { lists: [], charts: [], knowledge: [], works: [], layout: null, demo: false }, B = boards(), E = root.SpatialEC6 && root.SpatialEC6._;
     /* lists */
@@ -189039,6 +189088,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
       out.knowledge.push({ id: k.id, t: +k.createdAt || 0, bd: bdOf(k), title: clip(k.title, 80), text: textOf(k), tags: tagsOf(k).concat([plain(c.title)]).filter(Boolean), board: clip(b.title, 40), parents: par.slice(0, 6) }); }); }); });
     /* 3D Type works */
     try { var BP = root.MinestBackpack; if (BP && BP.works) out.works = BP.works().slice(-60).reverse().map(function (it) { return { id: it.id, word: clip(it.word, 40), mode: it.mode || 'neon', look: (it.look && it.look.gas) || it.gas || 'neon' }; }); } catch (e) {}
+    schoolStars(out);
     out.layout = loadLayout();
     return out;
   }
@@ -189071,6 +189121,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     else if (m.op === 'toolkit') { var tw = HW(), q = { input: String(m.input || '').slice(0, 200), card: m.card || null }; finish(null); setTimeout(function () { try { var O = tw.MinestOmni || root.MinestOmni; if (O) O.openCard(q.card || 'compass', q.input); else (tw.MinestToolkitHost || root.MinestToolkitHost).open(q); } catch (er) {} }, 360); }
     else if (m.op === 'close') finish(null);
     else if (m.op === 'save' && m.layout && typeof m.layout === 'object') { clearTimeout(saveT); var l = m.layout; saveT = setTimeout(function () { saveLayout(l); }, 400); }
+    else if (m.op === 'edit' && m.id && /^(school|tm):/.test(String(m.id))) post({ holo: 1, op: 'toast', text: '这是学校之城和认知工具箱的内容，不在这里修改' });
     else if (m.op === 'edit' && m.id) {
       var a = AI(); if (!a || !a.patchCard) { post({ holo: 1, op: 'toast', text: 'Minest 还没准备好，没有保存' }); return; }
       var patch = {}; if (typeof m.title === 'string' && m.title.trim()) patch.title = m.title.trim().slice(0, 200);
@@ -189080,7 +189131,15 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     }
     else if (m.op === 'open') {
       var id = m.id;
-      if (m.kind === 'work') finish({ feature: 'type3d' });
+      var sk = /^school:(?!d:)([\w-]{1,80})$/.exec(String(id || '')), w0 = HW();
+      if (/^(school|tm):/.test(String(id || ''))) {   // a skill card opens the School City at it; a domain or a model, the School City / the toolkit
+        finish(null);
+        setTimeout(function () { try {
+          if (/^tm:/.test(id)) { var O = w0.MinestOmni || root.MinestOmni; if (O && O.openCard) O.openCard('models', ''); }
+          else if (w0.MinestSchoolCity) w0.MinestSchoolCity.open(sk ? sk[1] : '');
+        } catch (er) {} }, 340);
+      }
+      else if (m.kind === 'work') finish({ feature: 'type3d' });
       else if (m.kind === 'list' && m.key) { var p = String(m.key).split(':'); finish({ feature: 'kanban', after: function (w) { setTimeout(function () { try { w.MinestAI.showList(p[1], p[2]); } catch (er) {} }, 120); } }); }
       else finish({ feature: 'kanban', after: id ? function (w) { setTimeout(function () { try { w.MinestAI.openCard(id); } catch (er) {} }, 120); } : null });
     }
@@ -189089,7 +189148,7 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
   /** opts.mode: start in that mode (e.g. 'stars' = 知识星图) · opts.from {x,y}: unfold from that point (the knowledge watch)
       opts.wiki {topic, lang}: show that concept's Wikipedia article as a bubble map in 知识星图 (the Knowledge Graph's ◉) */
   function open(cb, opts) {
-    if (el) return; done = cb || null; opts = opts || {}; want = opts.mode || null;
+    if (el) return; done = cb || null; opts = opts || {}; want = opts.mode || null; askSkills();
     wiki = opts.wiki && typeof opts.wiki.topic === 'string' && opts.wiki.topic.trim() ? { topic: opts.wiki.topic.trim().slice(0, 120), lang: opts.wiki.lang === 'zh' || opts.wiki.lang === 'en' ? opts.wiki.lang : null } : null;
     if (wiki) want = 'stars';
     el = document.createElement('div'); el.id = 'mn-holo-lab';
@@ -192160,6 +192219,21 @@ window.__SPATIAL_HOME_EMBEDDED__ = true;
     else if (m.op === 'lang') { lang = m.lang === 'zh' ? 'zh' : 'en'; try { localStorage.setItem(LANG, lang); } catch (x) {} s.state = null; s.wait.hidden = false; s.wait.textContent = t('loading'); if (S === s) draw(); }
     else if (m.op === 'trouble') { s.bad = true; toast(t('bad')); }
   });
+
+  /* ---- the School City's learner (little-city/src/app/learner-link.ts): any School City frame of this page — City
+     mode, or full() on the web — asks for the learner kept with the account and sends it back, merged, after a change.
+     Kept in MinestKnowledge 'uv:school:learner' (synced with the rest of My World when signed in); like the towns, it
+     is written at most every half minute, and when the page is hidden. */
+  var LEARNER = 'uv:school:learner', learnerNext = null, learnerTimer = 0;
+  function ourFrame(w) { var fs = document.querySelectorAll('iframe'); for (var i = 0; i < fs.length; i++) if (fs[i].contentWindow === w) return true; return false; }
+  function learnerFlush() { clearTimeout(learnerTimer); learnerTimer = 0; if (learnerNext !== null && knSet(LEARNER, learnerNext)) learnerNext = null; }
+  window.addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'minest-school' || e.origin !== ORIGIN || !e.source || !ourFrame(e.source)) return;
+    if (m.op === 'hello') { var v = learnerNext !== null ? learnerNext : knGet(LEARNER); try { e.source.postMessage({ type: 'minest-school', op: 'learner', data: typeof v === 'string' ? v : '' }, ORIGIN); } catch (x) {} }
+    else if (m.op === 'save') { if (typeof m.data !== 'string' || !m.data || m.data.length > BIG) return; learnerNext = m.data; if (!learnerTimer) learnerTimer = setTimeout(learnerFlush, SYNC_MS); }
+  });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') learnerFlush(); });
+  window.addEventListener('pagehide', learnerFlush);
 
   function begin(s, what) {
     var had = town(mem[s.bid]) || s.had;

@@ -345,4 +345,10 @@ ${fs.readFileSync(path.join(THREE_DIR, 'three.LICENSE.txt'), 'utf8').trim()}
   write('index.html', html, OUT);
 }
 
+// minest: the skills by name, for My World's Holo Lab (tools/little-city/export-skills.mjs reads the modules just written)
+{
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'export-skills.mjs'), OUT], { stdio: 'inherit' });
+}
+
 console.log(`build-static: ${sources.length} modules${MODULES ? '' : ' bundled'} -> ${path.relative(process.cwd(), OUT) || '.'}`);
