@@ -40,5 +40,5 @@ export const SCENES = [
   { id: '4-board', settle: 3000, go: async (pg, lang) => tapText(pg, lang === 'zh' ? '今天' : 'Today') },
   { id: '5-arcade', go: pg => dockApp(pg, '^Study Arcade') },
   { id: '6-rings', go: pg => dockApp(pg, '^Activity Rings') },
-  { id: '7-pet', go: pg => dockApp(pg, '^Pet Raising') }
+  { id: '7-pet', settle: 12000, go: pg => dockApp(pg, '^(Pet Raising|宠物养成)') }
 ];

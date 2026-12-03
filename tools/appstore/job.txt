@@ -1,1 +1,1 @@
---lang both --scale 3
+--lang zh --scale 3 --only 7-pet

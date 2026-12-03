@@ -33,7 +33,7 @@ jobs:
           npx playwright install --with-deps webkit
       - name: Capture
         run: |
-          rm -rf appstore/out
+          grep -q -- --only tools/appstore/job.txt || rm -rf appstore/out
           node tools/appstore/capture.mjs $(cat tools/appstore/job.txt) | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Commit pictures to the branch
         if: always()
