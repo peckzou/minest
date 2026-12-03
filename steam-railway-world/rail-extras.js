@@ -182,7 +182,9 @@
   function beside(p, off) { const line = R.lines.find(l => l.id === p.line) || R.lines[0], q = line.samples[R.nearest(line, p.x, p.z).i], g = new T.Group(); g.position.set(q.x - q.tz * off, q.y - R.BED, q.z + q.tx * off); g.rotation.y = Math.atan2(q.tx, q.tz) - Math.PI / 2; return g; }
   function sign(g, text, w, x, y, z) { const tex = K.canvasTex(256, 48, (c, cw, ch) => { c.fillStyle = '#20382c'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#f2ead2'; c.font = 'bold 26px Georgia, serif'; c.textAlign = 'center'; c.fillText(text, cw / 2, 33); }); const o = live(add(g, new T.PlaneGeometry(w, w * 0.19), new T.MeshStandardMaterial({ map: tex, roughness: 0.6 }), x, y, z)); return o; }
   function halt(town, x, z, ctx, p) {
-    const g = beside(p, 2.1); g.name = 'Halt-' + (p.name || ''); town.add(g);
+    // on whichever side of the line has room: the building must stand clear of every track, the line's own curve included
+    const room = side => { const t = beside(p, 2.1 * side), c = Math.cos(t.rotation.y + (side > 0 ? Math.PI : 0)), sn = Math.sin(t.rotation.y + (side > 0 ? Math.PI : 0)); let m = 99; for (const [lx, lz] of [[-9, 0], [-3, -1.5], [0, -2.2], [3, -1.5], [9, 0]]) { const wx = t.position.x + lx * c + lz * sn, wz = t.position.z - lx * sn + lz * c; for (const l of R.lines) m = Math.min(m, R.nearest(l, wx, wz).d); } return m; };
+    const side = room(1) >= room(-1) ? 1 : -1, g = beside(p, 2.1 * side); if (side > 0) g.rotation.y += Math.PI; g.name = 'Halt-' + (p.name || ''); town.add(g); g.userData.clear = room(side);
     const stone = mat(0xa39c8d, 0.9), wall = mat(0xd8c9a8, 0.9), roof = mat(0x5b3a2e, 0.8), post = mat(0x1f3a2c, 0.6);
     box(g, 18, 0.42, 1.8, stone, 0, 0.21, 0); box(g, 18, 0.03, 0.12, mat(0xf2ede0, 0.7), 0, 0.43, 0.8);
     box(g, 6, 1.9, 1.5, wall, 0, 1.37, -1.5); box(g, 6.6, 0.1, 2.2, roof, 0, 2.4, -1.3); const rf = add(g, K.cached('prism'), roof, 0, 2.45, -1.5); rf.scale.set(6.4, 0.9, 1.9);

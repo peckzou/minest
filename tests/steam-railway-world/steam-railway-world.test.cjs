@@ -94,6 +94,8 @@ test('the scene modules build in three.js without a browser, and the levers work
   ctx.SteamRailBuild.buildLand(scene, 'low'); ctx.SteamRailBuild.buildTrack(scene, 'low');
   const town = ctx.SteamRailTown.build(scene, 'low');
   for (const n of ['Land', 'Water', 'Track', 'Station', 'Village-Vale', 'Village-Eastbank', 'Village-Highfold', 'Halt', 'Fair', 'BigWheel', 'Carousel', 'EngineShed', 'Turntable', 'Mine', 'Sawmill', 'Farm', 'Windmill', 'MillWheel', 'Roads', 'RoadBridge', 'Trees', 'Rocks', 'Balloon', 'Bridge-truss', 'Bridge-girder', 'Bridge-trestle', 'Bridge-viaduct', 'Bridge-flyover', 'Halt-NORTHROW', 'Halt-SOUTHROW', 'Yard', 'Castle', 'Sidings', 'Roundhouse', 'ExpoTurntable', 'LocoParade', 'Museum', 'CoalingTower', 'SignalBox', 'Works', 'Pavilion', 'Hotel', 'MiniRailway', 'Footbridge', 'Windpump', 'Lighthouse', 'Village-Northrow', 'Village-Westmere', 'Portal']) assert.ok(scene.getObjectByName(n), n);
+  const halts = []; scene.traverse(o => { if (o.name && o.name.startsWith('Halt-')) halts.push(o); });
+  assert.ok(halts.length >= 6); for (const h of halts) assert.ok(h.userData.clear > 1.3, `${h.name} stands on a track: ${h.userData.clear}`);
   let portals = 0; scene.traverse(o => { if (o.name === 'Portal') portals++; });
   assert.strictEqual(portals, R.lines.reduce((n, l) => n + l.tunnels.length * 2, 0));
   assert.ok(town.signals.length >= 6); assert.ok(town.trees > 1000);
