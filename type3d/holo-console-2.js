@@ -299,12 +299,14 @@ export function installHoloConsole(ctx) {
   /* ───────── the hand: take, carry, throw, hold ───────── */
   let ptr = null, gesture = null, carry = null, injecting = null, hov = null, nudge = 0, charge = 0, curCss = ''; const spin = { yaw: 0, vel: 0 }, fx = { kind: '', t: 9 };
   const unitPx = () => (innerWidth < innerHeight ? innerHeight / 12.3 : innerHeight / 5.9);      // css px per metre at the console
-  const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), _c = new THREE.Vector3(), _p = new THREE.Vector3(), _col = new THREE.Color();
+  const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), _c = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Vector3(), _col = new THREE.Color();
   const cursor = c => { if (dom && c !== curCss) { curCss = c; dom.style.cursor = c; } };
   function aim(x, y) { const r = dom.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2); rc.setFromCamera(ndc, camera); return rc.ray; }
   /* where an object is let go: just in front of the Item (world), and that point on the screen */
   function coreAim() { core.getWorldPosition(_c); _c.y += item.position.y; if (camera) { camera.getWorldPosition(_p).sub(_c).normalize(); _c.addScaledVector(_p, 0.6); } return _c; }
-  function coreScreen() { const r = dom.getBoundingClientRect(); _p.copy(coreAim()).project(camera); return { x: r.left + (_p.x + 1) / 2 * r.width, y: r.top + (1 - _p.y) / 2 * r.height }; }
+  const toScreen = (v, r) => { v.project(camera); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
+  /* the docking ring as it is drawn: its centre on the screen and its radius in css px */
+  function coreScreen() { const r = dom.getBoundingClientRect(), c = toScreen(_p.copy(coreAim()), r), e = toScreen(_e.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.92 * root.scale.x).add(coreAim()), r); c.r = Math.hypot(e.x - c.x, e.y - c.y); return c; }
   const openFor = (D, st) => { const s = st.setup || {}; return !st.fab && !s.ready && (s.step || 0) === D.idx; };
   function inject(D, t) { if (injecting) return; injecting = t; t.inj = 0; t.D = D; }
   /* the object has reached the Item: it breaks up, the Item takes it, the step is locked */
@@ -337,7 +339,7 @@ export function installHoloConsole(ctx) {
     const u = G.u, dx = e.clientX - G.x0, dy = e.clientY - G.y0, k = unitPx(); if (G.dead) return;
     if (u.type === 'opt' && carry) {
       const now = performance.now(), dtm = Math.max(1, now - G.tm) / 1000; G.vx += ((e.clientX - G.lx) / dtm - G.vx) * 0.5; G.vy += ((e.clientY - G.ly) / dtm - G.vy) * 0.5; G.lx = e.clientX; G.ly = e.clientY; G.tm = now;
-      const ray = aim(e.clientX, e.clientY), c = coreAim(), cs = coreScreen(), d = Math.hypot(e.clientX - cs.x, e.clientY - cs.y), wp = k * 1.05;
+      const ray = aim(e.clientX, e.clientY), c = coreAim(), cs = coreScreen(), d = Math.hypot(e.clientX - cs.x, e.clientY - cs.y), wp = cs.r;
       const w = clamp(1 - (d - wp) / (wp * 2.2), 0, 1), far = ray.origin.distanceTo(c); carry.inWell = d < wp;
       carry.t.to.copy(ray.origin).addScaledVector(ray.direction, G.dock + (far - G.dock) * w * w * (3 - 2 * w)); if (carry.inWell) carry.t.to.lerp(c, 0.45);     // the core pulls on it
     }
@@ -353,7 +355,7 @@ export function installHoloConsole(ctx) {
     const u = G.u;
     if (u.type === 'opt' && carry) {
       const cs = coreScreen(), tx = cs.x - G.lx, ty = cs.y - G.ly, sp = Math.hypot(G.vx, G.vy), fresh = performance.now() - G.tm < 90;
-      const thrown = fresh && sp > 650 && (G.vx * tx + G.vy * ty) / (sp * Math.max(1, Math.hypot(tx, ty))) > 0.7;      // let go while moving at the core
+      const thrown = fresh && sp > 650 && G.vx * tx + G.vy * ty > 0 && Math.abs(G.vx * ty - G.vy * tx) / sp < cs.r;      // let go while moving: its path has to cross the ring
       if (carry.inWell || thrown) inject(carry.D, carry.t); else nudge = 1;
       carry = null; cursor('');
     }
@@ -472,6 +474,7 @@ export function installHoloConsole(ctx) {
     if (!st.fab && doneT < 1.4) p = 1;                                              // hold the full meter while the Item is filed
     // the reactor: held down it charges, a full ring ignites; let go early and it winds down
     if (gesture && gesture.hold && !gesture.fired && s.ready && !st.fab) { charge = Math.min(1, charge + dt / 1.1); if (charge >= 1) { gesture.fired = true; charge = 0; burst(GR); fire(GR); if (onAction) onAction('fabricate'); } } else charge = Math.max(0, charge - dt * 2.2);
+    if (injecting && !injecting.g.parent) injecting = null; if (carry && !carry.t.g.parent) { carry = null; cursor(''); }      // the craft changed under the hand: its objects are gone
     const CG = charge; nudge = Math.max(0, nudge - dt * 0.8); fx.t += dt / 0.6;
     redraw(st, s, p);
 
