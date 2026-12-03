@@ -14,3 +14,8 @@ What:
 
 Not verified: frame rate on a real GPU or phone. In software GL the yard view (3856 draw calls) timed out
 on a screenshot after this change.
+
+Later the same day:
+- SteamRailSurface.lite (small screens, ?q=low, or fewer than 14 varyings): colour and roughness only, no relief,
+  so the shader adds two varyings instead of five. Not run on a WebGL 1 device.
+- Locomotives: matt sooty smokebox and chimney, rivet rings, handrails, pipework (rail-train.js).

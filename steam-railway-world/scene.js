@@ -7,6 +7,7 @@
   const small = Math.min(innerWidth, innerHeight) < 600 || params.get('q') === 'low';
   const quality = small ? 'low' : 'high';
   const renderer = new T.WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
+  window.SteamRailSurface.lite = small || renderer.capabilities.maxVaryings < 14;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 2));
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.physicallyCorrectLights = false;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;

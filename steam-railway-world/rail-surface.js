@@ -44,24 +44,27 @@
   let macroTex = null;
   function macro() { if (macroTex) return macroTex; const d = new Uint8Array(128 * 128 * 4); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const k = (y * 128 + x) * 4, u = x / 128, v = y / 128; d[k] = fbm(u, v, 4, 201, 5) * 255; d[k + 1] = fbm(u, v, 5, 203, 4) * 255; d[k + 2] = fbm(u, v * 0.2, 24, 205, 3) * 255; d[k + 3] = 255; } macroTex = new T.DataTexture(d, 128, 128, T.RGBAFormat); macroTex.wrapS = macroTex.wrapT = T.RepeatWrapping; macroTex.magFilter = T.LinearFilter; macroTex.minFilter = T.LinearMipmapLinearFilter; macroTex.generateMipmaps = true; macroTex.needsUpdate = true; return macroTex; }
 
-  const VERT_HEAD = 'varying vec3 vSP; varying vec3 vSN; varying mat3 vSM;\n';
-  const VERT_BODY = '\n#ifdef USE_INSTANCING\n vSP = (instanceMatrix * vec4(transformed, 1.0)).xyz; vSN = normalize(mat3(instanceMatrix) * objectNormal); vSM = normalMatrix * mat3(instanceMatrix);\n#else\n vSP = transformed * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vSN = objectNormal; vSM = normalMatrix;\n#endif\n';
-  const FRAG_HEAD = 'varying vec3 vSP; varying vec3 vSN; varying mat3 vSM; uniform sampler2D sTex; uniform sampler2D sMacro; uniform vec4 sAmt; uniform vec2 sDim;\n';
+  // `lite` (set by the page for small screens and GPUs with few varyings) keeps colour and roughness and drops the relief, which needs three more varyings
+  const api = { lite: false };
+  const VERT_HEAD = 'varying vec3 vSP; varying vec3 vSN;\n#ifdef SURF_RELIEF\n varying mat3 vSM;\n#endif\n';
+  const VERT_BODY = '\n#ifdef USE_INSTANCING\n vSP = (instanceMatrix * vec4(transformed, 1.0)).xyz; vSN = normalize(mat3(instanceMatrix) * objectNormal);\n #ifdef SURF_RELIEF\n vSM = normalMatrix * mat3(instanceMatrix);\n #endif\n#else\n vSP = transformed * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vSN = objectNormal;\n #ifdef SURF_RELIEF\n vSM = normalMatrix;\n #endif\n#endif\n';
+  const FRAG_HEAD = 'varying vec3 vSP; varying vec3 vSN;\n#ifdef SURF_RELIEF\n varying mat3 vSM;\n#endif\n uniform sampler2D sTex; uniform sampler2D sMacro; uniform vec4 sAmt; uniform vec2 sDim;\n';
   const FRAG_MAP = '\n vec3 sW = pow(abs(normalize(vSN)), vec3(6.0)); sW /= (sW.x + sW.y + sW.z); vec3 sQ = vSP / sDim.x;\n vec4 sX = texture2D(sTex, sQ.zy), sY = texture2D(sTex, sQ.xz), sZ = texture2D(sTex, sQ.xy);\n vec4 sD = sX * sW.x + sY * sW.y + sZ * sW.z;\n vec3 sG = (vec3(0.0, sX.g, sX.r) - vec3(0.0, 0.5, 0.5)) * sW.x + (vec3(sY.r, 0.0, sY.g) - vec3(0.5, 0.0, 0.5)) * sW.y + (vec3(sZ.r, sZ.g, 0.0) - vec3(0.5, 0.5, 0.0)) * sW.z;\n vec3 sP = vSP * 0.045; vec4 sL = texture2D(sMacro, sP.xz + sP.y * vec2(0.31, 0.17));\n diffuseColor.rgb *= mix(1.0, sD.b * 2.0, sAmt.x) * (1.0 + (sL.r - 0.5) * sAmt.w + (sL.b - 0.5) * sAmt.w * 0.7);\n';
   const FRAG_ROUGH = '\n roughnessFactor = clamp(roughnessFactor + (sD.a - 0.5) * sAmt.z + (sL.g - 0.5) * sAmt.z * 0.6, 0.05, 1.0);\n';
-  const FRAG_NORMAL = '\n normal = normalize(normal - (vSM * sG) * (sAmt.y * sDim.y * (gl_FrontFacing ? 1.0 : -1.0)));\n';
+  const FRAG_NORMAL = '\n#ifdef SURF_RELIEF\n normal = normalize(normal - (vSM * sG) * (sAmt.y * sDim.y * (gl_FrontFacing ? 1.0 : -1.0)));\n#endif\n';
   function patch(shader) {
     const s = this.userData.surface, t = texture(s.kind);
     shader.uniforms.sTex = { value: t.tex }; shader.uniforms.sMacro = { value: macro() };
     shader.uniforms.sAmt = { value: new T.Vector4(s.colour, s.bump * 2 * t.slope, s.rough, s.macro) }; shader.uniforms.sDim = { value: new T.Vector2(t.size * s.scale, 1 / s.scale) };
-    shader.vertexShader = VERT_HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_BODY);
-    shader.fragmentShader = FRAG_HEAD + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + FRAG_MAP).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + FRAG_ROUGH).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FRAG_NORMAL);
+    const head = api.lite ? '' : '#define SURF_RELIEF\n';
+    shader.vertexShader = head + VERT_HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_BODY);
+    shader.fragmentShader = head + FRAG_HEAD + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + FRAG_MAP).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + FRAG_ROUGH).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FRAG_NORMAL);
   }
   // give a standard material the surface of `kind`
   function apply(m, kind, o) {
     if (!KINDS[kind]) return m;
     m.userData.surface = Object.assign({ kind, colour: 1, bump: 1, rough: 1, macro: 0.22, scale: 1 }, o);
-    m.onBeforeCompile = patch; m.customProgramCacheKey = () => 'rail-surface';
+    m.onBeforeCompile = patch; m.customProgramCacheKey = () => 'rail-surface' + (api.lite ? '-lite' : '');
     return m;
   }
   // what a plain colour is most likely made of
@@ -79,5 +82,5 @@
     if (rough <= 0.75) return 'paint';
     return 'rough';
   }
-  window.SteamRailSurface = { KINDS, apply, guess, texture };
+  window.SteamRailSurface = Object.assign(api, { KINDS, apply, guess, texture });
 })();

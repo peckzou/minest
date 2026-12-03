@@ -3,6 +3,7 @@
   'use strict';
   const T = window.THREE, R = window.SteamRail, K = window.SteamRailKit;
   const { mat, add, box, cyl, cone, sph, bake } = K;
+  const STUD = new T.OctahedronGeometry(1, 0);
   const WHEEL_Y = 0;                        // rail top in a car's own frame
   function wheel(parent, r, x, z, m, spokes) {
     const w = new T.Group(); w.position.set(x, r, z); w.userData.live = true; parent.add(w);
@@ -18,9 +19,16 @@
     box(g, 0.56, 0.12, 3.5, black, 0, 0.5, -0.1);
     const boiler = cyl(g, 0.36, 2.2, body, 0, 0.98, 0.45); boiler.rotation.x = Math.PI / 2;
     for (const z of [-0.3, 0.3, 0.9, 1.45]) { const b = cyl(g, 0.372, 0.04, brass, 0, 0.98, z); b.rotation.x = Math.PI / 2; }
-    const smoke = cyl(g, 0.38, 0.5, black, 0, 0.98, 1.75); smoke.rotation.x = Math.PI / 2;
+    // the smokebox and chimney are burnt matt black; rivet rings, handrails and pipework break up the boiler barrel
+    const soot = mat(0x121212, 0.92, 0.15), rivet = mat(0x2a2b2d, 0.5, 0.7), stud = (r, m, x, y, z) => add(g, STUD, m, x, y, z).scale.setScalar(r);
+    const smoke = cyl(g, 0.38, 0.5, soot, 0, 0.98, 1.75); smoke.rotation.x = Math.PI / 2;
+    for (const z of [1.54, 1.96]) for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; stud(0.017, rivet, Math.cos(a) * 0.382, 0.98 + Math.sin(a) * 0.382, z); }
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; stud(0.014, rivet, Math.cos(a) * 0.26, 0.98 + Math.sin(a) * 0.26, 2.01); }
+    for (const sd of [-1, 1]) { const hr = cyl(g, 0.012, 2.3, steel, sd * 0.4, 1.1, 0.55); hr.rotation.x = Math.PI / 2; for (const z of [-0.4, 0.3, 1.0, 1.6]) stud(0.022, brass, sd * 0.4, 1.1, z); const pipe = cyl(g, 0.022, 1.5, mat(0x8a5a36, 0.45, 0.8), sd * 0.3, 0.72, 0.6); pipe.rotation.x = Math.PI / 2;
+      for (const y of [0.7, 0.95, 1.2, 1.45]) for (const z of [-1.44, -0.66]) stud(0.014, rivet, sd * 0.475, y, z); }
+    box(g, 0.2, 0.012, 0.32, soot, 0, 1.345, 1.72);
     const door = sph(g, 0.3, black, 0, 0.98, 1.98); door.scale.z = 0.12;
-    cyl(g, 0.11, 0.42, black, 0, 1.5, 1.72, 0.15); cyl(g, 0.16, 0.06, brass, 0, 1.72, 1.72);
+    cyl(g, 0.11, 0.42, soot, 0, 1.5, 1.72, 0.15); cyl(g, 0.16, 0.06, brass, 0, 1.72, 1.72);
     sph(g, 0.2, brass, 0, 1.36, 0.9); cyl(g, 0.17, 0.2, brass, 0, 1.3, 0.9); sph(g, 0.15, body, 0, 1.36, 0.25); cyl(g, 0.03, 0.2, brass, 0.1, 1.45, -0.25);
     const hl = cyl(g, 0.11, 0.16, black, 0, 1.46, 2.0); hl.rotation.x = Math.PI / 2;
     const lens = add(g, K.unit.sph, new T.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xffe2a0, emissiveIntensity: 2.5 }), 0, 1.46, 2.09); lens.scale.set(0.09, 0.09, 0.02); lens.userData.live = true;
