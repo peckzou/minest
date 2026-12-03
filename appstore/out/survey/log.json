@@ -1,0 +1,204 @@
+[
+ {
+  "app": "System · Close",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "My World · Search or build a world (⌘K)",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "搜索本看板 · Search cards",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "新建看板 · AI board builder",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "iPhone 外框 / 满窗口 · Phone frame",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "iPhone 外框 · 横竖切换",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "给 My World 改名",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Spatial Home",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Board · Open Minest",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Explore · Desk",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Change scene",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "View outside",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Sit · stand",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "First · third person",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Settings",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Dock · Everything",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "文字工坊 · Type Workshop",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "背包 · Backpack",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Notice board · slide up and down",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Blackboard 1 · slide up and down",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Blackboard 2 · slide up and down",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "My World",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Knowledge",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Dynamic cards",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Filter by list",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Board Wallpaper & Ambient Tint Studio",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Study Arcade",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Liquid Routine",
+  "r": "ok",
+  "errors": [
+   "e.target.closest is not a function. (In 'e.target.closest('[data-nav-stick]')', 'e.target.closest' is undefined)"
+  ]
+ },
+ {
+  "app": "Hermes 3000 typewriter",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Pet Raising",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Activity Rings & Badges",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Looks",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Light FX",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Card FX",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Switch to light mode",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Switch between the iPhone and the desktop version",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "Board settings",
+  "r": "ok",
+  "errors": []
+ },
+ {
+  "app": "3D Type · 立体打字",
+  "r": "ok",
+  "errors": []
+ }
+]
