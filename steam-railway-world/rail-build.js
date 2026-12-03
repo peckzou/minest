@@ -71,7 +71,7 @@
   function stoneTex() { return canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#8d8778'; x.fillRect(0, 0, w, h); const r = R.rng(9); for (let row = 0; row < 8; row++) for (let c = -1; c < 5; c++) { const g = 118 + r() * 46 | 0; x.fillStyle = `rgb(${g + 8},${g + 2},${g - 12})`; x.fillRect(c * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28); } }, [1, 1]); }
 
   function buildLand(scene, quality) {
-    const step = quality === 'low' ? 1 : 0.5, nx = Math.round(R.SIZE.x * 2 / step) + 1, nz = Math.round(R.SIZE.z * 2 / step) + 1;
+    const step = quality === 'low' ? 1.5 : 0.75, nx = Math.round(R.SIZE.x * 2 / step) + 1, nz = Math.round(R.SIZE.z * 2 / step) + 1;
     const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), hole = new Uint8Array(nx * nz), H = new Float32Array(nx * nz);
     for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
       const x = -R.SIZE.x + ix * step, z = -R.SIZE.z + iz * step, k = iz * nx + ix, r = R.height(x, z);
@@ -180,6 +180,14 @@
       } else if (b.kind === 'girder') {
         for (const o of [-0.85, 0.85]) grp.add(sweep(line, b.i0, b.count, [[o - 0.05, -0.45], [o - 0.05, 0.42], [o + 0.05, 0.42], [o + 0.05, -0.45]], black));
         [0.33, 0.67].forEach(t => { const p = P(Math.round(t * b.count)), h = p.y - 0.45 + 1.6; const o = box(grp, 2.2, h, 0.9, stone, p.x, p.y - 0.45 - h / 2, p.z); o.rotation.y = Math.atan2(p.tx, p.tz); });
+      } else if (b.kind === 'flyover') {
+        // the upper track crossing the lower one: plate girders with a handrail on steel bents set clear of the track below
+        for (const o of [-0.85, 0.85]) { grp.add(sweep(line, b.i0, b.count, [[o - 0.05, -0.6], [o - 0.05, 0.3], [o + 0.05, 0.3], [o + 0.05, -0.6]], steel)); grp.add(sweep(line, b.i0, b.count, [[o - 0.02, 0.86], [o - 0.02, 0.9], [o + 0.02, 0.9], [o + 0.02, 0.86]], black)); }
+        for (let k = 0; k <= 18; k++) { const p = P(Math.round(k / 18 * b.count)); for (const o of [-0.85, 0.85]) beam(grp, side(p, o, 0.3), side(p, o, 0.88), 0.03, black); }
+        [0.08, 0.27, 0.73, 0.92].forEach(t => { const p = P(Math.round(t * b.count)), ground = R.height(p.x, p.z).h - 0.1, h = p.y - 0.6 - ground;
+          for (const o of [-0.8, 0.8]) beam(grp, side(p, o, -0.6), side(p, o * 1.25, -0.6 - h), 0.2, steel);
+          beam(grp, side(p, -1, -0.68), side(p, 1, -0.68), 0.24, steel); beam(grp, side(p, -0.8, -0.6), side(p, 1, -0.6 - h), 0.07, steel); beam(grp, side(p, 0.8, -0.6), side(p, -1, -0.6 - h), 0.07, steel);
+          const f = box(grp, 3, 0.3, 0.9, stone, p.x, ground + 0.1, p.z); f.rotation.y = Math.atan2(p.tx, p.tz); });
       } else if (b.kind === 'trestle') {
         const every = Math.round(1.4 / line.step);
         for (const o of [-0.5, 0.5]) grp.add(sweep(line, b.i0, b.count, [[o - 0.07, -0.55], [o - 0.07, -0.3], [o + 0.07, -0.3], [o + 0.07, -0.55]], timber));

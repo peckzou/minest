@@ -133,7 +133,7 @@
   }
 
   function trees(scene, r, quality, taken) {
-    const max = quality === 'low' ? 1600 : 4200, pines = [], rounds = [];
+    const max = quality === 'low' ? 2600 : 9500, pines = [], rounds = [];
     for (let tries = 0; pines.length + rounds.length < max && tries < max * 14; tries++) {
       const x = (r() * 2 - 1) * (R.SIZE.x - 0.8), z = (r() * 2 - 1) * (R.SIZE.z - 0.8), H = R.height(x, z);
       if (H.hole || H.h < 0.12 || H.h > 12.5) continue;
@@ -141,7 +141,7 @@
       if (r() > (dens - 0.34) * 2.6 + hi * 0.45) continue;
       if (Math.abs(R.height(x + 0.6, z).h - R.height(x - 0.6, z).h) + Math.abs(R.height(x, z + 0.6).h - R.height(x, z - 0.6).h) > 2.4) continue;
       if (R.lines.some(l => R.nearest(l, x, z).d < 2.7)) continue;
-      if (z > 21 && x > -40 && x < 0) continue;
+      if (z > 21 && z < 32 && x > -40 && x < 0) continue;
       if (R.roadDist(x, z) < 1.3 || R.reserved(x, z)) continue;
       if (taken.some(p => (p[0] - x) ** 2 + (p[1] - z) ** 2 < 5)) continue;
       (r() < 0.25 + hi * 0.6 ? pines : rounds).push([x, H.h, z, 0.55 + r() * 0.5, r()]);
@@ -175,6 +175,7 @@
       for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, p = box(wheel, 0.46, 0.05, 0.4, wm, 0, Math.cos(a) * 1.25, Math.sin(a) * 1.25); p.rotation.x = a; const sp = box(wheel, 0.05, 1.25, 0.05, wm, 0, Math.cos(a) * 0.62, Math.sin(a) * 0.62); sp.rotation.x = a; }
     }));
     taken = taken.concat(village(town, 'Village-Highfold', r, ['high'], lights, taken));
+    R.LAY.villages.forEach(v => { taken = taken.concat(village(town, v.name, R.rng(v.seed), v.roads, lights, taken)); });
     // hill halt on the upper line
     const hl = R.lines[1], hp = hl.samples[R.nearest(hl, -28, 2).i], halt = new T.Group(); halt.name = 'Halt'; town.add(halt);
     halt.position.set(hp.x - hp.tz * 1.9, hp.y - R.BED, hp.z + hp.tx * 1.9); halt.rotation.y = Math.atan2(hp.tx, hp.tz) - Math.PI / 2;
@@ -186,7 +187,7 @@
     tank(town, 40, -3, 0.5);
     // fences and telegraph poles beside the main line, a lighthouse-like fire tower on the east peak
     const misc = new T.Group(); misc.name = 'Lineside'; town.add(misc);
-    const pole = mat(0x4a3526, 0.9); R.lines.forEach((line, li) => { for (let i = 0; i < line.samples.length; i += 32) { const p = line.samples[i]; if (p.kind !== 'open') continue; const x = p.x - p.tz * 1.7, z = p.z + p.tx * 1.7, y = R.height(x, z).h; if (y < 0 || Math.abs(y - p.y) > 1.2 || (li === 0 && z > 23 && x < 0 && x > -40)) continue; cyl(misc, 0.04, 2.3, pole, x, y + 1.15, z); const a = box(misc, 0.7, 0.05, 0.05, pole, x, y + 2.1, z); a.rotation.y = Math.atan2(p.tx, p.tz) + Math.PI / 2; } });
+    const pole = mat(0x4a3526, 0.9); R.lines.forEach((line, li) => { for (let i = 0; i < line.samples.length; i += 32) { const p = line.samples[i]; if (p.kind !== 'open') continue; const x = p.x - p.tz * 1.7, z = p.z + p.tx * 1.7, y = R.height(x, z).h; if (y < 0 || Math.abs(y - p.y) > 1.2 || (li === 0 && z > 23 && x < 0 && x > -40) || R.reserved(x, z)) continue; cyl(misc, 0.04, 2.3, pole, x, y + 1.15, z); const a = box(misc, 0.7, 0.05, 0.05, pole, x, y + 2.1, z); a.rotation.y = Math.atan2(p.tx, p.tz) + Math.PI / 2; } });
     const fx = 44, fz = -24, fy = R.height(fx, fz).h; for (const a of [-1, 1]) for (const b of [-1, 1]) beam(misc, [fx + a * 0.6, fy - 0.3, fz + b * 0.6], [fx + a * 0.4, fy + 2.4, fz + b * 0.4], 0.08, pole);
     box(misc, 1.3, 0.8, 1.3, mat(0x7a5a3c, 0.9), fx, fy + 2.8, fz); box(misc, 1.34, 0.3, 1.34, glow, fx, fy + 2.9, fz); cone(misc, 1.1, 0.5, mat(0x5b3a2e), fx, fy + 3.45, fz).rotation.y = Math.PI / 4;
     // cows, hay, boats
@@ -197,7 +198,8 @@
     for (const [x, z, yaw] of [[11.6, 18, 0.3], [13.4, -14, -0.2], [14.5, 36, 0.5]]) { const b = new T.Group(); box(b, 0.5, 0.16, 1.2, mat(0x7a4a2c, 0.8), 0, 0, 0); box(b, 0.4, 0.04, 0.2, mat(0xd8c9a8), 0, 0.1, 0); b.position.set(x, R.WATER + 0.05, z); b.rotation.y = yaw; misc.add(b); person(b, r, 0, 0.1, -0.2); }
     bake(misc);
     const count = trees(scene, R.rng(5), quality, taken);
-    const extras = window.SteamRailExtras.build(scene, town, { glow, lamp, lights, person, lampPost, house, r, quality });
+    R.lines.forEach((line, li) => { if (li < 2) return; for (let k = 0; k < 4; k++) { const i = Math.floor((k + 0.37) / 4 * line.samples.length); if (line.samples[i].kind === 'open' && !R.reserved(line.samples[i].x, line.samples[i].z)) signal(town, line, i, -1, signals); } });
+    const extras = window.SteamRailExtras.build(scene, town, { glow, lamp, lights, person, lampPost, house, church, tank, r, quality });
     return { town, signals, lights, glow, lamp, trees: count, extras };
   }
   window.SteamRailTown = { build };

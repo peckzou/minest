@@ -14,15 +14,46 @@ button:focus-visible { outline: 2px solid #f0c674; outline-offset: 2px; }
 button[aria-pressed="true"] { background: #f0c674; color: #1c1a16; border-color: #f0c674; }
 #views { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; max-height: calc(100% - 96px); overflow-y: auto; scrollbar-width: none; }
 .controls { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px); }
-#throttle-box { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
-#throttle { width: 110px; accent-color: #f0c674; }
+.controls { left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; }
+#views { max-height: calc(100% - 84px); }
+/* the driving desk: a brass panel of levers for the train that is selected */
+#desk { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); padding: 10px 12px 8px; border-radius: 14px; background: linear-gradient(#3a2a18, #22170c); border: 1px solid #b8923f; box-shadow: 0 10px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 220, 150, .25); max-width: calc(100vw - 32px); }
+#trains { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+#trains button { padding: 5px 11px; font-size: 12px; }
+#panel { display: flex; gap: 8px; align-items: stretch; }
+.lv, .sw { position: relative; width: 54px; height: 104px; padding: 0; border-radius: 10px; background: linear-gradient(#17120c, #0d0a07); border: 1px solid rgba(184, 146, 63, .6); backdrop-filter: none; -webkit-backdrop-filter: none; touch-action: none; cursor: pointer; flex: none; color: #f4efe2; }
+.sw:hover { background: linear-gradient(#221a10, #120e09); }
+.sw[disabled] { opacity: .35; cursor: not-allowed; }
+.lv:focus-visible { outline: 2px solid #f0c674; outline-offset: 2px; }
+.cap { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 11px; line-height: 1.15; pointer-events: none; white-space: nowrap; }
+.cap b { display: block; font-weight: 600; color: #f0c674; }
+.lv { height: 104px; width: 62px; cursor: ns-resize; }
+.lv .slot { position: absolute; left: 50%; top: 9px; height: 58px; width: 6px; margin-left: -3px; border-radius: 3px; background: #050403; box-shadow: inset 0 0 0 1px rgba(184, 146, 63, .5); }
+.lv .knob { position: absolute; left: 50%; top: 9px; width: 34px; height: 14px; margin: -7px 0 0 -17px; border-radius: 7px; background: linear-gradient(#f6d98a, #a8791f); box-shadow: 0 2px 5px rgba(0, 0, 0, .7); transform: translateY(calc((1 - var(--v, .625)) * 58px)); }
+.sw .stick { position: absolute; left: 50%; top: 58px; width: 7px; height: 44px; margin-left: -3.5px; border-radius: 4px; background: linear-gradient(90deg, #8d8f94, #e6e8ea, #77797d); transform-origin: 50% 100%; transform: translateY(-44px) rotate(-32deg); transition: transform .22s cubic-bezier(.3, 1.5, .5, 1); }
+.sw .stick::before { content: ""; position: absolute; left: -6px; top: -11px; width: 19px; height: 19px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a6a, #9a1f1a 70%); box-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
+.sw .stick::after { content: ""; position: absolute; left: -8px; bottom: -6px; width: 23px; height: 10px; border-radius: 5px; background: #b8923f; }
+.sw[aria-checked="true"] .stick { transform: translateY(-44px) rotate(32deg); }
+.sw[aria-checked="true"] .stick::before { background: radial-gradient(circle at 35% 30%, #b6ff9a, #2f8a2a 70%); }
+.sw.pull .stick { transform: translateY(-44px) rotate(0deg) scaleY(.8); } .sw.pull:active .stick, .sw.pull.on .stick { transform: translateY(-44px) rotate(0deg) scaleY(1.12); }
+.sw.pull .stick::before { top: auto; bottom: 34px; background: radial-gradient(circle at 35% 30%, #ffe9a8, #b8923f 70%); }
+#status { margin: 7px 2px 0; font-size: 12px; line-height: 1.4; min-height: 17px; color: #f0deb4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
+#builder { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 48px); width: min(330px, calc(100vw - 32px)); padding: 10px 12px; border-radius: 14px; background: rgba(22, 24, 28, .86); border: 1px solid rgba(244, 239, 226, .28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 2; }
+#builder[hidden] { display: none; }
+#builder .hint { margin: 0 0 8px; font-size: 12px; line-height: 1.5; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chips button { padding: 5px 10px; font-size: 12px; } .chips button[disabled] { opacity: .4; cursor: not-allowed; }
+#view.placing { cursor: crosshair; }
 @media (max-width: 720px) {
   h1 { font-size: 22px; }
   #caption { font-size: 12px; }
   header { max-width: calc(100vw - 40px); }
   #views { top: auto; right: 0; left: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 96px); flex-direction: row; overflow-x: auto; padding: 0 12px; scrollbar-width: none; }
   #views::-webkit-scrollbar { display: none; }
-  .controls { gap: 6px; }
-  button, #throttle-box { padding: 7px 11px; font-size: 12px; }
-  #throttle { width: 80px; }
+  .controls { gap: 6px; right: 8px; left: 8px; width: auto; max-width: none; justify-content: flex-end; bottom: max(8px, env(safe-area-inset-bottom)); }
+  button { padding: 7px 11px; font-size: 12px; }
+  #views { top: 96px; bottom: auto; max-height: none; }
+  #desk { left: 8px; right: 8px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 42px); padding: 8px; }
+  #panel { gap: 5px; justify-content: space-between; } .lv, .sw { width: auto; flex: 1 1 0; min-width: 0; height: 96px; }
+  #builder { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 42px); right: 8px; z-index: 3; }
 }

@@ -64,17 +64,21 @@
     const roof = cyl(g, 0.5, 3.6, mat(0x2a2c2e, 0.7), 0, 1.36, 0); roof.rotation.x = Math.PI / 2; roof.scale.set(0.5, 3.6, 0.16);
     box(g, 0.4, 0.1, 3.0, mat(0x2a2c2e, 0.7), 0, 1.5, 0);
     for (let k = 0; k < 8; k++) for (const s of [-1, 1]) box(g, 0.02, 0.3, 0.28, win, s * 0.465, 1.08, -1.3 + k * 0.37);
+    // a sliding door at each corner, with the lit vestibule behind it
+    const doors = [], inside = mat(0x1a1410, 0.5, 0, { emissive: 0xffc878, emissiveIntensity: 0.7 }), leaf = mat(0xd8b24a, 0.35, 0.8);
+    for (const s of [-1, 1]) for (const e of [-1, 1]) { box(g, 0.02, 0.68, 0.28, inside, s * 0.464, 0.98, e * 1.58); const d = box(g, 0.03, 0.7, 0.3, leaf, s * 0.478, 0.98, e * 1.58); d.userData.live = true; doors.push({ d, z: e * 1.58, dir: -e }); }
     if (last) { for (const s of [-1, 1]) { const l = add(g, K.unit.sph, new T.MeshStandardMaterial({ color: 0x400, emissive: 0xff2010, emissiveIntensity: 2 }), s * 0.3, 0.8, -1.78); l.scale.setScalar(0.05); } box(g, 0.9, 0.04, 0.4, mat(0x2a2c2e), 0, 0.46, -1.9); }
-    trucks(g, 3.5, wheels); bake(g); g.userData = { wheels, len: 3.75 }; return g;
+    trucks(g, 3.5, wheels); bake(g); g.userData = { wheels, len: 3.75, doors }; return g;
   }
   function wagon(kind, r) {
-    const g = new T.Group(), wheels = [], len = 2.6;
-    if (kind === 'box') { box(g, 0.92, 1.0, len, mat([0x7a2f22, 0x5a4a2c, 0x34503c][(r() * 3) | 0], 0.8), 0, 0.94, 0); box(g, 0.98, 0.05, len + 0.06, mat(0x2a2c2e, 0.7), 0, 1.46, 0); for (const s of [-1, 1]) box(g, 0.02, 0.8, 0.7, mat(0x4a2a1c, 0.8), s * 0.47, 0.9, 0); }
+    const g = new T.Group(), wheels = [], len = 2.6; let setLoad = null;
+    const keep = o => { o.userData.live = true; return o; };
+    if (kind === 'box') { box(g, 0.92, 1.0, len, mat([0x7a2f22, 0x5a4a2c, 0x34503c][(r() * 3) | 0], 0.8), 0, 0.94, 0); box(g, 0.98, 0.05, len + 0.06, mat(0x2a2c2e, 0.7), 0, 1.46, 0); const dm = mat(0x4a2a1c, 0.8), ds = [], crates = keep(new T.Group()); g.add(crates); for (const s of [-1, 1]) { box(g, 0.02, 0.8, 0.7, mat(0x0e0b08, 1), s * 0.465, 0.9, 0); ds.push(keep(box(g, 0.03, 0.82, 0.72, dm, s * 0.478, 0.9, 0))); for (let k = 0; k < 2; k++) keep(box(crates, 0.04, 0.3, 0.3, mat(0x9a7a4a, 0.9), s * 0.47, 0.67 + k * 0.32, -0.15 + k * 0.2)); } setLoad = (f, busy, open) => { ds.forEach(d => { d.position.z = open * 0.72; }); crates.visible = open > 0.05 && f > 0.05; crates.children.forEach((c, i) => { c.visible = f > (i % 2 ? 0.6 : 0.15); }); }; }
     else if (kind === 'tank') { const t = cyl(g, 0.42, len - 0.3, mat(0x1c1d20, 0.35, 0.7), 0, 0.92, 0); t.rotation.x = Math.PI / 2; cyl(g, 0.16, 0.2, mat(0x1c1d20, 0.35, 0.7), 0, 1.4, 0); box(g, 0.8, 0.06, len, mat(0x2a2c2e), 0, 0.46, 0); }
-    else if (kind === 'coal') { box(g, 0.92, 0.6, len, mat(0x3a3c40, 0.7, 0.3), 0, 0.74, 0); const c = sph(g, 0.42, mat(0x121214, 1, 0, { flatShading: true }), 0, 1.02, 0); c.scale.set(1, 0.4, 2.8); }
-    else if (kind === 'log') { box(g, 0.9, 0.08, len, mat(0x4a3526, 0.9), 0, 0.48, 0); for (const [x, y] of [[-0.24, 0.66], [0.24, 0.66], [0, 0.66], [-0.12, 0.88], [0.12, 0.88]]) { const l = cyl(g, 0.115, len - 0.2, mat(0x8a6238, 0.9), x, y, 0); l.rotation.x = Math.PI / 2; } for (const s of [-1, 1]) for (const z of [-0.9, 0.9]) box(g, 0.04, 0.6, 0.04, mat(0x2a2c2e), s * 0.42, 0.78, z); }
+    else if (kind === 'coal') { box(g, 0.92, 0.6, len, mat(0x3a3c40, 0.7, 0.3), 0, 0.74, 0); box(g, 0.8, 0.02, len - 0.12, mat(0x0c0c0d, 1), 0, 1.0, 0); const c = keep(sph(g, 0.42, mat(0x121214, 1, 0, { flatShading: true }), 0, 1.02, 0)); c.scale.set(1, 0.4, 2.8); setLoad = f => { c.visible = f > 0.03; c.scale.y = 0.05 + 0.35 * f; }; }
+    else if (kind === 'log') { const logs = []; box(g, 0.9, 0.08, len, mat(0x4a3526, 0.9), 0, 0.48, 0); for (const [x, y] of [[-0.24, 0.66], [0.24, 0.66], [0, 0.66], [-0.12, 0.88], [0.12, 0.88]]) { const l = keep(cyl(g, 0.115, len - 0.2, mat(0x8a6238, 0.9), x, y, 0)); l.rotation.x = Math.PI / 2; logs.push(l); } setLoad = f => logs.forEach((l, i) => { l.visible = f > (i + 0.5) / 5; }); for (const s of [-1, 1]) for (const z of [-0.9, 0.9]) box(g, 0.04, 0.6, 0.04, mat(0x2a2c2e), s * 0.42, 0.78, z); }
     else { box(g, 0.9, 0.8, len - 0.4, mat(0x9a1f1a, 0.6), 0, 0.86, 0); box(g, 0.6, 0.35, 0.8, mat(0x9a1f1a, 0.6), 0, 1.42, 0); box(g, 0.66, 0.04, 0.9, mat(0x2a2c2e), 0, 1.61, 0); box(g, 0.98, 0.05, len, mat(0x2a2c2e), 0, 1.28, 0); for (const s of [-1, 1]) box(g, 0.62, 0.2, 0.02, mat(0x2a2620, 0.3, 0, { emissive: 0xffc878, emissiveIntensity: 1 }), 0, 1.44, s * 0.41); }
-    trucks(g, len, wheels); bake(g); g.userData = { wheels, len: len + 0.25 }; return g;
+    trucks(g, len, wheels); bake(g); g.userData = { wheels, len: len + 0.25, setLoad, freight: kind !== 'caboose' }; return g;
   }
 
   function makeTrain(scene, line, spec) {
@@ -83,7 +87,8 @@
     let off = 0; cars.forEach(c => { c.userData.offset = off + c.userData.len / 2; off += c.userData.len; scene.add(c); });
     const loco = cars[0], lamp = new T.SpotLight(0xffe2a0, 0, 26, 0.32, 0.6, 1.2); lamp.position.set(0, 1.46, 2.1); lamp.target.position.set(0, 0.3, 14); loco.add(lamp, lamp.target);
     const fire = new T.PointLight(0xff7a2a, 0, 5, 2); fire.position.set(0, 1.0, -1.3); loco.add(fire);
-    return { line, cars, loco, lamp, fire, s: spec.start, v: 0, cruise: spec.cruise, dir: spec.dir, length: off, name: spec.name, puff: 0, wait: 0, stops: spec.stops || [], state: 'run', spin: 0, hidden: 0 };
+    const hasCoach = spec.cars.includes('coach'), hasFreight = spec.cars.some(c => c !== 'coach' && c !== 'caboose');
+    return { kind: spec.kind || (hasCoach ? 'passenger' : 'freight'), hasCoach, hasFreight, throttle: 1, brake: false, blower: false, doors: 0, doorsWant: false, cargo: spec.cargo === undefined ? 1 : spec.cargo, cargoWant: spec.cargo === undefined ? 1 : spec.cargo, hatch: 0, loading: false, line, cars, loco, lamp, fire, s: spec.start, v: 0, cruise: spec.cruise, dir: spec.dir, length: off, name: spec.name, puff: 0, wait: 0, stops: spec.stops || [], state: 'run', spin: 0, hidden: 0 };
   }
   const A = {}, B = {};
   function place(train) {
@@ -95,6 +100,8 @@
       car.rotation.set(0, 0, 0); car.rotation.order = 'YXZ';
       car.rotation.y = Math.atan2(A.x - B.x, A.z - B.z); car.rotation.x = -Math.atan2(A.y - B.y, Math.hypot(A.x - B.x, A.z - B.z));
       for (const w of u.wheels) w.w.rotation.x = train.spin / w.r;
+      if (u.doors) for (const d of u.doors) d.d.position.z = d.z + d.dir * 0.3 * train.doors;
+      if (u.setLoad) u.setLoad(train.cargo, train.loading, train.hatch);
       if (u.rods) { const a = train.spin / 0.32; for (const rod of u.rods) { const cy = Math.cos(a + rod.phase) * 0.14, cz = Math.sin(a + rod.phase) * 0.14; rod.side.position.y = 0.32 - cy; rod.side.position.z = cz; rod.main.position.set(0, 0, 0.25); rod.main.rotation.x = Math.atan2(-cy, 1.3) * -1; rod.cross.position.z = 1.2 + cz; } }
     }
     const k = line.samples[line.at(train.s, A).i].kind; train.inTunnel = k === 'tunnel';
@@ -102,10 +109,17 @@
   // signals drop to clear as a train comes up to them
   function nearStop(train) { for (const st of train.stops) { let d = (st.s - train.s) * train.dir; const L = train.line.length; d = ((d % L) + L) % L; if (d < 20 + train.v * train.v / 1.2) return { d, st }; } return null; }
   function step(train, dt, running) {
-    let target = running ? train.cruise : 0;
+    let target = running && !train.brake ? train.cruise * train.throttle : 0;
     const ns = nearStop(train);
-    if (train.state === 'run' && ns && running) { const brake = Math.sqrt(2 * 0.9 * Math.max(0, ns.d - 0.05)); target = Math.min(target, Math.max(brake, 0.25)); if (ns.d < 0.12) { train.state = 'wait'; train.wait = ns.st.wait; train.v = 0; train.atStop = ns.st; } }
-    if (train.state === 'wait') { target = 0; if (running) train.wait -= dt; if (train.wait <= 0) { train.state = 'leave'; train.leaveS = train.s; train.whistle = true; } }
+    if (train.state === 'run' && ns && running) { const brake = Math.sqrt(2 * 0.9 * Math.max(0, ns.d - 0.05)); target = Math.min(target, Math.max(brake, 0.25)); if (ns.d < 0.12) { train.state = 'wait'; train.wait = ns.st.wait; train.v = 0; train.atStop = ns.st; if (ns.st.cargo && train.hasFreight) train.cargoWant = train.cargo > 0.5 ? 0 : 1; } }
+    // doors and loading only work at a stand, and the train will not move until both are done
+    const still = train.v < 0.05, autoDoor = train.state === 'wait' && train.wait > 1.6 && train.hasCoach;
+    const open = still && (train.doorsWant || autoDoor) ? 1 : 0; train.doors += R.clamp(open - train.doors, -dt * 1.3, dt * 1.3);
+    train.loading = still && Math.abs(train.cargoWant - train.cargo) > 0.001;
+    if (train.loading) train.cargo += R.clamp(train.cargoWant - train.cargo, -dt * 0.2, dt * 0.2);
+    train.hatch += R.clamp((train.loading ? 1 : 0) - train.hatch, -dt * 1.5, dt * 1.5);
+    const held = train.doors > 0.01 || train.loading || train.hatch > 0.01; if (held) target = 0;
+    if (train.state === 'wait') { target = 0; if (running && !(train.doorsWant || train.loading)) train.wait -= dt; if (train.wait <= 0 && !held) { train.state = 'leave'; train.leaveS = train.s; train.whistle = true; } }
     if (train.state === 'leave' && Math.abs(train.s - train.leaveS) > 62) train.state = 'run';
     const grade = train.line.at(train.s, A).grade * train.dir; if (target > 0) target *= 1 - R.clamp(grade * 4, -0.25, 0.4);
     const acc = target > train.v ? 0.75 : 1.5; train.v += R.clamp(target - train.v, -acc * dt, acc * dt);
@@ -113,5 +127,16 @@
     const L = train.line.length; train.s = ((train.s % L) + L) % L;
     place(train);
   }
-  window.SteamRailTrain = { locomotive, tender, coach, wagon, makeTrain, place, step, WHEEL_Y };
+  // the levers: each returns false with a reason when the train is not in a state to obey
+  function control(train, what, on) {
+    const moving = train.v >= 0.05;
+    if (what === 'doors') { if (!train.hasCoach) return '这列车没有客车厢'; if (on && moving) return '列车停稳后才能开门'; train.doorsWant = !!on; return true; }
+    if (what === 'cargo') { if (!train.hasFreight) return '这列车没有货车厢'; if (moving) return '列车停稳后才能装卸货'; train.cargoWant = on ? 1 : 0; return true; }
+    if (what === 'throttle') { train.throttle = R.clamp(+on || 0, 0, 1.6); return true; }
+    if (what === 'brake') { train.brake = !!on; return true; }
+    if (what === 'blower') { train.blower = !!on; return true; }
+    if (what === 'whistle') { train.whistle = true; return true; }
+    return '没有这个操作';
+  }
+  window.SteamRailTrain = { control, locomotive, tender, coach, wagon, makeTrain, place, step, WHEEL_Y };
 })();

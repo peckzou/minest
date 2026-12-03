@@ -13,22 +13,42 @@ test('the page loads files that exist and has its controls', () => {
   assert.ok(srcs.length >= 6);
   for (const s of srcs) assert.ok(fs.existsSync(path.join(dir, s)), s);
   assert.ok(fs.existsSync(path.join(dir, 'style.css')));
-  for (const id of ['view', 'caption', 'run', 'throttle', 'whistle', 'train', 'light', 'sound']) assert.match(html, new RegExp(`id="${id}"`));
+  for (const id of ['view', 'caption', 'run', 'light', 'sound', 'desk', 'trains', 'throttle', 'brake', 'doors', 'cargo', 'blower', 'whistle', 'status', 'build', 'builder', 'lay', 'lay-done', 'undo', 'clear']) assert.match(html, new RegExp(`id="${id}"`));
   const scene = fs.readFileSync(path.join(dir, 'scene.js'), 'utf8');
   for (const v of [...html.matchAll(/data-view="([^"]+)"/g)].map(m => m[1])) assert.match(scene, new RegExp(`\\b${v}: \\{`), v);
   assert.match(scene, /prefers-reduced-motion/);
+  const ext = fs.readFileSync(path.join(dir, 'rail-extras.js'), 'utf8');
+  for (const m of [...html.matchAll(/data-model="([^"]+)"/g)].map(x => x[1])) assert.match(ext, new RegExp(`\\b${m}\\b`), 'model ' + m);
 });
 
-test('two closed lines with tunnels and all four kinds of bridge', () => {
-  assert.strictEqual(R.lines.length, 2);
+test('closed lines with tunnels and every kind of bridge', () => {
+  assert.ok(R.lines.length >= 3);
+  assert.ok(R.SIZE.x * R.SIZE.z >= 64 * 40 * 5, 'five times the first table');
   for (const line of R.lines) {
     assert.ok(line.length > 200, line.id);
-    assert.ok(line.tunnels.length >= 2, line.id + ' tunnels');
+    assert.ok(line.tunnels.length >= 1, line.id + ' tunnels');
     const S = line.samples, a = S[0], z = S[S.length - 1];
     assert.ok(Math.hypot(a.x - z.x, a.z - z.z) < line.step * 1.5, 'closed');
     for (const p of S) { assert.ok(Math.abs(p.x) < R.SIZE.x - 2 && Math.abs(p.z) < R.SIZE.z - 2, 'on the table'); assert.ok(Math.abs(p.grade) < 0.09, 'grade ' + p.grade); }
   }
-  assert.deepStrictEqual(R.BRIDGES.map(b => b.kind).sort(), ['girder', 'trestle', 'truss', 'viaduct']);
+  assert.deepStrictEqual([...new Set(R.BRIDGES.map(b => b.kind))].sort(), ['flyover', 'girder', 'trestle', 'truss', 'viaduct']);
+});
+
+test('the flyover carries the loop over itself with room for a train', () => {
+  const b = R.BRIDGES.find(x => x.kind === 'flyover'), S = R.lines[b.line].samples, top = S[b.c];
+  const under = S.filter(p => Math.hypot(p.x - top.x, p.z - top.z) < 0.6 && p.y < top.y - 1);
+  assert.ok(under.length > 0, 'the same line passes below');
+  for (const p of under) { assert.ok(top.y - p.y >= 3.5, 'clearance ' + (top.y - p.y)); assert.strictEqual(p.kind, 'open'); }
+  assert.strictEqual(top.kind, 'bridge');
+});
+
+test('the layout is data: lines, places and trains can be added to it', () => {
+  const L = R.LAY;
+  assert.ok(L.trains.length >= 3);
+  for (const t of L.trains) assert.ok(R.lines.some(l => l.id === t.line), t.name);
+  for (const p of L.places) assert.ok(Math.abs(p.x) < R.SIZE.x && Math.abs(p.z) < R.SIZE.z, p.type);
+  for (const b of L.bridges) assert.ok(L.lines.some(l => l.id === b.line));
+  for (const rd of R.ROADS) for (const p of rd.samples) for (const l of R.lines) assert.ok(R.nearest(l, p.x, p.z).d > 2 || rd.id === 'valley', rd.id + ' clear of the rails');
 });
 
 test('the land is levelled under open track, stands over tunnels and falls away under bridges', () => {
@@ -58,7 +78,7 @@ test('roads stay off the tracks and the road bridge spans the river', () => {
   assert.ok(R.roadY(10, b.z) > R.WATER + 0.8);
 });
 
-test('the scene modules build in three.js without a browser', () => {
+test('the scene modules build in three.js without a browser, and the levers work', () => {
   const ctx = { console, Float32Array, Uint8Array, Math, JSON, Map, Set };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.SteamRail = R;
   const canvas = () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (t, k) => k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true }) });
@@ -69,7 +89,7 @@ test('the scene modules build in three.js without a browser', () => {
   const T = ctx.THREE, scene = new T.Scene();
   ctx.SteamRailBuild.buildLand(scene, 'low'); ctx.SteamRailBuild.buildTrack(scene, 'low');
   const town = ctx.SteamRailTown.build(scene, 'low');
-  for (const n of ['Land', 'Water', 'Track', 'Station', 'Village-Vale', 'Village-Eastbank', 'Village-Highfold', 'Halt', 'Fair', 'BigWheel', 'Carousel', 'EngineShed', 'Turntable', 'Mine', 'Sawmill', 'Farm', 'Windmill', 'MillWheel', 'Roads', 'RoadBridge', 'Trees', 'Rocks', 'Balloon', 'Bridge-truss', 'Bridge-girder', 'Bridge-trestle', 'Bridge-viaduct', 'Portal']) assert.ok(scene.getObjectByName(n), n);
+  for (const n of ['Land', 'Water', 'Track', 'Station', 'Village-Vale', 'Village-Eastbank', 'Village-Highfold', 'Halt', 'Fair', 'BigWheel', 'Carousel', 'EngineShed', 'Turntable', 'Mine', 'Sawmill', 'Farm', 'Windmill', 'MillWheel', 'Roads', 'RoadBridge', 'Trees', 'Rocks', 'Balloon', 'Bridge-truss', 'Bridge-girder', 'Bridge-trestle', 'Bridge-viaduct', 'Bridge-flyover', 'Halt-NORTHROW', 'Halt-SOUTHROW', 'Yard', 'Castle', 'Lighthouse', 'Village-Northrow', 'Village-Westmere', 'Portal']) assert.ok(scene.getObjectByName(n), n);
   let portals = 0; scene.traverse(o => { if (o.name === 'Portal') portals++; });
   assert.strictEqual(portals, R.lines.reduce((n, l) => n + l.tunnels.length * 2, 0));
   assert.ok(town.signals.length >= 6); assert.ok(town.trees > 1000);
@@ -80,4 +100,30 @@ test('the scene modules build in three.js without a browser', () => {
   assert.ok(waited, 'the train calls at its stop'); assert.ok(train.spin > 150 && train.state !== 'wait', 'and leaves again');
   const lo = train.cars[0], near = R.nearest(R.lines[0], lo.position.x, lo.position.z);
   assert.ok(near.d < 0.3, 'locomotive on the rails');
+  // every placed model type is in the registry, and one more can be registered and placed
+  for (const p of R.LAY.places) assert.strictEqual(typeof R.models[p.type], 'function', p.type);
+  let made = 0; R.models.testModel = () => { made++; }; assert.ok(town.extras.place({ type: 'testModel', x: 0, z: 60 })); assert.strictEqual(made, 1);
+  assert.strictEqual(town.extras.place({ type: 'nothing', x: 0, z: 0 }), false);
+  // the levers
+  const Tr = ctx.SteamRailTrain, run = (t, n, on = true) => { for (let i = 0; i < n; i++) Tr.step(t, 0.05, on); };
+  const pass = Tr.makeTrain(scene, R.lines[2], { name: 'p', seed: 2, body: 1, wheel: 1, coach: 1, cars: ['coach', 'box', 'coal', 'log'], start: 300, cruise: 8, dir: 1, stops: [] });
+  run(pass, 200); assert.ok(pass.v > 5, 'running'); assert.strictEqual(pass.doors, 0, 'doors stay shut on the move');
+  assert.notStrictEqual(Tr.control(pass, 'doors', true), true, 'no opening on the move'); assert.notStrictEqual(Tr.control(pass, 'cargo', false), true);
+  const v1 = pass.v; Tr.control(pass, 'throttle', 1.6); run(pass, 200); assert.ok(pass.v > v1 * 1.3, 'the regulator speeds it up');
+  Tr.control(pass, 'brake', true); run(pass, 300); assert.strictEqual(pass.v, 0, 'the brake stops it');
+  assert.strictEqual(Tr.control(pass, 'doors', true), true); run(pass, 40); assert.strictEqual(pass.doors, 1, 'doors open');
+  const door = pass.cars[2].userData.doors[0]; assert.ok(Math.abs(door.d.position.z - door.z) > 0.25, 'the door leaf has slid');
+  Tr.control(pass, 'brake', false); const s0 = pass.spin; run(pass, 100); assert.strictEqual(pass.spin, s0, 'held while the doors are open');
+  Tr.control(pass, 'doors', false); run(pass, 200); assert.ok(pass.spin > s0 + 5, 'leaves once they close');
+  Tr.control(pass, 'brake', true); run(pass, 300);
+  const coal = pass.cars[4].children.find(o => o.userData.live && o.scale.z > 2), logs = pass.cars[5].children.filter(o => o.userData.live && o.position.y > 0.6 && Math.abs(o.rotation.x - Math.PI / 2) < 0.01);
+  assert.strictEqual(logs.length, 5);
+  assert.ok(coal.visible && logs.every(l => l.visible), 'loaded to start with');
+  assert.strictEqual(Tr.control(pass, 'cargo', false), true); run(pass, 20); assert.ok(pass.loading && pass.cargo < 1 && pass.cargo > 0.5, 'unloading takes time');
+  run(pass, 200); assert.strictEqual(pass.cargo, 0); assert.ok(!coal.visible && logs.every(l => !l.visible), 'the wagons are empty');
+  Tr.control(pass, 'cargo', true); Tr.control(pass, 'brake', false); const s1 = pass.spin; run(pass, 60); assert.strictEqual(pass.spin, s1, 'held while loading');
+  run(pass, 300); assert.strictEqual(pass.cargo, 1); assert.ok(coal.visible && pass.spin > s1, 'loaded and away');
+  const goods = Tr.makeTrain(scene, R.lines[1], { name: 'g', seed: 3, body: 1, wheel: 1, cars: ['box', 'caboose'], start: 10, cruise: 5, dir: 1, stops: [] });
+  assert.notStrictEqual(Tr.control(goods, 'doors', true), true, 'a goods train has no passenger doors');
+  Tr.control(goods, 'blower', true); assert.ok(goods.blower); Tr.control(goods, 'whistle'); assert.ok(goods.whistle);
 });

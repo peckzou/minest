@@ -1,6 +1,7 @@
 // The layout plan of the steam railway: lines, river, land heights. No drawing here, so it also runs in node for tests.
 (function (root) {
   'use strict';
+  const LAY = root.SteamRailLayout || require('./layout.js');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -12,7 +13,8 @@
   }
   const fbm = (x, z, o = 4) => { let a = 0.5, f = 1, s = 0, n = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x * f, z * f); n += a; a *= 0.5; f *= 2.03; } return s / n; };
 
-  const SIZE = { x: 64, z: 40 };           // half extents of the table
+  const SIZE = LAY.size;
+  const CELL = 8;
   // closed Catmull-Rom through [x, y, z] points, sampled evenly by length
   function makeLine(id, pts, step = 0.25) {
     const n = pts.length, raw = [];
@@ -32,7 +34,8 @@
       S.push({ x: lerp(p[0], q[0], t), y: lerp(p[1], q[1], t), z: lerp(p[2], q[2], t), s });
     }
     for (let i = 0; i < count; i++) { const a = S[(i + count - 1) % count], b = S[(i + 1) % count], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; S[i].tx = (b.x - a.x) / l; S[i].tz = (b.z - a.z) / l; S[i].grade = (b.y - a.y) / l; }
-    const line = { id, samples: S, length, step: length / count };
+    const line = { id, samples: S, length, step: length / count, grid: new Map() };
+    S.forEach((p, i) => { const k = Math.floor(p.x / CELL) * 4096 + Math.floor(p.z / CELL); let c = line.grid.get(k); if (!c) line.grid.set(k, c = []); c.push(i); });
     // position and heading at any distance along the line
     line.at = (s, out = {}) => {
       s = ((s % length) + length) % length;
@@ -42,25 +45,31 @@
     };
     return line;
   }
-  function nearest(line, x, z, hint) {
-    const S = line.samples; let best = 1e9, bi = 0;
-    for (let i = 0; i < S.length; i += 4) { const d = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (d < best) { best = d; bi = i; } }
-    for (let i = bi - 4; i <= bi + 4; i++) { const k = (i + S.length) % S.length, d = (S[k].x - x) ** 2 + (S[k].z - z) ** 2; if (d < best) { best = d; bi = k; } }
-    return { d: Math.sqrt(best), i: bi };
+  // the nearest sample of a line to a point; exact within CELL of the line, { d: 99 } when the line is further off than that
+  function nearest(line, x, z) {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), S = line.samples; let best = 1e9, bi = -1;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = line.grid.get((cx + a) * 4096 + cz + b); if (c) for (const i of c) { const d = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (d < best) { best = d; bi = i; } } }
+    return bi < 0 ? { d: 99, i: 0 } : { d: Math.sqrt(best), i: bi };
   }
 
-  const MAIN = [[-52, 24], [-30, 28], [-6, 28], [12, 27.5], [34, 28], [53, 21], [57, 0], [52, -20], [35, -31], [12, -31], [-8, -31], [-30, -29.5], [-49, -25], [-58, -8], [-58, 8]].map(p => [p[0], 0.3, p[1]]);
-  const HILL = [[-42, 11, 4.0], [-28, 2, 4.0], [-8, -2, 4.2], [14, -3, 4.6], [32, -6, 5.0], [43, -15, 5.4], [37, -25, 5.8], [22, -23, 6.0], [10, -21, 6.2], [-6, -19, 6.4], [-22, -17, 6.4], [-37, -13, 6.0], [-47, -4, 5.2], [-48, 5, 4.5]].map(p => [p[0], p[2], p[1]]);
-  const lines = [makeLine('main', MAIN), makeLine('hill', HILL)];
-  const RIVER = [[7, -44], [12, -31], [11, -21], [14, -9], [13, 2], [10, 14], [13, 27.5], [17, 44]];
+  // heights for a line drawn without them: follow the land a little above it, eased along the line
+  function withHeights(def) {
+    if (def.pts.every(p => p.length > 2)) return def.pts.map(p => [p[0], p[2], p[1]]);
+    if (def.y !== undefined) return def.pts.map(p => [p[0], def.y, p[1]]);
+    let ys = def.pts.map(p => clamp(natural0(p[0], p[1]) + 0.5, 0.3, 9));
+    for (let k = 0; k < 3; k++) ys = ys.map((y, i) => (ys[(i + ys.length - 1) % ys.length] + y * 2 + ys[(i + 1) % ys.length]) / 4);
+    return def.pts.map((p, i) => [p[0], ys[i], p[1]]);
+  }
+  const RIVER = LAY.river;
   const river = (() => { const out = []; for (let i = 0; i < RIVER.length - 1; i++) for (let k = 0; k < 24; k++) { const t = k / 24; out.push({ x: lerp(RIVER[i][0], RIVER[i + 1][0], t), z: lerp(RIVER[i][1], RIVER[i + 1][1], t) }); } return out; })();
   // soften the river corners
   for (let pass = 0; pass < 12; pass++) for (let i = 1; i < river.length - 1; i++) { river[i].x = (river[i - 1].x + river[i].x * 2 + river[i + 1].x) / 4; }
+  const lines = LAY.lines.map(def => { const l = makeLine(def.id, withHeights(def)); l.name = def.name; l.user = !!def.user; return l; });
   function riverDist(x, z) { let best = 1e9; for (let i = 0; i < river.length; i += 2) { const d = (river[i].x - x) ** 2 + (river[i].z - z) ** 2; if (d < best) best = d; } return Math.sqrt(best); }
   const WATER = -0.55;
 
   // land before the railway is cut into it
-  function natural(x, z) {
+  function natural0(x, z) {
     let h = 0.12 + fbm(x * 0.09 + 3, z * 0.09 + 7) * 0.5;
     const shelf = smooth(9, 0, z) * smooth(-30.5, -25, z) * smooth(51, 45, x) * smooth(-56, -50, x);
     h += shelf * (4.6 + fbm(x * 0.07, z * 0.07) * 1.6);
@@ -70,15 +79,23 @@
     h += (peak(44, -24, 8.5, 7.5, 9.5) + peak(38, -16, 5, 5, 3)) * rough;
     h += peak(-10, -10, 7, 5, 2.2) + peak(27, -15, 6, 5, 1.6);
     h += (fbm(x * 0.4, z * 0.4, 3) - 0.5) * 0.9 * smooth(2, 9, h);
-    const rd = riverDist(x, z);
-    h = lerp(-1.3, h, smooth(1.6, 7.5, rd));
+    // the wider country round the old valley: rolling ground, four ranges, a lake, level ground at the flyover
+    const out = Math.max(smooth(60, 80, Math.abs(x)), smooth(38, 52, Math.abs(z)));
+    h += out * fbm(x * 0.035 + 20, z * 0.035 + 9, 3) * 1.1;
+    h += (peak(-133, -6, 8, 13, 10) + peak(-98, -48, 13, 11, 12) + peak(-104, -40, 7, 6, 5) + peak(110, -64, 11, 9, 9.5) + peak(108, 62, 10, 9, 8) + peak(-88, 56, 9, 6, 3.5)) * rough;
+    h += peak(116, 0, 6, 6, 2.4);
+    h = lerp(h, -1.5, smooth(1, 0.35, ((x + 96) / 13) ** 2 + ((z - 12) / 9.5) ** 2));
+    const f = LAY.flyover; h = lerp(h, -0.04, smooth(17, 9, Math.hypot(x - f.x, z - f.z)));
     return h;
   }
+  function natural(x, z) {
+    return lerp(-1.3, natural0(x, z), smooth(1.6, 7.5, riverDist(x, z)));
+  }
   // which stretches are tunnels and bridges
-  const BRIDGES = [
-    { line: 0, x: 13, z: 27.5, half: 6.5, kind: 'truss' }, { line: 0, x: 12, z: -31, half: 5, kind: 'girder' },
-    { line: 1, x: 14, z: -3, half: 10.5, kind: 'trestle' }, { line: 1, x: 10.4, z: -21, half: 10, kind: 'viaduct' }
-  ];
+  const BRIDGES = LAY.bridges.map(b => { const o = Object.assign({}, b, { line: lines.findIndex(l => l.id === b.line) }); if (b.river) { let best = 1e9; for (const p of river) if (Math.abs(p.z - b.z) < best) { best = Math.abs(p.z - b.z); o.x = p.x; } } return o; });
+  // a line the visitor laid gets a girder bridge wherever it meets the river
+  lines.forEach((line, li) => { if (!line.user) return; const S = line.samples, n = S.length; let k = S.findIndex(p => riverDist(p.x, p.z) > 4); if (k < 0) return;
+    for (let c = 0; c < n; c++) { const i = (k + c) % n; if (riverDist(S[i].x, S[i].z) > 3.4) continue; let len = 0; while (len < n && riverDist(S[(i + len) % n].x, S[(i + len) % n].z) <= 3.4) len++; const m = S[(i + (len >> 1)) % n]; BRIDGES.push({ line: li, x: m.x, z: m.z, y: m.y, half: len * line.step / 2 + 2, kind: 'girder' }); c += len; } });
   lines.forEach((line, li) => {
     const S = line.samples, n = S.length;
     S.forEach(p => { p.nat = natural(p.x, p.z); p.kind = p.nat > p.y + 3.1 ? 'tunnel' : 'open'; });
@@ -86,7 +103,8 @@
     let i = 0;
     while (i < n) { if (S[i].kind !== 'tunnel') { i++; continue; } let j = i; while (j < n && S[j].kind === 'tunnel') j++; if ((j - i) * line.step < 6) for (let k = i; k < j; k++) S[k].kind = 'open'; i = j; }
     BRIDGES.filter(b => b.line === li).forEach(b => {
-      const c = nearest(line, b.x, b.z).i, h = Math.round(b.half / line.step);
+      let c = 0, bd = 1e9; S.forEach((p, i) => { const d = (p.x - b.x) ** 2 + (p.z - b.z) ** 2 + (b.y === undefined ? 0 : (p.y - b.y) ** 2 * 25); if (d < bd) { bd = d; c = i; } });
+      const h = Math.round(b.half / line.step);
       b.i0 = (c - h + n) % n; b.i1 = (c + h) % n; b.c = c; b.count = 2 * h;
       for (let k = -h; k <= h; k++) S[(c + k + n) % n].kind = 'bridge';
     });
@@ -116,17 +134,13 @@
   }
   // village streets and the valley road; the road crosses the river on its own bridge
   const ROAD_BRIDGE = { x0: 3.5, x1: 17.5, z: 14, y: 0.62 };
-  const ROADS = [
-    { id: 'valley', pts: [[-36, 15], [-18, 15], [-4, 14], [3.5, 14], [17.5, 14], [24, 14.6], [34, 15.5], [45, 18]] },
-    { id: 'station', pts: [[-18, 23], [-18, 8.5]] }, { id: 'back', pts: [[-28, 20.5], [-28, 9.5]] }, { id: 'chapel', pts: [[-9, 20.5], [-9, 9]] },
-    { id: 'east', pts: [[34, 22.5], [34, 7.5]] }, { id: 'east2', pts: [[27, 21], [27, 10]] }, { id: 'high', pts: [[-7, -11.5], [9, -11]] }
-  ].map(r => { const S = []; for (let i = 0; i < r.pts.length - 1; i++) { const a = r.pts[i], b = r.pts[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5); for (let k = 0; k < n; k++) S.push({ x: lerp(a[0], b[0], k / n), z: lerp(a[1], b[1], k / n) }); } const e = r.pts[r.pts.length - 1]; S.push({ x: e[0], z: e[1] }); return { id: r.id, samples: S }; });
+  const ROADS = LAY.roads.map(r => { const S = []; for (let i = 0; i < r.pts.length - 1; i++) { const a = r.pts[i], b = r.pts[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5); for (let k = 0; k < n; k++) S.push({ x: lerp(a[0], b[0], k / n), z: lerp(a[1], b[1], k / n) }); } const e = r.pts[r.pts.length - 1]; S.push({ x: e[0], z: e[1] }); return { id: r.id, samples: S }; });
   function roadDist(x, z) { let best = 1e9; for (const r of ROADS) for (let i = 0; i < r.samples.length; i += 2) { const d = (r.samples[i].x - x) ** 2 + (r.samples[i].z - z) ** 2; if (d < best) best = d; } return Math.sqrt(best); }
   function roadY(x, z) { const b = ROAD_BRIDGE; if (Math.abs(z - b.z) < 1.2 && x > b.x0 - 2.5 && x < b.x1 + 2.5) { const t = smooth(b.x0 - 2.5, b.x0 + 1, x) * smooth(b.x1 + 2.5, b.x1 - 1, x); return lerp(height(x, z).h, b.y, t) + 0.05; } return height(x, z).h + 0.05; }
   // ground kept clear of houses and trees: [x, z, radius]
-  const RESERVED = [[-1.5, 19.5, 5.2], [47.5, 12.5, 7.5], [-30, -8, 4.5], [24.5, -12.5, 5], [-43, 17, 5.5], [40, -3, 3.5]];
+  const RESERVED = [[40, -3, 3.5]].concat(LAY.places.concat(LAY.additions.places).filter(p => p.r).map(p => [p.x, p.z, p.r]));
   const reserved = (x, z, pad = 0) => RESERVED.some(r => (r[0] - x) ** 2 + (r[1] - z) ** 2 < (r[2] + pad) ** 2);
-  const api = { ROADS, ROAD_BRIDGE, roadDist, roadY, RESERVED, reserved, clamp, smooth, lerp, rng, fbm, SIZE, lines, river, riverDist, natural, height, nearest, BRIDGES, WATER, BED };
+  const api = { LAY, models: {}, natural0, ROADS, ROAD_BRIDGE, roadDist, roadY, RESERVED, reserved, clamp, smooth, lerp, rng, fbm, SIZE, lines, river, riverDist, natural, height, nearest, BRIDGES, WATER, BED };
   root.SteamRail = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

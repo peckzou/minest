@@ -164,7 +164,7 @@
   }
 
   function rocks(scene, quality) {
-    const r = R.rng(31), max = quality === 'low' ? 500 : 1300, list = [];
+    const r = R.rng(31), max = quality === 'low' ? 900 : 3000, list = [];
     for (let tries = 0; list.length < max && tries < max * 30; tries++) {
       const x = (r() * 2 - 1) * (R.SIZE.x - 1), z = (r() * 2 - 1) * (R.SIZE.z - 1), H = R.height(x, z); if (H.hole) continue;
       const slope = Math.hypot(R.height(x + 0.5, z).h - R.height(x - 0.5, z).h, R.height(x, z + 0.5).h - R.height(x, z - 0.5).h);
@@ -178,9 +178,69 @@
     o.castShadow = o.receiveShadow = true; o.name = 'Rocks'; scene.add(o); return list.length;
   }
 
+  // a platform beside a line: p names the line and a point on it
+  function beside(p, off) { const line = R.lines.find(l => l.id === p.line) || R.lines[0], q = line.samples[R.nearest(line, p.x, p.z).i], g = new T.Group(); g.position.set(q.x - q.tz * off, q.y - R.BED, q.z + q.tx * off); g.rotation.y = Math.atan2(q.tx, q.tz) - Math.PI / 2; return g; }
+  function sign(g, text, w, x, y, z) { const tex = K.canvasTex(256, 48, (c, cw, ch) => { c.fillStyle = '#20382c'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#f2ead2'; c.font = 'bold 26px Georgia, serif'; c.textAlign = 'center'; c.fillText(text, cw / 2, 33); }); const o = live(add(g, new T.PlaneGeometry(w, w * 0.19), new T.MeshStandardMaterial({ map: tex, roughness: 0.6 }), x, y, z)); return o; }
+  function halt(town, x, z, ctx, p) {
+    const g = beside(p, 2.1); g.name = 'Halt-' + (p.name || ''); town.add(g);
+    const stone = mat(0xa39c8d, 0.9), wall = mat(0xd8c9a8, 0.9), roof = mat(0x5b3a2e, 0.8), post = mat(0x1f3a2c, 0.6);
+    box(g, 18, 0.42, 1.8, stone, 0, 0.21, 0); box(g, 18, 0.03, 0.12, mat(0xf2ede0, 0.7), 0, 0.43, 0.8);
+    box(g, 6, 1.9, 1.5, wall, 0, 1.37, -1.5); box(g, 6.6, 0.1, 2.2, roof, 0, 2.4, -1.3); const rf = add(g, K.cached('prism'), roof, 0, 2.45, -1.5); rf.scale.set(6.4, 0.9, 1.9);
+    for (let k = -1; k <= 1; k++) box(g, 0.7, 0.8, 0.04, ctx.glow, k * 1.8, 1.4, -0.74);
+    for (const s of [-1, 1]) { box(g, 5, 0.08, 1.9, roof, s * 6, 2.3, -0.1); for (const a of [-2, 0, 2]) cyl(g, 0.05, 1.9, post, s * 6 + a, 1.37, -0.7); box(g, 1.2, 0.08, 0.3, post, s * 4.4, 0.75, -0.6); }
+    for (const a of [-8, -3, 3, 8]) ctx.lampPost(g, a, 0.42, -0.75, Math.abs(a) === 3 ? ctx.lights : null);
+    for (let i = 0; i < 9; i++) ctx.person(g, ctx.r, -8 + ctx.r() * 16, 0.42, -0.2 + ctx.r() * 0.7);
+    if (p.name) sign(g, p.name, 2.6, 0, 2.05, -0.73);
+    bake(g);
+  }
+  // goods yard: a gantry crane over a loading dock, stacks of crates, coal and timber
+  function yard(town, x, z, ctx, p) {
+    const g = beside(p, 2.4); g.name = 'Yard'; town.add(g);
+    const stone = mat(0x8f897c, 0.95), steel = mat(0x7a2f22, 0.6, 0.5), dark = mat(0x2a2c2e, 0.6, 0.5), timber = mat(0x6b4a2e, 0.9);
+    box(g, 22, 0.5, 2.4, stone, 0, 0.25, 0); box(g, 22, 0.1, 6, mat(0x77705f, 1), 0, 0.05, -4);
+    box(g, 6, 2.6, 3.4, mat(0x8a5a3c, 0.9), -7, 1.35, -4.4); const rf = add(g, K.cached('prism'), mat(0x3a3c40, 0.7), -7, 2.65, -4.4); rf.scale.set(6.4, 1.1, 3.8); box(g, 2, 1.9, 0.05, dark, -7, 1, -2.68);
+    const cr = ctx.r; for (let i = 0; i < 26; i++) { const s = 0.45 + cr() * 0.3; box(g, s, s, s, mat([0x9a7a4a, 0x7a5a36, 0x5a6a4a, 0x8a3a2a][(cr() * 4) | 0], 0.9), -2 + cr() * 5, 0.5 + s / 2 + (i % 3 === 0 ? s : 0), -0.6 + cr() * 1.2).rotation.y = cr(); }
+    const heap = sph(g, 1.5, mat(0x121214, 1, 0, { flatShading: true }), 6, 0.1, -4); heap.scale.set(1.5, 0.6, 1.1);
+    for (let k = 0; k < 9; k++) { const l = cyl(g, 0.16, 3.4, mat(0x8a6238, 0.9), 8.5, 0.68 + Math.floor(k / 4) * 0.3, -0.9 + (k % 4) * 0.36 + Math.floor(k / 4) * 0.18); l.rotation.z = Math.PI / 2; }
+    // gantry over the dock and the track
+    for (const a of [-3.2, 3.2]) { for (const b of [-2.2, 3.3]) beam(g, [a, 0.1, b], [a, 5, b], 0.16, steel); beam(g, [a, 5, -2.4], [a, 5, 3.5], 0.22, steel); beam(g, [a, 0.3, -2.2], [a, 5, 0.5], 0.06, steel); beam(g, [a, 0.3, 3.3], [a, 5, 0.5], 0.06, steel); }
+    const girder = live(new T.Group()); girder.position.y = 5.15; g.add(girder); box(girder, 6.8, 0.3, 0.4, steel, 0, 0, 0);
+    const trolley = new T.Group(); girder.add(trolley); box(trolley, 0.8, 0.4, 0.7, dark, 0, 0.25, 0); const rope = box(trolley, 0.03, 1, 0.03, dark, 0, -0.5, 0); const hook = new T.Group(); trolley.add(hook); box(hook, 0.7, 0.6, 0.7, mat(0x9a7a4a, 0.9), 0, -0.3, 0); box(hook, 0.3, 0.1, 0.3, dark, 0, 0.05, 0);
+    if (p.name) sign(g, p.name, 4, -7, 3.3, -2.66);
+    for (const a of [-10, -4, 4, 10]) ctx.lampPost(g, a, 0.5, -1, a === 4 ? ctx.lights : null);
+    for (let i = 0; i < 5; i++) ctx.person(g, cr, -9 + cr() * 18, 0.5, -0.4 + cr() * 0.8);
+    bake(g); R.yardCrane = { busy: 0 };
+    let ph = 0;
+    return dt => { const busy = R.yardCrane.busy > 0; R.yardCrane.busy -= dt; ph += dt * (busy ? 1.6 : 0.25); const along = Math.sin(ph) * 0.5 + 0.5, drop = busy ? Math.abs(Math.sin(ph * 2)) : 0.15; girder.position.z = R.lerp(0, 2.6, along); trolley.position.x = Math.sin(ph * 0.7) * 2.2; const len = 0.6 + drop * 2.8; rope.scale.y = len; rope.position.y = -len / 2; hook.position.y = -len; };
+  }
+  function castle(town, cx, cz, ctx) {
+    const g = new T.Group(); g.name = 'Castle'; at(g, cx, cz, -0.3); town.add(g);
+    const st = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: K.stoneTex() }), roof = mat(0x3d4a66, 0.7);
+    box(g, 6, 2.6, 5, st, 0, 1.3, 0); box(g, 3, 4.6, 3, st, 0, 2.3, -0.4); cone(g, 2.4, 1.6, roof, 0, 5.4, -0.4).rotation.y = Math.PI / 4;
+    for (const [x, z] of [[-3, -2.5], [3, -2.5], [-3, 2.5], [3, 2.5]]) { cyl(g, 0.8, 4, st, x, 2, z); cone(g, 1.0, 1.5, roof, x, 4.75, z); box(g, 0.2, 0.4, 0.04, ctx.glow, x, 3, z + 0.8 * Math.sign(z)); }
+    for (let k = -5; k <= 5; k++) for (const z of [-2.55, 2.55]) if (k % 2) box(g, 0.34, 0.34, 0.2, st, k * 0.5, 2.77, z);
+    box(g, 1.1, 1.6, 0.1, mat(0x3a2414, 0.8), 0, 0.8, 2.53); for (const x of [-1.7, 1.7]) box(g, 0.4, 0.7, 0.05, ctx.glow, x, 1.6, 2.53);
+    cyl(g, 0.03, 1.6, mat(0x2a2c2e), 0, 6.9, -0.4); const flag = live(box(g, 0.7, 0.4, 0.02, mat(0xb8322a, 0.6), 0.36, 7.4, -0.4));
+    bake(g); return (dt, time) => { flag.rotation.y = Math.sin(time * 2.2) * 0.35; };
+  }
+  function lighthouse(town, cx, cz, ctx) {
+    const g = new T.Group(); g.name = 'Lighthouse'; g.position.set(cx, Math.max(R.height(cx, cz).h, R.WATER) - 0.2, cz); town.add(g);
+    cyl(g, 1.5, 0.8, mat(0x77705f, 1), 0, 0.3, 0);
+    for (let k = 0; k < 5; k++) { const c = cyl(g, 0.72 - k * 0.07, 1.1, mat(k % 2 ? 0xb8322a : 0xf2ede0, 0.6), 0, 1.25 + k * 1.1, 0); c.scale.x = c.scale.z = 1; }
+    cyl(g, 0.62, 0.1, mat(0x2a2c2e), 0, 6.3, 0); cyl(g, 0.32, 0.6, ctx.lamp, 0, 6.65, 0); cone(g, 0.5, 0.5, mat(0x2a2c2e), 0, 7.2, 0);
+    const beamG = live(new T.Group()); beamG.position.y = 6.65; g.add(beamG); const b = add(beamG, new T.ConeGeometry(1.1, 9, 12, 1, true), new T.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide }), 0, 0, 4.6); b.rotation.x = -Math.PI / 2; b.userData.live = true;
+    bake(g); return dt => { beamG.rotation.y += dt * 0.8; };
+  }
+  function grove(town, cx, cz, ctx) { const g = new T.Group(); g.name = 'Grove'; town.add(g); const r = R.rng(Math.round(cx * 31 + cz * 17) >>> 0), tr = mat(0x140d08, 1), leaf = mat(0x2f5a2a, 0.9, 0, { flatShading: true }); for (let i = 0; i < 9; i++) { const x = cx + (r() - 0.5) * 5, z = cz + (r() - 0.5) * 5, y = R.height(x, z).h, s = 0.6 + r() * 0.5; if (y < 0.1) continue; cyl(g, 0.08 * s, 0.7 * s, tr, x, y + 0.35 * s, z); cone(g, 0.6 * s, 1.3 * s, leaf, x, y + 1.2 * s, z); cone(g, 0.42 * s, 1.1 * s, leaf, x, y + 1.9 * s, z); } bake(g); }
+  Object.assign(R.models, { fair, shed, mine, sawmill, farm, halt, yard, castle, lighthouse, grove,
+    house: (town, x, z, ctx, p) => { const g = new T.Group(); town.add(g); ctx.house(g, R.rng(Math.round(x * 13 + z * 7) >>> 0), x, z, p.rot || 0); bake(g); },
+    church: (town, x, z, ctx, p) => { const g = new T.Group(); town.add(g); ctx.church(g, x, z, p.rot || 0); bake(g); },
+    tank: (town, x, z, ctx, p) => { ctx.tank(town, x, z, p.rot || 0); } });
   function build(scene, town, ctx) {
     roads(scene);
-    const updates = [fair(town, -1.5, 19.5, ctx), shed(town, 47.5, 12.5, ctx), mine(town, -30, -8, ctx), sawmill(town, 24.5, -12.5, ctx), farm(town, -43, 17, ctx)];
+    const updates = [];
+    const place = p => { const f = R.models[p.type]; if (!f) return false; const u = f(town, p.x, p.z, ctx, p); if (typeof u === 'function') updates.push(u); return true; };
+    R.LAY.places.concat(R.LAY.additions.places).forEach(place);
     const valley = R.ROADS[0].samples, cars = [0x8a1f1a, 0x1f3a5a, 0x2f4a3a, 0xd8c9a8].map((c, i) => { const o = car(c); scene.add(o); return { o, s: i * 37 + 9, dir: i % 2 ? -1 : 1, v: 1.5 + i * 0.25 }; });
     updates.push(dt => cars.forEach(c => { c.s += c.v * dt * 2 * c.dir; const n = valley.length - 1; if (c.s > n - 1) { c.s = n - 1; c.dir = -1; } if (c.s < 1) { c.s = 1; c.dir = 1; } const i = Math.floor(c.s), t = c.s - i, a = valley[i], b = valley[Math.min(n, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = (b.z - a.z) / l * 0.28 * c.dir, nz = -(b.x - a.x) / l * 0.28 * c.dir, x = R.lerp(a.x, b.x, t) - nx, z = R.lerp(a.z, b.z, t) - nz; c.o.position.set(x, R.roadY(x, z), z); c.o.rotation.y = Math.atan2((b.x - a.x) * c.dir, (b.z - a.z) * c.dir); }));
     // a hot-air balloon drifting over the valley
@@ -189,7 +249,7 @@
     for (const a of [-1, 1]) for (const b of [-1, 1]) beam(bal, [a * 0.18, -2.85, b * 0.18], [a * 0.5, -1.7, b * 0.5], 0.015, mat(0x2a2420));
     updates.push((dt, time) => { bal.position.set(Math.sin(time * 0.045) * 30, 17 + Math.sin(time * 0.3) * 0.8, 6 + Math.cos(time * 0.06) * 14); });
     const rockCount = rocks(scene, ctx.quality);
-    return { update: (dt, time) => updates.forEach(u => u(dt, time)), rocks: rockCount, cars };
+    return { update: (dt, time) => updates.forEach(u => u(dt, time)), rocks: rockCount, cars, place };
   }
   window.SteamRailExtras = { build };
 })();

@@ -10,18 +10,18 @@
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 2));
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.physicallyCorrectLights = false;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, 0.1, 900);
-  scene.fog = new T.FogExp2(0xbfd0de, 0.0016);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, 0.1, 2400);
+  scene.fog = new T.FogExp2(0xbfd0de, 0.0007);
 
   // sky dome with a painted gradient, like the backdrop behind a layout
   const skyU = { top: { value: new T.Color() }, mid: { value: new T.Color() }, low: { value: new T.Color() }, sunDir: { value: new T.Vector3() }, sunCol: { value: new T.Color() }, stars: { value: 0 } };
-  const sky = new T.Mesh(new T.SphereGeometry(600, 32, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  const sky = new T.Mesh(new T.SphereGeometry(1500, 32, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform vec3 top, mid, low, sunDir, sunCol; uniform float stars; varying vec3 d; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } void main(){ vec3 n = normalize(d); float y = n.y; vec3 c = mix(mid, top, smoothstep(0.0, 0.55, y)); c = mix(low, c, smoothstep(-0.12, 0.08, y)); float s = max(dot(n, sunDir), 0.0); c += sunCol * (pow(s, 6.0) * 0.35 + pow(s, 400.0) * 3.0); vec2 g = floor(n.xz / max(0.15, n.y + 0.3) * 90.0); c += stars * step(0.9965, h(g)) * smoothstep(0.02, 0.3, y) * (0.5 + 0.5 * h(g + 3.0)); gl_FragColor = vec4(c, 1.0); }' }));
   scene.add(sky);
   const hemi = new T.HemisphereLight(0xffffff, 0x4a4436, 0.7), sun = new T.DirectionalLight(0xffffff, 1.2);
   sun.castShadow = true; sun.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
-  Object.assign(sun.shadow.camera, { left: -78, right: 78, top: 60, bottom: -60, near: 10, far: 320 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.08;
+  Object.assign(sun.shadow.camera, { left: -175, right: 175, top: 125, bottom: -125, near: 10, far: 700 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.08;
   scene.add(hemi, sun, sun.target);
 
   // the room: a dark floor and the layout's timber fascia
@@ -29,19 +29,20 @@
   const oak = K.mat(0x4a2f1c, 0.55), W = R.SIZE.x, D = R.SIZE.z;
   K.box(fascia, W * 2 + 2.4, 3.4, 1.2, oak, 0, -3.3, D + 0.6); K.box(fascia, W * 2 + 2.4, 3.4, 1.2, oak, 0, -3.3, -D - 0.6); K.box(fascia, 1.2, 3.4, D * 2, oak, W + 0.6, -3.3, 0); K.box(fascia, 1.2, 3.4, D * 2, oak, -W - 0.6, -3.3, 0);
   K.box(fascia, W * 2 + 3, 0.3, 1.5, K.mat(0x2e1c10, 0.5), 0, -1.5, D + 0.75); K.box(fascia, W * 2 + 3, 0.3, 1.5, K.mat(0x2e1c10, 0.5), 0, -1.5, -D - 0.75);
-  const plate = K.canvasTex(512, 64, (c, w, h) => { c.fillStyle = '#b8923f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3a2a10'; c.lineWidth = 3; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#2a1c08'; c.font = 'bold 26px Georgia, serif'; c.textAlign = 'center'; c.fillText('MINEST VALE & HIGHFOLD RAILWAY', w / 2, 41); });
-  K.add(fascia, new T.PlaneGeometry(14, 1.75), new T.MeshStandardMaterial({ map: plate, roughness: 0.35, metalness: 0.7 }), 0, -3.2, D + 1.21);
-  const floor = new T.Mesh(new T.CircleGeometry(420, 48), new T.MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -5; floor.receiveShadow = true; scene.add(floor);
+  const plate = K.canvasTex(512, 64, (c, w, h) => { c.fillStyle = '#b8923f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3a2a10'; c.lineWidth = 3; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#2a1c08'; c.font = 'bold 19px Georgia, serif'; c.textAlign = 'center'; c.fillText('MINEST VALE, HIGHFOLD & GREAT LOOP RAILWAY', w / 2, 41); });
+  K.add(fascia, new T.PlaneGeometry(28, 3.5), new T.MeshStandardMaterial({ map: plate, roughness: 0.35, metalness: 0.7 }), 0, -3.3, D + 1.21);
+  const floor = new T.Mesh(new T.CircleGeometry(1100, 48), new T.MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -5; floor.receiveShadow = true; scene.add(floor);
 
   const land = window.SteamRailBuild.buildLand(scene, quality);
   window.SteamRailBuild.buildTrack(scene, quality);
   const town = window.SteamRailTown.build(scene, quality);
   const main = R.lines[0], hill = R.lines[1];
-  const stationS = main.samples[R.nearest(main, -17, 28).i].s, haltS = hill.samples[R.nearest(hill, -26.5, 1.6).i].s;
-  const trains = [
-    Tr.makeTrain(scene, main, { name: '客运快车', seed: 1, body: 0x1f4a36, wheel: 0x8a1f1a, coach: 0x7a1f22, cars: ['coach', 'coach', 'coach', 'coach', 'coach'], start: stationS - 70, cruise: 7.5, dir: 1, stops: [{ s: stationS + 11, wait: 9, name: '明谷站' }] }),
-    Tr.makeTrain(scene, hill, { name: '山线货运', seed: 2, body: 0x1c1d20, wheel: 0x2a2c2e, cars: ['box', 'log', 'tank', 'coal', 'box', 'log', 'caboose'], start: haltS + 60, cruise: 5, dir: 1, stops: [{ s: haltS + 9, wait: 7, name: '高坡小站' }] })
-  ];
+  const trains = R.LAY.trains.map(spec => {
+    const line = R.lines.find(l => l.id === spec.line), L = line.length;
+    const stops = (spec.stops || []).map(st => ({ s: (line.samples[R.nearest(line, st.x, st.z).i].s + (st.ahead || 0)) % L, wait: st.wait, name: st.name, cargo: st.cargo }));
+    const start = stops.length ? stops[0].s - spec.startBefore : 0;
+    return Tr.makeTrain(scene, line, Object.assign({}, spec, { stops, start: ((start % L) + L) % L, dir: 1 }));
+  });
   trains.forEach(Tr.place);
 
   // smoke and steam: one cloud of points
@@ -68,7 +69,7 @@
   function setMood(id) {
     mood = id; const m = MOODS[id];
     skyU.top.value.set(m.top); skyU.mid.value.set(m.mid); skyU.low.value.set(m.low); skyU.sunCol.value.set(m.sunCol).multiplyScalar(id === 'night' ? 0.5 : 1); skyU.stars.value = m.stars;
-    sun.position.set(m.sun[0], m.sun[1], m.sun[2]); skyU.sunDir.value.copy(sun.position).normalize(); sun.color.set(m.sunCol); sun.intensity = m.sunI;
+    sun.position.set(m.sun[0] * 2.4, m.sun[1] * 2.4, m.sun[2] * 2.4); skyU.sunDir.value.copy(sun.position).normalize(); sun.color.set(m.sunCol); sun.intensity = m.sunI;
     hemi.intensity = m.hemi; hemi.color.set(m.hemiSky); scene.fog.color.set(m.fog); renderer.toneMappingExposure = m.exp;
     town.glow.emissiveIntensity = m.win; town.lamp.emissiveIntensity = m.lamp; townLights.forEach(l => { l.intensity = id === 'day' ? 0 : id === 'dusk' ? 0.9 : 1.6; });
     trains.forEach(t => { t.lamp.intensity = id === 'day' ? 0 : id === 'dusk' ? 1.2 : 2.4; t.fire.intensity = id === 'day' ? 0 : 1.2; });
@@ -78,12 +79,16 @@
   setMood(mood);
 
   // camera: orbit around a target, or ride with a train
-  const cam = { target: new T.Vector3(0, 1, 2), yaw: 0.0, pitch: 0.62, dist: 112, to: null, mode: 'overview' };
+  const cam = { target: new T.Vector3(0, 1, 6), yaw: 0.0, pitch: 0.62, dist: 262, to: null, mode: 'overview' };
   let follow = 0;
   const bridgeAt = k => { const b = R.BRIDGES.find(x => x.kind === k), p = R.lines[b.line].samples[b.c]; return [p.x, p.y, p.z]; };
   const tp = hill.samples[hill.tunnels[1].i0 - 8];
   const VIEWS = {
-    overview: { t: [0, 1, 2], yaw: 0, pitch: 0.62, dist: 112, text: '整座沙盘：干线绕外圈一周，山线在高处翻山过桥。' },
+    overview: { t: [0, 1, 6], yaw: 0, pitch: 0.62, dist: 262, text: '整座沙盘：中间是明谷干线和山线，外面一圈是环线，东头自己跨过自己。' },
+    valley: { t: [0, 1, 2], yaw: 0, pitch: 0.62, dist: 112, text: '明谷：干线绕一周，山线在高处翻山过桥。' },
+    flyover: { t: [R.LAY.flyover.x, 2.4, R.LAY.flyover.z], yaw: 0.25, pitch: 0.24, dist: 34, text: '立交桥：环线绕东头一圈爬高四米，从自己头顶跨过去。' },
+    yard: { t: [-131, 2, 20], yaw: -1.2, pitch: 0.3, dist: 30, text: '西湖货场：龙门吊在这里给货车装卸。' },
+    castle: { t: [116, 4, 0], yaw: 2.2, pitch: 0.3, dist: 30, text: '东山城堡，被环线的回头弯围在中间。' },
     station: { t: [-17, 1.4, 26.5], yaw: 0.5, pitch: 0.2, dist: 22, text: '明谷站：客运快车每圈在这里停靠。' },
     truss: { t: bridgeAt('truss'), yaw: -0.55, pitch: 0.12, dist: 21, text: '干线上的钢桁架桥，跨过河口。' },
     trestle: { t: [bridgeAt('trestle')[0], 2.4, bridgeAt('trestle')[2]], yaw: 0.12, pitch: 0.12, dist: 17, text: '山线的木栈桥，高出河面五米多。' },
@@ -101,7 +106,7 @@
     else if (id === 'chase') { cam.to = null; cam.yaw = 0.6; cam.pitch = 0.22; cam.dist = 16; }
     camera.fov = id === 'cab' ? 62 : 42; camera.updateProjectionMatrix();
   }
-  const MAXD = 420;
+  const MAXD = 800;
   const ptrs = new Map(); let pinch = 0;
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cam.to = null; });
   canvas.addEventListener('pointermove', e => {
@@ -136,7 +141,7 @@
   function whistle(t) { whistleSound(); t.whistling = 1.1; }
 
   const millWheel = scene.getObjectByName('MillWheel');
-  let running = !reduce, speed = 1, last = performance.now(), time = 0;
+  let running = !reduce, last = performance.now(), time = 0;
   const vel = new T.Vector3();
   function trainEffects(t, dt) {
     const lo = t.loco, u = lo.userData, hidden = t.inTunnel;
@@ -145,11 +150,13 @@
     while (t.puff > beat) { t.puff -= beat; if (!hidden) for (let k = 0; k < 2; k++) { vel.set((Math.random() - 0.5) * 0.4, 2.6 + Math.random() * 0.8, (Math.random() - 0.5) * 0.4); emit(lo, u.stack, vel, 0.5, 3.2 + Math.random() * 1.6, 0.62 + Math.random() * 0.3); } if (t === trains[follow]) chuff(0.05 + 0.05 * R.clamp(t.v / t.cruise, 0, 1)); }
     if (t.v < 0.3 && Math.random() < dt * 5 && !hidden) { vel.set(0, 1.1, 0); emit(lo, u.stack, vel, 0.4, 3, 0.8); }
     if ((t.state === 'leave' && t.v < 3 || t.state === 'wait') && Math.random() < dt * 16) { const c = u.cyls[(Math.random() * 2) | 0]; vel.set((c.x > 0 ? 1 : -1) * (0.8 + Math.random()), 0.25, 0.4).applyQuaternion(lo.quaternion); emit(lo, c, vel, 0.45, 1.3, 1.25); }
+    if (t.blower && !hidden && Math.random() < dt * 40) { vel.set((Math.random() - 0.5) * 0.8, 4.2 + Math.random() * 1.5, (Math.random() - 0.5) * 0.8); emit(lo, u.stack, vel, 0.75, 4.5 + Math.random() * 2, 0.28 + Math.random() * 0.2); }
     if (t.whistling > 0) { t.whistling -= dt; vel.set(0, 2.4, 0); emit(lo, u.whistle, vel, 0.3, 0.9, 1.3); }
   }
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
-    trains.forEach(t => { const c = t.cruise; t.cruise = c * speed; Tr.step(t, dt, running); t.cruise = c; trainEffects(t, dt); });
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; time += dt;
+    trains.forEach(t => { Tr.step(t, dt, running); trainEffects(t, dt); if (t.loading && t.atStop && t.atStop.cargo && R.yardCrane) R.yardCrane.busy = 0.5; });
+    showStatus();
     for (const s of town.signals) { let clear = 0; for (const t of trains) if (t.line === s.line) { let d = (s.line.samples[s.i].s - t.s) * t.dir; d = ((d % s.line.length) + s.line.length) % s.line.length; if (d < 45 && t.state !== 'wait') clear = 1; } s.clear += (clear - s.clear) * Math.min(1, dt * 5); s.arm.rotation.z = -s.clear * 0.9; s.red.emissiveIntensity = 1.8 * (1 - s.clear); s.green.emissiveIntensity = 1.8 * s.clear; }
     let n = 0;
     for (let i = 0; i < MAXP; i++) { const p = parts[i]; if (p.life <= 0) { pa[i * 2 + 1] = 0; continue; } p.life -= dt; const k = 1 - p.life / p.max; p.v.x += (wind.x - p.v.x) * dt * 0.8; p.v.z += (wind.z - p.v.z) * dt * 0.8; p.v.y += (0.5 - p.v.y) * dt * 0.9; p.p.addScaledVector(p.v, dt); pp[i * 3] = p.p.x; pp[i * 3 + 1] = p.p.y; pp[i * 3 + 2] = p.p.z; pa[i * 2] = p.size * (1 + k * 5.5); pa[i * 2 + 1] = Math.min(1, k * 8) * (1 - k) * 0.6; pc[i] = p.shade + k * 0.3; n++; }
@@ -164,15 +171,78 @@
   addEventListener('resize', resize); resize();
 
   document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-  $('#run').addEventListener('click', () => { running = !running; $('#run').textContent = running ? '停车' : '发车'; $('#run').setAttribute('aria-pressed', String(running)); if (running) trains.forEach(t => { if (t.v < 0.1) t.whistle = true; }); });
-  $('#throttle').addEventListener('input', e => { speed = e.target.value / 100; });
-  $('#whistle').addEventListener('click', () => whistle(trains[follow]));
-  $('#train').addEventListener('click', () => { follow = 1 - follow; $('#train').textContent = follow ? '换到客运快车' : '换到货运列车'; caption.textContent = '现在跟随：' + trains[follow].name + '。'; if (cam.mode !== 'cab' && cam.mode !== 'chase') setView('chase'); });
+  $('#run').addEventListener('click', () => { running = !running; $('#run').textContent = running ? '全线停车' : '全线发车'; $('#run').setAttribute('aria-pressed', String(running)); if (running) trains.forEach(t => { if (t.v < 0.1) t.whistle = true; }); });
+
+  // the driving desk: levers for the selected train
+  const sw = id => $('#' + id), setSw = (id, on) => sw(id).setAttribute('aria-checked', String(!!on));
+  const lever = $('#throttle');
+  function showLevers() {
+    const t = trains[follow];
+    lever.style.setProperty('--v', t.throttle / 1.6); lever.setAttribute('aria-valuenow', Math.round(t.throttle * 100)); $('#throttle-val').textContent = Math.round(t.throttle * 100) + '%';
+    setSw('brake', t.brake); setSw('doors', t.doorsWant); setSw('cargo', t.cargoWant > 0.5); setSw('blower', t.blower);
+    sw('doors').disabled = !t.hasCoach; sw('cargo').disabled = !t.hasFreight;
+    document.querySelectorAll('#trains button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === follow)));
+  }
+  let statusText = '';
+  function showStatus() {
+    const t = trains[follow], bits = [t.name, Math.round(t.v * 8) + ' km/h'];
+    bits.push(t.loading ? (t.cargoWant > t.cargo ? '装货中 ' : '卸货中 ') + Math.round(t.cargo * 100) + '%' : t.doors > 0.5 ? '车门已开' : t.state === 'wait' ? '停靠 ' + t.atStop.name : t.brake || !running ? (t.v > 0.05 ? '刹车中' : '已停车') : t.inTunnel ? '隧道里' : '运行中');
+    if (t.hasFreight && !t.loading) bits.push('货 ' + Math.round(t.cargo * 100) + '%');
+    const s = bits.join(' · '); if (s !== statusText) { statusText = s; $('#status').textContent = s; }
+    if (t.doorsWant !== (sw('doors').getAttribute('aria-checked') === 'true') || (t.cargoWant > 0.5) !== (sw('cargo').getAttribute('aria-checked') === 'true')) showLevers();
+  }
+  function selectTrain(i, look) { follow = i; showLevers(); if (look) { caption.textContent = '现在驾驶：' + trains[i].name + '。'; if (cam.mode !== 'cab' && cam.mode !== 'chase') setView('chase'); } }
+  function act(what, on) { const r = Tr.control(trains[follow], what, on); if (r !== true) caption.textContent = r + '。'; showLevers(); return r === true; }
+  trains.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t.name; b.addEventListener('click', () => selectTrain(i, true)); $('#trains').appendChild(b); });
+  const setThrottle = e => { const r = lever.querySelector('.slot').getBoundingClientRect(); act('throttle', (1 - R.clamp((e.clientY - r.top) / r.height, 0, 1)) * 1.6); };
+  lever.addEventListener('pointerdown', e => { lever.setPointerCapture(e.pointerId); lever.dataset.drag = '1'; setThrottle(e); });
+  lever.addEventListener('pointermove', e => { if (lever.dataset.drag) setThrottle(e); });
+  ['pointerup', 'pointercancel'].forEach(n => lever.addEventListener(n, () => { delete lever.dataset.drag; }));
+  lever.addEventListener('keydown', e => { const t = trains[follow], d = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1, PageUp: 0.4, PageDown: -0.4 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); act('throttle', t.throttle + d); } else if (e.key === 'Home') act('throttle', 0); else if (e.key === 'End') act('throttle', 1.6); });
+  ['brake', 'doors', 'cargo', 'blower'].forEach(id => sw(id).addEventListener('click', () => { const t = trains[follow], now = id === 'brake' ? t.brake : id === 'doors' ? t.doorsWant : id === 'cargo' ? t.cargoWant > 0.5 : t.blower; act(id, !now); }));
+  sw('whistle').addEventListener('click', () => { act('whistle'); sw('whistle').classList.add('on'); setTimeout(() => sw('whistle').classList.remove('on'), 400); });
+  showLevers();
+
+  // extending the layout: models are placed at once, a new line is built when the page is opened again
+  const LAY = R.LAY, builder = $('#builder'), hint = $('#build-hint'), ray = new T.Raycaster(), ndc = new T.Vector2();
+  let tool = null, laying = null; const marks = new T.Group(); scene.add(marks);
+  const MODEL_R = { house: 1.6, church: 2.6, tank: 1.4, grove: 3, farm: 5.5, sawmill: 5, fair: 5.2, lighthouse: 2, castle: 5 };
+  function setTool(t) { tool = t; canvas.classList.toggle('placing', !!t); document.querySelectorAll('#models button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.model === t))); $('#lay').setAttribute('aria-pressed', String(t === 'lay')); if (t !== 'lay') { laying = null; marks.clear(); $('#lay-done').disabled = true; } }
+  function addModel(type, x, z, rot) {
+    if (!R.models[type]) return '没有这个模型'; const r = MODEL_R[type] || 3;
+    if (Math.abs(x) > R.SIZE.x - r || Math.abs(z) > R.SIZE.z - r) return '太靠边了';
+    if (type !== 'lighthouse' && R.height(x, z).h < 0.1) return '这里是水面';
+    if (R.lines.some(l => R.nearest(l, x, z).d < r + 1.2)) return '离铁轨太近';
+    if (R.reserved(x, z, 0.5)) return '这里已经有建筑';
+    const p = { type, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, rot: rot === undefined ? Math.round(Math.random() * 62) / 10 : rot, r };
+    LAY.additions.places.push(p); R.RESERVED.push([p.x, p.z, r]); town.extras.place(p); return LAY.save() ? true : '已放下，但这个浏览器不让保存';
+  }
+  function addLine(pts) {
+    if (!Array.isArray(pts) || pts.length < 4) return '至少要四个点才能连成环线';
+    if (pts.some(p => Math.abs(p[0]) > R.SIZE.x - 4 || Math.abs(p[1]) > R.SIZE.z - 4)) return '有的点太靠边';
+    if (LAY.additions.lines.length >= 6) return '最多自建六条线';
+    LAY.additions.lines.push({ pts: pts.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) }); return LAY.save() ? true : '这个浏览器不让保存，新线留不下来';
+  }
+  function landPoint(e) { const b = canvas.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObject(land.land)[0]; return hit ? hit.point : null; }
+  let downAt = null;
+  canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', e => {
+    if (!tool || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return; const p = landPoint(e); if (!p) return;
+    if (tool === 'lay') { laying.push([p.x, p.z]); const m = K.cone(marks, 0.5, 1.6, K.mat(0xd8402e, 0.5), p.x, p.y + 0.8, p.z); m.rotation.x = Math.PI; if (laying.length > 1) { const q = laying[laying.length - 2]; K.beam(marks, [q[0], R.height(q[0], q[1]).h + 0.5, q[1]], [p.x, p.y + 0.5, p.z], 0.12, K.mat(0xd8402e, 0.5)); } $('#lay-done').disabled = laying.length < 4; hint.textContent = '已定 ' + laying.length + ' 个点' + (laying.length < 4 ? '，至少四个。' : '，可以连成环线了。'); return; }
+    const r = addModel(tool, p.x, p.z); hint.textContent = r === true ? '放好了，可以接着放。' : r + '。';
+  });
+  $('#build').addEventListener('click', () => { const open = builder.hidden; builder.hidden = !open; $('#build').setAttribute('aria-pressed', String(open)); if (!open) setTool(null); });
+  document.querySelectorAll('#models button').forEach(b => b.addEventListener('click', () => { setTool(tool === b.dataset.model ? null : b.dataset.model); hint.textContent = tool ? '点沙盘上的空地放下「' + b.textContent + '」。' : '选一个模型，再点沙盘上的空地放下去。'; }));
+  $('#lay').addEventListener('click', () => { if (tool === 'lay') { setTool(null); hint.textContent = '已取消铺轨。'; return; } setTool('lay'); laying = []; hint.textContent = '沿着想要的线路依次点几个点（至少四个），再点「连成环线」。山会自动开隧道，过河自动架桥。'; });
+  $('#lay-done').addEventListener('click', () => { const r = addLine(laying || []); if (r === true) location.reload(); else hint.textContent = r + '。'; });
+  $('#undo').addEventListener('click', () => { const a = LAY.additions; if (!a.places.length && !a.lines.length) { hint.textContent = '还没有扩建过。'; return; } if (a.places.length) a.places.pop(); else a.lines.pop(); LAY.save(); location.reload(); });
+  $('#clear').addEventListener('click', () => { const a = LAY.additions; if (!a.places.length && !a.lines.length) { hint.textContent = '还没有扩建过。'; return; } a.places = []; a.lines = []; LAY.save(); location.reload(); });
+  window.SteamRailWorld = { layout: LAY, models: R.models, registerModel: (name, fn) => { R.models[name] = fn; }, addModel, addLine, trains, control: (i, what, on) => Tr.control(trains[i], what, on), selectTrain };
   $('#light').addEventListener('click', () => setMood(order[(order.indexOf(mood) + 1) % 3]));
   $('#sound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) { ensureAudio(); if (audio && audio.state === 'suspended') audio.resume(); } $('#sound').textContent = soundOn ? '关闭声音' : '开启声音'; $('#sound').setAttribute('aria-pressed', String(soundOn)); });
   if (reduce) { $('#run').textContent = '发车'; $('#run').setAttribute('aria-pressed', 'false'); }
   setView(params.get('view') in VIEWS ? params.get('view') : 'overview');
   if (cam.to) { cam.target.copy(cam.to.t); cam.yaw = cam.to.yaw; cam.pitch = cam.to.pitch; cam.dist = cam.to.dist; }
-  window.__rail = { scene, camera, cam, trains, town, setView, setMood, renderer, get running() { return running; } };
+  window.__rail = { land, scene, camera, cam, trains, town, setView, setMood, renderer, get running() { return running; } };
   requestAnimationFrame(frame);
 })();

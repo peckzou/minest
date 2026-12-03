@@ -17,6 +17,10 @@
     </header>
     <nav id="views" aria-label="镜头">
       <button type="button" data-view="overview" aria-pressed="true">全景</button>
+      <button type="button" data-view="valley">明谷</button>
+      <button type="button" data-view="flyover">立交桥</button>
+      <button type="button" data-view="yard">货场</button>
+      <button type="button" data-view="castle">城堡</button>
       <button type="button" data-view="station">车站</button>
       <button type="button" data-view="truss">铁桥</button>
       <button type="button" data-view="trestle">栈桥</button>
@@ -28,16 +32,39 @@
       <button type="button" data-view="chase">跟车</button>
       <button type="button" data-view="cab">驾驶室</button>
     </nav>
+    <section id="desk" aria-label="驾驶台">
+      <div id="trains" role="group" aria-label="选择列车"></div>
+      <div id="panel">
+        <div class="lv" id="throttle" role="slider" tabindex="0" aria-label="调速杆" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="160" aria-valuenow="100"><span class="slot"></span><span class="knob"></span><span class="cap">调速 <b id="throttle-val">100%</b></span></div>
+        <button class="sw" id="brake" type="button" role="switch" aria-checked="false"><span class="stick"></span><span class="cap">刹车</span></button>
+        <button class="sw" id="doors" type="button" role="switch" aria-checked="false"><span class="stick"></span><span class="cap">车门</span></button>
+        <button class="sw" id="cargo" type="button" role="switch" aria-checked="false"><span class="stick"></span><span class="cap">装货</span></button>
+        <button class="sw" id="blower" type="button" role="switch" aria-checked="false"><span class="stick"></span><span class="cap">排烟</span></button>
+        <button class="sw pull" id="whistle" type="button"><span class="stick"></span><span class="cap">汽笛</span></button>
+      </div>
+      <p id="status" aria-live="polite"></p>
+    </section>
     <div class="controls">
-      <button id="run" type="button" aria-pressed="true">停车</button>
-      <label id="throttle-box">速度 <input id="throttle" type="range" min="20" max="200" value="100" aria-label="列车速度"></label>
-      <button id="whistle" type="button">鸣笛</button>
-      <button id="train" type="button">换到货运列车</button>
+      <button id="run" type="button" aria-pressed="true">全线停车</button>
       <button id="light" type="button">黄昏</button>
       <button id="sound" type="button" aria-pressed="false">开启声音</button>
+      <button id="build" type="button" aria-pressed="false" aria-controls="builder">扩建</button>
     </div>
+    <aside id="builder" aria-label="扩建沙盘" hidden>
+      <p class="hint" id="build-hint">选一个模型，再点沙盘上的空地放下去。</p>
+      <div class="chips" id="models">
+        <button type="button" data-model="house">房屋</button><button type="button" data-model="church">教堂</button><button type="button" data-model="tank">水塔</button>
+        <button type="button" data-model="grove">树林</button><button type="button" data-model="farm">农场</button><button type="button" data-model="sawmill">锯木厂</button>
+        <button type="button" data-model="fair">集市</button><button type="button" data-model="lighthouse">灯塔</button><button type="button" data-model="castle">城堡</button>
+      </div>
+      <div class="chips">
+        <button type="button" id="lay">铺新铁路</button><button type="button" id="lay-done" disabled>连成环线</button>
+        <button type="button" id="undo">撤销上一个</button><button type="button" id="clear">清除扩建</button>
+      </div>
+    </aside>
   </main>
   <script src="../vendor/three.min.js" defer></script>
+  <script src="layout.js" defer></script>
   <script src="rail-core.js" defer></script>
   <script src="rail-build.js" defer></script>
   <script src="rail-extras.js" defer></script>
