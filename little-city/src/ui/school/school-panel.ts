@@ -18,6 +18,9 @@ import type { Mounted } from './activities/types';
 import { RARITY_INFO, SLOT_INFO, STAT_NAMES } from '@/school/gear';
 import { learned, learnOutcome, markDone, gearForSkill, readProgress, recordMiss, schoolMastery, schoolProgress, totalProgress, writeProgress, type LearnOutcome, type Progress } from './progress';
 import { say, word } from './hero/labels';
+import { readJourney, writeJourney, record, conceptLevels, type Journey } from '@/school/journey';
+import { openSkillScreen, pips, type SkillScreen } from './journey/skill-screen';
+import { growthView } from './journey/growth';
 import './school-panel.css';
 
 const LABELS = {
@@ -42,6 +45,7 @@ const LABELS = {
   gOther: { zh: '其他', en: 'Others' },
   basedOn: { zh: '改编自 Little City（Derek Yao 与贡献者），非官方版', en: 'Adapted from Little City by Derek Yao and contributors; not an official version' },
   licence: { zh: 'MIT 许可声明', en: 'MIT licence' },
+  growth: { zh: '成长', en: 'Growth' },
 } as const;
 type Label = keyof typeof LABELS;
 const panelLang = (): 'zh' | 'en' => (currentLang() === 'zh' ? 'zh' : 'en');
@@ -74,6 +78,8 @@ export interface SchoolPanel {
   readonly isOpen: boolean;
   open(schoolId?: string): void;
   close(): void;
+  /** Places of the town were found (ids): logged in the journey. */
+  found(places: readonly string[]): void;
 }
 
 function storage(): Storage | null {
@@ -101,7 +107,16 @@ export function mountSchoolPanel(
   const stopAll = (): void => {
     for (const m of active) m.destroy();
     active.clear();
+    closeScreen();
+    stopGrowth?.();
+    stopGrowth = null;
   };
+  /** 求学之旅: the log of learning events (src/school/journey.ts); its own key, beside the answers. */
+  const journeyStore = storage();
+  const journey: Journey = readJourney(journeyStore);
+  const saveJourney = (): void => writeJourney(journeyStore, journey);
+  let screen: SkillScreen | null = null;
+  let stopGrowth: (() => void) | null = null;
   const body = el('div', { class: 'lc-school-body', attrs: { 'data-ui': 'school-body' } });
   const heading = el('h2');
   const sub = el('small');
@@ -167,145 +182,147 @@ export function mountSchoolPanel(
     ]);
   }
 
+  /** The school as a path of levels: a node per skill (its icon, whether it is learned, how far its concept got, the
+   * gear it gives). A node opens the skill's game screen; the words (how to build it) wait behind a fold. */
   function showSchool(s: School): void {
     stopAll();
     heading.textContent = `${s.icon} ${schoolName(s)}`;
     sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
     upBtn.removeAttribute('hidden');
+    const concepts = conceptLevels(journey);
+    const nextUp = s.skills.find((k) => !learned(answers, k));
+    const path = el('ol', { class: 'lc-sk-path', attrs: { 'data-school-path': s.id, style: `--school-color:${s.color}` } }, s.skills.map((k, i) => {
+      const got = learned(answers, k);
+      const gear = gearForSkill(k);
+      const lv = concepts.get(k.id) ?? 0;
+      return el('li', { class: 'lc-sk-stop', attrs: { style: `--i:${i}` } }, [
+        el('button', {
+          class: 'lc-sk-node',
+          attrs: {
+            type: 'button',
+            'data-skill': k.id,
+            'data-learned': got ? '1' : '0',
+            'data-next': k === nextUp ? '1' : '0',
+            'aria-label': `${i + 1}. ${tr(k.name, panelLang())}${got ? ' ✓' : ''}`,
+            title: tr(k.name, panelLang()),
+          },
+          on: { click: () => openSkill(s, k) },
+        }, [
+          el('span', { class: 'lc-sk-node-num', text: String(i + 1) }),
+          el('span', { class: 'lc-sk-node-icon', text: k.icon }),
+          el('span', { class: 'lc-sk-node-gear', attrs: { 'data-got': got ? '1' : '0', style: `--rarity:${RARITY_INFO[gear.rarity].color}`, title: `${say(gear.name)} · ${say(RARITY_INFO[gear.rarity])} · +${gear.power} ${say(STAT_NAMES[gear.stat])}` }, text: gear.icon }),
+          ...(got ? [el('span', { class: 'lc-sk-node-check', text: '✓', attrs: { 'aria-hidden': 'true' } })] : []),
+        ]),
+        el('span', { class: 'lc-sk-node-name', text: tr(k.name, panelLang()) }),
+        pips(lv),
+      ]);
+    }));
     body.replaceChildren(
       ...whereRow(s),
-      el('p', { class: 'lc-school-build', text: panelLang() === 'zh' ? `${label('build')}：${s.build}` : `${label('build')}: ${tr(s.build, 'en')}` }),
-      ...(s.skills.length ? s.skills.map((k) => skillCard(s, k)) : [el('p', { class: 'lc-school-say', text: label('none') })]),
+      ...(s.skills.length ? [path] : [el('p', { class: 'lc-school-say', text: label('none') })]),
+      el('details', { class: 'lc-school-build' }, [
+        el('summary', { text: `🏗 ${label('build')}` }),
+        el('p', { text: panelLang() === 'zh' ? s.build : tr(s.build, 'en') }),
+      ]),
     );
     body.scrollTop = 0;
   }
 
-  /** Which building of the town is this school: its map columns, and a button that flies the camera there. */
+  /** Which building of the town is this school: icon buttons that fly the camera there, or walk the figure there. */
   function whereRow(s: School): HTMLElement[] {
     const slot = slotOf(s);
     if (!slot) return [];
     const c = centerOf(slot);
-    const row = el('p', { class: 'lc-school-where', attrs: { 'data-school-where': s.id }, text: `${label('where')} (${slot.x}, ${slot.z})` });
+    const row = el('div', { class: 'lc-school-where', attrs: { 'data-school-where': s.id } }, [
+      el('span', { class: 'lc-school-coords', text: `📍 (${slot.x}, ${slot.z})`, attrs: { title: label('where') } }),
+    ]);
     if (locateOn) {
-      row.append(
-        ' ',
-        el('button', {
-          class: 'lc-btn lc-school-locate',
-          text: label('locate'),
-          attrs: { type: 'button', 'data-school': 'locate' },
-          on: { click: () => (api.close(), locateOn(c.x, c.y, c.z)) },
-        }),
-      );
+      row.append(el('button', {
+        class: 'lc-btn lc-school-locate',
+        text: `🗺 ${label('locate')}`,
+        attrs: { type: 'button', 'data-school': 'locate' },
+        on: { click: () => (api.close(), locateOn(c.x, c.y, c.z)) },
+      }));
     }
     if (hooks) {
-      row.append(
-        ' ',
-        el('button', {
-          class: 'lc-btn lc-school-locate lc-school-go',
-          text: `🧒 ${word('goSchool')}`,
-          attrs: { type: 'button', 'data-school': 'go' },
-          on: { click: () => (api.close(), hooks.goToSchool(s)) },
-        }),
-      );
+      row.append(el('button', {
+        class: 'lc-btn lc-school-locate lc-school-go',
+        text: `🧒 ${word('goSchool')}`,
+        attrs: { type: 'button', 'data-school': 'go' },
+        on: { click: () => (api.close(), hooks.goToSchool(s)) },
+      }));
     }
     return [row];
   }
 
   /** The sheet steps aside (the town shows through) while the character plays the unlock sequence, then comes back. */
   let peeking = false;
-  function playUnlock(outcome: LearnOutcome, card: HTMLElement): void {
-    const r = card.getBoundingClientRect();
-    const from = { x: r.left + Math.min(r.width / 2, 160), y: r.top + 24 };
+  function playUnlock(outcome: LearnOutcome, from: HTMLElement, onEnd: () => void): void {
+    const r = from.getBoundingClientRect();
+    const at = { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 120) };
+    let ended = false;
     const end = (): void => {
-      if (!peeking) return;
+      if (ended) return;
+      ended = true;
       peeking = false;
       back.classList.remove('lc-school-peek');
+      syncOpen();
+      onEnd();
     };
     peeking = true;
     back.classList.add('lc-school-peek');
+    syncOpen();
     // The sequence ends by itself; if it somehow does not, the sheet is back after a while.
     const guard = setTimeout(end, 12000);
-    hooks?.learned(outcome, from, () => {
+    hooks?.learned(outcome, at, () => {
       clearTimeout(guard);
       end();
     });
   }
 
-  function skillCard(s: School, k: Skill): HTMLElement {
-    const title = (): string => `${k.icon} ${tr(k.name, panelLang())}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
-    const heading3 = el('h3', { text: title() });
-    const host = el('div', { class: 'lc-act-host', attrs: { 'data-act-host': k.id } });
-    const said = el('div', { class: 'lc-school-say', attrs: { 'aria-live': 'polite' } });
-    let current: Mounted | null = null;
-    // The gear this skill gives: dashed until it is learned, solid and glowing after.
-    const gear = gearForSkill(k);
-    const chip = el('div', {
-      class: 'lc-school-gear',
-      attrs: { 'data-gear': k.id, 'data-got': learned(answers, k) ? '1' : '0', style: `--rarity:${RARITY_INFO[gear.rarity].color}` },
-    }, [
-      el('span', { text: gear.icon }),
-      el('span', { text: `${learned(answers, k) ? word('gearOf') : word('unlocks')}: ${say(gear.name)}` }),
-      el('span', { class: 'lc-school-gear-stat', text: `${say(RARITY_INFO[gear.rarity])} · ${say(SLOT_INFO[gear.slot])} · +${gear.power} ${say(STAT_NAMES[gear.stat])}` }),
-    ]);
-    const card = el('section', { class: 'lc-school-skill', attrs: { 'data-skill': k.id, 'data-learned': learned(answers, k) ? '1' : '0', style: `--school-color:${s.color}` } }, [
-      heading3,
-      chip,
-      el('p', { class: 'lc-school-lesson', text: tr(k.lesson, panelLang()) }),
-      host,
-    ]);
-    const go = el('button', {
-      class: 'lc-btn lc-act-go',
-      text: label(learned(answers, k) ? 'replay' : 'start'),
-      attrs: { type: 'button', 'data-act': 'go' },
-      on: { click: () => play() },
+  /** A skill's full-screen game (./journey/skill-screen.ts). */
+  function openSkill(s: School, k: Skill): void {
+    closeScreen();
+    screen = openSkillScreen(back, s, k, {
+      lang: panelLang,
+      journey,
+      save: saveJourney,
+      isLearned: (x) => learned(answers, x),
+      onMiss: (x) => {
+        recordMiss(answers, x);
+        save();
+      },
+      onWin: (x, from, ready) => {
+        const outcome = learnOutcome(answers, x, hooks?.bonusXp?.() ?? 0);
+        markDone(answers, x);
+        save();
+        if (outcome.fresh && hooks) playUnlock(outcome, from, ready);
+        else ready();
+      },
+      open: (x) => openSkill(s, x),
+      exit: () => {
+        closeScreen();
+        showSchool(s);
+        (body.querySelector(`[data-skill="${k.id}"]`) as HTMLElement | null)?.focus({ preventScroll: false });
+      },
     });
-    card.append(el('div', { class: 'lc-act-bar' }, [go, said]));
+    back.setAttribute('data-screen', 'skill');
+  }
+  function closeScreen(): void {
+    screen?.destroy();
+    screen = null;
+    back.removeAttribute('data-screen');
+  }
 
-    function play(): void {
-      if (current) {
-        current.destroy();
-        active.delete(current);
-        current = null;
-      }
-      host.replaceChildren();
-      said.textContent = '';
-      const kind = getKind(k.activity.kind);
-      if (!kind) {
-        said.textContent = label('unknown') + k.activity.kind;
-        return;
-      }
-      try {
-        current = kind.mount(host, k.activity, {
-          lang: panelLang(),
-          reduceMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
-          onMiss: () => {
-            recordMiss(answers, k);
-            save();
-          },
-          onDone: () => {
-            const outcome = learnOutcome(answers, k, hooks?.bonusXp?.() ?? 0);
-            markDone(answers, k);
-            save();
-            card.setAttribute('data-learned', '1');
-            heading3.textContent = title();
-            said.textContent = label('right');
-            go.textContent = label('replay');
-            chip.setAttribute('data-got', '1');
-            chip.children[1]!.textContent = `${word('gearOf')}: ${say(gear.name)}`;
-            if (outcome.fresh) {
-              chip.setAttribute('data-new', '1');
-              if (hooks) playUnlock(outcome, card);
-            }
-          },
-        });
-        active.add(current);
-        go.textContent = label('replay');
-      } catch (e) {
-        host.replaceChildren();
-        said.textContent = label('unknown') + (e instanceof Error ? e.message : k.activity.kind);
-      }
-    }
-    return card;
+  function showGrowth(): void {
+    stopAll();
+    const g = growthView(journey, panelLang());
+    stopGrowth = g.stop;
+    heading.textContent = g.title;
+    sub.textContent = g.sub;
+    upBtn.removeAttribute('hidden');
+    body.replaceChildren(...g.nodes);
+    body.scrollTop = 0;
   }
 
   const button = el('button', {
@@ -325,7 +342,17 @@ export function mountSchoolPanel(
         on: { click: () => chooseLanguage(zh ? 'en' : 'zh') },
       })
     : null;
-  const pill = el('div', { class: 'lc-card lc-school-pill', attrs: { 'data-ui': 'school-card' } }, [button, langBtn]);
+  const growthBtn = el('button', {
+    class: 'lc-btn lc-school-btn lc-school-growth',
+    title: label('growth'),
+    attrs: { type: 'button', 'aria-label': label('growth'), 'data-ui': 'school-growth' },
+    on: { click: () => (showGrowth(), back.removeAttribute('hidden'), syncOpen()) },
+  }, [el('span', { text: '🌱' }), el('span', { class: 'lc-school-btn-label', text: label('growth') })]);
+  const pill = el('div', { class: 'lc-card lc-school-pill', attrs: { 'data-ui': 'school-card' } }, [button, growthBtn, langBtn]);
+  /** While the sheet is up (not stepping aside), the figure's name tag (a layer above it) is hidden: see hero.css. */
+  const syncOpen = (): void => {
+    parent.classList.toggle('lc-school-open', !back.hasAttribute('hidden') && !peeking);
+  };
   closeBtn.textContent = label('close');
   upBtn.textContent = label('back');
 
@@ -341,12 +368,18 @@ export function mountSchoolPanel(
       if (s) showSchool(s);
       else showList();
       back.removeAttribute('hidden');
+      syncOpen();
+    },
+    found(places) {
+      for (const p of places) record(journey, 'place.find', { data: { place: p } });
+      if (places.length) saveJourney();
     },
     close() {
       stopAll();
       peeking = false;
       back.classList.remove('lc-school-peek');
       back.setAttribute('hidden', '');
+      syncOpen();
     },
   };
   parent.append(pill, back);

@@ -632,7 +632,10 @@ schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answer
 }, chooseLanguage); // minest: the 中文 / EN key, and in My World the answers are Minest's
 const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z) => ui.glideTo([x, y, z], 5));
 hero.onTap = () => heroPanel.open();
-hero.onDiscover = () => heroPanel.refresh(true);
+hero.onDiscover = (found) => {
+  heroPanel.refresh(true);
+  schoolPanel?.found(found.map((p) => p.id)); // minest: 求学之旅 logs each Place found
+};
 const schools = schoolPanel;
 if (consoleMode) {
   decorNow = connectConsole({ ui, game, view, schools, flush: () => autosave.flush(), chooseLanguage, look: asked?.look ?? {}, decor: asked?.decor, hero, places: placesFound, air: { wind: (x, z) => signals.wind(x, z), night: () => signals.time.isNight }, sky: {

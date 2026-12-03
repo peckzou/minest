@@ -584,7 +584,10 @@ const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, pla
         z
     ], 5));
 hero.onTap = ()=>heroPanel.open();
-hero.onDiscover = ()=>heroPanel.refresh(true);
+hero.onDiscover = (found)=>{
+    heroPanel.refresh(true);
+    schoolPanel?.found(found.map((p)=>p.id));
+};
 const schools = schoolPanel;
 if (consoleMode) {
     decorNow = connectConsole({
