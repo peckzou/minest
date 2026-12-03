@@ -1,4 +1,5 @@
-import { GREY, INK, LEAF, LEAF_DARK, RED, SAND, SEA, SKY, WHITE, WOOD, YELLOW, box, fit, ink, short, textWidth, txt } from './ink-art.js';
+import { tr } from '../../../school/i18n-en.js';
+import { GREY, INK, LEAF, LEAF_DARK, RED, SAND, SEA, SKY, WHITE, WOOD, YELLOW, box, cut, fit, fitWrap, ink, lines, short, textWidth, txt, wrap } from './ink-art.js';
 import { anim, draw, pop, show, sparkle, swap, tf, ticker, turn, walk } from './smil.js';
 import { GLYPHS } from '../activities/kinds/stroke-trace.js';
 import { MAPS } from '../activities/kinds/map-pin.js';
@@ -12,50 +13,9 @@ const times = (count, a, b, most = 0.9)=>{
     }, (_, i)=>a + i * step);
 };
 const chip = (w, h, label, fill, size = 8)=>box(-w / 2, -h / 2, w, h, fill, Math.min(6, h / 2), 1.2) + txt(0, size * 0.36, label, fit(label, w - 5, size));
-const cut = (s, w, size)=>{
-    if (textWidth(s) * size <= w) return s;
-    let out = '';
-    for (const ch of s){
-        if (textWidth(out + ch + '…') * size > w) break;
-        out += ch;
-    }
-    return `${out}…`;
-};
-function wrap(s, w, size, max = 2) {
-    const fits = (t)=>textWidth(t) * size <= w;
-    if (fits(s)) return [
-        s
-    ];
-    if (max <= 1) return [
-        cut(s, w, size)
-    ];
-    const cjk = /[⺀-￿]/.test(s) && !/ /.test(s.trim());
-    const parts = cjk ? [
-        ...s
-    ] : s.split(/(?<=\s)/);
-    const lines = [];
-    let cur = '';
-    const closing = /^[》」』）)、，。！？：；”’]/;
-    for (const part of parts){
-        if (cur && !fits(cur + part) && !(cjk && closing.test(part))) {
-            lines.push(cur.trimEnd());
-            cur = part.trimStart();
-            if (lines.length === max - 1) break;
-        } else cur += part;
-    }
-    const rest = lines.length === max - 1 ? s.slice(lines.join(cjk ? '' : ' ').length).trim() : cur;
-    lines.push(cut(rest, w, size));
-    return lines.filter(Boolean).slice(0, max);
-}
 const chip2 = (w, h, label, fill, size = 7.5)=>{
-    const one = textWidth(label) * size <= w - 6;
-    const sz = one ? size : Math.min(size, 7.6);
-    const two = !one && h >= sz * 2 + 2.5;
-    const lines = one ? [
-        label
-    ] : wrap(label, w - 6, sz, two ? 2 : 1);
-    const y0 = lines.length === 1 ? sz * 0.36 : -sz * 0.2;
-    return box(-w / 2, -h / 2, w, h, fill, Math.min(6, h / 2), 1.2) + lines.map((l, i)=>txt(0, y0 + i * sz * 1.08, l, fit(l, w - 5, sz))).join('');
+    const f = fitWrap(label, w - 6, h, size);
+    return box(-w / 2, -h / 2, w, h, fill, Math.min(6, h / 2), 1.2) + lines(0, 0, f.lines, f.size);
 };
 function shuffle(a, r) {
     const out = [
@@ -83,7 +43,7 @@ const dragSort = (p, x)=>{
                 4 + zh * Math.floor(i / cols)
             ];
         const head = 15;
-        const ch = (lab)=>textWidth(lab) * 7.5 <= zw - 16 ? 12 : 19;
+        const ch = (lab)=>textWidth(lab) * 7.5 <= zw - 17 ? 12 : textWidth(lab) * 6.4 <= (zw - 17) * 2 ? 17 : 21;
         const room = Array.from({
             length: nz
         }, ()=>zh - head - 8);
@@ -107,8 +67,8 @@ const dragSort = (p, x)=>{
             body += box(zx + 2, zy + head + 3, zw - 4, zh - head - 5, (i + Math.floor(i / cols)) % 2 ? WHITE : x.tint, 6, 1.3, '', {
                 'fill-opacity': 0.85
             });
-            const zl = cut(z, zw - 10, 8.5);
-            body += box(zx + 2, zy + 1, zw - 4, head, YELLOW, 7.5, 1.2) + txt(zx + zw / 2, zy + 11.6, zl, fit(zl, zw - 10, 8.5));
+            const zf = fitWrap(z, zw - 10, head, 8.5, 5.4, 2);
+            body += box(zx + 2, zy + 1, zw - 4, head, YELLOW, 7.5, 1.2) + lines(zx + zw / 2, zy + 1 + head / 2, zf.lines, zf.size);
         });
         placed.forEach(({ c, z, y, h }, k)=>{
             const [zx, zy] = at(z);
@@ -314,8 +274,8 @@ const timeline = (p, x)=>{
         for(let k = cs.length - 2; k >= 0; k--)cs[k] = Math.min(cs[k], cs[k + 1] - w - 2);
         idx.forEach((i, k)=>{
             const e = ev[i];
-            const lines = wrap(e.name, w - 6, 7.5, 2);
-            const h = lines.length * 8.4 + 11;
+            const nf = fitWrap(e.name, w - 6, 26, 7.5, 5.8, 3);
+            const nl = nf.lines, h = nl.length * nf.size * 1.1 + 11;
             const cy = up ? 60 - 14 - h / 2 : 60 + 14 + h / 2;
             const edge = up ? cy + h / 2 : cy - h / 2;
             body += `<path d="M${ax(i)} 60 L${cs[k].toFixed(1)} ${edge.toFixed(1)}" fill="none"${ink(1)} opacity="0">${anim('opacity', [
@@ -342,7 +302,7 @@ const timeline = (p, x)=>{
                     x.c
                 ]
             ], T)}</circle>`;
-            const face = box(-w / 2, -h / 2, w, h, WHITE, 4, 1.2) + lines.map((l, j)=>txt(0, -h / 2 + 9 + j * 8.4, l, fit(l, w - 5, 7.5))).join('') + txt(0, h / 2 - 3.2, short(e.year, 9), 6.5, {
+            const face = box(-w / 2, -h / 2, w, h, WHITE, 4, 1.2) + lines(0, -h / 2 + 2.5 + nl.length * nf.size * 1.1 / 2, nl, nf.size) + txt(0, h / 2 - 3.2, short(e.year, 9), 6.5, {
                 fill: x.c,
                 'font-weight': 800
             });
@@ -455,10 +415,8 @@ const memoryFlip = (p, x)=>{
                 1
             ]
         ], T, 'linear')}</rect>${(()=>{
-            const one = fit(c.s, cw - 4, 10, 6.5);
-            if (textWidth(c.s) * one <= cw - 4) return txt(0, one * 0.36, c.s, one);
-            const ls = wrap(c.s, cw - 4, 7, 2);
-            return ls.map((l, j)=>txt(0, -1.6 + j * 7.6, l, fit(l, cw - 4, 7))).join('');
+            const f = fitWrap(c.s, cw - 5.5, chh - 2, 10, 5.2, 2);
+            return lines(0, 0, f.lines, f.size);
         })()}</g>` + `</g></g>`;
     });
     return {
@@ -537,20 +495,35 @@ const strokeTrace = (p, x)=>{
             fill: WHITE
         })}`);
     });
-    body += ticker(146, 64, [
-        [
-            0,
-            ''
-        ],
-        ...strokes.map((s, i)=>[
+    strokes.forEach((s, i)=>{
+        const name = x.lang === 'zh' ? s.name : tr(s.name, 'en');
+        const f = fitWrap(name, 31, 40, 11, 6, 3);
+        const end = i + 1 < strokes.length ? ts[i + 1] : T + 1;
+        body += `<g opacity="0">${anim('opacity', [
+            [
+                0,
+                0
+            ],
+            [
                 ts[i],
-                s.name
-            ])
-    ], T, {
-        'font-size': 11,
-        'text-anchor': 'middle',
-        fill: x.c,
-        'font-weight': 800
+                0
+            ],
+            [
+                ts[i] + 0.05,
+                1
+            ],
+            [
+                end,
+                1
+            ],
+            [
+                end + 0.05,
+                0
+            ]
+        ], T, 'linear')}${lines(143, 64, f.lines, f.size, {
+            fill: x.c,
+            'font-weight': 800
+        })}</g>`;
     });
     return {
         body,
@@ -572,6 +545,7 @@ const mapPin = (p, x)=>{
     for (const poly of m.land)body += `<path d="${poly.map(([lo, la], i)=>`${i ? 'L' : 'M'}${P(lo, la).map((v)=>v.toFixed(1)).join(' ')}`).join(' ')} Z" fill="${SAND}" stroke="${INK}" stroke-width=".7"/>`;
     const tg = p.targets.slice(0, 5);
     const ts = times(tg.length, 0.9, 5.0, 1.0);
+    const taken = [];
     tg.forEach((t, i)=>{
         const [px, py] = P(t.lon, t.lat);
         body += walk([
@@ -604,11 +578,24 @@ const mapPin = (p, x)=>{
                 1
             ]
         ], T, 'linear')}<path d="M0 0 L-3.5 -8 A4.5 4.5 0 1 1 3.5 -8 Z" fill="${RED}"${ink(1)}/><circle cy="-10" r="1.6" fill="${WHITE}"/></g>`, 'out');
-        const lab = cut(t.name.replace(/总部所在地|秘书处所在地/, ''), 40, 7.5);
-        const lw = textWidth(lab) * 7.5 + 8;
+        const name = t.name.replace(/总部所在地|秘书处所在地/, '').replace(/^Home of (the )?/i, '').replace(/\s+(headquarters|secretariat)$/i, '');
+        const sz = fit(name, 52, 7.5, 6.2);
+        const lab = cut(name, 52, sz);
+        const lw = textWidth(lab) * sz + 8;
         const lx = Math.max(lw / 2 + 2, Math.min(158 - lw / 2, px));
-        const ly = py - 22 < 4 ? py + 10 : py - 22;
-        body += `<g>${show(ts[i] + 0.35, T)}<g transform="translate(${lx} ${ly})">${chip(lw, 11, lab, YELLOW, 7.5)}</g></g>`;
+        const hits = (y)=>y < 6 || y > 114 || taken.some((r)=>Math.abs(r[0] - lx) < (r[2] + lw) / 2 + 1 && Math.abs(r[1] - y) < 12);
+        const ly = [
+            py - 22,
+            py + 10,
+            py - 35,
+            py + 23
+        ].find((y)=>!hits(y)) ?? py - 22;
+        taken.push([
+            lx,
+            ly,
+            lw
+        ]);
+        body += `<g>${show(ts[i] + 0.35, T)}<g transform="translate(${lx} ${ly})">${chip(lw, 11, lab, YELLOW, sz)}</g></g>`;
     });
     return {
         body,
@@ -872,13 +859,20 @@ const colorPaint = (p, x)=>{
     regs.forEach((r, i)=>{
         const cx = 5 + rw * (i + 0.5);
         body += `<g transform="translate(${cx} 64)" fill="${keys[i][0][1]}" stroke="${INK}" stroke-width="1.6">${anim('fill', keys[i], T, 'linear')}${(SHAPE[r.shape] ?? SHAPE.circle)(Math.min(22, rw * 0.38))}</g>`;
-        body += txt(cx, 102, cut(r.name, rw - 6, 9), 9);
-        body += txt(cx, 114, r.mix.map((v, j)=>v ? `${[
-                '红',
-                '黄',
-                '蓝',
-                '白'
-            ][j]}${v}` : '').filter(Boolean).join(' '), 7, {
+        const nf = fitWrap(r.name, rw - 6, 17, 9, 6.4, 2);
+        body += lines(cx, nf.lines.length > 1 ? 99 : 102, nf.lines, nf.size);
+        const ink4 = x.lang === 'zh' ? [
+            '红',
+            '黄',
+            '蓝',
+            '白'
+        ] : [
+            'R',
+            'Y',
+            'B',
+            'W'
+        ];
+        body += txt(cx, 114, r.mix.map((v, j)=>v ? `${ink4[j]}${v}` : '').filter(Boolean).join(' '), 7, {
             fill: GREY
         });
     });

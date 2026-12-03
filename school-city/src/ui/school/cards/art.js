@@ -53,6 +53,19 @@ function inLang(v, lang, key = '') {
         ]));
     return v;
 }
+function specIn(spec, lang) {
+    const pairs = spec.pairs;
+    if (lang !== 'en' || spec.kind !== 'memory-flip' || !Array.isArray(pairs)) return inLang(spec, lang);
+    const word = (s)=>typeof s === 'string' && /^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/.test(s);
+    const keep = (a, b)=>typeof a === 'string' && !word(b) ? tr(a, 'en') : a;
+    return {
+        ...inLang(spec, lang),
+        pairs: pairs.map((pr)=>Array.isArray(pr) ? [
+                keep(pr[0], pr[1]),
+                keep(pr[1], pr[0])
+            ] : pr)
+    };
+}
 export function artOf(skill, color, lang) {
     const spec = artSpec(skill.activity);
     let sol = [];
@@ -71,7 +84,7 @@ export function artOf(skill, color, lang) {
     };
     let art;
     try {
-        art = (MOTIFS[spec.kind] ?? fallback)(inLang(spec, lang), x);
+        art = (MOTIFS[spec.kind] ?? fallback)(specIn(spec, lang), x);
     } catch  {
         art = fallback(x);
     }

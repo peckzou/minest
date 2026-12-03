@@ -4,7 +4,7 @@
 // moves, inks mix. Each acts out its own skill's activity (see ./art.ts).
 
 import type { Art, ArtCtx, Motif } from './art';
-import { GLASS, GREY, INK, LEAF, LEAF_DARK, ORANGE, PINK, PURPLE, RED, SAND, SEA, SKY, STONE, WHITE, WOOD, YELLOW, box, fit, ink, short, textWidth, txt } from './ink-art';
+import { GLASS, GREY, INK, LEAF, LEAF_DARK, ORANGE, PINK, PURPLE, RED, SAND, SEA, SKY, STONE, WHITE, WOOD, YELLOW, box, fit, fitWrap, ink, lines as textLines, short, textWidth, txt } from './ink-art';
 import { tr } from '@/school/i18n-en';
 import { anim, draw, esc, pop, show, sparkle, swap, tf, ticker, turn, walk, type Key } from './smil';
 
@@ -574,15 +574,43 @@ const labelDrag: Motif = (p: { diagram: string; spots: { name: string; x: number
   const places = x.sol.filter((a) => a.type === 'place');
   const ts = times(places.length, 1.0, 5.2, 1.0);
   let body = `<g transform="translate(0 0)">${DIAGRAM[p.diagram] ?? `<text x="80" y="70" font-size="40" text-anchor="middle">${esc(x.skill.icon)}</text>`}</g>`;
-  places.forEach((a, k) => {
+  // each tag as wide as its name needs (up to 66); tags on the same row share the room between them
+  const tags = places.map((a) => {
     const s = p.spots[a.spot];
-    if (!s) return;
+    if (!s) return null;
     const sx = 8 + s.x * 144, sy = 6 + s.y * 108;
-    const name = short(s.name, 4);
-    const w = Math.max(24, name.length * 9 + 8);
+    return { s, sx, sy, w: Math.min(66, Math.max(24, textWidth(s.name) * 8.5 + 10)) };
+  });
+  const live = tags.filter((t): t is NonNullable<typeof t> => !!t);
+  for (const t of live) {
+    for (const o of live) {
+      if (o === t || Math.abs(o.sy - t.sy) >= 8) continue;
+      const room = Math.abs(o.sx - t.sx) * 2 - 3; // two tags centred on their spots meet halfway
+      if (room < t.w + o.w) t.w = Math.max(30, Math.min(t.w, room / 2));
+    }
+  }
+  // just above its spot; a tag that would sit on one already placed moves below it (or above, near the bottom)
+  const put: { x: number; y: number; w: number; h: number }[] = [];
+  const over = (a: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number } | undefined =>
+    put.find((b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 1 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + 1);
+  tags.forEach((t, k) => {
+    if (!t) return;
+    const { s, sx, sy, w } = t;
+    const f = fitWrap(s.name, w - 7, 19, 8.5, 6.2, 2);
+    const h = f.lines.length > 1 ? 19 : 13;
     const lx = Math.max(w / 2 + 2, Math.min(158 - w / 2, sx));
+    let ly = Math.max(h / 2 + 2, sy - 4 - h / 2);
+    for (let tries = 0, hit = over({ x: lx, y: ly, w, h }); hit && tries < 4; tries++, hit = over({ x: lx, y: ly, w, h })) {
+      const below = hit.y + (hit.h + h) / 2 + 1;
+      ly = below + h / 2 <= 118 ? below : hit.y - (hit.h + h) / 2 - 1;
+    }
+    put.push({ x: lx, y: ly, w, h });
+    if (Math.abs(ly - (sy - 4 - h / 2)) > 2) {
+      const ey = ly > sy ? ly - h / 2 : ly + h / 2;
+      body += `<line x1="${sx}" y1="${sy}" x2="${lx}" y2="${ey}" stroke="${INK}" stroke-width="1" opacity="0">${anim('opacity', [[0, 0], [ts[k] + 0.5, 0], [ts[k] + 0.55, 0.7]], T, 'linear')}</line>`;
+    }
     body += `<circle cx="${sx}" cy="${sy}" r="2.6" fill="${INK}" opacity="0">${anim('opacity', [[0, 0], [ts[k] + 0.5, 0], [ts[k] + 0.55, 1]], T, 'linear')}</circle>`;
-    body += walk([[0, 80, 140], [ts[k], 80, 140], [ts[k] + 0.55, lx, sy - 10]], T, `${box(-w / 2, -7, w, 13, YELLOW, 6.5, 1.2)}${txt(0, 3, name, 8.5)}`, 'out');
+    body += walk([[0, 80, 140], [ts[k], 80, 140], [ts[k] + 0.55, lx, ly]], T, `${box(-w / 2, -h / 2, w, h, YELLOW, 6.5, 1.2)}${textLines(0, 0, f.lines, f.size)}`, 'out');
   });
   return { body, T, poster: T - 0.9 };
 };

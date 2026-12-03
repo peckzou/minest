@@ -75,6 +75,18 @@ function inLang<V>(v: V, lang: 'zh' | 'en', key = ''): V {
   return v;
 }
 
+/**
+ * The spec in the card's language. A memory pair whose other half is a Latin word (pinyin, or the English word it
+ * teaches: 水 ↔ shuǐ, 猫 ↔ cat) keeps its Chinese: that is what the card is about.
+ */
+function specIn(spec: ActivitySpec, lang: 'zh' | 'en'): ActivitySpec {
+  const pairs = (spec as { pairs?: unknown }).pairs;
+  if (lang !== 'en' || spec.kind !== 'memory-flip' || !Array.isArray(pairs)) return inLang(spec, lang);
+  const word = (s: unknown): boolean => typeof s === 'string' && /^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/.test(s);
+  const keep = (a: unknown, b: unknown): unknown => (typeof a === 'string' && !word(b) ? tr(a, 'en') : a);
+  return { ...inLang(spec, lang), pairs: pairs.map((pr) => (Array.isArray(pr) ? [keep(pr[0], pr[1]), keep(pr[1], pr[0])] : pr)) } as ActivitySpec;
+}
+
 /** The art of one skill, as markup (a whole <svg>), with its loop and poster time. */
 export function artOf(skill: Skill, color: string, lang: 'zh' | 'en'): Art & { svg: string } {
   const spec = artSpec(skill.activity);
@@ -87,7 +99,7 @@ export function artOf(skill: Skill, color: string, lang: 'zh' | 'en'): Art & { s
   const x: ArtCtx = { c: color, tint: lighten(color, 0.72), rnd: rnd(seedOf(skill.id)), lang, skill, sol };
   let art: Art;
   try {
-    art = (MOTIFS[spec.kind] ?? fallback)(inLang(spec, lang), x);
+    art = (MOTIFS[spec.kind] ?? fallback)(specIn(spec, lang), x);
   } catch {
     art = fallback(x);
   }

@@ -59,3 +59,67 @@ export function textWidth(s) {
     return w;
 }
 export const fit = (s, width, max, min = 5)=>Math.max(min, Math.min(max, width / Math.max(1, textWidth(s))));
+export const cut = (s, w, size)=>{
+    if (textWidth(s) * size <= w) return s;
+    let out = '';
+    for (const ch of s){
+        if (textWidth(out + ch + '…') * size > w) break;
+        out += ch;
+    }
+    return `${out}…`;
+};
+export function wrap(s, w, size, max = 2) {
+    const fits = (t)=>textWidth(t) * size <= w;
+    if (fits(s)) return [
+        s
+    ];
+    if (max <= 1) return [
+        cut(s, w, size)
+    ];
+    const cjk = /[⺀-￿]/.test(s) && !/ /.test(s.trim());
+    const parts = cjk ? [
+        ...s
+    ] : s.split(/(?<=[\s-])/);
+    const lines = [];
+    let cur = '';
+    let k = 0;
+    const closing = /^[》」』）)、，。！？：；”’]/;
+    for(; k < parts.length; k++){
+        const part = parts[k];
+        if (cur && !fits((cur + part).trimEnd()) && !(cjk && closing.test(part))) {
+            lines.push(cur.trimEnd());
+            cur = '';
+            if (lines.length === max - 1) break;
+        }
+        cur += part;
+    }
+    const rest = (lines.length === max - 1 ? parts.slice(k).join('') : cur).trim();
+    lines.push(cut(rest, w, size));
+    return lines.filter(Boolean).slice(0, max);
+}
+export function fitWrap(s, w, h, size, min = 5.6, most = 3) {
+    const linesAt = (sz)=>Math.max(1, Math.min(most, Math.floor((h - 1.5) / (sz * 1.1))));
+    for(let sz = size; sz >= min; sz -= 0.25){
+        const lines = wrap(s, w, sz, linesAt(sz));
+        if (!lines.some((l)=>l.endsWith('…') || textWidth(l) * sz > w + 0.5)) return {
+            lines: balanced(s, lines, w, sz),
+            size: sz
+        };
+    }
+    return {
+        lines: wrap(s, w, min, linesAt(min)).map((l)=>cut(l, w, min)),
+        size: min
+    };
+}
+export const lines = (cx, cy, ls, size, attrs = {})=>ls.map((l, i)=>txt(cx, cy + size * 0.36 + (i - (ls.length - 1) / 2) * size * 1.1, l, size, attrs)).join('');
+function balanced(s, ls, w, size) {
+    const chars = [
+        ...s.trim()
+    ];
+    if (ls.length < 2 || / /.test(s.trim()) || !/[⺀-￿]/.test(s)) return ls;
+    const per = Math.ceil(chars.length / ls.length);
+    const out = [];
+    for(let i = 0; i < chars.length; i += per)out.push(chars.slice(i, i + per).join(''));
+    for(let i = 1; i < out.length; i++)while(/^[》」』）)、，。！？：；”’]/.test(out[i]))out[i - 1] += out[i][0], out[i] = out[i].slice(1);
+    return out.length === ls.length && out.every((l)=>l && textWidth(l) * size <= w + 0.5) ? out : ls;
+}
