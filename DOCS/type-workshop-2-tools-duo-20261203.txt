@@ -1,0 +1,39 @@
+Type Workshop 2.0 — the kit's tools in use, and controls a finger can reach (2026-12-03)
+
+Pages: type3d/workshop-2.html, type3d/toolkits-2.js, type3d/craft-setup-2.js.
+type3d/workshop.html (1.0) and type3d/holo-console-2.js are unchanged.
+
+Why the Duo could not work the bench
+- canvas#gl had touch-action:manipulation, so the browser took every touch drag for a pan and sent pointercancel
+  after the first move: the sample sliders, the view and anything else dragged stopped at once. It is now
+  touch-action:none. (Seen in headless Chrome with real touch events: a 160 px drag arrived as one 20 px move.)
+- In the overview at 669 x 951 the tool cart is off the left edge and the palette is cut by the right edge.
+
+What changed
+- The kit on the cart is in use. Its four tools are the station's four controls (TOOL_ROLES: lever, valve, sw,
+  pack). A tap on a tool (toolkits.toolPickables, useKitTool):
+    at the typewriter  the tool is lifted, turned once and put back; the notice names it and what it does
+    at the station     it works its control (the lever's tool latches: tap again to put it down)
+  Whatever works a control (the HUD keys, the keyboard, the knobs, AUTO), the tool that belongs to it flies to the
+  control, strikes twice (the lever's stays while held) and returns: kitToolAt in setCtl. Sounds via onStage:
+  toolout, stroke, toolback. A tap on a wall tray already in use brings the cart to the centre.
+- Tap to centre (touch only, centreFirst): the first tap on a control whose zone is not centred brings that zone to
+  the centre; the next tap works it. Zones: setup, mode, palette, tools, plus two new ones, kit (工具车, also on the
+  bar) and station (制作台, during work only; the eye stands to the typist's right, he is in front of the panel).
+  A mouse works controls directly as before.
+- The camera glides between zones (cam.zL / cam.zE follow the zone, cam.zw is timed) instead of jumping when one
+  zone replaces another; a ring of light opens where it settles. Drag turns of the view are eased (lookS), reach
+  +-2.2 rad round a centred zone, and two fingers pinch to zoom.
+- The palette sits on a swivel stand: drag it to turn it (with a fling), tap a well to take the colour (the colour
+  is taken on release, so a drag never picks one).
+- The setup's commit lever is longer and is pulled: drag it down through its gate (LEVER_DRAG_PX), release past
+  LEVER_COMMIT to commit; a tap still commits. Throw 1.65 rad (was 0.9). The station's lever, switch and pack lever
+  throw 1.9 / 1.6 / 1.9 rad (were 1.4 / 1.1 / 1.4).
+
+Checks
+- node tests/type-workshop/workshop-2.test.cjs (usePose / useStrokes, TOOL_ZH, leverPull, touch-action, zones)
+- Headless Chrome (SwiftShader) at 669 x 951 with touch events: first tap centres, second works; palette drag spins
+  (1.8 rad for 160 px) and a tap picks; lever drag commits step 1; view drag turns; at the station a tap on a knob
+  and on a tool sets the control and sends the tool. 1280 x 800 with a mouse: direct clicks work. Wood and holo
+  rooms load without errors. `?dtmax=0.5&q=light` keeps a slow machine near real time.
+- Not checked: a real Duo, pinch zoom (no two-finger test), sound.

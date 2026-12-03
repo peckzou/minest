@@ -3,7 +3,10 @@
    left of the console, three rows of five; tap a tray and that craft is the one in hand (ctx.choose). `pickables`
    are the trays' hit plates; hover(id) lifts the tray under the pointer.
    Arriving at the cart is an assembly in stages (DOCK): the tray seats in its rail, the four tools drop into place one
-   by one, four clamps close, the lock lamp goes green. ctx.onStage(name, i) is called at each stage, for the sound. */
+   by one, four clamps close, the lock lamp goes green. ctx.onStage(name, i) is called at each stage, for the sound.
+   Once locked, the four tools are in use (2026-12-03): each is one of the station's four controls (TOOL_ROLES).
+   `toolPickables` are their hit boxes on the cart; use(i, target, opts) lifts tool i out of the tray, carries it to a
+   point in the room, works there (two strokes, or for as long as it is held) and brings it back. */
 import { KITS, TOOL_NAMES } from './toolkits.js';
 export { KITS, TOOL_NAMES };
 export const WALL = { x: -4.82, y: 1.98, z: -1.35, cols: 5, colW: 0.58, rowH: 0.64 };
@@ -12,6 +15,17 @@ export function dockStages(a, b) {      // the stages passed going from a to b (
   const out = [], add = (at, name, i) => { if (a < at && b >= at) out.push([name, i]); };
   add(DOCK.seat, 'seat'); for (let i = 0; i < 4; i++) add(DOCK.tool0 + i * DOCK.toolGap, 'tool', i); add(DOCK.clamp, 'clamp'); add(DOCK.lock, 'lock'); return out;
 }
+/* a tool in use: the tray's four tools are the station's four controls, in this order */
+export const TOOL_ROLES = ['lever', 'valve', 'sw', 'pack'];
+export const TOOL_ZH = { torch: '喷灯', tubes: '玻璃管', pliers: '钳子', bulb: '灯泡', spool: '线轴', nozzle: '喷嘴', spatula: '刮刀', calipers: '卡尺', mallet: '木槌', chisel: '凿子', gouge: '圆凿', saw: '锯',
+  screwdriver: '螺丝刀', coil: '线圈', mould: '模具', ladle: '长勺', bottle: '色瓶', blocks: '积木', ruler: '直尺', brush: '毛刷', trowel: '抹刀', bricks: '砖块', level: '水平尺', hammer: '铁锤', pick: '冰锥',
+  tongs: '夹钳', point: '尖錾', stylus: '刻笔', leaf: '金箔', can: '喷壶', shears: '园艺剪', pot: '花盆', knife: '裁刀', cards: '卡纸', pipe: '吹管', sphere: '水晶球', block: '玻璃坯', cloth: '抛光布', wheel: '砂轮' };
+export const USE = { out: 0.3, work: 0.7, secs: 1.5, strokes: 2 };      // fractions of the time: carried out, working, carried back
+export function usePose(u) {      // where a tool in use is: travel 0 (in its tray) … 1 (at the work), and how far into a stroke
+  const c = x => x < 0 ? 0 : x > 1 ? 1 : x, s = x => x * x * (3 - 2 * x), w = c((u - USE.out) / (USE.work - USE.out)), working = u >= USE.out && u < USE.work;
+  return { travel: s(c(u / USE.out)) * (1 - s(c((u - USE.work) / (1 - USE.work)))), work: working ? w : 0, strike: working ? Math.abs(Math.sin(w * Math.PI * USE.strokes)) : 0 };
+}
+export function useStrokes(a, b) { let n = 0; for (let k = 0; k < USE.strokes; k++) { const at = USE.out + (USE.work - USE.out) * (k + 0.5) / USE.strokes; if (a < at && b >= at) n++; } return n; }      // strokes landed going from a to b
 export function slotOf(i) { const c = i % WALL.cols, r = Math.floor(i / WALL.cols); return { x: WALL.x + (c - (WALL.cols - 1) / 2) * WALL.colW, y: WALL.y + (1 - r) * WALL.rowH }; }
 
 export function installToolkits(ctx) {
@@ -106,6 +120,42 @@ export function installToolkits(ctx) {
   const lampMat = new THREE.MeshStandardMaterial({ color: 0x1a0a06, emissive: 0xff3b1c, emissiveIntensity: 0.5, roughness: 0.3 });
   mesh(new THREE.SphereGeometry(0.016, 12, 10), lampMat, dock, 0, TH / 2 + 0.035, 0.02); mesh(B(0.09, 0.03, 0.02), M.iron, dock, 0, TH / 2 + 0.035, 0);
   const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, back = x => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };      // a small overshoot
+  /* the tools on the cart can be taken up: a hit box over each, and the tray's own plate behind them */
+  const TOOL_AT = i => V((i - 1.5) * 0.132, 0.035, 0.03), toolPickables = [];
+  for (let i = 0; i < 4; i++) { const h = mesh(B(0.128, 0.44, 0.15), hitMat, dock, (i - 1.5) * 0.132, 0.03, 0.08); h.userData.kitTool = i; toolPickables.push(h); }
+  { const h = mesh(B(TW + 0.06, TH + 0.06, 0.04), hitMat, dock, 0, 0, 0.0); h.userData.kitTray = true; toolPickables.push(h); }
+  const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.2, 1.7), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const glows = [0, 1, 2, 3].map(i => mesh(new THREE.PlaneGeometry(0.118, 0.4), glowMat.clone(), dock, (i - 1.5) * 0.132, 0.035, 0.012));
+  const uses = [null, null, null, null], lift = [0, 0, 0, 0]; let hotTool = -1, clock = 0;
+  const _a = V(), _b = V(), _up = V(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qi = new THREE.Quaternion(), UPY = V(0, 1, 0);
+  function settle(k, i) { const t = k.g.userData.tools[i]; t.position.copy(TOOL_AT(i)); t.quaternion.identity(); t.scale.setScalar(1); uses[i] = null; }
+  function use(i, target, o = {}) {
+    if (!docked || docked.d < 1 || !(i >= 0 && i < 4) || !target) return false;
+    const u = uses[i];
+    if (u && u.u < USE.work) { u.target.copy(target); u.hold = !!o.hold; u.inspect = !!o.inspect; return true; }      // already out: go on from where it is
+    uses[i] = { u: 0, k: docked, target: target.clone(), hold: !!o.hold, inspect: !!o.inspect }; say('toolout', i); return true;
+  }
+  function release(i) { const u = uses[i]; if (u) u.hold = false; }
+  function updateUses(dt, dk) {
+    clock += dt;
+    for (let i = 0; i < 4; i++) {
+      const u = uses[i], on = dk && dk.d === 1;
+      const want = on && !u && i === hotTool ? 1 : 0; lift[i] += (want - lift[i]) * (reduce ? 1 : 1 - Math.exp(-dt * 18));
+      glows[i].material.opacity = on ? 0.05 + 0.04 * Math.sin(clock * 2.4 - i * 0.7) + 0.3 * lift[i] + (u ? 0.25 : 0) : 0;
+      if (!u) { if (on) { const t = dk.g.userData.tools[i]; t.position.z = 0.03 + 0.045 * lift[i]; t.scale.setScalar(1 + 0.1 * lift[i]); } continue; }
+      if (u.k !== dk || !on) { settle(u.k, i); continue; }      // the craft changed under it: back in its tray at once
+      const u0 = u.u, mid = (USE.out + USE.work) / 2; u.u = reduce && !u.hold ? 1 : Math.min(1, u.u + dt / USE.secs);
+      if (u.hold && u.u > mid) { u.u = mid; u.held = (u.held || 0) + dt; } else if (!u.inspect) for (let n = useStrokes(u0, u.u); n > 0; n--) say('stroke', i);
+      if (u.u >= 1) { settle(dk, i); say('toolback', i); continue; }
+      const t = dk.g.userData.tools[i], P = usePose(u.u), g = dk.g, strike = u.hold && u.held ? 0.5 + 0.5 * Math.sin(u.held * 9) : P.strike;
+      g.updateMatrixWorld(); _a.copy(TOOL_AT(i)); _b.copy(u.target); g.worldToLocal(_b); _qi.copy(g.quaternion).invert(); _up.copy(UPY).applyQuaternion(_qi);
+      t.position.lerpVectors(_a, _b, P.travel).addScaledVector(_up, Math.sin(Math.PI * P.travel) * 0.22 + (u.inspect ? 0 : -0.05 * strike * P.travel));
+      /* at the work the tool stands tip down over the control and strikes; shown to the eye it stands upright and turns once */
+      if (u.inspect) _qa.setFromAxisAngle(UPY, P.work * Math.PI * 2 + 0.4);
+      else { _qa.setFromEuler(new THREE.Euler(Math.PI - 0.55 + 0.5 * strike, 0.5, 0, 'YXZ')); }
+      _qb.copy(_qi).multiply(_qa); t.quaternion.identity().slerp(_qb, P.travel); t.scale.setScalar(1 + (u.inspect ? 0.6 : 0.35) * P.travel);
+    }
+  }
   let quiet = true, docked = null, clampA = 0;
   const say = (name, i) => { if (!quiet && onStage) onStage(name, i); };
   const _p = V(), _q = new THREE.Quaternion();
@@ -127,7 +177,7 @@ export function installToolkits(ctx) {
       k.t = reduce ? to : Math.max(0, Math.min(1, k.t + (to ? dt : -dt) / 1.4));
       pose(k, to);
     }
-    docked = dk;
+    docked = dk; updateUses(dt, dk);
     const wantC = dk && dk.d >= DOCK.clamp ? 1 : 0; clampA += (wantC - clampA) * (reduce ? 1 : 1 - Math.exp(-dt * 26));
     for (const c of clamps) c.pv.rotation.y = c.sx * 1.25 * (1 - clampA);
     const locked = dk && dk.d === 1; lampMat.emissive.setHex(locked ? 0x35ff7a : 0xff3b1c); lampMat.emissiveIntensity = locked ? 2.2 : 0.5;
@@ -140,5 +190,5 @@ export function installToolkits(ctx) {
     if (to && k.t === 1) g.position.addScaledVector(_p.set(0, 0, 1).applyQuaternion(restQ), 0.07 * seat);
     g.userData.tools.forEach((t, i) => { const up = to ? cl(k.t * 3) * (1 - back(cl((k.d - DOCK.tool0 - i * DOCK.toolGap) / 0.09))) : 0; t.position.z = 0.03 + 0.085 * up; t.rotation.z = 0.22 * up * (i % 2 ? -1 : 1); });
   }
-  return { update, pickables, hover(id) { hovered = id || null; }, get hovered() { return hovered; }, get dock() { return docked ? { id: docked.id, d: +docked.d.toFixed(2), locked: docked.d === 1 } : null; }, get state() { const on = trays.filter(k => k.t === 1).map(k => k.id); return { trays: trays.length, craft: craft(), onCart: on, moving: trays.some(k => k.t > 0 && k.t < 1) }; } };
+  return { update, pickables, toolPickables, use, release, using: i => !!uses[i], hoverTool(i) { hotTool = i >= 0 ? i : -1; }, cart: rest, hover(id) { hovered = id || null; }, get hovered() { return hovered; }, get dock() { return docked ? { id: docked.id, d: +docked.d.toFixed(2), locked: docked.d === 1 } : null; }, get state() { const on = trays.filter(k => k.t === 1).map(k => k.id); return { trays: trays.length, craft: craft(), onCart: on, moving: trays.some(k => k.t > 0 && k.t < 1) }; } };
 }

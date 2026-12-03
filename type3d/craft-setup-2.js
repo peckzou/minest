@@ -29,6 +29,9 @@ export function materialsFor(mode) { return (BASE[mode] || FALLBACK).map(([id, z
 export function clampIndex(i, n) { return Math.max(0, Math.min(n - 1, i)); }
 export function newSetup(mode = 'neon') { return { mode, step: 0, material: materialsFor(mode)[0].id, font: FONT_FACES[0].id, color: null, ready: false }; }
 export function advanceSetup(s) { if (s.ready) return s; s.step++; if (s.step >= 3) { s.step = 3; s.ready = true; } return s; }
+/* the commit lever: its throw (radians, at rest → pulled home), the drag that pulls it home, and how far counts as pulled */
+export const LEVER_THROW = [-0.5, 1.15], LEVER_DRAG_PX = 120, LEVER_COMMIT = 0.6;
+export function leverPull(dy) { return Math.max(0, Math.min(1, dy / LEVER_DRAG_PX)); }
 export function getCraftMaterial(mode, id) { const list = materialsFor(mode); return list.find(x => x.id === id) || list[0]; }
 export function getFontFace(id) { return FONT_FACES.find(x => x.id === id) || FONT_FACES[0]; }
 
@@ -45,7 +48,7 @@ export function installCraftSetup(ctx) {
   // Four physical step gates, each has a rail lamp. Step 4 is the craft-specific machine already in the room.
   const lamps = [];
   for (let i = 0; i < 4; i++) { const x = -0.48 + i * 0.32; mesh(C(0.055, 0.018, 20), M.iron, root, x, 0.085, 0.27); const l = mesh(new THREE.TorusGeometry(0.052, 0.008, 7, 24), cyan.clone(), root, x, 0.1, 0.27); l.rotation.x = Math.PI / 2; lamps.push(l); }
-  const materialRoot = new THREE.Group(), fontRoot = new THREE.Group(); root.add(materialRoot, fontRoot); materialRoot.position.set(0, 0.12, 0.02); fontRoot.position.copy(materialRoot.position);
+  const materialRoot = new THREE.Group(), fontRoot = new THREE.Group(); root.add(materialRoot, fontRoot); materialRoot.position.set(-0.13, 0.12, 0.02); fontRoot.position.copy(materialRoot.position);
   const matItems = [], fontItems = [];
   function sample(item, i, parent, isFont) {
     const g = new THREE.Group(); parent.add(g); const m = std({ color: item.color || 0xd6e5e8, roughness: isFont ? 0.28 : 0.44, metalness: isFont ? 0.7 : 0.38, envMapIntensity: 1.1 });
@@ -58,21 +61,23 @@ export function installCraftSetup(ctx) {
   function buildMaterials() { clear(materialRoot, matItems); materialsFor(state.mode).forEach((m,i)=>matItems.push(sample(m,i,materialRoot,false))); }
   FONT_FACES.forEach((f,i)=>fontItems.push(sample(f,i,fontRoot,true)));
   // Real commit lever beside the slider.
-  const leverPivot = new THREE.Group(); leverPivot.position.set(0.62,0.12,0.05); root.add(leverPivot); mesh(C(.025,.18,12),M.steel,leverPivot,0,.09,0); mesh(new THREE.SphereGeometry(.045,14,10),M.brass,leverPivot,0,.2,0);
-  const confirmHit=mesh(B(.18,.32,.2),hitMat,root,.62,.19,.05); confirmHit.userData.setupConfirm=true;
-  const pickables=[confirmHit], state=newSetup(mode()), index={material:0,font:0}, target={material:0,font:0}; let drag=null, leverKick=0;
+  const leverPivot = new THREE.Group(); leverPivot.position.set(0.62,0.12,0.05); root.add(leverPivot); mesh(C(.022,.3,12),M.steel,leverPivot,0,.15,0); mesh(new THREE.SphereGeometry(.058,16,12),M.brass,leverPivot,0,.33,0);
+  mesh(B(.11,.05,.2),M.iron,root,.62,.105,.07); for(const sx of[-1,1]) mesh(B(.012,.07,.2),M.brass,root,.62+sx*.05,.125,.07);      // the gate the lever travels in
+  const confirmHit=mesh(B(.24,.5,.42),hitMat,root,.62,.3,.12); confirmHit.userData.setupConfirm=true;
+  const pickables=[confirmHit], state=newSetup(mode()), index={material:0,font:0}, target={material:0,font:0}; let drag=null, leverKick=0, pull=0, pullS=0;
   // Only the samples of the step in hand can be picked: the hidden set sits in the same place.
   function rebuildPicks(){pickables.length=1;const k=activeKind();(k==='material'?matItems:k==='font'?fontItems:[]).forEach(x=>pickables.push(x.hit));}
   function drawTitle(){const x=titleC.getContext('2d'), names=['01 MATERIAL · 拖动选材','02 TYPEFACE · 拖动选字体','03 COLOR · 去调色盘取色','04 FABRICATE · 实物机器制作'];x.clearRect(0,0,768,128);x.fillStyle='#11202a';x.fillRect(0,0,768,128);x.strokeStyle='#42d7ff';x.lineWidth=5;x.strokeRect(4,4,760,120);x.fillStyle='#dff8ff';x.font='700 30px ui-monospace,Menlo,monospace';x.fillText(names[state.step],32,52);x.fillStyle='#ffb24e';x.font='600 21px ui-monospace,Menlo,monospace';const val=state.step===0?getCraftMaterial(state.mode,state.material).zh:state.step===1?getFontFace(state.font).zh:state.step===2?(state.color||'等待取色'):'READY';x.fillText(val,32,91);titleT.needsUpdate=true;}
   function begin(id){Object.assign(state,newSetup(id));index.material=index.font=0;target.material=target.font=0;buildMaterials();rebuildPicks();drawTitle();sync();return state;}
   function activeKind(){return state.step===0?'material':state.step===1?'font':null;}
   function sync(){rebuildPicks();materialRoot.visible=state.step===0;fontRoot.visible=state.step===1;for(let i=0;i<4;i++){lamps[i].material.opacity=i<state.step||state.ready?1:i===state.step?.72:.14;} if(onChange)onChange({...state});}
-  function commit(){if(state.step>1||state.ready)return false;leverKick=1;const k=activeKind();if(k==='material')state.material=materialsFor(state.mode)[index.material].id;else state.font=FONT_FACES[index.font].id;advanceSetup(state);drawTitle();sync();if(onAdvance)onAdvance({...state});return true;}
+  function commit(){if(state.step>1||state.ready)return false;leverKick=Math.max(leverKick,1.6);const k=activeKind();if(k==='material')state.material=materialsFor(state.mode)[index.material].id;else state.font=FONT_FACES[index.font].id;advanceSetup(state);drawTitle();sync();if(onAdvance)onAdvance({...state});return true;}
   function cycle(dir){const k=activeKind();if(!k)return false;const n=(k==='material'?materialsFor(state.mode):FONT_FACES).length;index[k]=(index[k]+dir+n)%n;if(k==='material')state.material=materialsFor(state.mode)[index[k]].id;else state.font=FONT_FACES[index[k]].id;drawTitle();sync();return true;}
   function chooseColor(hex){if(state.step!==2||!hex)return false;state.color=hex;advanceSetup(state);drawTitle();sync();if(onAdvance)onAdvance({...state});return true;}
-  function pointerDown(hit,x){const u=hit&&hit.userData;if(u&&u.setupConfirm)return commit();if(!u||!u.setupItem||u.setupItem.kind!==activeKind())return false;drag={kind:u.setupItem.kind,x0:x,start:target[u.setupItem.kind]};return true;}
-  function pointerMove(x){if(!drag)return false;const list=drag.kind==='material'?materialsFor(state.mode):FONT_FACES;target[drag.kind]=Math.max(0,Math.min(list.length-1,drag.start-(x-drag.x0)/70));return true;}
-  function pointerUp(){if(!drag)return false;const k=drag.kind;index[k]=Math.round(target[k]);target[k]=index[k];if(k==='material')state.material=materialsFor(state.mode)[index[k]].id;else state.font=FONT_FACES[index[k]].id;drag=null;drawTitle();sync();return true;}
+  /* the lever is pulled, not tapped: drag it down through its gate; past LEVER_COMMIT of the throw it commits on release (a plain tap still works) */
+  function pointerDown(hit,x,y=0){const u=hit&&hit.userData;if(u&&u.setupConfirm){if(state.step>1||state.ready)return false;drag={kind:'lever',y0:y,x0:x,moved:false};pull=0;return true;}if(!u||!u.setupItem||u.setupItem.kind!==activeKind())return false;drag={kind:u.setupItem.kind,x0:x,start:target[u.setupItem.kind]};return true;}
+  function pointerMove(x,y=0){if(!drag)return false;if(drag.kind==='lever'){const d=y-drag.y0;if(Math.abs(d)>6)drag.moved=true;pull=leverPull(d);return true;}const list=drag.kind==='material'?materialsFor(state.mode):FONT_FACES;target[drag.kind]=Math.max(0,Math.min(list.length-1,drag.start-(x-drag.x0)/70));return true;}
+  function pointerUp(cancel){if(!drag)return false;const k=drag.kind;if(k==='lever'){const go=!cancel&&(!drag.moved||pull>=LEVER_COMMIT);drag=null;if(go){leverKick=Math.max(1,pull);pull=0;return commit();}pull=0;return true;}index[k]=Math.round(target[k]);target[k]=index[k];if(k==='material')state.material=materialsFor(state.mode)[index[k]].id;else state.font=FONT_FACES[index[k]].id;drag=null;drawTitle();sync();return true;}
   begin(state.mode);
-  return {root,pickables,state,begin,commit,cycle,chooseColor,pointerDown,pointerMove,pointerUp,get dragging(){return!!drag;},update(dt,time){for(const [kind,arr,group] of [['material',matItems,materialRoot],['font',fontItems,fontRoot]]){const a=kind==='material'?index.material:index.font;target[kind]+=(a-target[kind])*(drag&&drag.kind===kind?0:1-Math.exp(-dt*12));arr.forEach((o,i)=>{const d=i-target[kind],focus=Math.max(0,1-Math.abs(d));o.g.position.set(d*.27,focus*.055,Math.abs(d)*-.035);o.g.rotation.y=-d*.22;o.g.scale.setScalar(.82+focus*.26);});}leverKick*=Math.exp(-dt*8);leverPivot.rotation.x=-.35+leverKick*.9;title.material.emissiveIntensity=.35+(state.ready?.35:Math.sin(time*3)*.08);}};
+  return {root,pickables,state,begin,commit,get pull(){return pull;},cycle,chooseColor,pointerDown,pointerMove,pointerUp,get dragging(){return!!drag;},update(dt,time){for(const [kind,arr,group] of [['material',matItems,materialRoot],['font',fontItems,fontRoot]]){const a=kind==='material'?index.material:index.font;target[kind]+=(a-target[kind])*(drag&&drag.kind===kind?0:1-Math.exp(-dt*12));arr.forEach((o,i)=>{const d=i-target[kind],focus=Math.max(0,1-Math.abs(d));o.g.position.set(d*.27,focus*.055,Math.abs(d)*-.035);o.g.rotation.y=-d*.22;o.g.scale.setScalar(.82+focus*.26);});}leverKick*=Math.exp(-dt*5);pullS+=(Math.max(pull,Math.min(1,leverKick))-pullS)*(reduce?1:1-Math.exp(-dt*(drag?30:14)));leverPivot.rotation.x=LEVER_THROW[0]+(LEVER_THROW[1]-LEVER_THROW[0])*pullS;title.material.emissiveIntensity=.35+(state.ready?.35:Math.sin(time*3)*.08);}};
 }
