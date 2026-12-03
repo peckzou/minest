@@ -130,6 +130,93 @@ body.v2 { background: radial-gradient(ellipse 90% 80% at 24% 0%, #4a3829 0%, #2a
 .v2 #sh-ec6 .e6-pp-auto.e6-note .e6-paper { background: linear-gradient(180deg, #fdf0a6, #fbe98c); }
 .v2 #sh-ec6 .e6-note textarea { font-size: 15px; line-height: 1.4; }
 
+/* ══ Study stationery (2026-12-02): the same look as the board on the study wall — ivory card stock with a ruled border,
+   serif type, muted inks (claret · navy · forest · ochre · plum), brass tacks, engraved subject marks instead of emoji ══ */
+.v2 { --paper: #f5efe2; --ink: #2a2420; --lead: #7a6e60; --claret: #7a2a2a; --brass: #b08d4a;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", "STSong", serif; }
+.v2 #sh-ec6 { font-family: var(--serif); color: var(--ink); }
+.v2 #sh-ec6 .e6-paper, .v2 #sh-ec6 .e6-prog div, .v2 #sh-ec6 .e6-cal, .v2 #sh-ec6 .e6-ttl, .v2 #sh-ec6 .e6-words .e6-card {
+  background-color: var(--paper); border-radius: 1px;
+  background-image: repeating-linear-gradient(180deg, rgba(130,105,70,.035) 0 1px, transparent 1px 5px), linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%, rgba(70,50,25,.06));
+  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6px rgba(122,42,42,.32), inset 0 0 0 8px var(--paper), inset 0 0 0 9px rgba(122,42,42,.13),
+    0 1px 1px rgba(0,0,0,.18), 2px 6px 10px rgba(28,16,6,.26), 6px 16px 26px rgba(28,16,6,.2); }
+/* brass tacks for every default pin */
+.v2 #sh-ec6 .e6-pin { width: 14px; height: 14px; margin-left: -7px; top: -6px;
+  background: radial-gradient(circle at 34% 30%, #fff3c8 0 8%, #d8b867 30%, #8a6a2a 72%, #4a3510 100%) !important; box-shadow: 3px 5px 4px rgba(0,0,0,.38), inset 0 0 0 .5px rgba(60,40,10,.5); }
+/* title */
+.v2 #sh-ec6 .e6-ttl { background-image: repeating-linear-gradient(180deg, rgba(130,105,70,.035) 0 1px, transparent 1px 5px); padding: 0 20px 0 22px; }
+.v2 #sh-ec6 .e6-ttl b { font: 400 28px/1.05 var(--serif); letter-spacing: .01em; }
+.v2 #sh-ec6 .e6-ttl > span { font: italic 400 12.5px/1.3 var(--serif); color: var(--lead); }
+.v2 #sh-ec6 .v2-days i { font: 600 8.5px/19px var(--serif); letter-spacing: .04em; color: var(--lead); box-shadow: inset 0 0 0 1px rgba(42,36,32,.3); }
+.v2 #sh-ec6 .v2-days i.on { background: var(--claret); color: #f5efe2; }
+.v2 #sh-ec6 .v2-days i.now { box-shadow: inset 0 0 0 1.2px var(--claret); color: var(--claret); }
+.v2 #sh-ec6 .v2-days i.now.on { color: #f5efe2; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--claret); }
+.v2 #sh-ec6 .v2-week small { font: italic 400 11px/1.2 var(--serif); letter-spacing: 0; }
+/* progress: ring over label, three narrow columns */
+.v2 #sh-ec6 .e6-prog div { padding: 6px 2px 5px; flex-direction: column; justify-content: center; gap: 4px; text-align: center; }
+.v2 #sh-ec6 .e6-prog .v2-rw { width: 38px; height: 38px; }
+.v2 #sh-ec6 .v2-rw b { font: 400 13px/1 var(--serif); color: var(--ink); }
+.v2 #sh-ec6 .e6-prog small { font: 600 7.5px/1.15 var(--serif); letter-spacing: .1em; white-space: nowrap !important; text-transform: uppercase; color: var(--lead); }
+/* countdown */
+.v2 #sh-ec6 .e6-cal { box-shadow: 0 1px 1px rgba(0,0,0,.18), 2px 6px 10px rgba(28,16,6,.26), 6px 16px 26px rgba(28,16,6,.2); }
+.v2 #sh-ec6 .e6-cal .e6-top { background: var(--claret); color: #f1e4cc; font: 600 10px/1.2 var(--serif); letter-spacing: .3em; text-transform: uppercase; }
+.v2 #sh-ec6 .e6-cal .e6-top::before, .v2 #sh-ec6 .e6-cal .e6-top::after { background: radial-gradient(circle at 34% 30%, #fff3c8 0 8%, #d8b867 30%, #8a6a2a 72%, #4a3510); box-shadow: 1px 2px 2px rgba(0,0,0,.35); }
+.v2 #sh-ec6 .e6-cal .e6-n { font: 400 56px/1 var(--serif); color: var(--ink); }
+.v2 #sh-ec6 .e6-cal.v2-soon .e6-n, .v2 #sh-ec6 .e6-cal.v2-now .e6-n { color: var(--claret); }
+.v2 #sh-ec6 .e6-cal .e6-u, .v2 #sh-ec6 .v2-wk { font: italic 400 12px/1.3 var(--serif); color: var(--lead); }
+.v2 #sh-ec6 .e6-cal .e6-d { font: 600 9.5px/1.2 var(--serif); letter-spacing: .16em; color: var(--lead); border-top: 1px solid rgba(122,42,42,.25); }
+/* the five charts: index cards */
+.v2 #sh-ec6 .e6-pc[data-p="chart:ela"] { --ac: #2e4a6b; } .v2 #sh-ec6 .e6-pc[data-p="chart:math"] { --ac: #7a2a2a; } .v2 #sh-ec6 .e6-pc[data-p="chart:sci"] { --ac: #3f5f45; }
+.v2 #sh-ec6 .e6-pc[data-p="chart:ss"] { --ac: #8a6a2a; } .v2 #sh-ec6 .e6-pc[data-p="chart:other"] { --ac: #5e4466; } .v2 #sh-ec6 .e6-pc[data-p^="pin:"] { --ac: #8a6a2a; }
+.v2 #sh-ec6 .e6-chart .e6-paper { text-align: center; box-shadow: inset 0 0 0 7px var(--paper), inset 0 0 0 8px rgba(42,36,32,.16), 0 1px 1px rgba(0,0,0,.18), 2px 6px 10px rgba(28,16,6,.26), 6px 16px 26px rgba(28,16,6,.2); }
+.v2 #sh-ec6 .e6-chart .e6-band { height: 4px !important; }
+.v2 #sh-ec6 .e6-chart .e6-sub { justify-content: center; position: relative; padding: 14px 12px 2px; font: 700 9.5px/1.25 var(--serif) !important; letter-spacing: .18em; text-transform: uppercase; }
+.v2 #sh-ec6 .e6-chart .e6-st { position: absolute; right: 0; left: 0; bottom: -1px; top: auto; display: none; }
+.v2 #sh-ec6 .e6-chart .e6-art { margin: 6px auto 4px; width: 58px; height: 58px; min-height: 0; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(42,36,32,.03); box-shadow: inset 0 0 0 1px currentColor, inset 0 0 0 4px var(--paper), inset 0 0 0 4.7px currentColor; opacity: .85; font-size: 0; }
+.v2 #sh-ec6 .e6-chart .e6-art[style*="background-image"] { width: auto; height: auto; min-height: 46px; margin: 6px 12px 4px; border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(42,36,32,.15); opacity: 1; }
+.v2 #sh-ec6 .e6-mk { width: 34px; height: 34px; }
+.v2 #sh-ec6 .e6-chart h5 { margin: 6px 12px 2px; font: 400 15.5px/1.2 var(--serif); color: var(--ink); }
+.v2 #sh-ec6 .e6-chart h5::after { content: ""; display: block; width: 26px; height: 1px; margin: 6px auto 0; background: rgba(122,42,42,.4); }
+.v2 #sh-ec6 .e6-chart p { margin: 3px 12px 0; font: 400 11.5px/1.45 var(--serif); color: #5a5046; }
+.v2 #sh-ec6 .e6-chart .e6-acts { padding: 6px 12px 12px; gap: 8px; }
+.v2 #sh-ec6 .e6-chart .e6-acts button { border-radius: 2px; background: transparent; border: 1px solid rgba(42,36,32,.22); color: var(--lead); font: 600 9.5px/1.2 var(--serif); letter-spacing: .12em; padding: 6px 2px; }
+.v2 #sh-ec6 .e6-chart .e6-acts button[data-a="master"] { border-color: var(--ac); color: var(--ac); }
+.v2 #sh-ec6 .e6-chart.e6-done .e6-paper::after { content: "MASTERED"; border-radius: 50%; width: 74px; height: 74px; padding: 0; display: flex; align-items: center; justify-content: center;
+  border: 2px double var(--ac); font: 700 9.5px/1 var(--serif); letter-spacing: .1em; background: none; opacity: .72; top: 25%; left: 78%; width: 62px; height: 62px; font-size: 8.5px; transform: translate(-50%, -50%) rotate(-16deg); background: rgba(245,239,226,.6); }
+/* Today's Big Three: a ruled notepad with a claret margin */
+.v2 #sh-ec6 .e6-b3 .e6-paper { padding: 10px 16px 8px 18px; background-color: #f7f2e6;
+  background-image: linear-gradient(90deg, transparent 0 40px, rgba(122,42,42,.4) 40px 41px, transparent 41px), repeating-linear-gradient(180deg, transparent 0 41px, rgba(70,90,110,.16) 41px 42px);
+  background-position: 0 0, 0 8px; }
+.v2 #sh-ec6 .e6-b3 h4 { font: italic 400 19px/1.2 var(--serif); color: var(--ink); border-bottom: 3px double rgba(122,42,42,.4); padding-bottom: 5px; }
+.v2 #sh-ec6 .e6-b3 h4 small { font: 600 9.5px/1 var(--serif); font-style: normal; letter-spacing: .16em; color: var(--lead); }
+.v2 #sh-ec6 .e6-b3 .e6-row .e6-n { color: var(--claret); font: italic 400 15px/1 var(--serif); }
+.v2 #sh-ec6 .e6-b3 .e6-row input[type=checkbox] { border-radius: 2px; width: 17px; height: 17px; border-color: rgba(42,36,32,.5); background: transparent; }
+.v2 #sh-ec6 .e6-b3 .e6-row input[type=checkbox]:checked { background: var(--claret); border-color: var(--claret); }
+.v2 #sh-ec6 .e6-b3 .e6-row input[type=checkbox]:checked::after { left: 5px; top: 1.5px; }
+.v2 #sh-ec6 .e6-b3 .e6-row input[type=text] { font: 400 17px/1.3 "Snell Roundhand", "Bradley Hand", "Kaiti SC", "STKaiti", cursive; color: #2e2a3a; }
+.v2 #sh-ec6 .e6-b3 .e6-row input[type=text]::placeholder { font: italic 400 13px/1.3 var(--serif); color: rgba(42,36,32,.38); }
+.v2 #sh-ec6 .e6-b3 .e6-src { font: italic 400 11px/1.3 var(--serif); color: var(--lead); }
+/* Today's Words: a flash card */
+.v2 #sh-ec6 .e6-words .e6-card .e6-k { font: 600 9px/1 var(--serif); letter-spacing: .24em; text-transform: uppercase; }
+.v2 #sh-ec6 .e6-words .e6-card .e6-cnt { font: italic 400 11px/1.2 var(--serif); color: var(--lead); }
+.v2 #sh-ec6 .e6-words .e6-card .e6-w { font: 400 30px/1.1 var(--serif); color: var(--ink); }
+.v2 #sh-ec6 .e6-words .e6-card .e6-m { font: 400 14px/1.4 var(--serif); color: #5a5046; }
+.v2 #sh-ec6 .e6-words .e6-card .e6-src { font: italic 400 12px/1.3 var(--serif); color: var(--claret); }
+.v2 #sh-ec6 .e6-words .e6-back { background: #ece4d3; box-shadow: 2px 6px 10px rgba(28,16,6,.22); }
+.v2 #sh-ec6 .v2-wb button { border-radius: 2px; background: transparent; font: 600 10px/1.2 var(--serif); letter-spacing: .12em; border-color: rgba(42,36,32,.22); color: var(--lead); }
+.v2 #sh-ec6 .v2-wb button[data-v2="known"] { border-color: #3f5f45; color: #3f5f45; }
+.v2 #sh-ec6 .v2-wb button[data-v2="known"]:active { background: #3f5f45; color: #f5efe2; }
+/* the note: a memorandum slip, not a yellow sticky */
+.v2 #sh-ec6 .e6-note .e6-paper, .v2 #sh-ec6 .e6-pp-auto.e6-note .e6-paper { padding: 30px 16px 10px; border-radius: 1px; background-color: #f4ecd6;
+  background-image: linear-gradient(180deg, transparent 0 22px, rgba(122,42,42,.4) 22px 23px, transparent 23px), repeating-linear-gradient(180deg, transparent 0 25px, rgba(70,90,110,.16) 25px 26px); background-position: 0 0, 0 30px; }
+.v2 #sh-ec6 .e6-note .e6-paper::before { content: "MEMORANDUM"; position: absolute; left: 0; right: 0; top: 9px; text-align: center; font: 600 9px/1 var(--serif); letter-spacing: .3em; color: var(--claret); }
+.v2 #sh-ec6 .e6-note textarea { font: 400 16px/26px "Snell Roundhand", "Bradley Hand", "Kaiti SC", cursive; color: #2e2a3a; }
+
+/* the study's own surface: claret baize, a gilt ribbon lattice, a brass stud at each crossing (as on the study wall) */
+.v2[data-surface="baize"] #sh-ec6 .e6-cork { background-color: #3e1216; background-image: radial-gradient(circle, #f3dc98 0 1.5px, #b08d4a 2.5px, #6b4f1c 4.5px, rgba(0,0,0,.35) 5.5px, transparent 6.5px), radial-gradient(circle, #f3dc98 0 1.5px, #b08d4a 2.5px, #6b4f1c 4.5px, rgba(0,0,0,.35) 5.5px, transparent 6.5px), linear-gradient(45deg, transparent calc(50% - 5px), rgba(0,0,0,.3) calc(50% - 5px), #7e6230 calc(50% - 3.5px), #a8884a 50%, #7e6230 calc(50% + 3.5px), transparent calc(50% + 4px)), linear-gradient(-45deg, transparent calc(50% - 5px), rgba(0,0,0,.3) calc(50% - 5px), #7e6230 calc(50% - 3.5px), #a8884a 50%, #7e6230 calc(50% + 3.5px), transparent calc(50% + 4px)), radial-gradient(ellipse at 22% 18%, rgba(255,200,150,.12), transparent 55%), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(10,2,2,.45)); background-size: 132px 132px, 132px 132px, 132px 132px, 132px 132px, 100% 100%, 100% 100%; background-position: 0 0, 66px 66px, 66px 66px, 66px 66px, 0 0, 0 0; }
+.v2-pop .v2-sw i[data-s="baize"] { background: #3e1216 linear-gradient(45deg, transparent 46%, #b08d4a 46% 54%, transparent 54%) 0 0 / 14px 14px; }
+
 /* ── 聚光 ── */
 .v2 #sh-ec6.v2-picking .e6-pc { cursor: zoom-in; }
 .v2 #sh-ec6.v2-picking .e6-pc:not(.e6-deco) { outline: 2px solid rgba(242,193,61,.95); outline-offset: 3px; }

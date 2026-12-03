@@ -28,7 +28,7 @@
   var FN = [['typewriter', '打字机', '⌨️'], ['planner', '日程本', '📘'], ['board', '布告栏', '📌'], ['album', '收藏册', '📔'], ['projector', '全息投影仪', '🔮'], ['ornament', '魔法摆件', '🌀']];
   var KINDS = { 'vic-desk': ['维多利亚书桌', '▣'], 'vic-chair': ['维多利亚书桌椅', '▣'], 'vic-exec-desk': ['总统书桌', '▣'], 'kh-desk': ['书桌', '▭'], 'kh-table': ['巴洛克长桌', '▭'], 'kh-chair': ['高背椅', '♙'],
     'vic-piano': ['三角钢琴', '🎹'], 'church-organ': ['管风琴', '🎶'], 'vic-globe': ['地球仪', '🌐'], 'vic-clock': ['落地钟', '🕰'], 'vic-tufted': ['拉扣沙发', '🛋'], 'vic-thinker': ['思想者雕像', '🗿'], 'vic-armour': ['盔甲', '🛡'],
-    'kh-plinth': ['大理石柱台', '🏛'], 'kh-carpet': ['地毯', '▦'], 'kh-girandole': ['烛台', '🕯'], pedestal: ['展示台', '🏛'], wallshelf: ['墙面置物架', '🪵'], vitrine: ['玻璃展柜', '🔲'], 'tea-table': ['茶桌', '☕'], 'tea-chair': ['茶椅', '🪑'] };
+    'kh-plinth': ['大理石柱台', '🏛'], 'kh-cabinet': ['布勒展示柜', '🗄'], 'kh-carpet': ['地毯', '▦'], 'kh-girandole': ['烛台', '🕯'], pedestal: ['展示台', '🏛'], wallshelf: ['墙面置物架', '🪵'], vitrine: ['玻璃展柜', '🔲'], 'tea-table': ['茶桌', '☕'], 'tea-chair': ['茶椅', '🪑'] };
   function kindName(k) { var c = (root.SpatialFurnitureCatalog || []).filter(function (x) { return x.id === k; })[0]; return (c && c.name) || (KINDS[k] && KINDS[k][0]) || k; }
   function kindIcon(k) { var c = (root.SpatialFurnitureCatalog || []).filter(function (x) { return x.id === k; })[0]; return (KINDS[k] && KINDS[k][1]) || (c && c.icon) || '▫'; }
   function isContent(e) { return !!(e && (e.ref || /^(neon|thing|machine)$/.test(e.kind))); }

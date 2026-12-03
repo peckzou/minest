@@ -9,7 +9,7 @@
   'use strict';
   var E = window.SpatialEC6, doc = document; if (!E || !E._) return;
   var boardEl = doc.getElementById('board'), rail = doc.getElementById('rail'), hostFrame = doc.getElementById('host');
-  var UI_KEY = 'minest.ec6board2.ui' + (window.EC6V2_DEMO ? '.demo' : ''), ui = { surface: 'cork', pomo: {}, timer: null };
+  var UI_KEY = 'minest.ec6board2.ui' + (window.EC6V2_DEMO ? '.demo' : ''), ui = { surface: 'baize', pomo: {}, timer: null, sv: 0 };
   try { var saved = JSON.parse(localStorage.getItem(UI_KEY) || 'null'); if (saved) for (var k in ui) if (saved[k] !== undefined) ui[k] = saved[k]; } catch (e) {}
   function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {} }
   function S() { return E._.S(); }
@@ -191,7 +191,7 @@
     syncRail();
   }
   function decoProgress() {
-    var cols = ['#b5562b', '#2f6fd6', '#2f9a5a'];
+    var cols = ['#7a2a2a', '#2e4a6b', '#3f5f45'];
     [].forEach.call(cork.querySelectorAll('.e6-prog > div'), function (d, i) {
       var b = d.querySelector('b'); if (!b || d.querySelector('.v2-rw')) return;
       var t = b.textContent, m = /(\d+)\s*\/\s*(\d+)/.exec(t), r = m ? (+m[2] ? +m[1] / +m[2] : 0) : Math.min(1, (parseInt(t.replace('+', ''), 10) || 0) / 10);
@@ -357,7 +357,7 @@
   }
   doc.addEventListener('pointerdown', function (e) { if (pop && !pop.contains(e.target) && !rail.contains(e.target)) closePop(); }, true);
 
-  var SURF = [['cork', '软木'], ['felt', '毛毡'], ['slate', '黑板'], ['linen', '亚麻']];
+  var SURF = [['baize', '书房呢面'], ['cork', '软木'], ['felt', '毛毡'], ['slate', '黑板'], ['linen', '亚麻']];
   function setSurface(s) { ui.surface = s; doc.body.dataset.surface = s; saveUi(); }
   function surfacePop(btn) {
     openPop(btn, '<h5>背景</h5><div class="v2-sw">' + SURF.map(function (s) { return '<button type="button" data-v="' + s[0] + '" class="' + (ui.surface === s[0] ? 'on' : '') + '"><i data-s="' + s[0] + '"></i>' + s[1] + '</button>'; }).join('') + '</div>',
@@ -420,7 +420,8 @@
   doc.addEventListener('fullscreenchange', function () { if (!doc.fullscreenElement && doc.body.classList.contains('v2-zen')) zen(false); else setTimeout(refit, 60); });
 
   /* ───────────────────────── start ───────────────────────── */
-  setSurface(SURF.some(function (s) { return s[0] === ui.surface; }) ? ui.surface : 'cork');
+  if (ui.sv !== 2) { if (ui.surface === 'cork') ui.surface = 'baize'; ui.sv = 2; }        // 2026-12-02: the study's claret baize with a gilt ribbon lattice is the board's own look now; cork stays one tap away
+  setSurface(SURF.some(function (s) { return s[0] === ui.surface; }) ? ui.surface : 'baize');
   /* 2.0's first board uses the space 1.0 leaves empty: the note goes up, when nothing is in its place */
   if (window.EC6V2_FRESH) hostP.then(function () {
     setTimeout(function () {
