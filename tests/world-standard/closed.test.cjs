@@ -131,7 +131,7 @@ test('closed: the patch script is idempotent, hooks each bundle once, and the pa
     const h = before[2 + i]; assert.strictEqual((h.match(/voxel-closed\.js/g) || []).length, 1, w);
     assert.ok(h.indexOf('voxel-closed.js') < h.indexOf('assets/index-'), 'before the bundle');
     assert.ok(h.includes('data-world="' + w + '" data-closed'), w);
-    assert.ok(/assets\/index-[A-Za-z0-9_-]+\.js\?v=75/.test(h));
+    assert.ok(/assets\/index-[A-Za-z0-9_-]+\.js\?v=77/.test(h));
   });
   assert.ok(/<title>Giethoorn/.test(before[2]), 'the title says Giethoorn');
   assert.ok(before[4].includes('MinestWorldExhibit') && before[4].includes('MinestWorldTour') && before[4].includes('__mnHook'));
