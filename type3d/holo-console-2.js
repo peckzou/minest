@@ -287,7 +287,7 @@ export function installHoloConsole(ctx) {
     if (u.type === 'opt') goTo(u.kind, u.i);
     else if (u.type === 'action') { if (onAction) onAction(u.id); state.pulse = 1; }
     else if (u.type === 'status') { if (onAction) onAction(u.i === 3 ? 'fabricate' : !s.ready && u.i === s.step ? 'confirm' : DECKS[u.i][0]); state.pulse = 0.6; }
-    else if (u.type === 'craft') { if (onCraft) onCraft(u.id); state.pulse = 1; }
+    else if (u.type === 'craft') { if (onCraft && u.id !== read().mode) onCraft(u.id); state.pulse = 1; }   // the craft already in hand keeps its setup
     else if (u.type === 'process') { if (onCraft) onCraft(HOLO_CRAFTS[(HOLO_CRAFTS.indexOf(st.mode) + 1) % N]); state.pulse = 1; }
     else if (u.type === 'explode' || u.type === 'item') setExplode(state.explode ? 0 : 1);
     else if (u.type === 'tool') { state.tool = state.tool === u.i ? -1 : u.i; state.pulse = 0.5; }
