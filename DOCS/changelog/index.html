@@ -84,11 +84,11 @@ html{scroll-behavior:smooth}
 <div class="wrap">
 <header>
   <h1>Minest 更新清单 · 2026-11-23 → 12-02</h1>
-  <p class="sub">按版本号、时间、模块、平台整理。截图取自线上版本 <span class="mono">main a2c6d9d5</span>（2026-12-02 22:30 上线）。</p>
+  <p class="sub">按版本号、时间、模块、平台整理。截图取自线上版本 <span class="mono">main a2c6d9d5</span>（2026-12-02 23:00 上线）。</p>
   <div class="stats">
     <span>提交 <b>510</b> 个</span>
     <span>合并 PR <b>55</b> 个 + Trinity 分支</span>
-    <span>当前版本 <b class="mono">desktop 2.8 · mobile 2.7 · iPad 2.8 · Duo 2.4 · iOS App 13.2</b></span>
+    <span>当前版本 <b class="mono">desktop 2.9 · mobile 2.8 · iPad 2.9 · Duo 2.5 · iOS App 13.2</b></span>
   </div>
   <p class="note"><b>注意：</b>从 2026-12-02 起，每次上线都按 <span class="mono">DOCS/changelog/README.md</span> 的流程更新这份日志：升版本号、写版本条目、时间线、模块、平台和截图，然后运行 <span class="mono">python3 tools/changelog/build.py</span>。版本号和日志对不上时，发布测试会失败。</p>
 </header>
@@ -112,7 +112,8 @@ html{scroll-behavior:smooth}
       <tr><td class="v">11-30 16:08</td><td class="v">2.5</td><td class="v">2.4</td><td class="v">2.5</td><td class="v dash">—</td><td>启动时重新进入开场（Opening），去掉固定的 Today · Study · Journal 底栏。同时包含审计修复：先保存再显示「已保存」、回归测试基线、日常启动不再强制加载 3D。</td></tr>
       <tr><td class="v">11-30 16:16</td><td class="v">2.6</td><td class="v">2.5</td><td class="v">2.6</td><td class="v dash">—</td><td>Mini Pet：从宠物养成页面打开时重新画在看板上（默认隐藏）。</td></tr>
       <tr><td class="v">12-02 16:10</td><td class="v">2.7</td><td class="v">2.6</td><td class="v">2.7</td><td class="v">2.3</td><td>12-01 到 12-02 的内容：学生端 Live 关卡（#69 #74）、学校之城和小城模式（#67 #70 #72 #76 #77，#79 扩大到 150×150）、空军一号房间（#66 #71）、看板纯净模式和内容语言、思维模型和概念工具配图、界面语言统一（#78）、离线 V2（#63，App 内）、iOS 不再写死 AI 令牌（#73）、产品形象（#59）、所有按钮进 Dock、Trinity 学生端。</td></tr>
-      <tr><td class="v">12-02 22:30</td><td class="v now">2.8</td><td class="v now">2.7</td><td class="v now">2.8</td><td class="v now">2.4</td><td>12-02 晚上的内容：My World 的 Dock 多了 🖋 文字工坊和 🎒 背包两个键（#91）；City 模式里小人能在学校之城里走、进建筑，地形工具用在小城上（#89）；文字工坊 2.0 的全息控制台、钢铁侠画廊（#86 #88）和风格切换条、起身走动键与摇杆（#90）。</td></tr>
+      <tr><td class="v">12-02 22:30</td><td class="v">2.8</td><td class="v">2.7</td><td class="v">2.8</td><td class="v">2.4</td><td>12-02 晚上的内容：My World 的 Dock 多了 🖋 文字工坊和 🎒 背包两个键（#91）；City 模式里小人能在学校之城里走、进建筑，地形工具用在小城上（#89）；文字工坊 2.0 的全息控制台、钢铁侠画廊（#86 #88）和风格切换条、起身走动键与摇杆（#90）。</td></tr>
+      <tr><td class="v">12-02 23:00</td><td class="v now">2.9</td><td class="v now">2.8</td><td class="v now">2.9</td><td class="v now">2.5</td><td>文字工坊 2.0 成为默认：Dock 的 🖋 和圣托里尼的打字机都打开 2.0（#90 的风格切换条、起身走动键在这里能看到了）；在 Minest 里打开时，右下角的 HAND OVER / AUTO 让开系统 Dock。1.0 页面保留。</td></tr>
     </tbody>
   </table></div>
   <p class="lead" style="margin-top:12px">iOS App（原生壳）当前装在 Duo 上的是 <span class="mono">13.2</span>。它用的是 <span class="mono">~/Documents/minest-release</span> 的原生代码，网页部分随每次上线更新；#63 离线、#73 令牌、#78 语言的原生 Swift 部分还没进 Duo 的构建。</p>
@@ -215,6 +216,8 @@ html{scroll-behavior:smooth}
     <li>City 模式：在 150×150 的学校之城里，点地面小人走过去，点建筑小人走到门口进去，打开建筑的房间；可以跟随、放到中间、查找，面板显示已发现的地点数。My World 的地形工具（智能地形、换一种地貌、山 / 降低 / 河 / 湖 / 抹平）用在小城的土地上，还能扩地；「Whole」显示全部土地。 <span class="tag pr">#89</span></li>
     <li>My World 的 Dock 多了两个键：🖋 文字工坊（直接打开，不用再从圣托里尼的房子进去）和 🎒 背包（打开背包图鉴，「放到岛上」放在当前岛上）。Dock 收起和展开时都显示。iPhoneDuo.html 有自己的 Dock，没改。 <span class="tag pr">#91</span></li>
     <li>文字工坊 2.0 操作：木质 / 高科技 / 全息风格切换改成带「工坊风格」标签和色点的独立切换条；左下角新增「起身走动」键，起身后变成摇杆，松手就停；HAND OVER / AUTO、开始、工位键、SIT DOWN 移到右下角。无头浏览器验证过，Duo 和真机没测，木质风格下的走动没单独跑。 <span class="tag pr">#90</span></li>
+    <li><span class="tag ver">desktop 2.9 · mobile 2.8 · iPad 2.9 · Duo 2.5</span> </li>
+    <li>文字工坊 2.0 成为默认入口：Dock 的 🖋 和圣托里尼房子里的打字机都打开 2.0（之前只有景观窗的工作区菜单能打开 2.0，所以 #90 的改动在 App 里看不到）。在 Minest 里打开时，右下角的流程键让到系统 Dock 左边。1.0 页面还在（type3d/workshop.html），只是不再是入口。 <span class="tag pr">#90</span></li>
   </ul></div>
 </section>
 
@@ -429,6 +432,7 @@ html{scroll-behavior:smooth}
         <li><span class="dt">12-02</span>文字工坊 2.0（独立页面，1.0 没改）：木质、高科技、全息三种工作台可切换；工作台加大，工具墙搬到左墙可直接点选，工具套件分段卡位并配音效；制作按材质、字体、颜色一步步来；Print 模式有西部世界式打印间。手机真机触控和音效听感还没验证。</li>
         <li><span class="dt">12-02</span>文字工坊 2.0：全息控制台整理（窄屏 5 键转盘、Item 让位、进度停在 100%）；高科技风格的钢铁侠画廊。</li>
         <li><span class="dt">12-02</span>文字工坊 2.0：带标签的风格切换条、起身走动键和摇杆、流程键移到右下角。Duo 和真机没测。</li>
+        <li><span class="dt">12-02</span>文字工坊 2.0 成为默认：🖋 和打字机都打开 2.0；流程键不再被系统 Dock 挡住。</li>
       </ul></div>
     </article>
 
@@ -483,7 +487,7 @@ html{scroll-behavior:smooth}
   <div class="vtable"><table>
     <thead><tr><th>功能</th><th>desktop<br><span class="mono">index.html + Mac</span></th><th>mobile<br><span class="mono">iphone.html + App</span></th><th>iPad<br><span class="mono">ipad.html + App</span></th><th>Duo<br><span class="mono">iPhoneDuo.html</span></th></tr></thead>
     <tbody>
-      <tr><td>页面版本号（当前）</td><td class="v">2.8</td><td class="v">2.7</td><td class="v">2.8</td><td class="v">2.4</td></tr>
+      <tr><td>页面版本号（当前）</td><td class="v">2.9</td><td class="v">2.8</td><td class="v">2.9</td><td class="v">2.5</td></tr>
       <tr><td>EC6 Outline / Glossary 内置看板</td><td class="yes">●</td><td class="yes">●</td><td class="yes">●</td><td class="yes">●</td></tr>
       <tr><td>看板 / My World / Spatial Home 同步修复</td><td class="yes">●</td><td class="yes">●</td><td class="yes">●</td><td class="yes">●</td></tr>
       <tr><td>Dock 统一（12-02 所有按钮进 Dock）</td><td class="yes">●</td><td class="yes">●</td><td class="no">○</td><td class="no">○</td></tr>

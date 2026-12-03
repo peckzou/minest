@@ -378,6 +378,8 @@ body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{di
   #ctl{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 30px)}#msw{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 26px)}#viewBtn{top:0}}
 body.hud-off #wsSwitch{display:none!important}
 #flow{left:auto;right:max(12px,env(safe-area-inset-right));justify-content:flex-end;align-items:flex-end;padding:0;max-width:calc(100vw - 24px)}
+/* inside Minest the system Dock stands at the bottom right: the flow keys keep clear of it (2026-12-02) */
+html.in-minest #flow{right:max(76px,calc(env(safe-area-inset-right) + 64px));max-width:calc(100vw - 88px)}
 #flow[data-phase=type]{max-width:calc(100vw - 118px)}#flow[data-phase=gallery]{max-width:calc(100vw - 160px);flex-wrap:nowrap}#flow[data-phase=gallery] .walk{min-width:0}
 @media (max-width:560px){#flow button,#flow button.wide{min-width:0}}
 #flow[data-phase=gallery] button.wide{flex:none;min-width:84px}#flow[data-phase=gallery] .walk{flex:0 1 auto}
@@ -2446,6 +2448,7 @@ let ls, memOnly = false;
 try { ls = window.localStorage; ls.setItem('__mtw', '1'); ls.removeItem('__mtw'); } catch (e) { ls = memoryStorage(); memOnly = true; }
 const Store = createStore(makeLocalBackend(ls));
 const embedded = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
+if (embedded) document.documentElement.classList.add('in-minest');
 const Bridge = {
   embedded,
   close() {
