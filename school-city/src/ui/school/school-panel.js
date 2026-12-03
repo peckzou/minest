@@ -10,6 +10,8 @@ import { say, word } from './hero/labels.js';
 import { readJourney, writeJourney, record, conceptLevels } from '../../school/journey.js';
 import { openSkillScreen, pips } from './journey/skill-screen.js';
 import { growthView } from './journey/growth.js';
+import { compassView } from './journey/skill-compass.js';
+import { starsAll, starsOf } from '../../school/skill-system.js';
 if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL("./school-panel.css", import.meta.url).href }));
 const LABELS = {
     open: {
@@ -99,6 +101,10 @@ const LABELS = {
     growth: {
         zh: '成长',
         en: 'Growth'
+    },
+    compass: {
+        zh: '罗盘',
+        en: 'Compass'
     }
 };
 const panelLang = ()=>currentLang() === 'zh' ? 'zh' : 'en';
@@ -321,6 +327,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
         upBtn.removeAttribute('hidden');
         const concepts = conceptLevels(journey);
+        const starMap = starsAll(journey);
         const nextUp = s.skills.find((k)=>!learned(answers, k));
         const path = el('ol', {
             class: 'lc-sk-path',
@@ -382,6 +389,14 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
                 el('span', {
                     class: 'lc-sk-node-name',
                     text: tr(k.name, panelLang())
+                }),
+                el('span', {
+                    class: 'lc-sk-node-stars',
+                    attrs: {
+                        'data-stars': String(starsOf(starMap, k.id, got)),
+                        'aria-label': `${starsOf(starMap, k.id, got)}/3 ★`
+                    },
+                    text: '★'.repeat(starsOf(starMap, k.id, got)) + '☆'.repeat(3 - starsOf(starMap, k.id, got))
                 }),
                 pips(lv)
             ]);
@@ -499,6 +514,11 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
             },
             open: (x)=>openSkill(s, x),
             extra: (x)=>api.story.extra?.(x) ?? null,
+            openAny: (school, skill)=>openSkill(school, skill),
+            compass: (x)=>{
+                closeScreen();
+                showCompass(x.id);
+            },
             exit: ()=>{
                 closeScreen();
                 showSchool(s);
@@ -513,6 +533,25 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         screen?.destroy();
         screen = null;
         back.removeAttribute('data-screen');
+    }
+    function showCompass(focus) {
+        stopAll();
+        const c = compassView({
+            lang: panelLang(),
+            journey,
+            learned: (id)=>answers[id]?.done === true,
+            play: (school, skill)=>openSkill(school, skill),
+            navigate: (school, skill)=>{
+                api.close();
+                api.story.navigate?.(school, skill);
+            },
+            focus
+        });
+        heading.textContent = c.title;
+        sub.textContent = c.sub;
+        upBtn.removeAttribute('hidden');
+        body.replaceChildren(...c.nodes);
+        body.scrollTop = 0;
     }
     function showGrowth() {
         stopAll();
@@ -579,6 +618,26 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
             text: label('growth')
         })
     ]);
+    const compassBtn = el('button', {
+        class: 'lc-btn lc-school-btn lc-school-compass',
+        title: label('compass'),
+        attrs: {
+            type: 'button',
+            'aria-label': label('compass'),
+            'data-ui': 'school-compass'
+        },
+        on: {
+            click: ()=>(showCompass(), back.removeAttribute('hidden'), syncOpen())
+        }
+    }, [
+        el('span', {
+            text: '🧭'
+        }),
+        el('span', {
+            class: 'lc-school-btn-label',
+            text: label('compass')
+        })
+    ]);
     const pill = el('div', {
         class: 'lc-card lc-school-pill',
         attrs: {
@@ -586,6 +645,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         }
     }, [
         button,
+        compassBtn,
         growthBtn,
         langBtn
     ]);
@@ -617,6 +677,11 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         },
         showGrowth () {
             showGrowth();
+            back.removeAttribute('hidden');
+            syncOpen();
+        },
+        showCompass (focus) {
+            showCompass(focus);
             back.removeAttribute('hidden');
             syncOpen();
         },

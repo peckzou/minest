@@ -606,11 +606,20 @@ const quest = consoleMode ? null : mountQuestUi({
             y,
             z
         ], 5),
-    flying: ()=>ui.fly.active,
+    fly: {
+        active: ()=>ui.fly.active,
+        enter: ()=>ui.fly.enter(),
+        exit: ()=>ui.fly.exit({
+                instant: true
+            }),
+        key: (fn)=>ui.fly.extraKey = fn
+    },
+    openSchool: (s)=>schools.open(s.id),
     showGrowth: ()=>schools.showGrowth()
 });
 schools.story.extra = (k)=>quest?.transferFor(k) ?? null;
 schools.story.changed = ()=>quest?.refresh();
+schools.story.navigate = (s, k)=>quest?.navigate(s, k);
 if (consoleMode) {
     decorNow = connectConsole({
         ui,

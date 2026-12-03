@@ -2,6 +2,8 @@ import { tr } from '../../../school/i18n-en.js';
 import { ABILITY_INFO, CONCEPT_LEVELS, conceptLevels, evidenceOf, record, recordWin } from '../../../school/journey.js';
 import { el } from '../../dom.js';
 import { getKind } from '../activities/index.js';
+import { domainInfo, frameworkOf, p21Info, strandInfo } from '../../../school/framework.js';
+import { MAX_STARS, neighbours, starsAll } from '../../../school/skill-system.js';
 if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL("./journey.css", import.meta.url).href }));
 const W = {
     back: {
@@ -63,6 +65,34 @@ const W = {
     again: {
         zh: '再玩一次',
         en: 'Play again'
+    },
+    sysNext: {
+        zh: '体系下一步',
+        en: 'Next on the ladder'
+    },
+    record: {
+        zh: '新纪录！',
+        en: 'New best!'
+    },
+    where: {
+        zh: '在体系里',
+        en: 'In the system'
+    },
+    std: {
+        zh: '标准',
+        en: 'Standard'
+    },
+    byTopic: {
+        zh: '按主题归类',
+        en: 'placed by topic'
+    },
+    step: {
+        zh: '第',
+        en: 'rung'
+    },
+    compass: {
+        zh: '罗盘',
+        en: 'Compass'
     }
 };
 const STEPS = [
@@ -118,6 +148,9 @@ export function openSkillScreen(parent, s, k, deps) {
     let observer = null;
     let misses = 0;
     let hintLogged = false;
+    let starsBefore = 0;
+    const fw = frameworkOf(k.id);
+    const nb = neighbours(k.id);
     const hintBox = el('div', {
         class: 'lc-sk-hint',
         attrs: {
@@ -128,6 +161,30 @@ export function openSkillScreen(parent, s, k, deps) {
         el('p', {
             text: tr(k.lesson, L)
         }),
+        ...fw ? [
+            el('div', {
+                class: 'lc-sk-pro',
+                attrs: {
+                    'data-sk': 'pro'
+                }
+            }, [
+                el('span', {
+                    text: `${domainInfo(fw.domain).icon} ${domainInfo(fw.domain)[L]} › ${strandInfo(fw.strand)[L]}`
+                }),
+                el('span', {
+                    text: `🎓 ${fw.gradeBand === 'college' ? L === 'zh' ? '大学' : 'College' : fw.gradeBand}`
+                }),
+                el('span', {
+                    text: `📐 ${domainInfo(fw.domain).framework} ${fw.standard ? (fw.approx ? '≈ ' : '') + fw.standard : '· ' + w('byTopic')}`
+                }),
+                el('span', {
+                    text: `🤝 P21 · ${p21Info(fw.p21)[L]}`
+                }),
+                el('span', {
+                    text: `🪜 ${w('where')}: ${nb.at + 1}/${nb.of}`
+                })
+            ])
+        ] : [],
         el('small', {
             text: w('hintNote')
         })
@@ -322,6 +379,7 @@ export function openSkillScreen(parent, s, k, deps) {
                 },
                 onDone: ()=>{
                     const before = new Set(evidenceOf(deps.journey).map((e)=>`${e.ability}:${e.event}`));
+                    starsBefore = starsAll(deps.journey).get(k.id) ?? 0;
                     const win = recordWin(deps.journey, k.id, s.id, k.activity.kind);
                     deps.save();
                     const fresh = evidenceOf(deps.journey).filter((e)=>e.event === win.id && !before.has(`${e.ability}:${e.event}`));
@@ -344,6 +402,9 @@ export function openSkillScreen(parent, s, k, deps) {
         tries.replaceChildren();
         dots.querySelector('[data-state="now"]')?.setAttribute('data-done', '1');
         const level = conceptLevels(deps.journey).get(k.id) ?? 0;
+        const starsNow = starsAll(deps.journey).get(k.id) ?? 0;
+        const thisWin = missCount === 0 && !hintLogged ? 3 : !hintLogged ? 2 : 1;
+        const sysNext = nb.next;
         const at = s.skills.indexOf(k);
         const nextSkill = s.skills.slice(at + 1).find((x)=>!deps.isLearned(x)) ?? s.skills.find((x)=>x !== k && !deps.isLearned(x)) ?? s.skills[at + 1];
         let step = '';
@@ -457,6 +518,31 @@ export function openSkillScreen(parent, s, k, deps) {
                 })
             ])
         ]), el('div', {
+            class: 'lc-sk-starrow',
+            attrs: {
+                'data-sk': 'stars',
+                'aria-label': `${thisWin}/${MAX_STARS} ★`
+            }
+        }, [
+            ...[
+                1,
+                2,
+                3
+            ].map((i)=>el('span', {
+                    class: 'lc-sk-star',
+                    attrs: {
+                        'data-on': i <= thisWin ? '1' : '0',
+                        style: `animation-delay:${250 + i * 180}ms`
+                    },
+                    text: '★'
+                })),
+            ...starsNow > starsBefore && starsBefore > 0 ? [
+                el('span', {
+                    class: 'lc-sk-best',
+                    text: w('record')
+                })
+            ] : []
+        ]), el('div', {
             class: 'lc-sk-chips',
             attrs: {
                 'aria-label': w('gained')
@@ -499,6 +585,19 @@ export function openSkillScreen(parent, s, k, deps) {
                     click: leave(()=>deps.exit())
                 }
             }),
+            ...deps.compass ? [
+                el('button', {
+                    class: 'lc-btn',
+                    attrs: {
+                        type: 'button',
+                        'data-sk': 'compass'
+                    },
+                    text: `🧭 ${w('compass')}`,
+                    on: {
+                        click: leave(()=>deps.compass(k))
+                    }
+                })
+            ] : [],
             ...nextSkill && nextSkill !== k ? [
                 el('button', {
                     class: 'lc-btn lc-sk-next',
@@ -509,6 +608,20 @@ export function openSkillScreen(parent, s, k, deps) {
                     text: `${nextSkill.icon} ${w('next')} ▶`,
                     on: {
                         click: leave(()=>deps.open(nextSkill))
+                    }
+                })
+            ] : [],
+            ...sysNext && deps.openAny ? [
+                el('button', {
+                    class: 'lc-btn lc-sk-next lc-sk-sysnext',
+                    attrs: {
+                        type: 'button',
+                        'data-sk': 'system-next',
+                        title: `${sysNext.school.icon} ${L === 'zh' ? sysNext.school.name : sysNext.school.en}`
+                    },
+                    text: `🪜 ${w('sysNext')}: ${sysNext.skill.icon} ${tr(sysNext.skill.name, L)}`,
+                    on: {
+                        click: leave(()=>deps.openAny(sysNext.school, sysNext.skill))
                     }
                 })
             ] : []

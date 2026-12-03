@@ -8,12 +8,14 @@ import { readCharacter, writeCharacter, DEFAULT_CHARACTER, type Character } from
 import { record, type Journey } from '@/school/journey';
 import { CHAPTERS, questState, type Chapter, type QuestState } from '@/school/quests';
 import { centerOf, slotOf } from '@/school/school-town';
-import { SCHOOL_BY_ID, type School, type Skill } from '@/school/schools';
+import { SCHOOL_BY_ID, SCHOOLS, type School, type Skill } from '@/school/schools';
+import { MAX_STARS, starsAll, starsOf, visited } from '@/school/skill-system';
 import { tr } from '@/school/i18n-en';
 import type { TownView } from '@/render/api';
 import { el } from '../../dom';
 import type { Hero } from '../hero/hero';
 import { openCharacterSheet, portrait } from './character-sheet';
+import { createNavCompass } from './nav-compass';
 import './journey.css';
 
 const W = {
@@ -41,6 +43,7 @@ const W = {
   tapEnter: { zh: '点这里进入', en: 'Tap to enter' },
   close: { zh: '关闭', en: 'Close' },
   newPlace: { zh: '在新情境里用一用', en: 'Use it somewhere new' },
+  landE: { zh: 'E 降落', en: 'E to land' },
 } as const;
 
 /** How close (map columns, from the building's edge) the figure must be to enter a school with E. */
@@ -61,7 +64,9 @@ export interface QuestDeps {
   /** The school sheet (or another sheet) covers the town now. */
   covered(): boolean;
   locateOn?(x: number, y: number, z: number): void;
-  flying(): boolean;
+  fly: { active(): boolean; enter(): boolean; exit(): void; /** Hand fly mode a key handler (it swallows every key while flying). */ key(fn: ((e: KeyboardEvent) => boolean) | null): void };
+  /** Opens a school's path of levels. */
+  openSchool(s: School): void;
   /** The Growth view. */
   showGrowth(): void;
 }
@@ -72,6 +77,8 @@ export interface QuestUi {
   refresh(): void;
   /** For the result screen of a skill: the chapter's transfer question, if this skill ends the current chapter. */
   transferFor(skill: Skill): HTMLElement | null;
+  /** Points the town compass at a skill's school and walks the figure there (from the skill compass). */
+  navigate(school: School, skill: Skill): void;
   dispose(): void;
 }
 
@@ -148,7 +155,10 @@ export function mountQuestUi(deps: QuestDeps): QuestUi {
   let sayTimer: ReturnType<typeof setTimeout> | undefined;
 
   function takeMe(ch: Chapter): void {
-    const s = schoolOf(ch);
+    target = null;
+    takeMeSchool(schoolOf(ch));
+  }
+  function takeMeSchool(s: School): void {
     const slot = slotOf(s);
     if (deps.hero?.goToSchool(s)) {
       say(`🧒 ${w('walking')}`);
@@ -332,17 +342,63 @@ export function mountQuestUi(deps: QuestDeps): QuestUi {
     refresh();
   }
 
-  // ---- E to enter ----
+  // ---- exploring: every school, the town compass, flying ----
+  interface Spot { school: School; slot: NonNullable<ReturnType<typeof slotOf>>; c: { x: number; y: number; z: number }; at: [number, number, number]; tag: HTMLElement | null }
+  const spots: Spot[] = SCHOOLS.flatMap((school) => {
+    const slot = slotOf(school);
+    if (!slot) return [];
+    const c = centerOf(slot);
+    return [{ school, slot, c, at: [c.x, (1 + slot.floors + 0.6) * CELL_H, c.z] as [number, number, number], tag: null }];
+  });
+  const seen = visited(deps.journey());
+  /** Flying: the school under the eye, where E lands. */
+  let landAt: Spot | null = null;
+  /** The compass's target: a rung picked on the skill compass; null follows the story's chapter. */
+  let target: { school: School; skill?: Skill } | null = null;
+  const nav = createNavCompass(deps.host, L, {
+    take: () => {
+      const s = target?.school ?? (state.chapter ? schoolOf(state.chapter) : null);
+      if (s) takeMeSchool(s);
+    },
+    fly: () => deps.fly.enter(),
+  });
+  let tagText = new Map<string, string>();
+
+  function land(sp: Spot): void {
+    deps.fly.exit();
+    deps.hero?.placeAt(sp.c.x, sp.slot.z + sp.slot.d + 1);
+    deps.locateOn?.(sp.c.x, sp.c.y, sp.c.z);
+    const ch = state.chapter;
+    if (ch && ch.school === sp.school.id) enter(ch);
+    else if (target?.skill && target.school === sp.school) deps.play(sp.school, target.skill);
+    else deps.openSchool(sp.school);
+  }
+
+  // ---- E to enter (or to land) ----
   const typing = (e: KeyboardEvent): boolean => {
     const t = e.target as HTMLElement | null;
     return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
   };
   const onKey = (e: KeyboardEvent): void => {
     if (e.key.toLowerCase() !== 'e' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || typing(e)) return;
-    if (!near || modal || deps.covered() || deps.flying() || document.querySelector('.lc-ch-back')) return;
+    if (modal || deps.covered() || document.querySelector('.lc-ch-back')) return;
+    if (deps.fly.active()) {
+      flyKey(e);
+      return;
+    }
+    if (!near) return;
     e.preventDefault();
     enter(near);
   };
+  /** E while flying (fly mode hands keys over before it swallows them): land at the school ahead. */
+  function flyKey(e: KeyboardEvent): boolean {
+    if (e.key.toLowerCase() !== 'e' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return false;
+    if (!landAt || modal || deps.covered()) return false;
+    e.preventDefault();
+    land(landAt);
+    return true;
+  }
+  deps.fly.key(flyKey);
   window.addEventListener('keydown', onKey);
 
   // ---- once a frame ----
@@ -352,25 +408,78 @@ export function mountQuestUi(deps: QuestDeps): QuestUi {
     const r = layer.getBoundingClientRect();
     return { x: c.left - r.left, y: c.top - r.top };
   };
+  /** Screen point of a world point: through the flying eye when there is one (worldToScreen keeps to the orbit camera). */
+  function project(p: readonly [number, number, number], r: DOMRect): [number, number] | null {
+    const eye = deps.view.getEyeCamera();
+    if (!eye) return deps.view.worldToScreen(p as [number, number, number]);
+    const yaw = (eye.yaw * Math.PI) / 180, pitch = (eye.pitch * Math.PI) / 180;
+    const f = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+    const rt = [Math.cos(yaw), 0, -Math.sin(yaw)];
+    const up = [rt[1]! * f[2]! - rt[2]! * f[1]!, rt[2]! * f[0]! - rt[0]! * f[2]!, rt[0]! * f[1]! - rt[1]! * f[0]!];
+    const d = [p[0] - eye.eye[0], p[1] - eye.eye[1], p[2] - eye.eye[2]];
+    const dot = (a: number[], b: number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    const z = dot(d, f);
+    if (z < 0.5) return null;
+    const focal = r.height / 2 / Math.tan(((eye.fov * Math.PI) / 180) / 2);
+    return [r.width / 2 + (dot(d, rt) * focal) / z, r.height / 2 - (dot(d, up) * focal) / z];
+  }
   function refresh(): void {
     state = questState(deps.learned, deps.journey());
     draw();
   }
   let lastKey = '';
   function frame(): void {
-    const hidden = deps.flying() || deps.covered();
-    layer.toggleAttribute('hidden', hidden);
-    if (hidden) return;
-    // Proximity and the story are checked a few times a second; the markers move every frame.
+    const covered = deps.covered();
+    layer.toggleAttribute('hidden', covered);
+    nav.el.toggleAttribute('hidden', covered);
+    if (covered) return;
+    const flying = deps.fly.active();
+    const eye = deps.view.getEyeCamera();
+    const h = deps.hero?.state;
+    const heroAt = h && (h.x !== 0 || h.z !== 0) ? { x: h.x, z: h.z } : null;
+    const me = eye ? { x: eye.eye[0], z: eye.eye[2] } : heroAt ?? { x: deps.view.getCamera().target[0], z: deps.view.getCamera().target[2] };
+    // Proximity, visits and the story are checked a few times a second; the markers move every frame.
     const now = performance.now();
     if (now - clock > 250) {
       clock = now;
-      const st = questState(deps.learned, deps.journey());
+      const j = deps.journey();
+      const st = questState(deps.learned, j);
       let n: Chapter | null = null;
-      const h = deps.hero?.state;
-      if (h && st.chapter) {
+      if (!flying && heroAt && st.chapter) {
         const slot = slotOf(schoolOf(st.chapter));
-        if (slot && distToSlot(h.x, h.z, slot) <= NEAR) n = st.chapter;
+        if (slot && distToSlot(heroAt.x, heroAt.z, slot) <= NEAR) n = st.chapter;
+      }
+      // where the eye could land, and the schools come near (walking or flying) for the first time
+      landAt = null;
+      let best = Infinity;
+      const from = flying && eye ? { x: eye.eye[0], z: eye.eye[2] } : heroAt;
+      // Flying, the school to land at is the one where the eye looks: the ground a little ahead, not the one below.
+      let look: { x: number; z: number } | null = null;
+      if (flying && eye) {
+        const yaw = (eye.yaw * Math.PI) / 180;
+        const down = Math.max((10 * Math.PI) / 180, (-eye.pitch * Math.PI) / 180);
+        const ahead = Math.min(16, Math.max(2, eye.eye[1] / Math.tan(down)));
+        look = { x: eye.eye[0] - Math.sin(yaw) * ahead, z: eye.eye[2] - Math.cos(yaw) * ahead };
+      }
+      if (from) {
+        for (const sp of spots) {
+          const dd = distToSlot(from.x, from.z, sp.slot);
+          const dl = look ? distToSlot(look.x, look.z, sp.slot) : Infinity;
+          if (look && eye && dl <= 6 && eye.eye[1] < 40 && dl < best) ((best = dl), (landAt = sp));
+          if (dd <= (flying ? 8 : NEAR) && !seen.has(sp.school.id)) {
+            seen.add(sp.school.id);
+            record(j, 'school.visit', { school: sp.school.id });
+            deps.saveJourney();
+          }
+        }
+      }
+      if (flying) {
+        const stars = starsAll(j);
+        tagText = new Map(spots.map((sp) => {
+          const ids = sp.school.skills.map((k) => k.id);
+          const got = ids.reduce((nn, id) => nn + starsOf(stars, id, deps.learned(id)), 0);
+          return [sp.school.id, `${sp.school.icon} ${schoolName(sp.school)} ★${got}/${ids.length * MAX_STARS}`];
+        }));
       }
       const key = `${st.steps.join()}|${n?.id ?? ''}|${character ? 1 : 0}`;
       state = st;
@@ -382,18 +491,50 @@ export function mountQuestUi(deps: QuestDeps): QuestUi {
     }
     const r = deps.view.canvas.getBoundingClientRect();
     const o = offset();
+    // the town compass
+    const tSchool = target?.school ?? (state.chapter ? schoolOf(state.chapter) : null);
+    const tSlot = tSchool ? slotOf(tSchool) : undefined;
+    const tc = tSlot ? centerOf(tSlot) : null;
+    nav.update(eye ? eye.yaw : deps.view.getCamera().yaw, me, tSchool && tc ? { x: tc.x, z: tc.z, icon: target?.skill?.icon ?? tSchool.icon, name: target?.skill ? tr(target.skill.name, L) : schoolName(tSchool) } : null, flying);
+
+    // names over the schools while flying: the nearest ones in front of the eye
+    const shown = new Set<Spot>();
+    if (flying && eye) {
+      const near12 = spots
+        .map((sp) => ({ sp, d: Math.hypot(sp.c.x - eye.eye[0], sp.c.z - eye.eye[2]) }))
+        .filter((x) => x.d < 46)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 10);
+      for (const { sp } of near12) {
+        const p = project(sp.at, r);
+        if (!p || p[0] < -40 || p[1] < -40 || p[0] > r.width + 40 || p[1] > r.height + 40) continue;
+        if (!sp.tag) {
+          sp.tag = el('div', { class: 'lc-q-tag', attrs: { 'data-school-tag': sp.school.id } });
+          layer.append(sp.tag);
+        }
+        const text = sp === landAt ? `${w('landE')} · ${tagText.get(sp.school.id) ?? sp.school.name}` : tagText.get(sp.school.id) ?? sp.school.name;
+        if (sp.tag.textContent !== text) sp.tag.textContent = text;
+        sp.tag.toggleAttribute('data-land', sp === landAt);
+        sp.tag.toggleAttribute('data-target', sp.school === tSchool);
+        sp.tag.style.transform = `translate(${Math.round(p[0] + o.x)}px, ${Math.round(p[1] + o.y)}px) translate(-50%, -100%)`;
+        sp.tag.removeAttribute('hidden');
+        shown.add(sp);
+      }
+    }
+    for (const sp of spots) if (sp.tag && !shown.has(sp) && !sp.tag.hasAttribute('hidden')) sp.tag.setAttribute('hidden', '');
+
     const started = character !== null || state.done > 0 || state.step !== 'learn';
     for (const m of markers.values()) {
       const i = CHAPTERS.indexOf(m.ch);
       const st = state.steps[i]!;
       const current = i === state.index;
       const show = started && (current || st === 'done');
-      if (!show) {
+      const p = show ? project(m.at, r) : null;
+      if (!p) {
         if (!m.node.hasAttribute('hidden')) m.node.setAttribute('hidden', '');
         if (!m.prompt.hasAttribute('hidden')) m.prompt.setAttribute('hidden', '');
         continue;
       }
-      const p = deps.view.worldToScreen(m.at);
       const inside = p[0] > -20 && p[1] > -20 && p[0] < r.width + 20 && p[1] < r.height + 20;
       m.node.toggleAttribute('hidden', !inside);
       m.node.setAttribute('data-status', current ? (st === 'transfer' ? 'transfer' : 'now') : 'done');
@@ -403,7 +544,7 @@ export function mountQuestUi(deps: QuestDeps): QuestUi {
       // Lifted well above the roof, so the figure standing by the door stays in sight.
       const x = Math.round(p[0] + o.x), y = Math.round(p[1] + o.y - 34);
       m.node.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-      const showPrompt = inside && current && near === m.ch;
+      const showPrompt = !flying && inside && current && near === m.ch;
       m.prompt.toggleAttribute('hidden', !showPrompt);
       if (showPrompt) {
         m.prompt.textContent = matchMedia('(pointer: coarse)').matches ? w('tapEnter') : w('pressE');
@@ -426,8 +567,14 @@ export function mountQuestUi(deps: QuestDeps): QuestUi {
       holder.append(transferBlock(ch, () => chapterDone(ch, holder)));
       return holder;
     },
+    navigate(school, skill) {
+      target = { school, skill };
+      takeMeSchool(school);
+    },
     dispose() {
       window.removeEventListener('keydown', onKey);
+      deps.fly.key(null);
+      nav.el.remove();
       layer.remove();
       card.remove();
       modal?.remove();

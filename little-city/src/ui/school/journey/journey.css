@@ -858,8 +858,7 @@ details.lc-school-build p {
   box-shadow: none;
   background: var(--lc-card);
 }
-.lc-flying .lc-q-card,
-.lc-flying .lc-q-layer {
+.lc-flying .lc-q-card {
   display: none;
 }
 
@@ -1143,4 +1142,501 @@ details.lc-school-build p {
   .lc-ch {
     animation: none;
   }
+}
+
+/* ── school names while flying ─────────────────────────────────── */
+.lc-q-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--lc-ink);
+  background: color-mix(in srgb, var(--lc-card) 88%, transparent);
+  border: 1.4px solid var(--lc-ink);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.lc-q-tag[hidden] {
+  display: none;
+}
+.lc-q-tag[data-target] {
+  background: var(--lc-pick);
+}
+.lc-q-tag[data-land] {
+  color: #fff;
+  background: var(--lc-ink);
+  font-size: 13.5px;
+  padding: 5px 12px;
+}
+
+/* ── the town compass ──────────────────────────────────────────── */
+.lc-nc {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(118px + env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-direction: row-reverse;
+  pointer-events: none;
+}
+.lc-nc[hidden] {
+  display: none;
+}
+.lc-nc > * {
+  pointer-events: auto;
+}
+.lc-nc-face-btn {
+  width: 78px;
+  height: 78px;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  filter: drop-shadow(1px 3px 0 var(--lc-shadow));
+}
+.lc-nc-face-btn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lc-nc-face {
+  fill: var(--lc-card);
+  stroke: var(--lc-ink);
+  stroke-width: 2.5;
+}
+.lc-nc-tick {
+  stroke: var(--lc-ink);
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+.lc-nc-n,
+.lc-nc-l {
+  font: 800 11px var(--lc-font);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--lc-ink);
+}
+.lc-nc-n {
+  fill: #c0503c;
+  font-size: 13px;
+}
+.lc-nc-needle {
+  transition: transform 0.12s linear;
+}
+.lc-nc-tip {
+  fill: #e56b58;
+  stroke: var(--lc-ink);
+  stroke-width: 1.2;
+}
+.lc-nc-tail {
+  fill: var(--lc-card);
+  stroke: var(--lc-ink);
+  stroke-width: 1.2;
+}
+.lc-nc-pin {
+  fill: var(--lc-pick);
+  stroke: var(--lc-ink);
+  stroke-width: 1.4;
+}
+.lc-nc-label {
+  max-width: 190px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: pre-line;
+  background: var(--lc-card);
+  border: 1.4px solid var(--lc-ink);
+  border-radius: 10px;
+  box-shadow: 1px 2px 0 var(--lc-shadow);
+}
+.lc-nc-fly {
+  align-self: flex-end;
+  width: 38px;
+  height: 38px;
+  font-size: 19px;
+  border: 1.6px solid var(--lc-ink);
+  border-radius: 50%;
+  background: var(--lc-card);
+  box-shadow: 1px 2px 0 var(--lc-shadow);
+}
+.lc-nc[data-flying] .lc-nc-fly {
+  display: none;
+}
+.lc-nc[data-flying] {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+.lc-console .lc-nc {
+  display: none;
+}
+
+/* ── stars ─────────────────────────────────────────────────────── */
+.lc-sk-node-stars {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #d9a21a;
+  text-shadow: 0 1px 0 rgba(58, 47, 42, 0.25);
+}
+.lc-sk-starrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lc-sk-star {
+  font-size: 38px;
+  line-height: 1;
+  color: rgba(58, 47, 42, 0.18);
+}
+.lc-sk-star[data-on='1'] {
+  color: #f2b134;
+  -webkit-text-stroke: 1.5px var(--lc-ink);
+  animation: lc-sk-starpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes lc-sk-starpop {
+  from { transform: scale(0) rotate(-40deg); }
+}
+.lc-sk-best {
+  padding: 3px 10px;
+  font-weight: 900;
+  color: #fff;
+  background: #e56b58;
+  border-radius: 999px;
+  animation: lc-sk-pop 0.4s 0.9s both;
+}
+.lc-sk-pro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 6px 0;
+}
+.lc-sk-pro span {
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--lc-card);
+  border: 1px solid rgba(58, 47, 42, 0.3);
+  border-radius: 999px;
+}
+.lc-sk .lc-sk-sysnext {
+  background: color-mix(in srgb, #6d8ccf 25%, var(--lc-card));
+}
+
+/* ── the skill compass ─────────────────────────────────────────── */
+.lc-cp-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.lc-cp-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--lc-card);
+  border: 1.4px solid var(--lc-ink);
+  border-radius: 999px;
+}
+.lc-cp-chip b {
+  font-size: 15px;
+}
+.lc-cp-chip small {
+  font-size: 11.5px;
+  opacity: 0.7;
+}
+.lc-cp {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.lc-cp-dial {
+  flex: none;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+}
+.lc-cp-svg {
+  width: 280px;
+  height: 280px;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lc-cp-rim {
+  fill: var(--lc-card);
+  stroke: var(--lc-ink);
+  stroke-width: 2.5;
+}
+.lc-cp-tick {
+  stroke: var(--lc-ink);
+  stroke-width: 1.2;
+  opacity: 0.5;
+}
+.lc-cp-ring {
+  transform-box: view-box;
+  transform-origin: 150px 150px;
+  cursor: grab;
+}
+.lc-cp-seg {
+  cursor: pointer;
+  outline: none;
+}
+.lc-cp-fill {
+  stroke: var(--lc-ink);
+  stroke-width: 1.6;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.lc-cp-fill-soft {
+  opacity: 0.3;
+}
+.lc-cp-seg[data-on='1'] .lc-cp-fill {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lc-cp-seg:hover .lc-cp-fill,
+.lc-cp-seg:focus-visible .lc-cp-fill {
+  opacity: 0.85;
+}
+.lc-cp-prog {
+  fill: #f2b134;
+  stroke: none;
+}
+.lc-cp-icon {
+  pointer-events: none;
+}
+.lc-cp-label {
+  font: 800 10px var(--lc-font);
+  fill: var(--lc-ink);
+  pointer-events: none;
+}
+.lc-cp-band {
+  fill: var(--lc-soft);
+  stroke: var(--lc-ink);
+  stroke-width: 1;
+}
+.lc-cp-band-none {
+  opacity: 0.3;
+}
+.lc-cp-bandfill {
+  stroke: var(--lc-ink);
+  stroke-width: 1;
+}
+.lc-cp-core {
+  fill: var(--lc-paper);
+  stroke: var(--lc-ink);
+  stroke-width: 2;
+}
+.lc-cp-needle {
+  fill: #e56b58;
+  stroke: var(--lc-ink);
+  stroke-width: 1.6;
+}
+.lc-cp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+.lc-cp-dbtn {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--lc-ink);
+  cursor: pointer;
+  background: color-mix(in srgb, var(--dc) 20%, var(--lc-card));
+  border: 1.2px solid var(--dc);
+  border-radius: 999px;
+}
+.lc-cp-ladder {
+  flex: 1;
+  min-width: 0;
+}
+.lc-cp-lhead {
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background: color-mix(in srgb, var(--dc) 16%, var(--lc-card));
+  border-left: 5px solid var(--dc);
+  border-radius: 8px;
+}
+.lc-cp-lhead b {
+  display: block;
+  font-size: 15px;
+}
+.lc-cp-lhead small {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.lc-cp-all {
+  margin: 4px 0;
+  font-weight: 800;
+}
+.lc-cp-band-h {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+.lc-cp-rungs {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 3px dashed rgba(58, 47, 42, 0.25);
+}
+.lc-cp-rung {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  background: var(--lc-card);
+  border: 1.4px solid var(--lc-ink);
+  border-radius: 12px;
+}
+.lc-cp-rung::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -6px;
+  background: var(--lc-card);
+  border: 2px solid var(--dc);
+  border-radius: 50%;
+}
+.lc-cp-rung[data-stars='3']::before {
+  background: #f2b134;
+}
+.lc-cp-rung:not([data-stars='0'])::before {
+  background: var(--dc);
+}
+.lc-cp-rung[data-next='1'] {
+  border-width: 2.4px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc-pick) 70%, transparent);
+}
+.lc-cp-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+  font-size: 24px;
+  background: color-mix(in srgb, var(--dc) 18%, var(--lc-card));
+  border: 1.6px solid var(--lc-ink);
+  border-radius: 50%;
+  transition: transform 0.1s;
+}
+.lc-cp-play:hover {
+  transform: scale(1.08);
+}
+.lc-cp-rtext {
+  flex: 1;
+  min-width: 0;
+}
+.lc-cp-rtext b {
+  display: block;
+  font-size: 13.5px;
+}
+.lc-cp-rtext small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.lc-cp-std {
+  padding: 0 5px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 10.5px;
+  background: #e8eefb;
+  border-radius: 4px;
+}
+.lc-cp-std[data-approx='1'] {
+  background: var(--lc-soft);
+}
+.lc-cp-stars {
+  flex: none;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #d9a21a;
+}
+.lc-cp-go {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  border: 1.4px solid var(--lc-ink);
+  border-radius: 50%;
+  background: var(--lc-card);
+}
+.lc-cp-nexttag {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  padding: 1px 8px;
+  font-size: 10.5px;
+  font-weight: 900;
+  background: var(--lc-pick);
+  border: 1.2px solid var(--lc-ink);
+  border-radius: 999px;
+}
+@media (max-width: 620px) {
+  .lc-cp {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lc-cp-dial {
+    position: static;
+    width: 100%;
+    align-items: center;
+  }
+  .lc-nc {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+  .lc-nc-face-btn {
+    width: 64px;
+    height: 64px;
+  }
+  .lc-nc-label {
+    max-width: 150px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-sk-star[data-on='1'],
+  .lc-sk-best,
+  .lc-nc-needle {
+    animation: none;
+    transition: none;
+  }
+  .lc-cp-ring {
+    transition: none !important;
+  }
+}
+
+/* Fly mode puts the whole interface away (ui.css: .lc-ui.lc-flying > *); the compass and the school names stay. */
+.lc-ui.lc-flying > .lc-nc:not([hidden]) {
+  display: flex !important;
+}
+.lc-ui.lc-flying > .lc-q-layer:not([hidden]) {
+  display: block !important;
+}
+.lc-ui.lc-flying > .lc-nc > * {
+  pointer-events: none; /* flying: the whole screen steers */
 }

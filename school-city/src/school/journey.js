@@ -12,7 +12,8 @@ const TYPES = new Set([
     'activity.win',
     'reflect',
     'transfer.attempt',
-    'place.find'
+    'place.find',
+    'school.visit'
 ]);
 export function readJourney(store) {
     try {

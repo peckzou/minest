@@ -21,7 +21,8 @@ export type EventType =
   | 'activity.win' // the activity was solved; data: { firstTry, hinted, misses, kind }
   | 'reflect' // after a win: which step was hard, and in the player's own words; data: { step, text }
   | 'transfer.attempt' // a question in a new situation; data: { ok, hints }
-  | 'place.find'; // a Place of the town was found; data: { place }
+  | 'place.find' // a Place of the town was found; data: { place }
+  | 'school.visit'; // the learner came near a school for the first time (walking or flying): exploring, not evidence
 
 export interface JEvent {
   id: number;
@@ -43,7 +44,7 @@ export const emptyJourney = (): Journey => ({ v: 1, next: 1, events: [] });
 
 type Store = Pick<Storage, 'getItem' | 'setItem'> | null;
 
-const TYPES: ReadonlySet<string> = new Set(['skill.open', 'hint.open', 'activity.miss', 'activity.win', 'reflect', 'transfer.attempt', 'place.find']);
+const TYPES: ReadonlySet<string> = new Set(['skill.open', 'hint.open', 'activity.miss', 'activity.win', 'reflect', 'transfer.attempt', 'place.find', 'school.visit']);
 
 export function readJourney(store: Store): Journey {
   try {

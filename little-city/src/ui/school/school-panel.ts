@@ -21,6 +21,8 @@ import { say, word } from './hero/labels';
 import { readJourney, writeJourney, record, conceptLevels, type Journey } from '@/school/journey';
 import { openSkillScreen, pips, type SkillScreen } from './journey/skill-screen';
 import { growthView } from './journey/growth';
+import { compassView } from './journey/skill-compass';
+import { starsAll, starsOf } from '@/school/skill-system';
 import './school-panel.css';
 
 const LABELS = {
@@ -46,6 +48,7 @@ const LABELS = {
   basedOn: { zh: '改编自 Little City（Derek Yao 与贡献者），非官方版', en: 'Adapted from Little City by Derek Yao and contributors; not an official version' },
   licence: { zh: 'MIT 许可声明', en: 'MIT licence' },
   growth: { zh: '成长', en: 'Growth' },
+  compass: { zh: '罗盘', en: 'Compass' },
 } as const;
 type Label = keyof typeof LABELS;
 const panelLang = (): 'zh' | 'en' => (currentLang() === 'zh' ? 'zh' : 'en');
@@ -87,8 +90,10 @@ export interface SchoolPanel {
   /** The journey log (shared with the story), and writing it. */
   journey(): Journey;
   saveJourney(): void;
-  /** The story: more for a skill's result screen, and told when a skill is won. */
-  story: { extra?(k: Skill): HTMLElement | null; changed?(): void };
+  /** The story: more for a skill's result screen, told when a skill is won, and where the town's compass points. */
+  story: { extra?(k: Skill): HTMLElement | null; changed?(): void; navigate?(s: School, k: Skill): void };
+  /** Opens the skill compass. */
+  showCompass(focus?: string): void;
 }
 
 function storage(): Storage | null {
@@ -199,6 +204,7 @@ export function mountSchoolPanel(
     sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
     upBtn.removeAttribute('hidden');
     const concepts = conceptLevels(journey);
+    const starMap = starsAll(journey);
     const nextUp = s.skills.find((k) => !learned(answers, k));
     const path = el('ol', { class: 'lc-sk-path', attrs: { 'data-school-path': s.id, style: `--school-color:${s.color}` } }, s.skills.map((k, i) => {
       const got = learned(answers, k);
@@ -223,6 +229,7 @@ export function mountSchoolPanel(
           ...(got ? [el('span', { class: 'lc-sk-node-check', text: '✓', attrs: { 'aria-hidden': 'true' } })] : []),
         ]),
         el('span', { class: 'lc-sk-node-name', text: tr(k.name, panelLang()) }),
+        el('span', { class: 'lc-sk-node-stars', attrs: { 'data-stars': String(starsOf(starMap, k.id, got)), 'aria-label': `${starsOf(starMap, k.id, got)}/3 ★` }, text: '★'.repeat(starsOf(starMap, k.id, got)) + '☆'.repeat(3 - starsOf(starMap, k.id, got)) }),
         pips(lv),
       ]);
     }));
@@ -311,6 +318,11 @@ export function mountSchoolPanel(
       },
       open: (x) => openSkill(s, x),
       extra: (x) => api.story.extra?.(x) ?? null,
+      openAny: (school, skill) => openSkill(school, skill),
+      compass: (x) => {
+        closeScreen();
+        showCompass(x.id);
+      },
       exit: () => {
         closeScreen();
         showSchool(s);
@@ -323,6 +335,26 @@ export function mountSchoolPanel(
     screen?.destroy();
     screen = null;
     back.removeAttribute('data-screen');
+  }
+
+  function showCompass(focus?: string): void {
+    stopAll();
+    const c = compassView({
+      lang: panelLang(),
+      journey,
+      learned: (id) => answers[id]?.done === true,
+      play: (school, skill) => openSkill(school, skill),
+      navigate: (school, skill) => {
+        api.close();
+        api.story.navigate?.(school, skill);
+      },
+      focus,
+    });
+    heading.textContent = c.title;
+    sub.textContent = c.sub;
+    upBtn.removeAttribute('hidden');
+    body.replaceChildren(...c.nodes);
+    body.scrollTop = 0;
   }
 
   function showGrowth(): void {
@@ -359,7 +391,13 @@ export function mountSchoolPanel(
     attrs: { type: 'button', 'aria-label': label('growth'), 'data-ui': 'school-growth' },
     on: { click: () => (showGrowth(), back.removeAttribute('hidden'), syncOpen()) },
   }, [el('span', { text: '🌱' }), el('span', { class: 'lc-school-btn-label', text: label('growth') })]);
-  const pill = el('div', { class: 'lc-card lc-school-pill', attrs: { 'data-ui': 'school-card' } }, [button, growthBtn, langBtn]);
+  const compassBtn = el('button', {
+    class: 'lc-btn lc-school-btn lc-school-compass',
+    title: label('compass'),
+    attrs: { type: 'button', 'aria-label': label('compass'), 'data-ui': 'school-compass' },
+    on: { click: () => (showCompass(), back.removeAttribute('hidden'), syncOpen()) },
+  }, [el('span', { text: '🧭' }), el('span', { class: 'lc-school-btn-label', text: label('compass') })]);
+  const pill = el('div', { class: 'lc-card lc-school-pill', attrs: { 'data-ui': 'school-card' } }, [button, compassBtn, growthBtn, langBtn]);
   /** While the sheet is up (not stepping aside), the figure's name tag (a layer above it) is hidden: see hero.css. */
   const syncOpen = (): void => {
     parent.classList.toggle('lc-school-open', !back.hasAttribute('hidden') && !peeking);
@@ -390,6 +428,11 @@ export function mountSchoolPanel(
     },
     showGrowth() {
       showGrowth();
+      back.removeAttribute('hidden');
+      syncOpen();
+    },
+    showCompass(focus) {
+      showCompass(focus);
       back.removeAttribute('hidden');
       syncOpen();
     },
