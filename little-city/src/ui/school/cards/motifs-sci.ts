@@ -462,10 +462,13 @@ const growSim: Motif = (p: { thing: 'plant' | 'bacteria' | 'dough'; knobs: Knob[
     const kx = (v: number): number => 104 + (v / Math.max(1, n - 1)) * 46;
     const to = sets.find((s) => s.i === i)?.v ?? k.ideal;
     const tt = ts[sets.findIndex((s) => s.i === i)] ?? 1;
-    body += txt(127, y - 8, short(k.name, 4), 8) + `<line x1="104" y1="${y}" x2="150" y2="${y}"${ink(2.4)}/>`;
+    const name = short(k.name.replace(/\b[Tt]emperature\b/, (m) => (k.name.length > 12 ? 'temp.' : m)).replace(/^temp\./, 'Temp.'), 50 / 6.5);
+    // the levels share one size: the longest one fits the 50 under the knob
+    const lsz = Math.min(...k.levels.map((l) => fit(l, 50, 7.5, 5.8)));
+    body += txt(127, y - 8, name, fit(name, 50, 8, 6.5)) + `<line x1="104" y1="${y}" x2="150" y2="${y}"${ink(2.4)}/>`;
     for (let j = 0; j < n; j++) body += `<circle cx="${kx(j)}" cy="${y}" r="1.4" fill="${j === k.ideal ? LEAF_DARK : INK}"/>`;
     body += walk([[0, kx(p.start[i]), y], [tt, kx(p.start[i]), y], [tt + 0.6, kx(to), y]], T, `<circle r="4.6" fill="${WHITE}" stroke="${x.c}" stroke-width="2.2"/>`);
-    body += ticker(127, y + 13, [[0, short(k.levels[p.start[i]], 5)], [tt + 0.6, short(k.levels[to], 5)]], T, { 'font-size': 7.5, 'text-anchor': 'middle', fill: INK, 'font-weight': 700 });
+    body += ticker(127, y + 13, [[0, short(k.levels[p.start[i]], 50 / lsz)], [tt + 0.6, short(k.levels[to], 50 / lsz)]], T, { 'font-size': lsz, 'text-anchor': 'middle', fill: INK, 'font-weight': 700 });
   });
   if (p.thing === 'bacteria') {
     body += `<ellipse cx="50" cy="66" rx="42" ry="40" fill="#f6f0e6"${ink(2)}/><ellipse cx="50" cy="66" rx="36" ry="34" fill="#fbf6d8" stroke="${INK}" stroke-width=".8" opacity=".9"/>`;

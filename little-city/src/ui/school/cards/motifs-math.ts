@@ -3,6 +3,7 @@
 
 import type { Art, ArtCtx, Motif } from './art';
 import { GREY, INK, LEAF_DARK, RED, SAND, WHITE, WOOD, YELLOW, box, fit, ink, short, textWidth, txt } from './ink-art';
+import { getKind } from '../activities/registry';
 import { anim, draw, pop, show, sparkle, swap, tf, ticker, turn, walk, type Key } from './smil';
 
 const f1 = (v: number): string => String(Math.round(v * 100) / 100);
@@ -333,10 +334,62 @@ const graphPlot: Motif = (p: { mode: 'line' | 'points' | 'parabola'; range: numb
 
 // ---------- geometry-drag: the triangle's corners move into place; its properties show
 
+/** The smallest angle of a triangle, in degrees (a sliver has a tiny one). */
+function minAngle(v: [number, number][]): number {
+  let m = 180;
+  for (let i = 0; i < 3; i++) {
+    const a = v[i], b = v[(i + 1) % 3], c = v[(i + 2) % 3];
+    const ab = [b[0] - a[0], b[1] - a[1]], ac = [c[0] - a[0], c[1] - a[1]];
+    const l = Math.hypot(ab[0], ab[1]) * Math.hypot(ac[0], ac[1]);
+    if (!l) return 0;
+    m = Math.min(m, (Math.acos(Math.max(-1, Math.min(1, (ab[0] * ac[0] + ab[1] * ac[1]) / l))) * 180) / Math.PI);
+  }
+  return m;
+}
+
+/**
+ * The card shows a well-shaped answer. The activity's solve() moves as few corners as it can, which can leave a
+ * sliver; here the same corners move instead to the fullest triangle that still meets every goal (checked by the
+ * activity's own session), so the card stays a true solution.
+ */
+function fuller(p: { cols: number; rows: number; start: [number, number][]; fixed?: number[] }, moves: any[]): any[] {
+  const kind = getKind('geometry-drag');
+  if (!kind || !moves.length || moves.length > 2) return moves;
+  const apply = (ms: { i: number; x: number; y: number }[]): [number, number][] => {
+    const v = p.start.map((q) => [...q] as [number, number]);
+    for (const m of ms) v[m.i] = [m.x, m.y];
+    return v;
+  };
+  const wins = (ms: { i: number; x: number; y: number }[]): boolean => {
+    const ses = kind.create(p);
+    for (const m of ms) ses.act({ type: 'move', ...m });
+    return ses.done;
+  };
+  let best = moves, score = minAngle(apply(moves));
+  if (score >= 30) return moves;
+  const idx = moves.map((m) => m.i as number);
+  const pts: [number, number][] = [];
+  for (let gx = 0; gx <= p.cols; gx++) for (let gy = 0; gy <= p.rows; gy++) pts.push([gx, gy]);
+  const tryOne = (ms: { i: number; x: number; y: number }[]): void => {
+    const v = apply(ms);
+    const sc = minAngle(v) - 0.01 * ms.reduce((d, m) => d + Math.abs(m.x - p.start[m.i][0]) + Math.abs(m.y - p.start[m.i][1]), 0);
+    if (sc > score + 1 && wins(ms)) ((score = sc), (best = ms.map((m) => ({ type: 'move', ...m }))));
+  };
+  const two = (i: number, j: number): void => {
+    for (const [a, b] of pts) for (const [c, d] of pts) tryOne([{ i, x: a, y: b }, { i: j, x: c, y: d }].sort((m, n) => m.i - n.i));
+  };
+  if (idx.length === 1) {
+    for (const [a, b] of pts) tryOne([{ i: idx[0], x: a, y: b }]);
+    // still a sliver: one more free corner may move, if that makes it much fuller
+    if (score < 25) for (const j of [0, 1, 2]) if (j !== idx[0] && !p.fixed?.includes(j)) two(idx[0], j);
+  } else two(idx[0], idx[1]);
+  return best;
+}
+
 type Goal = { type: 'right' } | { type: 'isosceles' } | { type: 'area'; n: number } | { type: 'sides'; sq: [number, number, number] } | { type: 'angle'; vertex: 0 | 1 | 2; deg: number };
 const geometryDrag: Motif = (p: { cols: number; rows: number; start: [number, number][]; fixed?: number[]; goals: Goal[] }, x): Art => {
   const T = 8;
-  const moves = x.sol.filter((a) => a.type === 'move');
+  const moves = fuller(p, x.sol.filter((a) => a.type === 'move'));
   // frame the triangle (every place it goes), not the whole board
   const all: [number, number][] = [...p.start, ...moves.map((a) => [a.x, a.y] as [number, number])];
   const x0 = Math.max(0, Math.min(...all.map((q) => q[0])) - 1), x1 = Math.min(p.cols, Math.max(...all.map((q) => q[0])) + 1);
@@ -393,7 +446,19 @@ const geometryDrag: Motif = (p: { cols: number; rows: number; start: [number, nu
         notes.push(`<g transform="translate(${X(mx + (dx / dl) * 0.75)} ${Y(my + (dy / dl) * 0.75)})"><circle r="7" fill="${YELLOW}"${ink(1)}/>${txt(0, 3, s, 8)}</g>`);
       });
     }
-    if (g.type === 'area') notes.push(`<g transform="translate(${X(cx)} ${Y(cy)})">${box(-19, -7.5, 38, 14, WHITE, 7, 1)}${txt(0, 3, `${zh(x, '面积', 'Area')} ${g.n}`, 8)}</g>`);
+    if (g.type === 'area') {
+      // inside when the triangle has room for the tag (its incircle), else just below it (or above, at the bottom edge)
+      const per = Math.sqrt(sides[0]) + Math.sqrt(sides[1]) + Math.sqrt(sides[2]);
+      const area2 = Math.abs((v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[2][0] - v[0][0]) * (v[1][1] - v[0][1]));
+      const inr = (area2 / per) * u;
+      const ys = v.map((q) => Y(q[1])), xs = v.map((q) => X(q[0]));
+      const sl = sides.map(Math.sqrt); // the incentre: where the tag has the most room
+      const ix = (sl[0] * v[0][0] + sl[1] * v[1][0] + sl[2] * v[2][0]) / per, iy = (sl[0] * v[0][1] + sl[1] * v[1][1] + sl[2] * v[2][1]) / per;
+      const room = inr >= 21;
+      const ax = room ? X(ix) : Math.max(22, Math.min(138, (Math.min(...xs) + Math.max(...xs)) / 2));
+      const ay = room ? Y(iy) : Math.max(...ys) + 15 <= 112 ? Math.max(...ys) + 15 : Math.min(...ys) - 12;
+      notes.push(`<g transform="translate(${ax} ${ay})">${box(-19, -7.5, 38, 14, WHITE, 7, 1)}${txt(0, 3, `${zh(x, '面积', 'Area')} ${g.n}`, 8)}</g>`);
+    }
     if (g.type === 'angle') {
       const a = v[g.vertex];
       notes.push(`<g transform="translate(${X(a[0])} ${Y(a[1]) - 9})">${box(-12, -7, 24, 12, YELLOW, 6, 1)}${txt(0, 2.5, `${g.deg}°`, 8)}</g>`);
@@ -475,8 +540,10 @@ const sliderMatch: Motif = (p: { shape: 'wave' | 'line' | 'bars'; sliders: Slide
       body += `<rect x="${cx - bw / 2}" y="${base - h1}" width="${bw}" height="${h1}" fill="none" stroke="${INK}" stroke-dasharray="3 2" opacity=".5"/>`;
       body += `<rect x="${cx - bw / 2}" y="${base - h0}" width="${bw}" height="${h0}" fill="${x.c}"${ink(1.4)}>${anim('y', [[ti0, base - h0], [ti1, base - h1]], T)}${anim('height', [[ti0, h0], [ti1, h1]], T)}</rect>`;
       body += ticker(cx, base - h1 - 4, [[0, ''], [ti1, String(p.target[i])]], T, { 'font-size': 9, 'text-anchor': 'middle', fill: INK, 'font-weight': 800 });
-      const lab = short(s.label.replace(/的导数|，.*$/g, ''), 6);
-      body += txt(cx, base + 11, lab, fit(lab, 120 / n - 2, 8));
+      // "x² 的导数" / "Derivative of x²" → (x²)′; "y = 2x，x 从 0 到 3" → y = 2x
+      const raw = s.label.replace(/^(.+?)\s*的导数$/, '($1)′').replace(/^(?:The )?[Dd]erivative of (.+)$/, '($1)′').replace(/[，,].*$/, '').trim();
+      const lab = short(raw, (120 / n - 2) / 5.5);
+      body += txt(cx, base + 11, lab, fit(lab, 120 / n - 2, 8, 5.5));
       body += `<g>${show(ti1, T)}${check(cx + bw / 2, base - h1, ti1, T)}</g>`;
     });
   } else if (p.shape === 'line') {
@@ -486,8 +553,9 @@ const sliderMatch: Motif = (p: { shape: 'wave' | 'line' | 'bars'; sliders: Slide
     const s = p.sliders[0];
     const m0 = s.start, m1 = p.target[0];
     body += `<defs>${P.clip}</defs>${P.grid}`;
-    const cap = short((p.caption ?? s.label).replace(/（.*?）|\(.*?\)/g, ''), 14);
-    body += `${box(80 - Math.min(130, 14 + cap.length * 8) / 2, 2, Math.min(130, 14 + cap.length * 8), 15, YELLOW, 7.5, 1.2)}${txt(80, 13, cap, fit(cap, 120, 9))}`;
+    const cap = short((p.caption ?? s.label).replace(/\s*(（.*?）|\(.*?\))/g, '').trim(), 120 / 7);
+    const csz = fit(cap, 120, 9, 7), cw = Math.min(134, textWidth(cap) * csz + 14);
+    body += `${box(80 - cw / 2, 2, cw, 15, YELLOW, 7.5, 1.2)}${txt(80, 13, cap, csz)}`;
     body += `<g clip-path="url(#${id})"><line x1="${P.X(0)}" y1="${P.Y(0)}" x2="${P.X(4)}" y2="${y2(m1)}" stroke="${INK}" stroke-dasharray="3 2" opacity=".45"/><line x1="${P.X(0)}" y1="${P.Y(0)}" x2="${P.X(4)}" y2="${y2(m0)}" stroke="${x.c}" stroke-width="2.8">${anim('y2', [[t0, y2(m0)], [t1, y2(m1)]], T)}</line></g>`;
     const kx = (v: number): number => 30 + ((v - s.min) / (s.max - s.min || 1)) * 100;
     body += `<line x1="30" y1="104" x2="130" y2="104"${ink(2.4)}/>` + walk([[0, kx(m0), 104], [t0, kx(m0), 104], [t1, kx(m1), 104]], T, `<circle r="5" fill="${WHITE}" stroke="${x.c}" stroke-width="2.4"/>`);
@@ -513,7 +581,8 @@ const sliderMatch: Motif = (p: { shape: 'wave' | 'line' | 'bars'; sliders: Slide
       const kx = (v: number): number => 52 + ((v - s.min) / (s.max - s.min || 1)) * 88;
       const from = i === 0 ? a0 : f0, to = i === 0 ? a1 : fr1;
       const ta = i === 0 ? t0 : t0 + 1.4, tb = i === 0 ? t0 + 1.4 : t1;
-      body += txt(28, y + 3, short(s.label.replace(/（.*）/, ''), 4), 8) + `<line x1="52" y1="${y}" x2="140" y2="${y}"${ink(2)}/>` + walk([[0, kx(from), y], [ta, kx(from), y], [tb, kx(to), y]], T, `<circle r="4.4" fill="${WHITE}" stroke="${x.c}" stroke-width="2.2"/>`);
+      const lab = short(s.label.replace(/\s*[（(].*[）)]/, '').trim(), 46 / 6);
+      body += txt(28, y + 3, lab, fit(lab, 46, 8, 6)) + `<line x1="52" y1="${y}" x2="140" y2="${y}"${ink(2)}/>` + walk([[0, kx(from), y], [ta, kx(from), y], [tb, kx(to), y]], T, `<circle r="4.4" fill="${WHITE}" stroke="${x.c}" stroke-width="2.2"/>`);
     });
     body += sparkle(80, 52, doneT, T);
   }

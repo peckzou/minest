@@ -1,4 +1,5 @@
 import { GREY, INK, LEAF_DARK, RED, SAND, WHITE, WOOD, YELLOW, box, fit, ink, short, textWidth, txt } from './ink-art.js';
+import { getKind } from '../activities/registry.js';
 import { anim, draw, pop, show, sparkle, swap, tf, ticker, turn, walk } from './smil.js';
 const f1 = (v)=>String(Math.round(v * 100) / 100);
 const zh = (x, z, e)=>x.lang === 'zh' ? z : e;
@@ -624,9 +625,95 @@ const graphPlot = (p, x)=>{
         poster: T - 0.9
     };
 };
+function minAngle(v) {
+    let m = 180;
+    for(let i = 0; i < 3; i++){
+        const a = v[i], b = v[(i + 1) % 3], c = v[(i + 2) % 3];
+        const ab = [
+            b[0] - a[0],
+            b[1] - a[1]
+        ], ac = [
+            c[0] - a[0],
+            c[1] - a[1]
+        ];
+        const l = Math.hypot(ab[0], ab[1]) * Math.hypot(ac[0], ac[1]);
+        if (!l) return 0;
+        m = Math.min(m, Math.acos(Math.max(-1, Math.min(1, (ab[0] * ac[0] + ab[1] * ac[1]) / l))) * 180 / Math.PI);
+    }
+    return m;
+}
+function fuller(p, moves) {
+    const kind = getKind('geometry-drag');
+    if (!kind || !moves.length || moves.length > 2) return moves;
+    const apply = (ms)=>{
+        const v = p.start.map((q)=>[
+                ...q
+            ]);
+        for (const m of ms)v[m.i] = [
+            m.x,
+            m.y
+        ];
+        return v;
+    };
+    const wins = (ms)=>{
+        const ses = kind.create(p);
+        for (const m of ms)ses.act({
+            type: 'move',
+            ...m
+        });
+        return ses.done;
+    };
+    let best = moves, score = minAngle(apply(moves));
+    if (score >= 30) return moves;
+    const idx = moves.map((m)=>m.i);
+    const pts = [];
+    for(let gx = 0; gx <= p.cols; gx++)for(let gy = 0; gy <= p.rows; gy++)pts.push([
+        gx,
+        gy
+    ]);
+    const tryOne = (ms)=>{
+        const v = apply(ms);
+        const sc = minAngle(v) - 0.01 * ms.reduce((d, m)=>d + Math.abs(m.x - p.start[m.i][0]) + Math.abs(m.y - p.start[m.i][1]), 0);
+        if (sc > score + 1 && wins(ms)) score = sc, best = ms.map((m)=>({
+                type: 'move',
+                ...m
+            }));
+    };
+    const two = (i, j)=>{
+        for (const [a, b] of pts)for (const [c, d] of pts)tryOne([
+            {
+                i,
+                x: a,
+                y: b
+            },
+            {
+                i: j,
+                x: c,
+                y: d
+            }
+        ].sort((m, n)=>m.i - n.i));
+    };
+    if (idx.length === 1) {
+        for (const [a, b] of pts)tryOne([
+            {
+                i: idx[0],
+                x: a,
+                y: b
+            }
+        ]);
+        if (score < 25) {
+            for (const j of [
+                0,
+                1,
+                2
+            ])if (j !== idx[0] && !p.fixed?.includes(j)) two(idx[0], j);
+        }
+    } else two(idx[0], idx[1]);
+    return best;
+}
 const geometryDrag = (p, x)=>{
     const T = 8;
-    const moves = x.sol.filter((a)=>a.type === 'move');
+    const moves = fuller(p, x.sol.filter((a)=>a.type === 'move'));
     const all = [
         ...p.start,
         ...moves.map((a)=>[
@@ -754,7 +841,18 @@ const geometryDrag = (p, x)=>{
                 notes.push(`<g transform="translate(${X(mx + dx / dl * 0.75)} ${Y(my + dy / dl * 0.75)})"><circle r="7" fill="${YELLOW}"${ink(1)}/>${txt(0, 3, s, 8)}</g>`);
             });
         }
-        if (g.type === 'area') notes.push(`<g transform="translate(${X(cx)} ${Y(cy)})">${box(-19, -7.5, 38, 14, WHITE, 7, 1)}${txt(0, 3, `${zh(x, '面积', 'Area')} ${g.n}`, 8)}</g>`);
+        if (g.type === 'area') {
+            const per = Math.sqrt(sides[0]) + Math.sqrt(sides[1]) + Math.sqrt(sides[2]);
+            const area2 = Math.abs((v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[2][0] - v[0][0]) * (v[1][1] - v[0][1]));
+            const inr = area2 / per * u;
+            const ys = v.map((q)=>Y(q[1])), xs = v.map((q)=>X(q[0]));
+            const sl = sides.map(Math.sqrt);
+            const ix = (sl[0] * v[0][0] + sl[1] * v[1][0] + sl[2] * v[2][0]) / per, iy = (sl[0] * v[0][1] + sl[1] * v[1][1] + sl[2] * v[2][1]) / per;
+            const room = inr >= 21;
+            const ax = room ? X(ix) : Math.max(22, Math.min(138, (Math.min(...xs) + Math.max(...xs)) / 2));
+            const ay = room ? Y(iy) : Math.max(...ys) + 15 <= 112 ? Math.max(...ys) + 15 : Math.min(...ys) - 12;
+            notes.push(`<g transform="translate(${ax} ${ay})">${box(-19, -7.5, 38, 14, WHITE, 7, 1)}${txt(0, 3, `${zh(x, '面积', 'Area')} ${g.n}`, 8)}</g>`);
+        }
         if (g.type === 'angle') {
             const a = v[g.vertex];
             notes.push(`<g transform="translate(${X(a[0])} ${Y(a[1]) - 9})">${box(-12, -7, 24, 12, YELLOW, 6, 1)}${txt(0, 2.5, `${g.deg}°`, 8)}</g>`);
@@ -910,8 +1008,9 @@ const sliderMatch = (p, x)=>{
                 fill: INK,
                 'font-weight': 800
             });
-            const lab = short(s.label.replace(/的导数|，.*$/g, ''), 6);
-            body += txt(cx, base + 11, lab, fit(lab, 120 / n - 2, 8));
+            const raw = s.label.replace(/^(.+?)\s*的导数$/, '($1)′').replace(/^(?:The )?[Dd]erivative of (.+)$/, '($1)′').replace(/[，,].*$/, '').trim();
+            const lab = short(raw, (120 / n - 2) / 5.5);
+            body += txt(cx, base + 11, lab, fit(lab, 120 / n - 2, 8, 5.5));
             body += `<g>${show(ti1, T)}${check(cx + bw / 2, base - h1, ti1, T)}</g>`;
         });
     } else if (p.shape === 'line') {
@@ -926,8 +1025,9 @@ const sliderMatch = (p, x)=>{
         const s = p.sliders[0];
         const m0 = s.start, m1 = p.target[0];
         body += `<defs>${P.clip}</defs>${P.grid}`;
-        const cap = short((p.caption ?? s.label).replace(/（.*?）|\(.*?\)/g, ''), 14);
-        body += `${box(80 - Math.min(130, 14 + cap.length * 8) / 2, 2, Math.min(130, 14 + cap.length * 8), 15, YELLOW, 7.5, 1.2)}${txt(80, 13, cap, fit(cap, 120, 9))}`;
+        const cap = short((p.caption ?? s.label).replace(/\s*(（.*?）|\(.*?\))/g, '').trim(), 120 / 7);
+        const csz = fit(cap, 120, 9, 7), cw = Math.min(134, textWidth(cap) * csz + 14);
+        body += `${box(80 - cw / 2, 2, cw, 15, YELLOW, 7.5, 1.2)}${txt(80, 13, cap, csz)}`;
         body += `<g clip-path="url(#${id})"><line x1="${P.X(0)}" y1="${P.Y(0)}" x2="${P.X(4)}" y2="${y2(m1)}" stroke="${INK}" stroke-dasharray="3 2" opacity=".45"/><line x1="${P.X(0)}" y1="${P.Y(0)}" x2="${P.X(4)}" y2="${y2(m0)}" stroke="${x.c}" stroke-width="2.8">${anim('y2', [
             [
                 t0,
@@ -1011,7 +1111,8 @@ const sliderMatch = (p, x)=>{
             const kx = (v)=>52 + (v - s.min) / (s.max - s.min || 1) * 88;
             const from = i === 0 ? a0 : f0, to = i === 0 ? a1 : fr1;
             const ta = i === 0 ? t0 : t0 + 1.4, tb = i === 0 ? t0 + 1.4 : t1;
-            body += txt(28, y + 3, short(s.label.replace(/（.*）/, ''), 4), 8) + `<line x1="52" y1="${y}" x2="140" y2="${y}"${ink(2)}/>` + walk([
+            const lab = short(s.label.replace(/\s*[（(].*[）)]/, '').trim(), 46 / 6);
+            body += txt(28, y + 3, lab, fit(lab, 46, 8, 6)) + `<line x1="52" y1="${y}" x2="140" y2="${y}"${ink(2)}/>` + walk([
                 [
                     0,
                     kx(from),

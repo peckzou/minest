@@ -1181,7 +1181,9 @@ const growSim = (p, x)=>{
         const kx = (v)=>104 + v / Math.max(1, n - 1) * 46;
         const to = sets.find((s)=>s.i === i)?.v ?? k.ideal;
         const tt = ts[sets.findIndex((s)=>s.i === i)] ?? 1;
-        body += txt(127, y - 8, short(k.name, 4), 8) + `<line x1="104" y1="${y}" x2="150" y2="${y}"${ink(2.4)}/>`;
+        const name = short(k.name.replace(/\b[Tt]emperature\b/, (m)=>k.name.length > 12 ? 'temp.' : m).replace(/^temp\./, 'Temp.'), 50 / 6.5);
+        const lsz = Math.min(...k.levels.map((l)=>fit(l, 50, 7.5, 5.8)));
+        body += txt(127, y - 8, name, fit(name, 50, 8, 6.5)) + `<line x1="104" y1="${y}" x2="150" y2="${y}"${ink(2.4)}/>`;
         for(let j = 0; j < n; j++)body += `<circle cx="${kx(j)}" cy="${y}" r="1.4" fill="${j === k.ideal ? LEAF_DARK : INK}"/>`;
         body += walk([
             [
@@ -1203,14 +1205,14 @@ const growSim = (p, x)=>{
         body += ticker(127, y + 13, [
             [
                 0,
-                short(k.levels[p.start[i]], 5)
+                short(k.levels[p.start[i]], 50 / lsz)
             ],
             [
                 tt + 0.6,
-                short(k.levels[to], 5)
+                short(k.levels[to], 50 / lsz)
             ]
         ], T, {
-            'font-size': 7.5,
+            'font-size': lsz,
             'text-anchor': 'middle',
             fill: INK,
             'font-weight': 700
