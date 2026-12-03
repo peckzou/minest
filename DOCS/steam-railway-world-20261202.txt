@@ -51,3 +51,26 @@ Known limits
     points, so a train cannot change line.
   - No Lionel product or a particular prize layout is copied: the reference is the
     general make-up of large show layouts.
+
+2026-12-03 — the exhibition and the full editor
+------------------------------------------------
+- The table is about five times the first one (143 x 90). Nine lines (main, hill, loop with the flyover, north/north2,
+  south/south2 double track, west, show) and nine trains, all described in layout.js. rail-expo.js holds the
+  exhibition models (sidings, roundhouse, display, museum, coaling, signalbox, works, pavilion, hotel, minirail,
+  footbridge, windpump); a new model is R.models[name] = fn plus a row in layout.js.
+- Lever desk: per train throttle, brake, doors (only at a stand), load (freight, at a goods stop), blower, whistle.
+- What the visitor adds is saved under localStorage 'minest.rail.additions.v1' as
+  { places, lines, order, seq }: every item has a numeric id and `order` lists ids, so undo takes the newest of
+  either kind. L.read migrates what was saved before ids (order of 'place' / 'line' strings).
+- A line is either a loop { pts } or a joined line { nodes, thrown }: first and last node carry `on` (the id of the
+  line they sit on, the same one for both). rail-core's joined() builds new track between the two ends and then
+  borrows the base line's samples back to the start (marked `shared`; rail-build lays no second rails there).
+  The line keeps from / fromS / backS / joinS; rail-train's route() moves a train between the base line and the
+  joined line while it is wholly on the shared stretch, by `thrown`. A switch is thrown from the stand beside the
+  track or the chips in the panel, and is saved.
+- Editing (改动已建的): gold handles on models and on the points of added lines. Drag to move; a model can be turned
+  or deleted, a point deleted, a line deleted. A changed line rebuilds the table by reloading the page; the camera
+  and the tool come back from sessionStorage 'minest.rail.editing'.
+- Limits: 200 models, 12 added lines; both ends of a joined line must be on the same line, 30 m apart along it;
+  built-in lines and models cannot be edited. Not tried on a real phone or GPU; touch dragging of handles is
+  untested.

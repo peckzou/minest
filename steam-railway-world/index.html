@@ -61,11 +61,20 @@
         <button type="button" data-model="house">房屋</button><button type="button" data-model="church">教堂</button><button type="button" data-model="tank">水塔</button>
         <button type="button" data-model="grove">树林</button><button type="button" data-model="farm">农场</button><button type="button" data-model="sawmill">锯木厂</button>
         <button type="button" data-model="fair">集市</button><button type="button" data-model="lighthouse">灯塔</button><button type="button" data-model="castle">城堡</button>
+        <button type="button" data-model="signalbox">信号楼</button><button type="button" data-model="coaling">煤台水塔</button><button type="button" data-model="windpump">风力水泵</button>
+        <button type="button" data-model="hotel">车站旅馆</button><button type="button" data-model="minirail">花园小火车</button><button type="button" data-model="display">机车陈列</button>
+        <button type="button" data-model="sidings">编组场</button><button type="button" data-model="roundhouse">扇形机库</button><button type="button" data-model="museum">铁道博物馆</button>
       </div>
       <div class="chips">
         <button type="button" id="lay">铺新铁路</button><button type="button" id="lay-done" disabled>连成环线</button>
+        <button type="button" id="edit" aria-pressed="false">改动已建的</button>
         <button type="button" id="undo">撤销上一个</button><button type="button" id="clear">清除扩建</button>
       </div>
+      <div class="chips" id="sel" hidden>
+        <button type="button" id="sel-left">左转</button><button type="button" id="sel-right">右转</button>
+        <button type="button" id="sel-point">删这个点</button><button type="button" id="sel-del">删除</button>
+      </div>
+      <div class="chips" id="switches" aria-label="道岔"></div>
     </aside>
   </main>
   <script src="../vendor/three.min.js" defer></script>

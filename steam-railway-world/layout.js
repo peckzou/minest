@@ -82,13 +82,38 @@
   };
   // what the visitor has added in the page, kept in this browser
   L.KEY = 'minest.rail.additions.v1';
-  L.additions = { places: [], lines: [], order: [] };
+  L.additions = { places: [], lines: [], order: [], seq: 0 };
   // a loop that can be built: at least four points, none on top of its neighbour, and room for the curves
   L.validLine = pts => Array.isArray(pts) && pts.length >= 4 && pts.length <= 60 && pts.every(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])) &&
     pts.every((p, i) => Math.hypot(p[0] - pts[(i + 1) % pts.length][0], p[1] - pts[(i + 1) % pts.length][1]) >= 3) &&
     Math.max(...pts.map(p => p[0])) - Math.min(...pts.map(p => p[0])) >= 8 && Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1])) >= 8;
-  try { const s = root.localStorage && root.localStorage.getItem(L.KEY); if (s) { const a = JSON.parse(s); if (Array.isArray(a.places)) L.additions.places = a.places.filter(p => p && typeof p.type === 'string' && isFinite(p.x) && isFinite(p.z)).slice(0, 200); if (Array.isArray(a.lines)) L.additions.lines = a.lines.filter(l => l && L.validLine(l.pts)).slice(0, 6); if (Array.isArray(a.order)) L.additions.order = a.order.filter(k => k === 'place' || k === 'line'); } } catch (e) { /* nothing saved, or storage is closed */ }
-  L.additions.lines.forEach((l, i) => { L.lines.push({ id: 'user' + (i + 1), name: '自建线 ' + (i + 1), pts: l.pts, user: true }); L.trains.push({ name: '自建线列车 ' + (i + 1), kind: 'mixed', line: 'user' + (i + 1), seed: 20 + i, body: 0x6a1f1c, wheel: 0x2a2c2e, coach: 0x3d5a3a, cars: ['coach', 'box', 'caboose'], cruise: 5, stops: [], startBefore: 0 }); });
+  // a joined line: it starts and ends on one existing line, and its points are at least three metres apart
+  L.validJoin = nodes => Array.isArray(nodes) && nodes.length >= 2 && nodes.length <= 40 && nodes.every(n => n && isFinite(n.x) && isFinite(n.z) && (n.on === undefined || typeof n.on === 'string')) &&
+    !!nodes[0].on && nodes[0].on === nodes[nodes.length - 1].on && nodes.slice(1).every((n, i) => Math.hypot(n.x - nodes[i].x, n.z - nodes[i].z) >= 3) && (nodes.length > 2 || Math.hypot(nodes[1].x - nodes[0].x, nodes[1].z - nodes[0].z) >= 12);
+  L.read = text => {
+    const a = JSON.parse(text), out = { places: [], lines: [], order: [], seq: 0 };
+    if (Array.isArray(a.places)) out.places = a.places.filter(p => p && typeof p.type === 'string' && isFinite(p.x) && isFinite(p.z)).slice(0, 200);
+    if (Array.isArray(a.lines)) out.lines = a.lines.filter(l => l && (l.nodes ? L.validJoin(l.nodes) : L.validLine(l.pts))).slice(0, 12);
+    // everything added has an id; what was saved before ids keeps the order it was made in
+    const old = Array.isArray(a.order) ? a.order.slice() : [], all = out.places.concat(out.lines); let seq = 0;
+    all.forEach(o => { if (isFinite(o.id) && o.id > seq) seq = o.id; });
+    const pick = kind => { const list = kind === 'line' ? out.lines : out.places; return list.find(o => !isFinite(o.id)); };
+    old.forEach(k => { if (k === 'place' || k === 'line') { const o = pick(k); if (o) o.id = ++seq; } });
+    all.forEach(o => { if (!isFinite(o.id)) o.id = ++seq; });
+    out.order = old.filter(k => isFinite(k) && all.some(o => o.id === k)); all.forEach(o => { if (!out.order.includes(o.id)) out.order.push(o.id); });
+    out.order.sort((x, y) => x - y); out.seq = seq; return out;
+  };
+  // take away one thing that was added, by id; undo takes the newest
+  L.remove = id => { const a = L.additions; a.places = a.places.filter(p => p.id !== id); a.lines = a.lines.filter(l => l.id !== id); a.order = a.order.filter(k => k !== id); };
+  L.newest = () => L.additions.order[L.additions.order.length - 1];
+  L.add = (kind, o) => { const a = L.additions; o.id = a.seq = (a.seq || 0) + 1; (kind === 'line' ? a.lines : a.places).push(o); a.order.push(o.id); return o; };
+  try { const s = root.localStorage && root.localStorage.getItem(L.KEY); if (s) L.additions = L.read(s); } catch (e) { /* nothing saved, or storage is closed */ }
+  L.additions.lines.forEach((l, i) => {
+    const id = 'user' + l.id;
+    if (l.nodes) { L.lines.push({ id, name: '岔线 ' + (i + 1), nodes: l.nodes, user: true, add: l }); return; }
+    L.lines.push({ id, name: '自建线 ' + (i + 1), pts: l.pts, user: true, add: l });
+    L.trains.push({ name: '自建线列车 ' + (i + 1), kind: 'mixed', line: id, seed: 20 + i, body: 0x6a1f1c, wheel: 0x2a2c2e, coach: 0x3d5a3a, cars: ['coach', 'box', 'caboose'], cruise: 5, stops: [], startBefore: 0 });
+  });
   L.save = () => { try { root.localStorage.setItem(L.KEY, JSON.stringify(L.additions)); return true; } catch (e) { return false; } };
   root.SteamRailLayout = L;
   if (typeof module !== 'undefined') module.exports = L;

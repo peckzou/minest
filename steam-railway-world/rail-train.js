@@ -104,11 +104,40 @@
       if (u.setLoad) u.setLoad(train.cargo, train.loading, train.hatch);
       if (u.rods) { const a = train.spin / 0.32; for (const rod of u.rods) { const cy = Math.cos(a + rod.phase) * 0.14, cz = Math.sin(a + rod.phase) * 0.14; rod.side.position.y = 0.32 - cy; rod.side.position.z = cz; rod.main.position.set(0, 0, 0.25); rod.main.rotation.x = Math.atan2(-cy, 1.3) * -1; rod.cross.position.z = 1.2 + cz; } }
     }
-    const k = line.samples[line.at(train.s, A).i].kind; train.inTunnel = k === 'tunnel';
+    const q = line.samples[line.at(train.s, A).i]; train.inTunnel = q.kind === 'tunnel' || !!(q.shared && q.shared.kind === 'tunnel');
   }
   // signals drop to clear as a train comes up to them
   function nearStop(train) { for (const st of train.stops) { let d = (st.s - train.s) * train.dir; const L = train.line.length; d = ((d % L) + L) % L; if (d < 20 + train.v * train.v / 1.2) return { d, st }; } return null; }
+  // Switches. A joined line and the line it left share rails from where it comes back round to where it leaves again;
+  // a train wholly on that stretch is moved onto the joined line when its switch is thrown, and back when it is not.
+  const mod = (v, L) => ((v % L) + L) % L;
+  function route(train) {
+    if (train.state === 'wait') return false;
+    const line = train.line, tail = train.s - train.dir * train.length;
+    if (line.joined) {
+      if (line.thrown) return false; const within = s => { const f = mod(s, line.length); return f > line.joinS + 1 && f < line.length - 1; };
+      if (!within(train.s) || !within(tail)) return false;
+      const base = line.from, span = mod(line.fromS - line.backS, base.length);
+      return move(train, base, mod(line.backS + (mod(train.s, line.length) - line.joinS) * span / (line.length - line.joinS), base.length));
+    }
+    for (const j of R.lines) {
+      if (!j.joined || !j.thrown || j.from !== line) continue;
+      const span = mod(j.fromS - j.backS, line.length), f = s => mod(s - j.backS, line.length), ok = s => f(s) > 1 && f(s) < span - 1;
+      if (ok(train.s) && ok(tail)) return move(train, j, j.joinS + f(train.s) * (j.length - j.joinS) / span);
+    }
+    return false;
+  }
+  // its stops go with it where the two lines are one
+  function move(train, line, s) {
+    if (!train.home) { train.home = train.line; train.homeStops = train.stops; }
+    train.line = line; train.s = s; if (train.state === 'leave') train.state = 'run';
+    if (line === train.home) train.stops = train.homeStops;
+    else if (line.joined && line.from === train.home) { const H = train.home.length, span = mod(line.fromS - line.backS, H); train.stops = train.homeStops.filter(st => { const f = mod(st.s - line.backS, H); return f > 0 && f < span; }).map(st => Object.assign({}, st, { s: line.joinS + mod(st.s - line.backS, H) * (line.length - line.joinS) / span })); }
+    else train.stops = [];
+    return true;
+  }
   function step(train, dt, running) {
+    route(train);
     let target = running && !train.brake ? train.cruise * train.throttle : 0;
     const ns = nearStop(train);
     if (train.state === 'run' && ns && running) { const brake = Math.sqrt(2 * 0.9 * Math.max(0, ns.d - 0.05)); target = Math.min(target, Math.max(brake, 0.25)); if (ns.d < 0.12) { train.state = 'wait'; train.wait = ns.st.wait; train.v = 0; train.atStop = ns.st; if (ns.st.cargo && train.hasFreight) train.cargoWant = train.cargo > 0.5 ? 0 : 1; } }
@@ -138,5 +167,5 @@
     if (what === 'whistle') { train.whistle = true; return true; }
     return '没有这个操作';
   }
-  window.SteamRailTrain = { control, locomotive, tender, coach, wagon, makeTrain, place, step, WHEEL_Y };
+  window.SteamRailTrain = { control, locomotive, tender, coach, wagon, makeTrain, place, step, route, WHEEL_Y };
 })();

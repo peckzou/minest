@@ -241,7 +241,10 @@
   function build(scene, town, ctx) {
     roads(scene);
     const updates = [];
-    const place = p => { const f = R.models[p.type]; if (!f) return false; const u = f(town, p.x, p.z, ctx, p); if (typeof u === 'function') updates.push(u); return true; };
+    // what each model put on the table is remembered, so the visitor's own can be moved, turned and taken away
+    const placed = R.placed = new Map();
+    const turn = (objs, x, z, a) => { const c = Math.cos(a), sn = Math.sin(a); objs.forEach(o => { const dx = o.position.x - x, dz = o.position.z - z; o.position.x = x + dx * c + dz * sn; o.position.z = z - dx * sn + dz * c; o.rotation.y += a; }); };
+    const place = p => { const f = R.models[p.type]; if (!f) return false; const before = town.children.length, u = f(town, p.x, p.z, ctx, p); if (typeof u === 'function') updates.push(u); const objs = town.children.slice(before); if (p.turn) turn(objs, p.x, p.z, p.turn); placed.set(p, objs); return true; };
     R.LAY.places.concat(R.LAY.additions.places).forEach(place);
     const valley = R.ROADS[0].samples, cars = [0x8a1f1a, 0x1f3a5a, 0x2f4a3a, 0xd8c9a8].map((c, i) => { const o = car(c); scene.add(o); return { o, s: i * 37 + 9, dir: i % 2 ? -1 : 1, v: 1.5 + i * 0.25 }; });
     updates.push(dt => cars.forEach(c => { c.s += c.v * dt * 2 * c.dir; const n = valley.length - 1; if (c.s > n - 1) { c.s = n - 1; c.dir = -1; } if (c.s < 1) { c.s = 1; c.dir = 1; } const i = Math.floor(c.s), t = c.s - i, a = valley[i], b = valley[Math.min(n, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = (b.z - a.z) / l * 0.28 * c.dir, nz = -(b.x - a.x) / l * 0.28 * c.dir, x = R.lerp(a.x, b.x, t) - nx, z = R.lerp(a.z, b.z, t) - nz; c.o.position.set(x, R.roadY(x, z), z); c.o.rotation.y = Math.atan2((b.x - a.x) * c.dir, (b.z - a.z) * c.dir); }));
@@ -251,7 +254,7 @@
     for (const a of [-1, 1]) for (const b of [-1, 1]) beam(bal, [a * 0.18, -2.85, b * 0.18], [a * 0.5, -1.7, b * 0.5], 0.015, mat(0x2a2420));
     updates.push((dt, time) => { bal.position.set(Math.sin(time * 0.045) * 30, 17 + Math.sin(time * 0.3) * 0.8, 6 + Math.cos(time * 0.06) * 14); });
     const rockCount = rocks(scene, ctx.quality);
-    return { update: (dt, time) => updates.forEach(u => u(dt, time)), rocks: rockCount, cars, place };
+    return { update: (dt, time) => updates.forEach(u => u(dt, time)), rocks: rockCount, cars, place, placed, turn };
   }
   window.SteamRailExtras = { build };
 })();

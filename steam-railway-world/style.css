@@ -40,6 +40,10 @@ button[aria-pressed="true"] { background: #f0c674; color: #1c1a16; border-color:
 #status { margin: 7px 2px 0; font-size: 12px; line-height: 1.4; min-height: 17px; color: #f0deb4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
 #builder { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 48px); width: min(330px, calc(100vw - 32px)); padding: 10px 12px; border-radius: 14px; background: rgba(22, 24, 28, .86); border: 1px solid rgba(244, 239, 226, .28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 2; }
 #builder[hidden] { display: none; }
+#builder { max-height: calc(100vh - 150px); overflow-y: auto; }
+#builder .chips[hidden], #builder button[hidden] { display: none; }
+#builder .chips + .chips { margin-top: 8px; }
+#switches:empty { display: none; }
 #builder .hint { margin: 0 0 8px; font-size: 12px; line-height: 1.5; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chips button { padding: 5px 10px; font-size: 12px; } .chips button[disabled] { opacity: .4; cursor: not-allowed; }

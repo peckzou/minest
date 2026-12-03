@@ -126,12 +126,14 @@
     R.lines.forEach(line => {
       const S = line.samples, n = S.length;
       // open stretches get ballast; tunnels too (a plain floor); bridges carry the rails on their own deck
-      let i = 0; const start = S.findIndex((p, k) => p.kind === 'bridge' && S[(k + 1) % n].kind !== 'bridge') + 1;
-      for (let c = 0; c < n;) { const k = (start + c) % n; if (S[k].kind === 'bridge') { c++; continue; } let len = 0; while (c + len < n && S[(start + c + len) % n].kind !== 'bridge') len++; g.add(sweep(line, (k + n - 1) % n, len + 1, [[-1.05, -R.BED - 0.03], [-0.68, -0.1], [0.68, -0.1], [1.05, -R.BED - 0.03]], ballast)); c += len; }
-      [-0.3, 0.3].forEach(o => g.add(sweep(line, 0, n, railProfile(o), rail)));
-      g.add(sweep(line, 0, n, railProfile(0), centre));
+      let i = 0; const start = S.findIndex((p, k) => p.gap && !S[(k + 1) % n].gap) + 1;
+      for (let c = 0; c < n;) { const k = (start + c) % n; if (S[k].gap) { c++; continue; } let len = 0; while (c + len < n && !S[(start + c + len) % n].gap) len++; g.add(sweep(line, (k + n - 1) % n, len + 1, [[-1.05, -R.BED - 0.03], [-0.68, -0.1], [0.68, -0.1], [1.05, -R.BED - 0.03]], ballast)); c += len; }
+      // a joined line lays rails only where it is not on the other line's
+      const r0 = line.joined ? n - 1 : 0, rn = line.joined ? S.findIndex(p => p.shared) + 2 : n;
+      [-0.3, 0.3].forEach(o => g.add(sweep(line, r0, rn, railProfile(o), rail)));
+      g.add(sweep(line, r0, rn, railProfile(0), centre));
       const ties = new T.InstancedMesh(unit.box, tie, Math.floor(n / 2)), m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(1.0, 0.06, 0.15), v = new T.Vector3();
-      for (let k = 0; k < ties.count; k++) { const p = S[k * 2]; q.setFromAxisAngle(_up, Math.atan2(p.tx, p.tz) + Math.PI / 2); m4.compose(v.set(p.x, p.y - 0.115, p.z), q, s); ties.setMatrixAt(k, m4); }
+      for (let k = 0; k < ties.count; k++) { const p = S[k * 2]; if (p.shared) { ties.setMatrixAt(k, m4.makeScale(0, 0, 0)); continue; } q.setFromAxisAngle(_up, Math.atan2(p.tx, p.tz) + Math.PI / 2); m4.compose(v.set(p.x, p.y - 0.115, p.z), q, s); ties.setMatrixAt(k, m4); }
       ties.receiveShadow = true; g.add(ties);
       // tunnels: a dark lining and a stone portal at each mouth
       const ramp = Math.round(1.5 / line.step), arch = [];

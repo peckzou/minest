@@ -152,3 +152,44 @@ test('the river runs clear under every line that crosses it', () => {
     assert.ok(R.height(p.x, p.z).h < R.WATER, `${line.id} ${i} riverbed ${R.height(p.x, p.z).h}`);
   });
 });
+
+test('what was added has an id: the newest is undone first, and what was saved before ids keeps its order', () => {
+  const L = R.LAY, keep = L.additions;
+  L.additions = { places: [], lines: [], order: [], seq: 0 };
+  const a = L.add('place', { type: 'house', x: 1, z: 60 }), b = L.add('line', { pts: [[0, 0], [20, 0], [20, 20], [0, 20]] }), c = L.add('place', { type: 'tank', x: 3, z: 60 });
+  assert.deepStrictEqual([a.id, b.id, c.id], [1, 2, 3]); assert.strictEqual(L.newest(), 3);
+  L.remove(L.newest()); assert.strictEqual(L.newest(), 2); assert.strictEqual(L.additions.places.length, 1);
+  L.remove(L.newest()); assert.strictEqual(L.additions.lines.length, 0); assert.strictEqual(L.newest(), 1);
+  L.additions = keep;
+  const old = L.read(JSON.stringify({ places: [{ type: 'house', x: 1, z: 60 }, { type: 'tank', x: 3, z: 60 }], lines: [{ pts: [[0, 0], [20, 0], [20, 20], [0, 20]] }, { pts: [[5, 5], [5, 5], [5, 5], [5, 5]] }], order: ['place', 'line', 'place'] }));
+  assert.strictEqual(old.lines.length, 1, 'a line that cannot be built is dropped');
+  assert.deepStrictEqual(old.places.map(p => p.id), [1, 3]); assert.strictEqual(old.lines[0].id, 2); assert.deepStrictEqual(old.order, [1, 2, 3]);
+  const on = { x: 0, z: 0, on: 'west' };
+  assert.ok(L.validJoin([on, { x: 5, z: 5 }, { x: 10, z: 0, on: 'west' }]));
+  assert.ok(!L.validJoin([on, { x: 5, z: 5 }, { x: 10, z: 0, on: 'main' }]), 'both ends on one line');
+  assert.ok(!L.validJoin([{ x: 0, z: 0 }, { x: 5, z: 5 }, { x: 10, z: 0, on: 'west' }]), 'it starts on a line');
+  assert.ok(!L.validJoin([on, { x: 1, z: 1 }, { x: 10, z: 0, on: 'west' }]), 'points three metres apart');
+});
+
+test('a line joined to the west line shares its rails, and its switch sends a train round it and back', () => {
+  const w = R.lines.find(l => l.id === 'west'), S = w.samples, n = S.length, at = f => S[Math.floor(n * f)];
+  const nodes = [{ x: at(0.3).x, z: at(0.3).z, on: 'west' }].concat([0.34, 0.375, 0.41].map(f => ({ x: at(f).x - at(f).tz * 6, z: at(f).z + at(f).tx * 6 })), [{ x: at(0.45).x, z: at(0.45).z, on: 'west' }]);
+  const out = JSON.parse(withSaved({ places: [], lines: [{ nodes, thrown: true }], order: [] }, `
+    const j = R.lines[R.lines.length - 1], w = j.from, shared = j.samples.filter(p => p.shared);
+    let dev = 0; shared.forEach(p => { if (p.s > j.joinS + 7 && p.s < j.length - 7) dev = Math.max(dev, R.nearest(w, p.x, p.z).d); });
+    globalThis.window = globalThis; window.SteamRail = R; window.THREE = { Group: function () {} };
+    const mod = (v, L) => ((v % L) + L) % L;
+    // the routing alone: a train is a point with a length
+    const src = require('fs').readFileSync(${JSON.stringify(path.join(dir, 'rail-train.js'))}, 'utf8');
+    const body = src.slice(src.indexOf('  const mod = '), src.indexOf('  function step('));
+    const route = new Function('R', body + '; return route;')(R);
+    const t = { line: w, s: mod(j.fromS - 30, w.length), dir: 1, length: 14, state: 'run', stops: [{ s: 5, wait: 1 }] };
+    const log = []; let onBranch = 0;
+    for (let k = 0; k < 4000; k++) { if (k === 1500) j.thrown = false; route(t); t.s = mod(t.s + 0.2, t.line.length); if (log[log.length - 1] !== t.line.id) log.push(t.line.id); if (t.line === j && !t.line.samples[t.line.at(t.s, {}).i].shared) onBranch++; }
+    console.log(JSON.stringify({ id: j.id, joined: j.joined, thrown0: R.LAY.additions.lines[0].thrown, from: w.id, shared: shared.length, own: j.samples.length - shared.length, dev, log, onBranch, stops: t.stops.length, lent: j.tunnels.length, bridges: R.BRIDGES.filter(b => R.lines[b.line] === j).length }));`));
+  assert.strictEqual(out.joined, true); assert.strictEqual(out.from, 'west'); assert.ok(out.thrown0);
+  assert.ok(out.shared > 400 && out.own > 100, 'most of the loop is the west line, the rest is new track');
+  assert.ok(out.dev < 0.02, 'on the shared stretch it is on the west rails: ' + out.dev);
+  assert.deepStrictEqual(out.log, [out.id, 'west'], 'thrown: onto the joined line; put back: home again');
+  assert.ok(out.onBranch > 50, 'it ran over the new track'); assert.strictEqual(out.stops, 1, 'home again it has its stops back');
+});

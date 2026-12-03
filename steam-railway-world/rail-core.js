@@ -66,7 +66,32 @@
   const river = (() => { const out = []; for (let i = 0; i < RIVER.length - 1; i++) for (let k = 0; k < 24; k++) { const t = k / 24; out.push({ x: lerp(RIVER[i][0], RIVER[i + 1][0], t), z: lerp(RIVER[i][1], RIVER[i + 1][1], t) }); } return out; })();
   // soften the river corners
   for (let pass = 0; pass < 12; pass++) for (let i = 1; i < river.length - 1; i++) { river[i].x = (river[i - 1].x + river[i].x * 2 + river[i + 1].x) / 4; }
-  const lines = LAY.lines.map(def => { const l = makeLine(def.id, withHeights(def)); l.name = def.name; l.user = !!def.user; l.twin = def.twin; return l; });
+  // A joined line leaves an existing line at its first node and comes back to that line at its last; the nodes between
+  // are free points. The loop is closed along the line it left, so a train thrown onto it at the switch is back on its
+  // own rails when it gets round: on that stretch the joined line is the other line, sample for sample.
+  function joined(def, built) {
+    const N = def.nodes, base = built.find(l => l.id === N[0].on && !l.joined); if (!base || N[N.length - 1].on !== N[0].on) return null;
+    const ia = nearest(base, N[0].x, N[0].z).i, ib = nearest(base, N[N.length - 1].x, N[N.length - 1].z).i, n = base.samples.length, a = base.samples[ia], b = base.samples[ib];
+    const back = (ia - ib + n) % n; if (back * base.step < 30 || nearest(base, N[0].x, N[0].z).d > 4 || nearest(base, N[N.length - 1].x, N[N.length - 1].z).d > 4) return null;
+    const free = N.slice(1, -1).map(q => [q.x, 0, q.z]), pts = [[a.x, a.y, a.z]].concat(free, [[b.x, b.y, b.z]]);
+    // the free points climb evenly from where the line leaves to where it comes back
+    let tot = 0; const d = [0]; for (let k = 1; k < pts.length; k++) { tot += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][2] - pts[k - 1][2]); d.push(tot); }
+    for (let k = 1; k < pts.length - 1; k++) pts[k][1] = lerp(a.y, b.y, d[k] / tot);
+    const gap = Math.max(1, Math.round(4 / base.step)); for (let k = gap; k < back - gap / 2; k += gap) { const q = base.samples[(ib + k) % n]; pts.push([q.x, q.y, q.z]); }
+    return { pts, base, ia, ib };
+  }
+  const lines = [];
+  LAY.lines.forEach(def => {
+    let j = null; if (def.nodes) { j = joined(def, lines); if (!j) return; }
+    const l = makeLine(def.id, j ? j.pts : withHeights(def)); l.name = def.name; l.user = !!def.user; l.twin = def.twin; l.def = def;
+    if (!j) { lines.push(l); return; }
+    const base = j.base, S = l.samples, B = base.samples, b = B[j.ib];
+    l.joined = true; l.thrown = !!(def.add && def.add.thrown); l.from = base; l.fromS = B[j.ia].s; l.backS = b.s;
+    // where it is back on the other line's rails: from there to the end of the loop
+    let kb = 0, best = 1e9; S.forEach((p, k) => { const dd = Math.hypot(p.x - b.x, p.z - b.z); if (k > 8 && dd < best) { best = dd; kb = k; } }); l.joinS = S[kb].s;
+    for (let k = kb; k < S.length; k++) { const p = S[k], q = B[nearest(base, p.x, p.z).i], w = clamp(Math.min(p.s - l.joinS, l.length - p.s) / 6, 0, 1); p.shared = q; p.x = lerp(p.x, q.x, w); p.y = lerp(p.y, q.y, w); p.z = lerp(p.z, q.z, w); }
+    lines.push(l);
+  });
   function riverDist(x, z) { let best = 1e9; for (let i = 0; i < river.length; i += 2) { const d = (river[i].x - x) ** 2 + (river[i].z - z) ** 2; if (d < best) best = d; } return Math.sqrt(best); }
   const WATER = -0.55;
 
@@ -99,7 +124,7 @@
   const BRIDGES = LAY.bridges.map(b => { const o = Object.assign({}, b, { line: lines.findIndex(l => l.id === b.line) }); if (b.river) { let best = 1e9; for (const p of river) if (Math.abs(p.z - b.z) < best) { best = Math.abs(p.z - b.z); o.x = p.x; } } return o; });
   // a line the visitor laid gets a girder bridge wherever it meets the river
   lines.forEach((line, li) => { if (!line.user) return; const S = line.samples, n = S.length; let k = S.findIndex(p => riverDist(p.x, p.z) > 4); if (k < 0) return;
-    for (let c = 0; c < n; c++) { const i = (k + c) % n; if (riverDist(S[i].x, S[i].z) > 3.4) continue; let len = 0; while (len < n && riverDist(S[(i + len) % n].x, S[(i + len) % n].z) <= 3.4) len++; const m = S[(i + (len >> 1)) % n]; BRIDGES.push({ line: li, x: m.x, z: m.z, y: m.y, half: len * line.step / 2 + 2, kind: 'girder' }); c += len; } });
+    for (let c = 0; c < n; c++) { const i = (k + c) % n; if (S[i].shared || riverDist(S[i].x, S[i].z) > 3.4) continue; let len = 0; while (len < n && !S[(i + len) % n].shared && riverDist(S[(i + len) % n].x, S[(i + len) % n].z) <= 3.4) len++; const m = S[(i + (len >> 1)) % n]; BRIDGES.push({ line: li, x: m.x, z: m.z, y: m.y, half: len * line.step / 2 + 2, kind: 'girder' }); c += len; } });
   lines.forEach((line, li) => {
     const S = line.samples, n = S.length;
     S.forEach(p => { p.nat = natural(p.x, p.z); p.kind = p.nat > p.y + 3.1 ? 'tunnel' : 'open'; });
@@ -115,6 +140,9 @@
       b.i0 = (c - h + n) % n; b.i1 = (c + h) % n; b.c = c; b.count = 2 * h;
       for (let k = -h; k <= h; k++) S[(c + k + n) % n].kind = 'bridge';
     });
+    // a joined line is the other line where it runs on its rails; that line builds the tunnel or the bridge there
+    if (line.joined) S.forEach(p => { if (p.shared) p.kind = p.shared.kind === 'open' ? 'open' : 'lent'; });
+    S.forEach(p => { p.gap = p.kind === 'bridge' || p.kind === 'lent'; });
     line.tunnels = [];
     for (let k = 0; k < n; k++) if (S[k].kind === 'tunnel' && S[(k + n - 1) % n].kind !== 'tunnel') { let j = k, c = 0; while (S[j % n].kind === 'tunnel' && c < n) { j++; c++; } line.tunnels.push({ i0: k, count: c }); }
     // how strongly the land is levelled to the track here: fades out towards portals and bridge ends
@@ -129,6 +157,7 @@
       const near = nearest(line, x, z);
       if (near.d > 7) continue;
       const p = line.samples[near.i], base = p.y - BED;
+      if (p.kind === 'lent') continue;
       if (p.kind === 'tunnel') { const k = smooth(4, 2, near.d); if (k > roofK) { roofK = k; roofY = base + 3.3; } continue; }
       const side = Math.max(2.4, Math.abs(h - base) * 1.25 + 1.2);
       if (p.portal && near.d < 1.5) hole = true;

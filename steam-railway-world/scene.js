@@ -116,7 +116,7 @@
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cam.to = null; });
   canvas.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
-    if (ptrs.size === 1) { cam.yaw -= (e.clientX - p[0]) * 0.005; cam.pitch = R.clamp(cam.pitch + (e.clientY - p[1]) * 0.004, 0.04, 1.45); }
+    if (ptrs.size === 1 && !grab) { cam.yaw -= (e.clientX - p[0]) * 0.005; cam.pitch = R.clamp(cam.pitch + (e.clientY - p[1]) * 0.004, 0.04, 1.45); }
     p[0] = e.clientX; p[1] = e.clientY;
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.dist = R.clamp(cam.dist * pinch / d, 5, MAXD); pinch = d; }
   });
@@ -208,48 +208,207 @@
   sw('whistle').addEventListener('click', () => { act('whistle'); sw('whistle').classList.add('on'); setTimeout(() => sw('whistle').classList.remove('on'), 400); });
   showLevers();
 
-  // extending the layout: models are placed at once, a new line is built when the page is opened again
+  // Extending the layout. Models are placed, moved, turned and removed at once; a line that is laid, changed or removed
+  // is built when the page is opened again (the land is cut to the track), and the page comes back where it was.
   const LAY = R.LAY, builder = $('#builder'), hint = $('#build-hint'), ray = new T.Raycaster(), ndc = new T.Vector2();
-  let tool = null, laying = null; const marks = new T.Group(); scene.add(marks);
-  const MODEL_R = { house: 1.6, church: 2.6, tank: 1.4, grove: 3, farm: 5.5, sawmill: 5, fair: 5.2, lighthouse: 2, castle: 5 };
-  function setTool(t) { tool = t; canvas.classList.toggle('placing', !!t); document.querySelectorAll('#models button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.model === t))); $('#lay').setAttribute('aria-pressed', String(t === 'lay')); if (t !== 'lay') { laying = null; marks.clear(); $('#lay-done').disabled = true; } }
-  function addModel(type, x, z, rot) {
-    if (!R.models[type]) return '没有这个模型'; const r = MODEL_R[type] || 3;
+  let tool = null, laying = null, grab = null, sel = null; const marks = new T.Group(), handles = new T.Group(); scene.add(marks, handles);
+  const MODEL_R = { house: 1.6, church: 2.6, tank: 1.4, grove: 3, farm: 5.5, sawmill: 5, fair: 5.2, lighthouse: 2, castle: 5, signalbox: 4, coaling: 7, windpump: 3, hotel: 6, minirail: 7, display: 9, sidings: 9, roundhouse: 15, museum: 9 };
+  const LEVELLED = { sidings: 1, roundhouse: 1, display: 1, museum: 1, coaling: 1 }, MAX_LINES = 12, round1 = v => Math.round(v * 10) / 10;
+  const KEEP = 'minest.rail.editing';
+  function reopen(text) { try { sessionStorage.setItem(KEEP, JSON.stringify({ t: cam.target.toArray(), yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, text, tool: tool === 'edit' ? 'edit' : null })); } catch (e) { /* the page still reloads */ } location.reload(); }
+  function setTool(t) {
+    tool = t; canvas.classList.toggle('placing', !!t); document.querySelectorAll('#models button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.model === t)));
+    $('#lay').setAttribute('aria-pressed', String(t === 'lay')); $('#edit').setAttribute('aria-pressed', String(t === 'edit'));
+    if (t !== 'lay') { laying = null; marks.clear(); $('#lay-done').disabled = true; }
+    select(null); showHandles();
+  }
+  // why a model cannot stand here, or nothing
+  function siteProblem(type, x, z, r, self) {
     if (Math.abs(x) > R.SIZE.x - r || Math.abs(z) > R.SIZE.z - r) return '太靠边了';
     if (type !== 'lighthouse' && R.height(x, z).h < 0.1) return '这里是水面';
     if (R.lines.some(l => R.nearest(l, x, z).d < r + 1.2)) return '离铁轨太近';
-    if (R.reserved(x, z, 0.5)) return '这里已经有建筑';
-    const p = { type, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, rot: rot === undefined ? Math.round(Math.random() * 62) / 10 : rot, r };
-    LAY.additions.places.push(p); LAY.additions.order.push('place'); R.RESERVED.push([p.x, p.z, r]); town.extras.place(p); return LAY.save() ? true : '已放下，但这个浏览器不让保存';
+    if (R.RESERVED.some(q => q !== self && (q[0] - x) ** 2 + (q[1] - z) ** 2 < (q[2] + 0.5) ** 2)) return '这里已经有建筑';
+    return null;
+  }
+  const claims = new Map();
+  function claim(p) { const c = [p.x, p.z, p.r]; claims.set(p, c); R.RESERVED.push(c); }
+  function unclaim(p) { const c = claims.get(p) || R.RESERVED.find(q => q[0] === p.x && q[1] === p.z && q[2] === p.r); const i = R.RESERVED.indexOf(c); if (i >= 0) R.RESERVED.splice(i, 1); claims.delete(p); return c; }
+  function addModel(type, x, z, rot) {
+    if (!R.models[type]) return '没有这个模型'; const r = MODEL_R[type] || 3, bad = siteProblem(type, x, z, r);
+    if (bad) return bad;
+    if (LAY.additions.places.length >= 200) return '最多放两百个模型';
+    const p = LAY.add('place', { type, x: round1(x), z: round1(z), rot: rot === undefined ? Math.round(Math.random() * 62) / 10 : rot, r });
+    claim(p); town.extras.place(p); return LAY.save() ? true : '已放下，但这个浏览器不让保存';
   }
   function addLine(pts) {
     if (!Array.isArray(pts) || pts.length < 4) return '至少要四个点才能连成环线';
-    pts = pts.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+    pts = pts.map(p => [round1(p[0]), round1(p[1])]);
+    const bad = loopProblem(pts); if (bad) return bad;
+    if (LAY.additions.lines.length >= MAX_LINES) return '最多自建十二条线';
+    LAY.add('line', { pts }); return LAY.save() ? true : '这个浏览器不让保存，新线留不下来';
+  }
+  function loopProblem(pts) {
     if (!LAY.validLine(pts)) return '点太挤了：相邻两点至少隔 3 米，整条线至少 8 米见方';
     if (pts.some(p => Math.abs(p[0]) > R.SIZE.x - 4 || Math.abs(p[1]) > R.SIZE.z - 4)) return '有的点太靠边';
-    if (LAY.additions.lines.length >= 6) return '最多自建六条线';
-    LAY.additions.lines.push({ pts }); LAY.additions.order.push('line'); return LAY.save() ? true : '这个浏览器不让保存，新线留不下来';
+    return null;
+  }
+  // a point on a line that a new line can join: the lines of the layout and loops the visitor laid, not other joined lines
+  function snap(x, z, only) { let best = null; for (const l of R.lines) { if (l.joined || (only && l.id !== only)) continue; const q = R.nearest(l, x, z); if (q.d < 2.6 && (!best || q.d < best.d)) best = { d: q.d, line: l, i: q.i, p: l.samples[q.i] }; } return best; }
+  // A joined line: nodes [{x, z, on}, free points…, {x, z, on}] with both ends on one line. It is laid so that the
+  // stretch of the old line it bypasses is the shorter way round; the rest of the old line closes its loop.
+  function joinProblem(nodes, self) {
+    if (!LAY.validJoin(nodes)) return '点太挤了：相邻两点至少隔 3 米，两头都要落在同一条线上';
+    const base = R.lines.find(l => l.id === nodes[0].on && !l.joined); if (!base) return '只能接在原有线路或自建环线上';
+    const a = R.nearest(base, nodes[0].x, nodes[0].z), b = R.nearest(base, nodes[nodes.length - 1].x, nodes[nodes.length - 1].z), n = base.samples.length;
+    if (a.d > 3 || b.d > 3) return '两头要落在铁轨上';
+    const way = (b.i - a.i + n) % n * base.step; if (Math.min(way, base.length - way) < 12) return '分岔点和回来的点至少隔 12 米';
+    if (base.length - Math.min(way, base.length - way) < 60) return '这条线太短，容不下岔线';
+    const free = nodes.slice(1, -1);
+    if (free.some(q => Math.abs(q.x) > R.SIZE.x - 4 || Math.abs(q.z) > R.SIZE.z - 4)) return '有的点太靠边';
+    if (free.some(q => R.lines.some(l => !(self && l.def && l.def.add === self) && R.nearest(l, q.x, q.z).d < 2.5))) return '中间的点离别的铁轨太近（至少 2.5 米）';
+    return null;
+  }
+  function orient(nodes) { const base = R.lines.find(l => l.id === nodes[0].on), n = base.samples.length, a = R.nearest(base, nodes[0].x, nodes[0].z).i, b = R.nearest(base, nodes[nodes.length - 1].x, nodes[nodes.length - 1].z).i; return (b - a + n) % n > n / 2 ? nodes.slice().reverse() : nodes; }
+  function addJoin(nodes) {
+    nodes = nodes.map(q => q.on ? { x: round1(q.x), z: round1(q.z), on: q.on } : { x: round1(q.x), z: round1(q.z) });
+    const bad = joinProblem(nodes); if (bad) return bad;
+    if (LAY.additions.lines.length >= MAX_LINES) return '最多自建十二条线';
+    LAY.add('line', { nodes: orient(nodes), thrown: true }); return LAY.save() ? true : '这个浏览器不让保存，新线留不下来';
   }
   function landPoint(e) { const b = canvas.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObject(land.land)[0]; return hit ? hit.point : null; }
-  let downAt = null;
-  canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
-  canvas.addEventListener('pointerup', e => {
-    if (!tool || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return; const p = landPoint(e); if (!p) return;
-    if (tool === 'lay') { laying.push([p.x, p.z]); const m = K.cone(marks, 0.5, 1.6, K.mat(0xd8402e, 0.5), p.x, p.y + 0.8, p.z); m.rotation.x = Math.PI; if (laying.length > 1) { const q = laying[laying.length - 2]; K.beam(marks, [q[0], R.height(q[0], q[1]).h + 0.5, q[1]], [p.x, p.y + 0.5, p.z], 0.12, K.mat(0xd8402e, 0.5)); } $('#lay-done').disabled = laying.length < 4; hint.textContent = '已定 ' + laying.length + ' 个点' + (laying.length < 4 ? '，至少四个。' : '，可以连成环线了。'); return; }
-    const r = addModel(tool, p.x, p.z); hint.textContent = r === true ? '放好了，可以接着放。' : r + '。';
+  const red = K.mat(0xd8402e, 0.5), blue = K.mat(0x2f6fd0, 0.5), gold = K.mat(0xe8b23a, 0.4), ball = new T.SphereGeometry(1, 14, 10);
+  function mark(x, z, on) { const y = on ? on.y : R.height(x, z).h, m = K.cone(marks, 0.5, 1.6, on ? blue : red, x, y + 0.8, z); m.rotation.x = Math.PI; const q = laying[laying.length - 2]; if (q) K.beam(marks, [q.x, (q.y === undefined ? R.height(q.x, q.z).h : q.y) + 0.5, q.z], [x, y + 0.5, z], 0.12, red); }
+
+  // the switches: one for each joined line, a lever in the panel and a stand beside the rails
+  const joinedLines = R.lines.filter(l => l.joined), stands = [];
+  function setSwitch(line, on) { line.thrown = !!on; line.def.add.thrown = line.thrown; LAY.save(); showSwitches(); return line.thrown; }
+  function showSwitches() {
+    document.querySelectorAll('#switches button').forEach((b, i) => { const l = joinedLines[i]; b.setAttribute('aria-pressed', String(l.thrown)); b.textContent = l.name + '道岔：' + (l.thrown ? '进岔线' : '走原线'); });
+    stands.forEach((s, i) => { const on = joinedLines[i].thrown; s.arm.rotation.z = on ? -0.6 : 0.6; s.lamp.material = on ? s.amber : s.green; });
+  }
+  joinedLines.forEach(line => {
+    const b = document.createElement('button'); b.type = 'button'; b.addEventListener('click', () => { setSwitch(line, !line.thrown); hint.textContent = line.name + (line.thrown ? '：道岔已扳向岔线，下一列经过的车会开进去。' : '：道岔已扳回原线。'); }); $('#switches').appendChild(b);
+    const q = line.from.samples[line.from.at(line.fromS, {}).i], g = new T.Group(); g.position.set(q.x + q.tz * 1.5, q.y - 0.1, q.z - q.tx * 1.5); g.rotation.y = Math.atan2(q.tx, q.tz); g.name = 'Switch'; scene.add(g);
+    const iron = K.mat(0x1c1d1f, 0.6), s = { g, line, amber: new T.MeshStandardMaterial({ color: 0xffb030, emissive: 0xff8a00, emissiveIntensity: 1.6 }), green: new T.MeshStandardMaterial({ color: 0x36d06a, emissive: 0x18b050, emissiveIntensity: 1.6 }) };
+    K.box(g, 0.5, 0.12, 0.5, iron, 0, 0.06, 0); K.cyl(g, 0.05, 1.3, iron, 0, 0.7, 0);
+    s.arm = new T.Group(); s.arm.position.set(0, 0.25, 0); g.add(s.arm); K.cyl(s.arm, 0.035, 0.9, K.mat(0xc8c2b4, 0.5), 0, 0.45, 0.14); K.box(s.arm, 0.12, 0.12, 0.12, red, 0, 0.92, 0.14);
+    s.lamp = new T.Mesh(ball, s.green); s.lamp.scale.setScalar(0.16); s.lamp.position.set(0, 1.45, 0); g.add(s.lamp);
+    s.hit = new T.Mesh(ball, new T.MeshBasicMaterial({ visible: false })); s.hit.scale.setScalar(1.3); s.hit.position.set(0, 0.8, 0); g.add(s.hit); s.hit.userData.stand = s;
+    stands.push(s);
   });
+  showSwitches();
+
+  // changing what was built: every point of the visitor's lines and every model of theirs gets a handle
+  function showHandles() {
+    handles.clear(); if (tool !== 'edit') return;
+    LAY.additions.lines.forEach(add => (add.nodes || add.pts).forEach((q, i) => {
+      const x = add.nodes ? q.x : q[0], z = add.nodes ? q.z : q[1], on = add.nodes && q.on ? snap(x, z, q.on) : null, y = on ? on.p.y : Math.max(R.height(x, z).h, R.WATER);
+      const m = new T.Mesh(ball, on ? blue : red); m.scale.setScalar(0.9); m.position.set(on ? on.p.x : x, y + 1.3, on ? on.p.z : z); m.userData.h = { add, i, end: !!(add.nodes && q.on) }; handles.add(m);
+    }));
+    LAY.additions.places.forEach(p => { const m = new T.Mesh(ball, gold); m.scale.setScalar(0.9); m.position.set(p.x, R.height(p.x, p.z).h + (p.r || 3) * 0.6 + 3, p.z); m.userData.h = { place: p }; handles.add(m); });
+    handles.children.forEach(m => { m.renderOrder = 5; if (sel && same(sel, m.userData.h)) m.scale.setScalar(1.4); });
+  }
+  const same = (a, b) => a.place ? a.place === b.place : a.add === b.add && a.i === b.i;
+  function select(h) {
+    sel = h; const box = $('#sel'); box.hidden = !h; if (!h) return;
+    $('#sel-left').hidden = $('#sel-right').hidden = !h.place; $('#sel-point').hidden = !!h.place || h.end || (h.add.nodes ? h.add.nodes.length <= 2 : h.add.pts.length <= 4);
+    $('#sel-del').textContent = h.place ? '删除这个模型' : '删除整条线';
+    handles.children.forEach(m => m.scale.setScalar(same(h, m.userData.h) ? 1.4 : 0.9));
+    hint.textContent = h.place ? '拖动金色圆球可以挪动这个模型，也可以转向或删除。' : h.end ? '这是接在原线上的一头：沿着原线拖动可以挪动道岔。' : '拖动圆球可以改线；松手后沙盘会重新铺这条线。';
+  }
+  function pick(e, group) { const b = canvas.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(group, false)[0]; return hit ? hit.object : null; }
+  function moveModel(p, x, z) {
+    const objs = R.placed.get(p) || [], dx = x - p.x, dz = z - p.z, dy = R.height(x, z).h - R.height(p.x, p.z).h;
+    objs.forEach(o => { o.position.x += dx; o.position.z += dz; o.position.y += dy; }); p.x = x; p.z = z;
+  }
+  function turnModel(p, a) { const objs = R.placed.get(p) || []; town.extras.turn(objs, p.x, p.z, a); p.turn = round1(((p.turn || 0) + a) * 100) / 100; LAY.save(); if (!objs.length) reopen('转好了。'); }
+  function removeModel(p) { (R.placed.get(p) || []).forEach(o => o.parent && o.parent.remove(o)); const had = (R.placed.get(p) || []).length; R.placed.delete(p); unclaim(p); LAY.remove(p.id); LAY.save(); if (!had || LEVELLED[p.type]) reopen('已删除。'); }
+  // the point a handle was dragged to goes into the line if the line can still be built
+  function movePoint(h, x, z) {
+    const add = h.add;
+    if (add.nodes) {
+      const nodes = add.nodes.map(q => Object.assign({}, q)), q = nodes[h.i];
+      if (h.end) { const on = snap(x, z, q.on); if (!on) return '这一头要留在原来那条线上'; q.x = round1(on.p.x); q.z = round1(on.p.z); } else { q.x = round1(x); q.z = round1(z); }
+      const bad = joinProblem(nodes, add); if (bad) return bad; add.nodes = orient(nodes); return null;
+    }
+    const pts = add.pts.map(q => q.slice()); pts[h.i] = [round1(x), round1(z)];
+    const bad = loopProblem(pts); if (bad) return bad; add.pts = pts; return null;
+  }
+
+  let downAt = null;
+  canvas.addEventListener('pointerdown', e => {
+    downAt = [e.clientX, e.clientY]; grab = null;
+    if (tool === 'edit') { const m = pick(e, handles.children); if (m) { const h = m.userData.h; grab = { m, h, from: m.position.clone(), moved: false, start: h.place ? [h.place.x, h.place.z] : null }; if (h.place) grab.claim = unclaim(h.place); } }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!grab || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) <= 6) return; const p = landPoint(e); if (!p) return;
+    grab.moved = true; grab.to = p.clone(); grab.m.position.set(p.x, grab.m.position.y, p.z);
+    if (grab.h.place) moveModel(grab.h.place, p.x, p.z);
+  });
+  const drop = e => {
+    const g = grab; grab = null; if (!g) return;
+    if (!g.moved || e.type === 'pointercancel') { if (g.h.place) claim(g.h.place); select(g.h); return; }
+    if (g.h.place) {
+      const p = g.h.place, x = round1(g.to.x), z = round1(g.to.z), bad = siteProblem(p.type, x, z, p.r || 3);
+      if (bad) { moveModel(p, g.start[0], g.start[1]); claim(p); showHandles(); hint.textContent = bad + '，模型放回原处了。'; return; }
+      moveModel(p, x, z); claim(p); LAY.save(); select(g.h); showHandles(); hint.textContent = '挪好了。';
+      if (LEVELLED[p.type] || !(R.placed.get(p) || []).length) reopen('挪好了，地面已经重新整平。');
+      return;
+    }
+    const bad = movePoint(g.h, g.to.x, g.to.z);
+    if (bad) { showHandles(); hint.textContent = bad + '，这个点放回原处了。'; return; }
+    LAY.save(); reopen('线路改好了。');
+  };
+  canvas.addEventListener('pointerup', e => {
+    if (grab) { drop(e); return; }
+    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+    if (!tool) { const m = stands.length && pick(e, stands.map(s => s.hit)); if (m) { const s = m.userData.stand; setSwitch(s.line, !s.line.thrown); caption.textContent = s.line.name + (s.line.thrown ? '：道岔扳向岔线。' : '：道岔扳回原线。'); } return; }
+    if (tool === 'edit') { select(null); hint.textContent = '点一个圆球选中它：红色是线上的点，蓝色是接在原线上的一头，金色是模型。'; return; }
+    const p = landPoint(e); if (!p) return;
+    if (tool === 'lay') {
+      const first = laying.length === 0, join = !first && laying[0].on, on = first ? snap(p.x, p.z) : join ? snap(p.x, p.z, join) : null;
+      if (on) {
+        laying.push({ x: on.p.x, z: on.p.z, y: on.p.y, on: on.line.id }); mark(on.p.x, on.p.z, on.p);
+        if (first) { hint.textContent = '从「' + on.line.name + '」分岔出去了。接着点岔线要经过的地方，最后点回这条线上，接成一条带道岔的岔线。'; return; }
+        const r = addJoin(laying); if (r === true) reopen('岔线接好了，道岔扳向岔线；列车经过时会开进去。'); else { laying.pop(); marks.remove(marks.children[marks.children.length - 1], marks.children[marks.children.length - 2]); hint.textContent = r + '。'; }
+        return;
+      }
+      laying.push({ x: p.x, z: p.z }); mark(p.x, p.z, null);
+      $('#lay-done').disabled = !!join || laying.length < 4;
+      hint.textContent = join ? '已定 ' + (laying.length - 1) + ' 个点。点回原线（会变成蓝色）就接上。' : '已定 ' + laying.length + ' 个点' + (laying.length < 4 ? '，至少四个。' : '，可以连成环线了。');
+      return;
+    }
+    const type = tool, r = addModel(type, p.x, p.z); hint.textContent = r === true ? '放好了，可以接着放。' : r + '。';
+    if (r === true && LEVELLED[type]) reopen('放好了，地面已经整平。');
+  });
+  canvas.addEventListener('pointercancel', drop);
   $('#build').addEventListener('click', () => { const open = builder.hidden; builder.hidden = !open; $('#build').setAttribute('aria-pressed', String(open)); if (!open) setTool(null); });
   document.querySelectorAll('#models button').forEach(b => b.addEventListener('click', () => { setTool(tool === b.dataset.model ? null : b.dataset.model); hint.textContent = tool ? '点沙盘上的空地放下「' + b.textContent + '」。' : '选一个模型，再点沙盘上的空地放下去。'; }));
-  $('#lay').addEventListener('click', () => { if (tool === 'lay') { setTool(null); hint.textContent = '已取消铺轨。'; return; } setTool('lay'); laying = []; hint.textContent = '沿着想要的线路依次点几个点（至少四个），再点「连成环线」。山会自动开隧道，过河自动架桥。'; });
-  $('#lay-done').addEventListener('click', () => { const r = addLine(laying || []); if (r === true) location.reload(); else hint.textContent = r + '。'; });
-  $('#undo').addEventListener('click', () => { const a = LAY.additions; if (!a.places.length && !a.lines.length) { hint.textContent = '还没有扩建过。'; return; } let k = a.order.pop(); if (k === 'line' ? !a.lines.length : k === 'place' ? !a.places.length : true) k = a.lines.length && !a.places.length ? 'line' : 'place'; (k === 'line' ? a.lines : a.places).pop(); LAY.save(); location.reload(); });
-  $('#clear').addEventListener('click', () => { const a = LAY.additions; if (!a.places.length && !a.lines.length) { hint.textContent = '还没有扩建过。'; return; } a.places = []; a.lines = []; a.order = []; LAY.save(); location.reload(); });
-  window.SteamRailWorld = { layout: LAY, models: R.models, registerModel: (name, fn) => { R.models[name] = fn; }, addModel, addLine, trains, control: (i, what, on) => Tr.control(trains[i], what, on), selectTrain };
+  $('#lay').addEventListener('click', () => { if (tool === 'lay') { setTool(null); hint.textContent = '已取消铺轨。'; return; } setTool('lay'); laying = []; hint.textContent = '第一下点在已有的铁轨上，就是接一条带道岔的岔线；点在空地上，就是铺一条独立的环线（至少四个点，再点「连成环线」）。山会自动开隧道，过河自动架桥。'; });
+  $('#lay-done').addEventListener('click', () => { const r = addLine((laying || []).map(q => [q.x, q.z])); if (r === true) reopen('新环线铺好了，上面有一列车。'); else hint.textContent = r + '。'; });
+  $('#edit').addEventListener('click', () => { if (tool === 'edit') { setTool(null); hint.textContent = '选一个模型，再点沙盘上的空地放下去。'; return; } setTool('edit'); hint.textContent = LAY.additions.order.length ? '拖动圆球：红色是线上的点，蓝色是接在原线上的一头，金色是模型。点一下圆球可以转向或删除。' : '还没有扩建过，先放一个模型或铺一条线。'; });
+  $('#sel-left').addEventListener('click', () => { if (sel && sel.place) turnModel(sel.place, Math.PI / 8); });
+  $('#sel-right').addEventListener('click', () => { if (sel && sel.place) turnModel(sel.place, -Math.PI / 8); });
+  $('#sel-point').addEventListener('click', () => {
+    if (!sel || sel.place) return; const add = sel.add, key = add.nodes ? 'nodes' : 'pts', next = add[key].filter((q, i) => i !== sel.i), bad = add.nodes ? joinProblem(next, add) : loopProblem(next);
+    if (bad) { hint.textContent = bad + '，这个点删不得。'; return; } add[key] = next; LAY.save(); reopen('这个点删掉了。');
+  });
+  $('#sel-del').addEventListener('click', () => { if (!sel) return; if (sel.place) { const p = sel.place; select(null); removeModel(p); showHandles(); hint.textContent = '模型已删除。'; return; } LAY.remove(sel.add.id); LAY.save(); reopen('这条线已删除。'); });
+  $('#undo').addEventListener('click', () => {
+    const id = LAY.newest(); if (id === undefined) { hint.textContent = '还没有扩建过。'; return; }
+    const p = LAY.additions.places.find(q => q.id === id);
+    if (p) { select(null); removeModel(p); showHandles(); hint.textContent = '撤销了最后放的模型。'; return; }
+    LAY.remove(id); LAY.save(); reopen('撤销了最后铺的线。');
+  });
+  $('#clear').addEventListener('click', () => { if (!LAY.additions.order.length) { hint.textContent = '还没有扩建过。'; return; } LAY.additions = { places: [], lines: [], order: [], seq: 0 }; LAY.save(); reopen('扩建的都清掉了。'); });
+  // back where the visitor was after a line was rebuilt
+  window.SteamRailWorld = { layout: LAY, models: R.models, registerModel: (name, fn) => { R.models[name] = fn; }, addModel, addLine, addJoin, moveModel: (p, x, z) => { const bad = siteProblem(p.type, x, z, p.r || 3, unclaim(p)); if (bad) { claim(p); return bad; } moveModel(p, round1(x), round1(z)); claim(p); return LAY.save(); }, turnModel, removeModel, switches: joinedLines, setSwitch: (i, on) => setSwitch(joinedLines[i], on), trains, control: (i, what, on) => Tr.control(trains[i], what, on), selectTrain };
   $('#light').addEventListener('click', () => setMood(order[(order.indexOf(mood) + 1) % 3]));
   $('#sound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) { ensureAudio(); if (audio && audio.state === 'suspended') audio.resume(); } $('#sound').textContent = soundOn ? '关闭声音' : '开启声音'; $('#sound').setAttribute('aria-pressed', String(soundOn)); });
   if (reduce) { $('#run').textContent = '发车'; $('#run').setAttribute('aria-pressed', 'false'); }
   setView(params.get('view') in VIEWS ? params.get('view') : 'overview');
   if (cam.to) { cam.target.copy(cam.to.t); cam.yaw = cam.to.yaw; cam.pitch = cam.to.pitch; cam.dist = cam.to.dist; }
+  try { const k = sessionStorage.getItem(KEEP); if (k) { sessionStorage.removeItem(KEEP); const o = JSON.parse(k); cam.to = null; cam.mode = 'free'; cam.target.fromArray(o.t); cam.yaw = o.yaw; cam.pitch = o.pitch; cam.dist = o.dist; builder.hidden = false; $('#build').setAttribute('aria-pressed', 'true'); if (o.tool) setTool(o.tool); if (o.text) hint.textContent = o.text; } } catch (e) { /* start from the overview */ }
   window.__rail = { land, scene, camera, cam, trains, town, setView, setMood, renderer, get running() { return running; } };
   requestAnimationFrame(frame);
 })();
