@@ -123595,7 +123595,7 @@ html body .mn-ico[data-ico=camera]:not(.mn-daily-trigger):not(.ph){background:co
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function toast(m) { try { GlassUI.toast(m); } catch (e) {} }
   // ---------------------------------------------------------------- whose world
-  function profile() { return (KN() && KN().get('uv:profile')) || { name: 'Peck' }; }
+  function profile() { return (KN() && KN().get('uv:profile')) || { name: '' }; }
   function owner() { var n = String(profile().name || '').trim(); return n ? n + (/s$/i.test(n) ? '’' : '’s') + ' World' : 'My World'; }
   window.__mnOwner = owner;
   // the list view a list opens in when you have not chosen one for it: 'auto' (pictures → Gallery) · 'list' · 'gallery'
