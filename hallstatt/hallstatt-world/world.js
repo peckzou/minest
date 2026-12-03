@@ -213,6 +213,21 @@ function registerBuildings71(world, cfg) {
       const r = hash3(Math.floor(yy / 2), 9, 7);
       return ROCKS[Math.floor(r * ROCKS.length)];
     }
+    // visual v2: mountain palette (cool limestone, dark spruce canopy, dwarf pine / alpine turf)
+    const FOREST = [pal(0.11, 0.24, 0.15), pal(0.13, 0.28, 0.17), pal(0.09, 0.21, 0.13), pal(0.15, 0.31, 0.19), pal(0.12, 0.26, 0.14)];
+    const KRUMM = [pal(0.22, 0.30, 0.18), pal(0.27, 0.34, 0.20), pal(0.19, 0.27, 0.17)];
+    const LIME = [pal(0.31, 0.34, 0.40), pal(0.27, 0.30, 0.36), pal(0.38, 0.41, 0.47), pal(0.23, 0.26, 0.31), pal(0.34, 0.37, 0.43)];
+    const LIME_BAND = pal(0.16, 0.18, 0.21), LIME_MOSS = pal(0.26, 0.30, 0.27);
+    function limestone(x, y, z, sl) {
+      const yy = y + vn(x / 18, z / 18, 7) * 4;
+      if ((Math.floor(yy) % 7) < 1 + (sl > 3 ? 1 : 0)) return LIME_BAND;          // dark cliff band / bedding plane
+      if (y < 60 && hash3(x, y + 3, z) < 0.35) return LIME_MOSS;                    // weathered, mossy low rock
+      return LIME[Math.floor(hash3(Math.floor(yy / 2), 9, 7) * LIME.length)];
+    }
+    function slopeAt(x, z) {
+      const g = (a, b) => hm[zi(clamp(a, 0, W - 1), clamp(b, 0, D - 1))];
+      return Math.max(Math.abs(g(x + 1, z) - g(x - 1, z)), Math.abs(g(x, z + 1) - g(x, z - 1))) * 0.5;
+    }
 
     // ---------- heightmap ----------
     const hm = new Uint8Array(W * D);
@@ -238,6 +253,10 @@ function registerBuildings71(world, cfg) {
       let hM = P + Math.pow(t, 0.78) * ridge + 10 * fbm(x, z, 26, 4) * t;
       // sharp cliff just behind the houses
       hM += smoothstep(0, 22, inland) * 14;
+      // visual v2: craggy limestone relief (ridged noise) and summits that taper instead of clipping flat at the height limit
+      const rg = 1 - Math.abs(fbm(x + 300, z + 300, 22, 3) * 2 - 1);
+      hM += (rg * rg - 0.4) * 34 * t;
+      if (hM > 96) hM = 96 + 21 * (1 - Math.exp(-(hM - 96) / 21));
       return hM;
     }
 
@@ -280,11 +299,17 @@ function registerBuildings71(world, cfg) {
           id = B.ROCK; const d = clamp(WATER_Y - y, 0, 6); c = LB[Math.round(d)];
           if (y >= h - 1 && h >= WATER_Y - 1) { id = B.SCREE; c = pick(SCREES); }
         } else if (k === 2) {
-          const snow = y > 78 - vn(x / 20, z / 20, 8) * 10;
-          const treeline = y < 52;
-          if (y >= h - 1 && snow) { id = B.SNOW; c = pick(SNOWS); }
-          else if (y >= h - 1 && treeline && hash3(x, 1, z) < 0.5) { id = B.GRASS; c = pick(PINES); }
-          else { id = B.ROCK; c = strata(x, y, z); if (hash3(x, y, z) < 0.1) { id = B.SCREE; c = pick(SCREES); } }
+          // visual v2: Dachstein look. Dark spruce forest on the lower slopes (canopy blocks, not bare
+          // ground), cool grey limestone with darker strata and cliff bands above, snow only on the summits.
+          const dTop = h - 1 - y, sl = slopeAt(x, z);
+          const treeY = 62 + vn(x / 13, z / 13, 3) * 18 - sl * 1.2;
+          const snowY = 98 - vn(x / 20, z / 20, 8) * 14;
+          const hr = hash3(x, y, z);
+          const sn = vn(x / 6, z / 6, 11);
+          if (dTop === 0 && ((y > snowY && (sl < 2.4 || sn > 0.55)) || (y > snowY - 16 && sl < 1.4 && sn > 0.5))) { id = B.SNOW; c = pick(SNOWS); }
+          else if (dTop <= 2 && y < treeY && sl < 5.5 && hr < 0.94) { id = B.PINE; c = pick(FOREST); }
+          else if (dTop <= 1 && y < treeY + 18 && sl < 3.5 && vn(x / 4, z / 4, 13) > 0.35 + (y - treeY) / 40) { id = B.GRASS; c = pick(KRUMM); }
+          else { id = B.ROCK; c = limestone(x, y, z, sl); if (hr < 0.06) { id = B.SCREE; c = pick(SCREES); } }
         } else {
           // shelf: soil below, a grassy / cobbled top
           if (y >= h - 1) { id = B.GRASS; c = pick(GRASSES); }
@@ -644,7 +669,7 @@ function registerBuildings71(world, cfg) {
     for (let z = 10; z < D - 10; z++) for (let x = 2; x < W - 2; x++) {
       const i = zi(x, z);
       if (kind[i] !== 2 || occ[i] !== 0) continue;
-      if (hm[i] < P || hm[i] > 54) continue;
+      if (hm[i] < P || hm[i] > 64) continue;
       if (hash3(x, 7, z) < 0.07) tree(x, z, RI(5, 9));
     }
     // a few on the green shelf fringes

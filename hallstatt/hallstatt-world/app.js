@@ -27,7 +27,7 @@
      The same block is in the Santorini, Alpine, Venice and Hallstatt engines; only V2W (the world's art direction) differs.
      Phones and ?q=low: ACES straight to the screen, no post pass, 3-octave sky. Desktop: HDR target + bloom + grade. */
   const V2W = { expo: 1.0, sun: 1.0, hemi: 1.15, cloud: 0.55, bounce: 0x5c7248, fogBlue: 0.3, mist: [0.0022, 18, 0.22], wave: 0.6, bloom: 0.5, thr: 2.4, sat: 1.1, far: false,
-    ridge: { r: 330, base: 17, h: 125, snowY: 96, seed: 7.7, rock: 0x6e7078, snow: 0xeef2f8, forest: 0x23402c } };
+    ridge: { seed: 7.7, mistR: 190, layers: [{ r: 250, w: 110, h: 118, na: 360, nr: 20, f: 22, g: 26 }, { r: 360, w: 140, h: 170, na: 300, nr: 12, f: 18, g: 34 }, { r: 520, w: 180, h: 230, na: 240, nr: 10, f: 14, g: 44 }] } };
   const V2 = { low: qs.get('q') === 'low', post: !isTouch && qs.get('q') !== 'low' && qs.get('post') !== '0' };
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = V2.post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;   // the post pass does ACES itself
@@ -220,12 +220,16 @@
       uSky: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
       uFog: { value: new THREE.Color() }, uFogD: { value: 0.0028 }, uNight: { value: 0 },
       uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uFoam: { value: new THREE.Color(1, 1, 1) },
-      uDepth: { value: null }, uMap: { value: new THREE.Vector4(0, 0, 1, 1) }, uHasDepth: { value: 0 }, uWave: { value: V2W.wave }, uFB: { value: V2W.fogBlue }
+      uDepth: { value: null }, uMap: { value: new THREE.Vector4(0, 0, 1, 1) }, uHasDepth: { value: 0 }, uWave: { value: V2W.wave }, uFB: { value: V2W.fogBlue },
+      // visual v2.1: the lake mirrors the mountains (analytic ring beyond the map + a short march over the map's height/colour map on desktop)
+      uHM: { value: null }, uHasHM: { value: 0 }, uWY: { value: VW.WATER_Y }, uRefL: { value: new THREE.Color() }, uRefF: { value: new THREE.Color() }, uRefR: { value: new THREE.Color() },
+      uAerC: { value: new THREE.Color() }, uMistC: { value: new THREE.Color() }, uRing: { value: V2W.ridge ? V2W.ridge.mistR + 20 : 0 }
     }, V2U, V2INV),
     vertexShader: 'varying vec3 vW; varying float vD; varying vec3 vV2Dir; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vV2Dir = w.xyz - cameraPosition; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }',
     fragmentShader: 'uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFog; uniform float uFogD; uniform float uNight;\n' +
       'uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uFoam; uniform sampler2D uDepth; uniform vec4 uMap; uniform float uHasDepth; uniform float uWave;\n' +
-      'varying vec3 vW; varying float vD; uniform float uFB;\n' + V2FOG_PARS + V2GL_NOISE + V2INV_GL +
+      'varying vec3 vW; varying float vD; uniform float uFB;\n' +
+      'uniform sampler2D uHM; uniform float uHasHM; uniform float uWY; uniform vec3 uRefL; uniform vec3 uRefF; uniform vec3 uRefR; uniform vec3 uAerC; uniform vec3 uMistC; uniform float uRing;\n' + V2FOG_PARS + V2GL_NOISE + V2INV_GL +
       'vec2 wv(vec2 p, vec2 dir, float k, float sp, float a){ float ph = dot(dir, p) * k + uTime * sp; return dir * (cos(ph) * a * k); }\n' +
       'void main(){\n' +
       ' vec3 V = normalize(cameraPosition - vW); vec2 p = vW.xz;\n' +
@@ -244,11 +248,33 @@
       ' float sr = max(dot(R, uSunDir), 0.0);\n' +
       ' vec3 sky = v2inv(mix(mix(uHor, uTop, uFB * (1.0 - sr * sr)), uTop, pow(max(R.y, 0.0), 0.42)));\n' +
       ' sky += uGlow * (pow(sr, 3.0) * 0.25 + pow(sr, 28.0) * 0.6);\n' +
+      ' float mw = 0.0;\n' +
+      ' if (uRing > 0.0) {\n' +
+      '  vec3 Rm = reflect(-V, normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.8))); Rm.y = abs(Rm.y);\n' +
+      '  float rl = max(length(Rm.xz), 1e-3); vec2 rh = Rm.xz / rl; float sy = Rm.y / rl;\n' +
+      '  vec2 oc = p - uMap.xy - uMap.zw * 0.5; float bq = dot(oc, rh), cq = dot(oc, oc) - uRing * uRing; float sR = -bq + sqrt(max(bq * bq - cq, 0.0));\n' +
+      '  vec2 hp = oc + rh * sR; float az = atan(hp.y, hp.x);\n' +
+      '  float crest = 50.0 + 80.0 * (vn(vec2(az * 6.0, 1.3)) * 0.7 + vn(vec2(az * 17.0, 4.1)) * 0.3); float hy = sy * sR;\n' +
+      '  float mk = 1.0 - smoothstep(crest * 0.7, crest, hy);\n' +
+      '  vec3 mc = mix(uRefF, uRefR, smoothstep(25.0, 75.0, hy));\n' +
+      '  float fm = 1.0 - exp(-(sR + vD) * uFogD * 0.62); mc = mix(mc, uAerC, clamp(fm * fm * (3.0 - 2.0 * fm) * 0.92, 0.0, 1.0));\n' +
+      '  mc = mix(mc, uMistC, exp(-max(hy, 0.0) / 10.0) * 0.7);\n' +
+      '  sky = mix(sky, mc, mk); mw = mk * 0.42;\n' +
+      '#if V2HI == 1\n' +
+      '  if (uHasHM > 0.5) { float oc2 = 0.0; vec3 tc = vec3(0.0); float fs = 1.0;\n' +
+      '   for (int i = 1; i <= 22; i++) { float s = float(i) * 8.0 + float(i * i) * 0.12; vec2 q = (p + rh * s - uMap.xy) / uMap.zw;\n' +
+      '    if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) break;\n' +
+      '    vec4 hm = texture2D(uHM, q); float o = smoothstep(-2.0, 4.0, hm.a * 128.0 - uWY - sy * s) * (1.0 - oc2);\n' +
+      '    tc += mix(hm.rgb * hm.rgb, vec3(0.03, 0.06, 0.045), 0.55) * o; fs = mix(fs, s, o / max(oc2 + o, 1e-3)); oc2 += o; if (oc2 > 0.98) break; }\n' +
+      '   if (oc2 > 0.0) { tc = tc / oc2 * uRefL; float ft = 1.0 - exp(-(fs + vD) * uFogD * 0.62); sky = mix(sky, mix(tc, uAerC, ft * 0.8), oc2); mw = mix(mw, 0.45, oc2); } }\n' +
+      '#endif\n' +
+      ' }\n' +
       ' float depth = 9.0; vec2 uv = (p - uMap.xy) / uMap.zw;\n' +
       ' if (uHasDepth > 0.5 && uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) depth = texture2D(uDepth, uv).r * 16.0;\n' +
       ' float k = 1.0 - exp(-depth * 0.55);\n' +
       ' vec3 body = mix(uShallow, uDeep, k);\n' +
       ' vec3 col = mix(body, sky, F);\n' +
+      ' col = mix(col, sky, mw * (1.0 - F));\n' +
       ' float glint = pow(sr, 900.0) * 60.0 + pow(sr, 120.0) * 2.0;\n' +
       ' col += uSunCol * glint * (1.0 - far * 0.5);\n' +
       ' float fn = vn(p * 1.3 + vec2(uTime * 0.25, -uTime * 0.18)) * 0.6 + vn(p * 3.4 - uTime * 0.4) * 0.4;\n' +
@@ -265,6 +291,11 @@
   waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = VW.WATER_Y; waterMesh.renderOrder = 5; waterMesh.frustumCulled = false;
   scene.add(waterMesh);
 
+  const v2RU = {
+    uSunDir: { value: new V3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uSkyC: { value: new THREE.Color() }, uGndC: { value: new THREE.Color() },
+    uFogC: { value: new THREE.Color() }, uAerC: { value: new THREE.Color() }, uHazeC: { value: new THREE.Color() }, uMistC: { value: new THREE.Color() },
+    uFogD: { value: 0.0028 }, uWY: { value: VW.WATER_Y }, uV2Sun: V2U.uV2Sun, uTime: { value: 0 }
+  };
   /* ================= time of day ================= */
   // [time, skyTop, skyHorizon, waterDeep, waterShallow] — alpine lake: deep teal-green water
   const KEYS = [
@@ -350,6 +381,7 @@
     wu.uFoam.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.9).add(v2C.copy(sun.color).multiplyScalar(sun.intensity * 0.3 * Math.max(0, e)));
     wu.uSky.value.copy(cHor).lerp(cTop, 0.35); wu.uDeep.value.copy(cDeep); wu.uShallow.value.copy(cShal);
     wu.uFog.value.copy(cHor); wu.uFogD.value = scene.fog.density; wu.uNight.value = nightF;
+    if (V2W.ridge) v2RidgeTick();
     // celestial sprites & stars follow the camera
     sunSprite.position.copy(cam).addScaledVector(sunDir, 900); sunSprite.lookAt(cam);
     moonSprite.position.copy(cam).addScaledVector(sunDir, -900); moonSprite.lookAt(cam);
@@ -1348,32 +1380,116 @@
     });
     const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 6; scene.add(pts);
   }
-  function v2Ridge(o) {   // a ring of distant peaks beyond the map: fogged by distance into blue silhouettes
-    const N = 220, cx = world.W / 2, cz = world.D / 2, P = [], C = [], I = [];
-    const hs = (i) => { const a = Math.sin(i * 12.9898 + o.seed) * 43758.5453; return a - Math.floor(a); };
-    const nz = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hs(i), hs(i + 1), u); };
-    const rock = new THREE.Color(o.rock), snow = new THREE.Color(o.snow), wood = new THREE.Color(o.forest);
-    for (let i = 0; i <= N; i++) {
-      const a = i / N * Math.PI * 2, s = i / N * 24;
-      let h = 0.55 * nz(s) + 0.3 * nz(s * 2.3 + 7) + 0.15 * Math.abs(nz(s * 6.1 + 3) * 2 - 1);
-      h = Math.pow(h, 1.6) * o.h;
-      const r = o.r * (1 + 0.12 * (nz(s * 0.7 + 11) - 0.5)), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-      const top = o.base + 8 + h, mid = o.base + 8 + h * 0.45;
-      P.push(x, o.base - 4, z, x, mid, z, x, top, z);
-      const sc = top > o.snowY ? snow : rock;
-      C.push(wood.r, wood.g, wood.b, rock.r, rock.g, rock.b, sc.r, sc.g, sc.b);
-      if (i < N) { const k = i * 3; I.push(k, k + 3, k + 1, k + 1, k + 3, k + 4, k + 1, k + 4, k + 2, k + 2, k + 4, k + 5); }
-    }
+  /* Hallstatt mountains (visual v2.1): layered rings of shaded limestone ridges beyond the map, one mesh + one mist band.
+     Heights from ridged noise in JS; colour, light and aerial perspective in the shader (forest -> limestone -> snow,
+     warm sun side / cool sky-lit shade, distance haze toward blue-grey, lake mist at the foot of the walls). */
+  function v2RidgeTick() {   // called from updateSky: the ridge follows the same light and haze as the voxel world
+    const u = v2RU;
+    u.uSunDir.value.copy(lightDir); u.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
+    u.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity); u.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity);
+    u.uFogC.value.copy(scene.fog.color); u.uFogD.value = scene.fog.density;
+    u.uAerC.value.copy(scene.fog.color).lerp(cTop, 0.6);   // distant ridges go blue-grey
+    u.uHazeC.value.copy(V2U.uV2SunFog.value);
+    u.uMistC.value.copy(scene.fog.color).lerp(v2C.setRGB(1, 1, 1).multiplyScalar(lerp(0.08, 0.9, dayF)), 0.35).lerp(V2U.uV2SunFog.value, 0.2);
+    u.uTime.value = S.elapsed;
+    const w = waterMat.uniforms;   // mountain colours for the lake mirror
+    w.uRefL.value.copy(sun.color).multiplyScalar(sun.intensity * 0.42 * Math.max(0, lightDir.y + 0.3)).add(v2D.copy(hemi.color).multiplyScalar(hemi.intensity * 0.8));
+    w.uRefF.value.setRGB(0.018, 0.046, 0.026).multiply(w.uRefL.value); w.uRefR.value.setRGB(0.12, 0.13, 0.155).multiply(w.uRefL.value);
+    w.uAerC.value.copy(u.uAerC.value); w.uMistC.value.copy(u.uMistC.value);
+  }
+  function v2Ridge(o) {
+    const cx = world.W / 2, cz = world.D / 2, WY = VW.WATER_Y;
+    const hs = (i, s) => { const a = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return a - Math.floor(a); };
+    const n1 = (x, s) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hs(i, s), hs(i + 1, s), u); };
+    const n2 = (x, z, s) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
+      return lerp(lerp(hs(i + j * 57, s), hs(i + 1 + j * 57, s), u), lerp(hs(i + (j + 1) * 57, s), hs(i + 1 + (j + 1) * 57, s), u), v); };
+    const rid = (x, z, s) => { let v = 0, a = 0.5, f = 1; for (let k = 0; k < 4; k++) { const r = 1 - Math.abs(n2(x * f, z * f, s + k) * 2 - 1); v += a * r * r; a *= 0.5; f *= 2.1; } return v; };
+    const P = [], L = [], I = [];
+    o.layers.forEach((ly, li) => {
+      const NA = ly.na, NR = ly.nr, base = P.length / 3;
+      for (let j = 0; j <= NA; j++) {
+        const a = (j % NA) / NA * Math.PI * 2, s = j / NA * ly.f;
+        // crest height along the ring: a few dominant summits + ridged detail
+        let H = 0.5 * n1(s, o.seed + li) + 0.3 * n1(s * 2.3 + 7, o.seed + li) + 0.2 * (1 - Math.abs(n1(s * 5.1 + 3, o.seed + li) * 2 - 1));
+        H = ly.h * (0.35 + 0.85 * Math.pow(H, 1.5));
+        const rr = ly.r * (1 + 0.08 * (n1(s * 0.6 + 11, o.seed + li) - 0.5));
+        for (let k = 0; k <= NR; k++) {
+          const u = k / NR, r = rr + lerp(-ly.w * 0.45, ly.w, u), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+          // cross profile: steep concave wall from the water up to the crest at u = 0.42, then a slower fall behind
+          const up = u < 0.42 ? Math.pow(u / 0.42, 1.7) : 1 - 0.45 * Math.pow((u - 0.42) / 0.58, 1.3);
+          const gul = rid(x / ly.g, z / ly.g, 3 + li);   // gullies and buttresses on the face
+          let y = WY - 7 + up * H * (0.72 + 0.5 * gul * smooth(0.08, 0.3, u));
+          if (k === 0) y = WY - 8;
+          P.push(x, y, z); L.push(li);
+          if (j < NA && k < NR) { const q = base + j * (NR + 1) + k, q2 = q + NR + 1; I.push(q, q2, q + 1, q + 1, q2, q2 + 1); }
+        }
+      }
+    });
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    m.frustumCulled = false; scene.add(m);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(L, 1));
+    g.setIndex(I); g.computeVertexNormals();
+    const mat = new THREE.ShaderMaterial({
+      uniforms: v2RU, fog: false, side: THREE.DoubleSide,
+      vertexShader: 'attribute float aL; varying vec3 vW; varying vec3 vN; varying float vL; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normal; vL = aL; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform vec3 uSunDir; uniform vec3 uSunC; uniform vec3 uSkyC; uniform vec3 uGndC; uniform vec3 uFogC; uniform vec3 uAerC; uniform vec3 uHazeC; uniform vec3 uMistC; uniform vec3 uV2Sun;\n' +
+        'uniform float uFogD; uniform float uWY; uniform float uTime; varying vec3 vW; varying vec3 vN; varying float vL;\n' + V2GL_NOISE +
+        'void main(){\n' +
+        ' vec3 N = normalize(vN); if (N.y < 0.0) N = -N;\n' +
+        ' float y = vW.y - uWY; vec2 p = vW.xz;\n' +
+        ' float n = vn(p * 0.03) * 0.6 + vn(p * 0.09 + 3.1) * 0.4, n2 = vn(p * 0.35 + 7.0), n3 = vn(vec2(p.x + p.y, y) * 0.6);\n' +
+        ' float sc = 1.0 + vL * 0.35;\n' +   // farther layers are taller: scale the zones with them
+        ' float slope = 1.0 - N.y;\n' +
+        ' float treeY = (62.0 + (n - 0.5) * 34.0) * sc;\n' +
+        ' float fF = 1.0 - smoothstep(treeY - 8.0, treeY + 8.0, y + slope * 28.0 * sc - n2 * 12.0);\n' +
+        ' vec3 forest = vec3(0.018, 0.046, 0.026) * (0.65 + 0.7 * n2);\n' +
+        ' vec3 rock = vec3(0.12, 0.13, 0.155) * (0.7 + 0.45 * n2 + 0.25 * n3);\n' +
+        ' float band = smoothstep(0.55, 0.95, sin(y * 0.42 / sc + n * 7.0) * 0.5 + 0.5); rock *= 1.0 - band * 0.45;\n' +
+        ' rock = mix(rock, vec3(0.07, 0.08, 0.07), smoothstep(0.75, 0.95, n3) * 0.5);\n' +
+        ' vec3 col = mix(rock, forest, fF);\n' +
+        ' float snowY = (96.0 + (n - 0.5) * 50.0) * sc;\n' +
+        ' float fS = smoothstep(snowY - 6.0, snowY + 6.0, y + n2 * 14.0) * smoothstep(0.38, 0.62, N.y + (n2 - 0.5) * 0.35);\n' +
+        ' col = mix(col, vec3(0.78, 0.81, 0.86), fS);\n' +
+        ' float dif = max(dot(N, uSunDir), 0.0);\n' +
+        ' vec3 amb = mix(uGndC, uSkyC, N.y * 0.5 + 0.5) * mix(0.55, 1.0, smoothstep(0.0, 70.0, y));\n' +
+        ' vec3 c = col * (uSunC * dif * (0.6 + 0.4 * smoothstep(0.0, 40.0, y)) + amb);\n' +
+        ' vec3 rel = vW - cameraPosition; float d = length(rel); vec3 dn = rel / d;\n' +
+        ' float f = 1.0 - exp(-d * uFogD * 0.62); f = f * f * (3.0 - 2.0 * f) * 0.92;\n' +
+        ' vec3 aer = mix(uAerC, uHazeC, pow(max(dot(dn, uV2Sun), 0.0), 5.0) * 0.8);\n' +
+        ' c = mix(c, aer, clamp(f, 0.0, 1.0));\n' +
+        ' float m = exp(-max(y, 0.0) / (10.0 + 6.0 * vL)) * (0.62 + 0.38 * vn(vec2(atan(rel.z, rel.x) * 40.0 + uTime * 0.03, y * 0.08)));\n' +
+        ' c = mix(c, uMistC, clamp(m, 0.0, 0.95));\n' +
+        ' gl_FragColor = vec4(c, 1.0);\n' +
+        '#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'
+    });
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = -2; scene.add(m);
+    // soft mist band where the walls meet the lake: an open cylinder just outside the map, alpha from height + drifting noise
+    const cyl = new THREE.CylinderGeometry(o.mistR, o.mistR, 30, 128, 1, true);
+    const mm = new THREE.ShaderMaterial({
+      uniforms: v2RU, fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform vec3 uMistC; uniform float uWY; uniform float uTime; varying vec3 vW;\n' + V2GL_NOISE +
+        'void main(){ float y = vW.y - uWY; float ang = atan(vW.z - ' + (world.D / 2).toFixed(1) + ', vW.x - ' + (world.W / 2).toFixed(1) + ');\n' +
+        ' float nz = vn(vec2(ang * 22.0 + uTime * 0.02, y * 0.12)) * 0.6 + vn(vec2(ang * 61.0 - uTime * 0.035, y * 0.3)) * 0.4;\n' +
+        ' float a = smoothstep(0.3, 4.0, y) * (1.0 - smoothstep(4.0, 24.0 * (0.6 + 0.8 * nz), y)) * (0.35 + 0.65 * nz) * 0.75;\n' +
+        ' vec3 c = uMistC; gl_FragColor = vec4(c, a);\n' +
+        '#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'
+    });
+    const mist = new THREE.Mesh(cyl, mm); mist.position.set(world.W / 2, VW.WATER_Y + 14, world.D / 2); mist.renderOrder = 4; mist.frustumCulled = false; scene.add(mist);
   }
   function v2Depth() {   // water depth from the height map: shallows turn turquoise, foam at the shore
     const W = world.W, D = world.D, d = new Uint8Array(W * D * 4);
     for (let i = 0; i < W * D; i++) { const v = Math.max(0, Math.min(255, Math.round((VW.WATER_Y - world.topH[i]) / 16 * 255))); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
     const t = new THREE.DataTexture(d, W, D, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
     const u = waterMat.uniforms; u.uDepth.value = t; u.uMap.value.set(0, 0, W, D); u.uHasDepth.value = 1;
+    if (V2.post) {   // desktop: top colour (sRGB) + height of every column, for the mirrored village and slopes
+      const hmD = new Uint8Array(W * D * 4);
+      for (let i = 0; i < W * D; i++) { const pc = world.palette[world.topC[i]] || [1, 1, 1], tb = world.topB[i];
+        const k = tb === B.PINE ? 0.8 : tb === B.TILE_R ? 0.85 : 1;
+        hmD[i * 4] = Math.round(Math.min(1, pc[0] * k) * 255); hmD[i * 4 + 1] = Math.round(Math.min(1, pc[1] * k) * 255); hmD[i * 4 + 2] = Math.round(Math.min(1, pc[2] * k) * 255);
+        hmD[i * 4 + 3] = Math.min(255, Math.round(world.topH[i] / 128 * 255)); }
+      const ht = new THREE.DataTexture(hmD, W, D, THREE.RGBAFormat); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
+      u.uHM.value = ht; u.uHasHM.value = 1;
+    }
   }
   function v2Boot() {
     lampLights.forEach((l) => l.color.convertSRGBToLinear());

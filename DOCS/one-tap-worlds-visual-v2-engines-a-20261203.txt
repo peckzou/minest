@@ -75,3 +75,33 @@ Checks
 - tools/voxel-oia/patch_oia.py fails on an iPhone53.8241.html wkOpen anchor
   assert. It fails the same way on the unmodified HEAD, so it is not caused
   by this change.
+
+Hallstatt mountains pass (2026-12-03, follow-up)
+- world.js: the voxel mountain zone is now based on slope and height.
+  Pine forest sits below treeY = 62 + noise*18 - slope*1.2. Dwarf pine
+  (KRUMM) grows above it. Above that is cool blue-grey limestone (LIME,
+  darker LIME_BAND every 7 levels, LIME_MOSS, 6% scree), and patchy snow
+  caps start at snowY = 98 - noise*14. This replaces the beige strata
+  "sand pile".
+  Ridged relief was added to the heightmap: (rg^2-0.4)*34. Summits now
+  taper softly above 96 instead of clipping flat. The village filter
+  threshold moved from 54 to 64.
+- app.js: the flat grey cone ring was replaced by one indexed mesh with
+  3 layered ridge bands (r 250/360/520) and ridged-noise heights. A
+  ShaderMaterial on it does forest/rock/snow zoning by normal and height,
+  warm sun diffuse plus cool sky ambient, aerial haze toward the fog/sky
+  colour (stronger toward the sun), and foot mist.
+  A mist cylinder (r 190) has drifting-noise alpha.
+  Lake: the reflection ray is analytically hit against the ridge ring so
+  the water mirrors mountain colour and darker teal-green near shore.
+  On desktop only (V2HI && post), a 22-step march over a small
+  height/colour DataTexture also mirrors the village slope. Touch/low
+  skips the march.
+  Uniforms follow time of day via v2RidgeTick() from updateSky.
+- Perf: the ridge is still 1 mesh and the mist is 1 mesh (draw calls
+  unchanged vs the old ring within +1). Desktop shots: wide 1284 draws /
+  1.58M tris, shore 1320 / 1.45M, lake 1142 / 1.25M.
+- Shots: hallstatt-{wide,shore,lake}-after.png, hallstatt-wide-after-low.png
+  (re-shot).
+- Checks: audit --check exit 0; world-standard tests 165 pass / 0 fail;
+  build_world_shells.py asserts pass (hobbiton.html it rewrote reverted).
