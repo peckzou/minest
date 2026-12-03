@@ -102,11 +102,17 @@
     return g;
   }
   function sync() {
-    var T = root.THREE, w = world(); if (!T || !eng || !eng.scene || !w || typeof document === 'undefined') return;
-    if (!group) { group = new T.Group(); group.name = 'minest-exhibit'; eng.scene.add(group); }
+    var T = root.THREE, w = world(), flat = !!(eng && eng.pocket && eng.pocket.show);   // a flat drawing (Staubbach) pins its cards in the page instead
+    if ((!T && !flat) || !eng || (!eng.scene && !flat) || !w || typeof document === 'undefined') return;
+    if (!group && !flat) { group = new T.Group(); group.name = 'minest-exhibit'; eng.scene.add(group); }
     var live = {}, list = cards();
     var sig = JSON.stringify(rec.s) + '|' + w.buildings.map(function (b) { return b.id + ':' + b.x0 + ',' + b.z0 + ',' + b.y + (b.gone ? 'x' : ''); }).join(';') + '|' + list.length;
     if (sig === sigAll) return; sigAll = sig;
+    if (flat) {
+      var pins = [];
+      slotBuildings(w).forEach(function (b) { var ref = rec.s[b.id], cd = ref && cardOf(ref); if (!cd) return; var sl = slotFor(b); pins.push({ id: b.id, x: sl.x, y: sl.y, z: sl.z, card: cd }); });
+      eng.pocket.show(pins); return;
+    }
     slotBuildings(w).forEach(function (b) {
       var ref = rec.s[b.id], c = ref && cardOf(ref); if (!c) return;
       live[b.id] = 1;
@@ -143,6 +149,7 @@
     count: function () { return Object.keys(pending(rec, world())).length; },
     message: function () { return msg; },
     bind: function (engine, id) { if (group && group.parent && group.parent.remove) group.parent.remove(group); eng = engine; if (id) ID = id; group = null; shown = {}; sigAll = ''; sel = null; load(); try { sync(); } catch (e) {} return api; },
+    refresh: function () { try { sync(); } catch (e) {} },   // the closed worlds call it after the building editor changed something
     version: '74.1'
   };
 

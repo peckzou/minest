@@ -1,11 +1,14 @@
 """75 · the Santorini standard for the two worlds whose engine is a closed bundle (Giethoorn with its Hallstatt project, Lauterbrunnen with its Highclere
-project). Safe to re-run: the second run changes nothing.
+project); 76 · the same for the two pages whose engine is an inline script (Hobbiton, Staubbach). Safe to re-run: the second run changes nothing.
 
 1. ui/voxel-closed.js = tools/myworld/voxel-shell/closed.js + exhibition.js + tour.js (generated, do not edit).
 2. Each bundle gets ONE call where its world and player already exist:  window.__mnHook.scene({...live objects...}).  The call is a
    statement put before an anchor that must occur exactly once; a marker comment keeps a second run from adding it again.
 3. The pages load ui/voxel-closed.js (data-world, in <head> before the bundle) and the bundle with ?v=75 so a cached old copy is not used;
    the title of giethoorn/index.html says Giethoorn.
+4. 76: hobbiton.html and staubbach.html get the same kind of hook in their inline script (INLINE below: an anchor that occurs once, a marker
+   comment against a second run), and load ui/voxel-perf.js + ui/voxel-closed.js in <head>. Staubbach's script also gets the pieces the editor needs:
+   a rebuildable engine text, a frame counter and a pixel ratio the HUD can set.
 Notes: DOCS/one-tap-worlds-closed-20261202.txt"""
 import re
 from pathlib import Path
@@ -14,6 +17,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SRC = HERE / 'voxel-shell'
 MARK = '/*mn75*/'
+MARK76 = '/*mn76*/'
+VERSION = '76'
 
 # bundle, anchor (occurs once), the hook statement put before it
 BUNDLES = [
@@ -26,6 +31,28 @@ BUNDLES = [
     ('lauterbrunnen/assets/index-DpqtOipf.js',
      's.current={teleportToPreset:e=>{M.isSeated=!1',
      'window.__mnHook&&window.__mnHook.scene({id:`highclere`,kind:`mesh`,scene:o,camera:y,controls:b,renderer:a,world:T,state:M,root:j.root,rootGroup:E.castleRoot,handle:()=>s.current});'),
+]
+
+# page, [(anchor (occurs once), replacement)]; the replacement starts with MARK76 and holds the anchor again
+ST_ENGINE = "const engine=['projection','models','streetFigures','data','landmarks','city','foliage','painter'].map(id=>$(id).textContent).join('\\n');"
+INLINE = [
+    ('hobbiton.html', [
+        ('window.__game={world:qe,info:he,player:ge,camera:me}',
+         MARK76 + 'window.__mnHook&&window.__mnHook.scene({id:"hobbiton",kind:"blocks",scene:nn,camera:me,controls:null,renderer:Gi,world:qe,info:he,player:ge,B:O,inn:Le});'
+         + 'window.__game={world:qe,info:he,player:ge,camera:me}'),
+    ]),
+    ('staubbach.html', [
+        (ST_ENGINE,
+         MARK76 + "let dataText=null;const buildEngine=()=>['projection','models','streetFigures','data','landmarks','city','foliage','painter'].map(id=>id==='data'&&dataText!=null?dataText:$(id).textContent).join('\\n');let engine=buildEngine();"),
+        ('shown=frame.seq;const img=frame.bitmap;', 'shown=frame.seq;window.__mnFrame&&window.__mnFrame();const img=frame.bitmap;'),
+        ('dpr:Math.min(devicePixelRatio||1,phone?1.6:2)', 'dpr:window.__mnDpr||Math.min(devicePixelRatio||1,phone?1.5:2)'),
+        ('selectSeason(season);setPlay(playing);requestAnimationFrame(tick);',
+         'selectSeason(season);setPlay(playing);requestAnimationFrame(tick);'
+         + "window.__mnHook&&window.__mnHook.scene({id:'staubbach',kind:'pocket',stage,canvas,dataText:()=>$('data').textContent,"
+         + "rebuild:text=>{dataText=text;engine=buildEngine();for(const slot of workers)slot.worker.terminate();workers=[];extraWorker=null;mainRenderer=null;attemptedFallback=false;lastKey='';generation++;$('loading').hidden=false;startWorkers();redraw()},"
+         + "view:()=>camera,iso:()=>iso,go:g=>{freeView();goal={...goal,...g};focus=null;markFocus();redraw()},redraw,phone:()=>phone,dpr:()=>Math.min(devicePixelRatio||1,phone?1.5:2),"
+         + "threads:()=>workers.length||1,seasonLabel:()=>{const s=SEASONS.find(x=>x.id===season);return s?s.label:season}});"),
+    ]),
 ]
 PAGES = [  # page, world id, bundle file name
     ('giethoorn/index.html', 'giethoorn', 'index-Bl3IAhUz.js'),
@@ -61,7 +88,7 @@ def patch_pages():
         p = ROOT / rel
         h = p.read_text(encoding='utf-8')
         h = re.sub(r'<script src="\.\./ui/voxel-closed\.js[^"]*"[^>]*></script>\n', '', h)
-        tag = '<script src="../ui/voxel-closed.js?v=75" data-world="' + wid + '" data-closed="75"></script>\n'
+        tag = '<script src="../ui/voxel-closed.js?v=' + VERSION + '" data-world="' + wid + '" data-closed="' + VERSION + '"></script>\n'
         perf = re.search(r'<script src="\.\./ui/voxel-perf\.js[^"]*" data-shell="71"></script>\n', h)
         assert perf, rel
         h = h[:perf.end()] + tag + h[perf.end():]
@@ -72,6 +99,32 @@ def patch_pages():
         p.write_text(h, encoding='utf-8')
 
 
+def patch_inline():
+    for rel, edits in INLINE:
+        p = ROOT / rel
+        s = p.read_text(encoding='utf-8')
+        wid = 'hobbiton' if 'hobbiton' in rel else 'staubbach'
+        done = False
+        for anchor, new in edits:
+            if new in s:
+                continue
+            assert s.count(anchor) == 1, (rel, anchor[:50], s.count(anchor))
+            s = s.replace(anchor, new, 1)
+            done = True
+        s = re.sub(r'<script src="ui/voxel-closed\.js[^"]*"[^>]*></script>', '', s)
+        tag = '<script src="ui/voxel-closed.js?v=' + VERSION + '" data-world="' + wid + '" data-closed="' + VERSION + '"></script>'
+        perf = re.search(r'<script src="ui/voxel-perf\.js[^"]*" data-shell="71"></script>', s)
+        if perf:
+            s = s[:perf.end()] + tag + s[perf.end():]
+        else:
+            head = s.index('<head>') + len('<head>')
+            s = s[:head] + '<script src="ui/voxel-perf.js?v=71" data-shell="71"></script>' + tag + s[head:]
+        if p.read_text(encoding='utf-8') != s:
+            p.write_text(s, encoding='utf-8')
+            print('patched', rel)
+
+
 build_closed_js()
 patch_bundles()
 patch_pages()
+patch_inline()

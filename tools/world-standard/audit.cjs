@@ -25,7 +25,7 @@ const SECTIONS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'];
 const WORLDS = [
   { id: 'santorini', name: '圣托里尼', kind: 'native', key: 'oia', glob: '__santorini', ref: true,
     patch: ['tools/voxel-oia/patch_oia.py'], tests: ['tools/santorini-69/tests'], docs: ['tools/santorini-68/README.md', 'tools/oia-link-63/README.md'] },
-  { id: 'hobbiton', name: '霍比屯', kind: 'own', files: ['hobbiton.html'], shell: 'lite', extra: ['ui/voxel-perf.js'], docs: ['DOCS/one-tap-worlds-standard-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs'] },
+  { id: 'hobbiton', name: '霍比屯', kind: 'own', closed: true, files: ['hobbiton.html'], shell: 'lite', extra: ['ui/voxel-perf.js', 'ui/voxel-closed.js'], patch: ['tools/myworld/patch_closed_worlds.py'], docs: ['DOCS/one-tap-worlds-closed-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs', 'tests/world-standard/closed.test.cjs'] },
   { id: 'lauterbrunnen', name: '劳特布龙嫩', kind: 'own', closed: true, files: ['lauterbrunnen/index.html'], shell: 'lite', extra: ['ui/voxel-perf.js', 'ui/voxel-closed.js'], patch: ['tools/myworld/patch_closed_worlds.py'], docs: ['DOCS/one-tap-worlds-closed-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs', 'tests/world-standard/closed.test.cjs'] },
   { id: 'bibury', name: '拜伯里', kind: 'engine', key: 'bb', files: ['bibury/bibury.html', 'bibury/bb-world/world.js', 'bibury/bb-world/app.js'], glob: '__bb', tests: ['bibury/tests'],
     patch: ['tools/voxel-bibury/patch_bibury.py'], docs: ['bibury/README.md', 'DOCS/one-tap-worlds-exhibit-tour-20261202.txt'] },
@@ -38,7 +38,7 @@ const WORLDS = [
     patch: ['tools/voxel-neuschwanstein/patch_neuschwanstein.py'], docs: ['neuschwanstein/README.md', 'DOCS/one-tap-worlds-exhibit-tour-20261202.txt'] },
   { id: 'venice', name: '威尼斯', kind: 'engine', key: 'vn', files: ['venice.html', 'venice-world/world.js', 'venice-world/app.js'], glob: '__venice',
     patch: ['tools/voxel-venice/patch_venice.py'], docs: ['venice-world/README.md', 'DOCS/one-tap-worlds-exhibit-tour-20261202.txt'] },
-  { id: 'staubbach', name: '施陶巴赫瀑布', kind: 'own', files: ['staubbach.html'], docs: ['DOCS/one-tap-worlds-standard-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs'] },
+  { id: 'staubbach', name: '施陶巴赫瀑布', kind: 'own', closed: true, files: ['staubbach.html'], shell: 'lite', extra: ['ui/voxel-perf.js', 'ui/voxel-closed.js'], patch: ['tools/myworld/patch_closed_worlds.py'], docs: ['DOCS/one-tap-worlds-closed-20261202.txt'], testFiles: ['tests/world-standard/series.test.cjs', 'tests/world-standard/closed.test.cjs'] },
   { id: 'alpchalet', name: '阿尔卑斯木屋', kind: 'native', key: 'alp', files: ['alpine-world/world.js', 'alpine-world/app.js'], glob: '__alpine',
     patch: ['tools/voxel-alps/patch_alps.py'], docs: ['tools/voxel-alps/README.md'] },
   { id: 'admont', name: '阿德蒙特图书馆', kind: 'native', key: 'adm', files: ['admont/admont-world/world.js', 'admont/admont-world/app.js'], glob: '__admont', mesh: true,
@@ -52,9 +52,9 @@ const IN_SCOPE = ['hobbiton', 'lauterbrunnen', 'bibury', 'downton', 'hallstatt',
 
 /* The recorded minimum score (sections passed or n/a, of 8) of each world. `node tools/world-standard/audit.cjs --check` exits 1 when a world
    falls below it, so a regression shows in CI. Raise a number when a world gains a section; never lower one to hide a loss.
-   hobbiton and staubbach (closed engines, not yet worked on) are recorded as they are. lauterbrunnen and giethoorn (closed React bundles) reach 7/8
+   hobbiton and staubbach (inline closed engines) and lauterbrunnen and giethoorn (closed React bundles) reach 7/8
    through a hook patched into the bundle (S1 stays FAIL: their engine cannot be inlined): see DOCS/one-tap-worlds-closed-20261202.txt. */
-const MIN = { santorini: 8, hobbiton: 2, lauterbrunnen: 7, bibury: 8, downton: 6, hallstatt: 8, giethoorn: 7, neuschwanstein: 8, venice: 8, staubbach: 1, alpchalet: 7, admont: 6, trinity: 6, study: 6 };
+const MIN = { santorini: 8, hobbiton: 7, lauterbrunnen: 7, bibury: 8, downton: 6, hallstatt: 8, giethoorn: 7, neuschwanstein: 8, venice: 8, staubbach: 7, alpchalet: 7, admont: 6, trinity: 6, study: 6 };
 function passed(c) { return SECTIONS.filter(function (s) { return c[s].s === 'pass' || c[s].s === 'na'; }).length; }
 function regressions(res, min) {
   min = min || MIN;

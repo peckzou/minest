@@ -45,3 +45,21 @@ Verification
   delete, undo, enter on the church; Lauterbrunnen: church move / delete, house list, enter, switch to Highclere (one castle registered). Software GL is too slow to judge
   frames (a screenshot may show the state one edit late); the state, the saved record and the scene objects were read back.
 Not verified: a real phone; walking through a moved door by hand; the 导览 camera path end to end on a slow GL.
+
+Round 3 (76): Hobbiton and Staubbach, the two pages whose engine is an inline script
+  Same hook (window.__mnHook.scene) and same ui/voxel-closed.js; tools/myworld/patch_closed_worlds.py (INLINE table: anchor that occurs once, /*mn76*/ marker)
+  puts the call into hobbiton.html and staubbach.html and loads ui/voxel-perf.js + ui/voxel-closed.js in <head>. audit: both 7/8 (S1 stays FAIL: the engine cannot be inlined).
+  Hobbiton (kind 'blocks', before window.__game=...): world.data + set, chunk meshes rebuilt by the page's own loop from world.dirty.
+    Registry: 12 hobbit holes (hb_hole_N, an 11 x 11 block region from the ground up, 9 where two are close; hole 12 stays a landmark because it still touches hole 11),
+    Bag End, the inn and the mill (landmarks: registered and enterable, not editable). Editing cuts the region out (grass at the foot, air above) and writes the copy taken at
+    load where it goes; every changed cell is remembered, so each edit starts from the original world and undo restores every block exactly. The round door record and the chimney
+    smoke position follow the hole; a delete moves them away. Moves: at most 6 blocks, not into water or a steep slope, not within the border. Limits: the mound is cut at the region,
+    so a bit of the hill edge stays behind; blocks a player placed inside a region are lost on the next edit.
+    enter: opens the round door, walk mode, the player two blocks inside. Tour: fly mode over each door. HUD at the bottom left.
+  Staubbach (kind 'pocket', after the page's last statement): a flat diorama drawn by workers from the SCENE text. Registry: the 11 mapped buildings (1 cell = 2 m; the two cut by
+    the plot edge are landmarks); the door is the side facing the nearest street. Editing rewrites ring and obb of the buildings in SCENE, drops the trees and furniture under a footprint
+    and restarts the workers with the new text (page function, debounced 350 ms): the picture is the world. enter = a close-up of the building and a floor plan card (footprint, floors, door);
+    there is no interior to walk in. The exhibition pins its cards to the buildings in the page (E.pocket.show); tap picks a building through a copy of the page's projection.
+    HUD (top right): drawn frames per second as a share of the requested pace, workers, pixel ratio (auto / smooth / sharp changes the page's dpr cap, 1.5 on a phone), season, minimap.
+  Verified in headless Chrome (software GL): both pages register, move / turn / delete / undo / enter, autosave key minest.world.<id>.bld.v1. Tests: tests/world-standard/closed-inline.test.cjs.
+  Not verified: a real phone; the 导览 camera path end to end; the console panels by hand.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#f8f5eb"><meta name="description" content="Turn a hand-drawn, register-built miniature of Amsterdam's Reguliersgracht and Keizersgracht. Explore its seasons, bridges and street life."><title>Pocket City</title>
+<html lang="zh-CN"><head><script src="ui/voxel-perf.js?v=71" data-shell="71"></script><script src="ui/voxel-closed.js?v=76" data-world="staubbach" data-closed="76"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#f8f5eb"><meta name="description" content="Turn a hand-drawn, register-built miniature of Amsterdam's Reguliersgracht and Keizersgracht. Explore its seasons, bridges and street life."><title>Pocket City</title>
 <style>
 :root{--paper:#f6f3e9;--panel:#fffcf3;--ink:#263c35;--muted:#626c60;--rule:#cfcfc0;--rust:#ac4931;--green:#36594b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}body{color:var(--ink);font:14px/1.4 var(--sans);background:var(--paper)}button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:0}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--rust);outline-offset:3px}button:disabled{opacity:.35;cursor:default}svg{display:block}button svg,.tool svg,.symbol{width:17px;height:17px;flex:none}button{touch-action:manipulation}a{color:var(--green);text-underline-offset:2px}[hidden]{display:none!important}
@@ -2359,13 +2359,13 @@ canvas.onkeydown=e=>{const key=e.key;if(!['+','=','-','Home',' ','ArrowDown','Ar
   else{freeView();goal.yaw+=key==='ArrowRight'?-10:key==='ArrowLeft'?10:0;goal.pitch=Math.max(12,Math.min(74,goal.pitch+(key==='ArrowDown'?5:key==='ArrowUp'?-5:0)));redraw()}
 };
 /* At most two frames are in flight. A stale season or resized bitmap is discarded immediately. */
-const engine=['projection','models','streetFigures','data','landmarks','city','foliage','painter'].map(id=>$(id).textContent).join('\n');
+/*mn76*/let dataText=null;const buildEngine=()=>['projection','models','streetFigures','data','landmarks','city','foliage','painter'].map(id=>id==='data'&&dataText!=null?dataText:$(id).textContent).join('\n');let engine=buildEngine();
 function profileConfig(){return 'self.PHONE_PROFILE='+phone+';self.PAGE_SEARCH="";\n'}
 let extraWorker=null,workers=[],generation=0,seq=0,shown=0,lastKey='',lastRequest=-Infinity,lastTime=0,mainRenderer=null,attemptedFallback=false;
 const screen=canvas.getContext('2d',{alpha:true});
 function display(frame,g){
   if(frame.seq<=shown || g!==generation){frame.bitmap.close?.();return}
-  shown=frame.seq;const img=frame.bitmap;if(extraWorker)setTimeout(()=>extraWorker&&extraWorker(),1500);
+  shown=frame.seq;window.__mnFrame&&window.__mnFrame();const img=frame.bitmap;if(extraWorker)setTimeout(()=>extraWorker&&extraWorker(),1500);
   if(canvas.width!==img.width||canvas.height!==img.height){canvas.width=img.width;canvas.height=img.height}
   screen.clearRect(0,0,canvas.width,canvas.height);screen.drawImage(img,0,0);img.close?.();
   $('loading').hidden=true;$('needle').setAttribute('transform','rotate('+frame.angle+' 34 39)');$('scaleLine').style.width=frame.scale+'px';
@@ -2416,10 +2416,10 @@ function tick(now){
   const key=[revision,playing?time:0,...Object.values(camera).map(v=>v.toFixed(4))].join('|');
   if(key===lastKey)return;const slot=workers.find(s=>!s.busy);if(!slot&&!mainRenderer)return;
   lastRequest=now-lastRequest>=2*interval?now:lastRequest+interval;lastKey=key;
-  const m={width:W,height:H,dpr:Math.min(devicePixelRatio||1,phone?1.6:2),camera:{...camera},frontage:false,entrance:false,time,wobble,finish,season,seq:++seq,generation};
+  const m={width:W,height:H,dpr:window.__mnDpr||Math.min(devicePixelRatio||1,phone?1.5:2),camera:{...camera},frontage:false,entrance:false,time,wobble,finish,season,seq:++seq,generation};
   if(slot){slot.busy=true;slot.worker.postMessage(m)}else{try{const r=mainRenderer(m);display({...r,seq:m.seq},generation)}catch(e){console.error(e);mainRenderer=null;$('loading').textContent='The drawing could not start. Reload to try again.'}}
 }
-selectSeason(season);setPlay(playing);requestAnimationFrame(tick);
+selectSeason(season);setPlay(playing);requestAnimationFrame(tick);window.__mnHook&&window.__mnHook.scene({id:'staubbach',kind:'pocket',stage,canvas,dataText:()=>$('data').textContent,rebuild:text=>{dataText=text;engine=buildEngine();for(const slot of workers)slot.worker.terminate();workers=[];extraWorker=null;mainRenderer=null;attemptedFallback=false;lastKey='';generation++;$('loading').hidden=false;startWorkers();redraw()},view:()=>camera,iso:()=>iso,go:g=>{freeView();goal={...goal,...g};focus=null;markFocus();redraw()},redraw,phone:()=>phone,dpr:()=>Math.min(devicePixelRatio||1,phone?1.5:2),threads:()=>workers.length||1,seasonLabel:()=>{const s=SEASONS.find(x=>x.id===season);return s?s.label:season}});
 
 </script>
 <script src="ui/voxel-shell-lite.js?v=71" data-kind="pocket" data-world="staubbach" data-name="施陶巴赫瀑布" data-title="STAUBBACH 施陶巴赫瀑布" data-shell="71"></script>
