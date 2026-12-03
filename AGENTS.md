@@ -81,6 +81,7 @@
   (merged meshes, local frame: front faces -z). Regenerate the built models with `node tools/material-world/build_models.cjs`.
 - 我的物质世界博览会 2.0 (`material-world-2/`, the Marble look of withmarble.com): a separate page that reads 1.0's `mw/data.js` and `models/`
   and never changes them; `node --test tests/material-world-2/*.cjs`; same preview server, `/material-world-2/`. Notes: `DOCS/material-world-2-20261202.txt`.
+- 蒸汽铁道 (`steam-railway-world/`, a model-railway layout page): `node --test tests/steam-railway-world/*.cjs`; same preview server, `/steam-railway-world/`. Notes: `DOCS/steam-railway-world-20261202.txt`.
 - 空军一号总统办公区 (`air-force-one/`): `node --test tests/air-force-one/*.cjs`; preview with the same server, `/air-force-one/`.
 - Commit messages with an apostrophe: write the message to a file and `git commit -F` (the `$(cat <<'EOF')` form breaks in this shell).
 - Interface language (中文 / English / follow the system, one setting `minest.lang` for every page and module):
