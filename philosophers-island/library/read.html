@@ -71,7 +71,7 @@
 <div id="top"><h1 id="ttl"></h1><span id="tabs"></span><span id="sp"></span><button id="close">✕ 合上</button></div>
 <div id="main"></div>
 <script src="../vendor/three.min.js"></script>
-<script src="catalog.js"></script><script src="books.js"></script>
+<script src="catalog.js"></script><script src="books.js"></script><script src="book.js?v=3"></script>
 <script>/* EC-6 学习馆: its own stations, terms and lines */ if (/[?&]file=ec6(%2F|\/)/.test(location.search)) document.write('<script src="../ec6/ec6-data.js"><\/script><script src="../ec6/study/study.js"><\/script>');</script>
 <script>
 /* Six ways to read one book: the plain text, a conversation with the author, the book as a building you can fly round,
@@ -120,17 +120,13 @@
   function terms() { if (TERMS) return TERMS; var f = {}; paras.forEach(function (p) { if (p.h) return; (p.t.toLowerCase().match(/[a-z]{6,}/g) || []).forEach(function (w) { if (STOP.indexOf(w) < 0) f[w] = (f[w] || 0) + 1; }); (p.t.match(/[\u4e00-\u9fff]{2}/g) || []).forEach(function (w) { f[w] = (f[w] || 0) + 1; }); }); TERMS = Object.keys(f).sort(function (a, b) { return f[b] - f[a]; }).slice(0, 26).map(function (w) { return [w, w]; }); return TERMS; }
   function stopAnim() { cancelAnimationFrame(raf); raf = 0; main.onclick = null; }
 
-  /* 0 · the text itself: an open book on a slanted reading stand; pages turn */
-  function mPlain(at) { main.classList.add('desk'); var cjk = /[\u4e00-\u9fff]/.test((paras[30] || paras[0] || { t: '' }).t), cap = cjk ? 330 : 820, pages = [], cur = [], len = 0, pOf = [];
-    paras.forEach(function (p, i) { var t = p.t; if (p.h) { if (len > cap * 0.5) { pages.push(cur); cur = []; len = 0; } cur.push({ h: 1, t: t, z: seczh(t) }); len += 90; pOf[i] = pages.length; return; } pOf[i] = pages.length; while (t.length) { var room = cap - len; if (room < 120) { pages.push(cur); cur = []; len = 0; room = cap; } var take = t; if (t.length > room) { var k = t.lastIndexOf(' ', room); if (cjk || k < room * 0.5) k = room; take = t.slice(0, k); } cur.push({ t: take }); len += take.length + 40; t = t.slice(take.length).trim(); } }); if (cur.length) pages.push(cur); if (pages.length % 2) pages.push([]);
-    var stand = el('div', 'lectern'), tilt = el('div', 'tilt'), book = el('div', 'bookb'), L = el('div', 'pg l'), Rr = el('div', 'pg r'); tilt.appendChild(book); book.appendChild(L); book.appendChild(Rr); book.appendChild(el('div', 'ribbon')); stand.appendChild(tilt); main.appendChild(stand);
-    var bar = el('div', 'deskbar'), prev = el('button', '', '◀ 上一页'), next = el('button', '', '下一页 ▶'), lab = el('span'), sel = el('select'); secs.forEach(function (sc, i) { var o = el('option', '', (seczh(sc.title) ? seczh(sc.title) + ' · ' : '') + sc.title.slice(0, 40)); o.value = i; sel.appendChild(o); }); [prev, lab, next, sel].forEach(function (e) { bar.appendChild(e); }); main.appendChild(bar);
-    var sp = 0, busy = false, KEY = 'pi.page.' + FILE; try { sp = Math.min(pages.length / 2 - 1, +localStorage.getItem(KEY) || 0); } catch (e) {} if (at != null && pOf[at] != null) sp = Math.floor(pOf[at] / 2);
-    function fill(node, n) { node.innerHTML = ''; (pages[n] || []).forEach(function (q) { if (q.h) { node.appendChild(el('h5', '', q.t)); } else node.appendChild(el('p', '', q.t)); }); if (pages[n]) node.appendChild(el('i', 'n', n + 1)); }
-    function show() { fill(L, sp * 2); fill(Rr, sp * 2 + 1); lab.textContent = (sp * 2 + 1) + '–' + (sp * 2 + 2) + ' / ' + pages.length; try { localStorage.setItem(KEY, sp); } catch (e) {} var si = 0; secs.forEach(function (sc, i) { if (pOf[sc.i] <= sp * 2 + 1) si = i; }); sel.value = si; }
-    function turn(d) { if (busy || sp + d < 0 || sp + d >= pages.length / 2) return; busy = true; var leaf = el('div', 'leaf ' + (d > 0 ? 'fw' : 'bw')), f = el('div', 'pg ' + (d > 0 ? 'r' : 'l')), b = el('div', 'pg back ' + (d > 0 ? 'l' : 'r')); fill(f, d > 0 ? sp * 2 + 1 : sp * 2); sp += d; fill(b, d > 0 ? sp * 2 : sp * 2 + 1); leaf.appendChild(f); leaf.appendChild(b); book.appendChild(leaf); if (d > 0) fill(Rr, sp * 2 + 1); else fill(L, sp * 2); setTimeout(function () { show(); leaf.remove(); busy = false; }, 800); }
-    prev.onclick = function () { turn(-1); }; next.onclick = function () { turn(1); }; L.onclick = function () { turn(-1); }; Rr.onclick = function () { turn(1); }; sel.onchange = function () { sp = Math.floor(pOf[secs[+sel.value].i] / 2); show(); };
-    window.__cardKey = function (e) { if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); turn(1); } if (e.key === 'ArrowLeft' || e.key === 'PageUp') turn(-1); }; show(); window.__book = { turn: turn, get sp() { return sp; }, n: pages.length }; }
+  /* 0 · the text itself: a real book (library/book.js, 2026-12-03) — measured pages, a page that curls under your finger,
+     contents, bookmarks, highlights and notes, search, read aloud, type size and themes */
+  function mPlain(at) { main.classList.add('desk');
+    if (!window.PIBook) { main.appendChild(el('div', 'col', '阅读器没有加载。')); return; }
+    var bk = window.PIBook.open(main, { paras: paras, secs: secs, seczh: seczh, file: FILE, title: TITLE, zh: ZH, author: AUTHOR, at: at, note: note });
+    window.__bookOff = bk.destroy; window.__escFirst = bk.esc; window.__cardKey = bk.key;
+    window.__book = { turn: bk.turn, jump: bk.jump, state: bk.state, _curl: bk._curl, _endCurl: bk._endCurl, get sp() { return bk.state().spread; }, get n() { return bk.state().pages; } }; }
 
   /* 1 · a conversation with the author: a night stage, his portrait by candlelight, his words typed out */
   function mTalk() { main.classList.add('night'); var c = el('div', 'col'), who = AUTHOR || '作者', head = el('div', 'who'), info = el('span'), dots = el('div', 'dots'); if (CPR) { var im = el('img'); im.src = '../assets/portraits/kant.jpg'; im.onerror = function () { im.remove(); }; head.appendChild(im); }
@@ -245,8 +241,8 @@
     btn.onclick = ask; inp.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') ask(); }; window.__ask = function (q) { inp.value = q; ask(); }; }
 
   var MODES = [['📖 翻书', mPlain], ['🕯 烛光对话', mTalk], ['🌃 霓虹书城', mSpace], ['✨ 概念星图', mStars], ['🚀 穿越阅读', mWarp], ['💫 金句长廊', mGold], ['🏮 名言天灯', mLantern], ['🏆 引用榜', mCite], ['🪐 关联星门', mGate], ['🔮 问书', mAsk]], cur = -1;
-  function go(k, arg) { stopAnim(); window.__cardKey = null; main.innerHTML = ''; main.className = ''; main.scrollTop = 0; cur = k; document.querySelectorAll('#tabs button').forEach(function (b, i) { b.className = i === k ? 'on' : ''; }); MODES[k][1](arg); if (arg != null && k === 0) main.scrollTop = 0; }
-  addEventListener('keydown', function (e) { if (e.key === 'Escape') document.getElementById('close').click(); if (window.__cardKey) window.__cardKey(e); });
+  function go(k, arg) { stopAnim(); window.__cardKey = null; window.__escFirst = null; if (window.__bookOff) { window.__bookOff(); window.__bookOff = null; } main.innerHTML = ''; main.className = ''; main.scrollTop = 0; cur = k; document.querySelectorAll('#tabs button').forEach(function (b, i) { b.className = i === k ? 'on' : ''; }); MODES[k][1](arg); if (arg != null && k === 0) main.scrollTop = 0; }
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (window.__escFirst && window.__escFirst()) return; document.getElementById('close').click(); return; } if (window.__cardKey) window.__cardKey(e); });
   document.getElementById('close').onclick = function () { if (EMBED) parent.postMessage({ read2: 1, op: 'close', kept: kept.length }, location.origin); else history.back(); };
   document.getElementById('ttl').textContent = '《' + (ZH || TITLE) + '》 ' + AUTHOR;
   MODES.forEach(function (m, i) { var b = el('button', '', m[0]); b.onclick = function () { go(i); }; document.getElementById('tabs').appendChild(b); document.getElementById('tabs').appendChild(document.createTextNode(' ')); });
