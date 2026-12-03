@@ -89,7 +89,7 @@ test('the scene modules build in three.js without a browser, and the levers work
   ctx.document = { createElement: canvas, createElementNS: canvas };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'vendor', 'three.min.js'), 'utf8'), ctx);
-  for (const f of ['rail-build.js', 'rail-train.js', 'rail-extras.js', 'rail-expo.js', 'rail-town.js']) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
+  for (const f of ['rail-surface.js', 'rail-build.js', 'rail-train.js', 'rail-extras.js', 'rail-expo.js', 'rail-town.js']) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
   const T = ctx.THREE, scene = new T.Scene();
   ctx.SteamRailBuild.buildLand(scene, 'low'); ctx.SteamRailBuild.buildTrack(scene, 'low');
   const town = ctx.SteamRailTown.build(scene, 'low');
