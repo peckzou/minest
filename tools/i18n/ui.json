@@ -2949,5 +2949,37 @@
 [
 "学习地图",
 "Learning Map"
+],
+[
+"添加列表…",
+"Add a list…"
+],
+[
+"添加列表到{x}…",
+"Add a list to {x}…"
+],
+[
+"添加物件到{x}…",
+"Add a thing to {x}…"
+],
+[
+"区域",
+"Area"
+],
+[
+"生长",
+"Grow"
+],
+[
+"用模板或框架让{x}生长",
+"Grow {x} with a template or framework"
+],
+[
+"{n} 个区域 · {n2} 个清单 · {n3} 样东西",
+"{n} areas · {n2} lists · {n3} things"
+],
+[
+"{n} 个清单 · {n2} 样东西",
+"{n} lists · {n2} things"
 ]
 ]

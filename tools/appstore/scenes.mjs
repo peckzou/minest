@@ -29,14 +29,14 @@ export async function dockApp(pg, src) {
 const call = (pg, js, a) => pg.evaluate(js, a).then(r => (r == null ? '' : String(r)), e => 'ERR ' + e.message);
 // press the element whose own text is exactly this (an island's sign, a button)
 const tapText = (pg, text) => pg.evaluate(t => {
-  const el = [].filter.call(document.querySelectorAll('body *'), e => e.offsetWidth && (e.textContent || '').trim() === t).pop();
+  const el = [].filter.call(document.querySelectorAll('body *'), e => { if (!e.offsetWidth || (e.textContent || '').trim() !== t) return false; const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }).pop();
   if (!el) return 'no ' + t; const r = el.getBoundingClientRect(); el.click(); return 'tapped ' + el.tagName + '.' + el.className + ' @' + Math.round(r.x) + ',' + Math.round(r.y);
 }, text);
 
 export const SCENES = [
   { id: '1-islands', settle: 9000, go: pg => call(pg, () => { MinestUniverse.open({ path: [{ t: 'home' }] }); }) },
   { id: '2-world', settle: 9000, go: pg => call(pg, b => { MinestUniverse.open({ path: [{ t: 'home' }] }); setTimeout(() => MinestUniverse.go([{ t: 'home' }, { t: 'world', bid: b }]), 1500); }, BID) },
-  { id: '3-cards', go: pg => dockApp(pg, '^Dynamic cards') },
+  { id: '3-cards', go: pg => dockApp(pg, '^(Dynamic cards|动态卡片)') },
   { id: '4-board', settle: 3000, go: async (pg, lang) => tapText(pg, lang === 'zh' ? '今天' : 'Today') },
   { id: '5-arcade', go: pg => dockApp(pg, '^Study Arcade') },
   { id: '6-rings', go: pg => dockApp(pg, '^Activity Rings') },

@@ -1,0 +1,45 @@
+App Store screenshots and page polish (2026-12-03)
+
+Positioning
+  Minest turns study and planning boards into 3D floating islands you can step into. Other apps give you lists and
+  flashcards; in Minest every board is a place.
+
+The seven screenshots (zh / en headline · line under it), in tools/appstore/copy.json
+  1 islands  你的学习，是一座座小岛 / Your studies, as islands
+  2 world    点进去，每个清单都有自己的天地 / Tap in. Every list has its own place
+  3 cards    卡片会动，记得更牢 / Cards that come alive
+  4 board    学习和生活，一块看板理清 / Plan it all on one board
+  5 arcade   复习，像玩游戏一样 / Review that feels like play
+  6 rings    每天点亮三个圆环 / Keep your streak glowing
+  7 pet      一只小章鱼陪你学习 / A little octopus keeps you company
+
+How they are made
+  tools/appstore/capture.mjs opens ios/Minest/Minest/iphone.html (the page the iOS app loads) in WebKit at the iPhone 17 Pro
+  screen, 402 x 874 points at 3x (1206 x 2622), with a clean demo account (tools/appstore/demo.mjs: three boards, Finals
+  Sprint / Spanish A2 / Life, or their Chinese versions; rings most of the way round; a six-day streak; the world named
+  Mia / 小满). Live services (sign-in, sync, AI) are blocked so nothing personal shows. scenes.mjs says how each scene is
+  reached. The appstore-shots workflow runs it on the branch and commits appstore/out/raw/<lang>/*.jpg back, because the
+  run's artifacts could not be downloaded from here. tools/appstore/job.txt holds the arguments (--survey lists every Dock
+  app; --lang both --scale 3 takes the final set).
+  tools/appstore/compose.py puts each shot in a phone outline under its headline, at both 6.9-inch sizes App Store
+  Connect takes (1320 x 2868 and 1290 x 2796).
+
+Fixes this needed in the app
+  - My World's title read "Peck's World" for everyone who had not set a name. It now reads "My World" until they do
+    (tools/appstore/patch_store_polish.py).
+  - Chinese mode showed English on a world's page: "4 areas · 0 lists · 0 things", "Grow ... with a template or
+    framework", "Grow", "Add a list…", "Area". Rows added to tools/i18n/ui.json.
+
+Not verified here (no Xcode, no device)
+  - The native iOS shell, Watch, widgets, Live Activities and CarPlay: none of them appear in these pictures.
+  - WebKit on the Linux test machine paints the light-effects layer (.fbfx-layer) as coloured static even with no effect
+    on, and the desktop-style board view the same way. The capture hides the layer; on a phone it should be clear, but
+    check on a device before relying on it.
+  - Safe areas: the shots have no notch inset (the page fills the whole 402 x 874), so the top bar sits higher than on a
+    real iPhone.
+
+Left as they are, worth a decision
+  - New people get the developer's own boards as defaults (Peck Learning System v1, EC-6 plans and the EC6 Outline /
+    Glossary built-ins). The pictures use the demo account instead.
+  - Minest AI's model menu shows "ChatGPT" as its label, so the AI board builder is left out of the screenshots.
+  - In Chinese, the world's centre island reads 我的世界, the Chinese name of Minecraft.
