@@ -380,6 +380,7 @@ body.hud-off #wsSwitch{display:none!important}
 #flow{left:auto;right:max(12px,env(safe-area-inset-right));justify-content:flex-end;align-items:flex-end;padding:0;max-width:calc(100vw - 24px)}
 #flow[data-phase=type]{max-width:calc(100vw - 118px)}#flow[data-phase=gallery]{max-width:calc(100vw - 160px);flex-wrap:nowrap}#flow[data-phase=gallery] .walk{min-width:0}
 @media (max-width:560px){#flow button,#flow button.wide{min-width:0}}
+#flow[data-phase=gallery] button.wide{flex:none;min-width:84px}#flow[data-phase=gallery] .walk{flex:0 1 auto}
 #walkPad{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));bottom:calc(max(126px,calc(env(safe-area-inset-bottom) + 102px)) + var(--tkbh,0px));pointer-events:none}
 #walkPad[hidden],#walkPad [hidden]{display:none!important}
 #standBtn{pointer-events:auto;box-sizing:border-box;width:84px;height:92px;border-radius:13px;border:1.5px solid #b89154;background:linear-gradient(#3a2618,#1c120b);color:#f3e6cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
