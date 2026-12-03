@@ -10,8 +10,8 @@ export async function prepare(pg, lang) {
     const out = [];
     try { window.MinestAI.selectBoard(b); out.push('board'); } catch (e) { out.push('board ' + e.message); }
     try { window.MinestKnowledge.set('uv:profile', { name: lang === 'zh' ? '小满' : 'Mia' }); out.push('name'); } catch (e) { out.push('name ' + e.message); }
-    // each demo board an island on the sky, as "Make it an island" does
-    try { ids.forEach(id => { if (!window.MinestKnowledge.get('lom:world:' + id)) window.MinestKnowledge.set('lom:world:' + id, { created: Date.now(), templates: {}, from: 'board' }, true); }); out.push('islands ' + window.MinestKnowledge.keys('lom:world:').length); } catch (e) { out.push('islands ' + e.message); }
+    // each demo board an island on the sky, as "Make it an island" does (its First steps card already put away)
+    try { ids.forEach(id => { if (!window.MinestKnowledge.get('lom:world:' + id)) window.MinestKnowledge.set('lom:world:' + id, { created: Date.now(), templates: {}, from: 'board' }, true); localStorage.setItem('uv:firststeps:' + id, '1'); }); out.push('islands ' + window.MinestKnowledge.keys('lom:world:').length); } catch (e) { out.push('islands ' + e.message); }
     return out.join(' ');
   }, [BID, lang, DEMO_BOARDS]).then(async r => { await pg.waitForTimeout(1200); return r; });
 }
