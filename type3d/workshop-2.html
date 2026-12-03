@@ -4007,9 +4007,9 @@ canvas.addEventListener('pointermove', e => {
   }
   const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.drag && Math.hypot(dx, dy) < 9) return;
   if (!down.drag) { down.drag = true; down.lx = e.clientX; down.ly = e.clientY; return; }
-  look.yaw = clamp(look.yaw - (e.clientX - down.lx) * 0.006, -1.25, 1.25); look.pitch = clamp(look.pitch + (e.clientY - down.ly) * 0.004, -0.5, 0.7); down.lx = e.clientX; down.ly = e.clientY;
+  look.yaw = WS === 'holo' ? look.yaw - (e.clientX - down.lx) * 0.006 : clamp(look.yaw - (e.clientX - down.lx) * 0.006, -1.25, 1.25);      // the holo console is walked all the way round look.pitch = clamp(look.pitch + (e.clientY - down.ly) * 0.004, -0.5, 0.7); down.lx = e.clientX; down.ly = e.clientY;
 });
-canvas.addEventListener('wheel', e => { e.preventDefault(); look.zoom = clamp(look.zoom * Math.exp(e.deltaY * 0.0012), 0.45, 1.5); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); look.zoom = clamp(look.zoom * Math.exp(e.deltaY * 0.0012), WS === 'holo' ? 0.26 : 0.45, 1.5); }, { passive: false });
 canvas.addEventListener('dblclick', () => { look.yaw = 0; look.pitch = 0; look.zoom = 1; });
 const _projV = new THREE.Vector3();
 /** Screen-space magnetic touch assist: if a finger tap lands within `maxPx` CSS pixels of an interactive 3D control, snap cleanly to it! */
