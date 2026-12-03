@@ -55,6 +55,12 @@ async function open(lang) {
   await ctx.addInitScript(([lang, demo]) => {
     try {
       for (const k in demo) if (localStorage.getItem(k) == null) localStorage.setItem(k, demo[k]);
+      if (demo.focusboard_boards_v7_2 && localStorage.getItem('minest_activity_rings_v1') == null) {
+        // a good week: today's rings most of the way round, six earlier days closed
+        const day = o => { const d = new Date(); d.setDate(d.getDate() - o); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+        localStorage.setItem('minest_activity_rings_v1', JSON.stringify({ focusMinutes: 26, targetMinutes: 30, checkCount: 8, targetChecks: 10, goalPercent: 83, targetGoalPercent: 100, date: day(0) }));
+        localStorage.setItem('minest_qualified_ring_days_v1', JSON.stringify([6, 5, 4, 3, 2, 1].map(day)));
+      }
       localStorage.setItem('minest.lang', lang);
       localStorage.setItem('minest.onboarding.v1', '1');
       window.__minestSystemLangs = [lang === 'zh' ? 'zh-CN' : 'en-US'];
@@ -112,11 +118,12 @@ if (has('survey')) {
       if (ONLY.length && !ONLY.includes(sc.id)) continue;
       const { ctx, pg, errors } = await open(lang);
       let note = '';
-      try { await prepare(pg); note = (await sc.go(pg, lang)) || ''; } catch (e) { note = 'FAILED ' + String(e.message || e).slice(0, 300); }
+      try { note = (await prepare(pg, lang)) + ' | '; note += (await sc.go(pg, lang)) || ''; } catch (e) { note = 'FAILED ' + String(e.message || e).slice(0, 300); }
       await pg.waitForTimeout(sc.settle || 1500);
       await shot(pg, path.join(dir, sc.id + (SCALE < 2 ? '.jpg' : '.png')), SCALE < 2);
+      const top = await pg.evaluate(() => [].filter.call(document.querySelectorAll('body *'), e => { const st = getComputedStyle(e); if (st.position !== 'fixed' || st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) return false; const r = e.getBoundingClientRect(); return r.width * r.height > 402 * 874 * 0.5; }).slice(-6).map(e => (e.id || '') + '.' + String(e.className).slice(0, 50) + ' z' + getComputedStyle(e).zIndex));
       const missing = await pg.evaluate(() => { try { return (window.MinestLang && MinestLang.missing && MinestLang.missing()) || []; } catch (e) { return []; } });
-      log.push({ lang, scene: sc.id, note: note.slice(0, 4000), errors: errors.slice(0, 6), untranslated: [].concat(missing).slice(0, 30) });
+      log.push({ lang, scene: sc.id, note: note.slice(0, 4000), top, errors: errors.slice(0, 6), untranslated: [].concat(missing).slice(0, 30) });
       await ctx.close();
     }
   }

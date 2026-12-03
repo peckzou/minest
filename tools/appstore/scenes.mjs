@@ -1,8 +1,16 @@
 // The App Store scenes: what each screenshot shows and how the page is brought there. capture.mjs runs them.
 // Each go(page, lang) leaves the page on its scene and may return a note for the log.
-export async function prepare(pg) {
-  // a clean screen: no toasts or save notes over the picture
-  await pg.addStyleTag({ content: '.mn-toast,.glass-toast,#mn-save-warn{display:none!important}' }).catch(() => {});
+const BID = 'board-demo-finals';
+export async function prepare(pg, lang) {
+  // a clean screen: no toasts or save notes over the picture. The light-effects layer is hidden: with no effect on
+  // it is empty, but WebKit on the Linux test machine paints it as static (on a phone it is clear).
+  await pg.addStyleTag({ content: '.mn-toast,.glass-toast,#mn-save-warn,.fbfx-layer{display:none!important}' }).catch(() => {});
+  return pg.evaluate(([b, lang]) => {
+    const out = [];
+    try { window.MinestAI.selectBoard(b); out.push('board'); } catch (e) { out.push('board ' + e.message); }
+    try { window.MinestKnowledge.set('uv:profile', { name: lang === 'zh' ? '小满' : 'Mia' }); out.push('name'); } catch (e) { out.push('name ' + e.message); }
+    return out.join(' ');
+  }, [BID, lang]).then(async r => { await pg.waitForTimeout(1200); return r; });
 }
 
 // a Dock app by its label (the first press may only select it, as a person's would)
@@ -18,25 +26,22 @@ export async function dockApp(pg, src) {
   await pg.waitForTimeout(5000);
   return '';
 }
-
-const call = (pg, js) => pg.evaluate(js).then(r => (r == null ? '' : String(r)), e => 'ERR ' + e.message);
-const BID = 'board-demo-finals';
+const call = (pg, js, a) => pg.evaluate(js, a).then(r => (r == null ? '' : String(r)), e => 'ERR ' + e.message);
+// press the element whose own text is exactly this (an island's sign, a button)
+const tapText = (pg, text) => pg.evaluate(t => {
+  const el = [].filter.call(document.querySelectorAll('body *'), e => e.offsetWidth && (e.textContent || '').trim() === t).pop();
+  if (!el) return 'no ' + t; const r = el.getBoundingClientRect(); el.click(); return 'tapped ' + el.tagName + '.' + el.className + ' @' + Math.round(r.x) + ',' + Math.round(r.y);
+}, text);
 
 export const SCENES = [
-  { id: 'diag-home', go: async pg => call(pg, () => JSON.stringify({
-    boards: (window.MinestAI && MinestAI.boards && MinestAI.boards().map(b => b.title)) || null,
-    layers: [].map.call(document.querySelectorAll('canvas,video'), c => { const r = c.getBoundingClientRect(); const s = getComputedStyle(c); return [c.tagName, c.id, String(c.className).slice(0, 40), c.parentElement && (c.parentElement.id || String(c.parentElement.className).slice(0, 40)), Math.round(r.width) + 'x' + Math.round(r.height), s.position, s.zIndex, s.opacity, s.display]; })
-  })) },
+  { id: 'board', go: async () => '' },
   { id: 'u-home', settle: 9000, go: pg => call(pg, () => { MinestUniverse.open({ path: [{ t: 'home' }] }); }) },
-  { id: 'u-world', settle: 9000, go: pg => call(pg, b => { MinestUniverse.open({ path: [{ t: 'home' }, { t: 'world', bid: b }] }); }, BID) },
-  { id: 'display', settle: 9000, go: pg => call(pg, b => { MinestDisplay.open({ bid: b }); }, BID) },
-  { id: 'city', settle: 12000, go: pg => call(pg, b => { MinestCityMode.open(b); }, BID) },
+  { id: 'u-island', settle: 9000, go: async pg => { await call(pg, () => { MinestUniverse.open({ path: [{ t: 'home' }] }); }); await pg.waitForTimeout(7000); const a = await tapText(pg, 'School City'); await pg.waitForTimeout(1500); const b = await tapText(pg, 'School City'); return a + ' / ' + b + ' / ' + (await call(pg, () => document.querySelector('[data-world]') ? [].map.call(document.querySelectorAll('[data-world]'), e => e.getAttribute('data-world')).join(',') : 'no data-world')); } },
+  { id: 'u-world', settle: 9000, go: pg => call(pg, b => { MinestUniverse.go([{ t: 'home' }, { t: 'world', bid: b }]); return MinestUniverse.path && JSON.stringify(MinestUniverse.path()); }, BID) },
+  { id: 'kanban', settle: 4000, go: pg => dockApp(pg, 'iPhone and the desktop') },
   { id: 'arcade', go: pg => dockApp(pg, '^Study Arcade') },
   { id: 'rings', go: pg => dockApp(pg, '^Activity Rings') },
   { id: 'pet', go: pg => dockApp(pg, '^Pet Raising') },
   { id: 'ai', go: pg => dockApp(pg, 'AI board builder') },
-  { id: 'dyn', go: pg => dockApp(pg, '^Dynamic cards') },
-  { id: 'know', go: pg => dockApp(pg, '^Knowledge') },
-  { id: 'routine', go: pg => dockApp(pg, '^Liquid Routine') },
-  { id: 'kanban', go: pg => dockApp(pg, 'iPhone and the desktop') }
+  { id: 'cards', go: pg => dockApp(pg, '^Dynamic cards') }
 ];
