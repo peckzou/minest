@@ -65,10 +65,20 @@
   }
 
   function cloud(x, cx, cy, r, rnd, tint) {
+    // Visual v2: a soft violet-grey underside first, so each cloud has volume (lit from the centre of the sky)
+    const dx = cx - x.__c[0], dy = cy - x.__c[1], dl = Math.hypot(dx, dy) || 1;
+    const ux = dx / dl * r * 0.28, uy = dy / dl * r * 0.28;
+    for (let i = 0; i < 6; i++) {
+      const a = rnd() * Math.PI * 2, d = rnd() * r * 0.7, rr = r * (0.4 + rnd() * 0.4);
+      const px = cx + ux + Math.cos(a) * d, py = cy + uy + Math.sin(a) * d * 0.6;
+      const g = x.createRadialGradient(px, py, rr * 0.1, px, py, rr);
+      g.addColorStop(0, 'rgba(150,130,140,0.55)'); g.addColorStop(1, 'rgba(150,130,140,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill();
+    }
     for (let i = 0; i < 14; i++) {
       const a = rnd() * Math.PI * 2, d = rnd() * r * 0.8, rr = r * (0.35 + rnd() * 0.45);
       const g = x.createRadialGradient(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.6 - rr * 0.2, rr * 0.1, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.6, rr);
-      g.addColorStop(0, tint || 'rgba(255,252,244,0.95)'); g.addColorStop(0.7, 'rgba(240,232,220,0.55)'); g.addColorStop(1, 'rgba(230,220,205,0)');
+      g.addColorStop(0, tint || 'rgba(255,246,226,0.95)'); g.addColorStop(0.7, 'rgba(244,224,196,0.55)'); g.addColorStop(1, 'rgba(230,220,205,0)');
       x.fillStyle = g; x.beginPath(); x.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.6, rr, 0, 7); x.fill();
     }
   }
@@ -123,9 +133,10 @@
 
   function paintScene(x, w, h, c, i, round) {
     const rnd = rng(1775 + i * 97), pal = PAL[i % PAL.length];
+    x.__c = [c.cx, c.cy];
     // sky: light rising from the centre (the dome is brightest: Divine Revelation)
     const sky = x.createRadialGradient(c.cx, c.cy, 0, c.cx, c.cy, Math.max(c.rx, c.ry) * 1.05);
-    sky.addColorStop(0, round ? '#fff6d0' : pal.sky[1]); sky.addColorStop(round ? 0.35 : 0.55, round ? pal.sky[0] : '#c9dbee'); sky.addColorStop(1, round ? '#8fb2dc' : pal.sky[0]);
+    sky.addColorStop(0, '#fff1c8'); sky.addColorStop(0.3, round ? '#f6dca0' : pal.sky[1]); sky.addColorStop(0.7, '#d9d3c4'); sky.addColorStop(1, round ? '#9fb4c8' : pal.sky[0]);
     x.fillStyle = sky; x.fillRect(0, 0, w, h);
     if (round) {
       const glow = x.createRadialGradient(c.cx, c.cy, 0, c.cx, c.cy, c.rx * 0.35);
@@ -165,8 +176,13 @@
     x.restore();
     // aerial haze toward the centre so it reads as deep sky
     const haze = x.createRadialGradient(c.cx, c.cy, 0, c.cx, c.cy, Math.max(c.rx, c.ry));
-    haze.addColorStop(0, 'rgba(255,250,235,0.15)'); haze.addColorStop(1, 'rgba(255,250,235,0)');
+    haze.addColorStop(0, 'rgba(255,246,222,0.3)'); haze.addColorStop(1, 'rgba(255,246,222,0)');
     x.fillStyle = haze; x.fillRect(0, 0, w, h);
+    // Visual v2: a warm glaze that ties the robes into one palette, and a darker rim (the painted sky recedes under the frame)
+    x.fillStyle = 'rgba(232,204,150,0.2)'; x.fillRect(0, 0, w, h);
+    const rim = x.createRadialGradient(c.cx, c.cy, Math.min(c.rx, c.ry) * 0.55, c.cx, c.cy, Math.max(c.rx, c.ry) * 1.02);
+    rim.addColorStop(0, 'rgba(70,50,30,0)'); rim.addColorStop(1, 'rgba(70,50,30,0.38)');
+    x.fillStyle = rim; x.fillRect(0, 0, w, h);
   }
 
   /* make(i, {q, base}) -> { tex, round }
@@ -198,7 +214,11 @@
       }
       x.restore();
     }
-    frame((c, W0, H0) => paintScene(x, W0, H0, c, i, round));
+    frame((c, W0, H0) => {
+      const oc = document.createElement('canvas'); oc.width = W0 >> 1; oc.height = H0 >> 1;
+      const ox = oc.getContext('2d'); ox.scale(0.5, 0.5); paintScene(ox, W0, H0, c, i, round);
+      x.drawImage(oc, 0, 0, W0, H0);
+    });
 
     const tex = new T.CanvasTexture(cv);
     tex.anisotropy = 8;

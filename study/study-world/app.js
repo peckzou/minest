@@ -33,12 +33,88 @@
   const camera = new THREE.PerspectiveCamera(68, 1, 0.04, 60); camera.rotation.order = 'YXZ'; scene.add(camera);
   function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   window.addEventListener('resize', resize); resize();
-  scene.add(new THREE.HemisphereLight(0xffe9cc, 0x3b2a1c, 0.7));
-  const sun = new THREE.DirectionalLight(0xdbe6ff, 1.0);   // daylight through the north window
+  /* Visual v2: a moody room. Little ambient, a cool north-sky key through the window, warm lamps carry the rest
+     (scene.js). A baked "dark panelled room with lamps and one bright window" gives brass, leather and wax real reflections. */
+  (function envMap() {
+    const es = new THREE.Scene();
+    const room = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 6.4), new THREE.MeshBasicMaterial({ color: 0x24170e, side: THREE.BackSide })); room.position.y = 2; es.add(room);
+    const win = new THREE.MeshBasicMaterial({ color: 0xcfe0ff }); win.color.multiplyScalar(6);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.0), win); w.position.set(0, 2, -3.15); es.add(w);
+    const lamp = new THREE.MeshBasicMaterial({ color: 0xffc27a }); lamp.color.multiplyScalar(5);
+    for (const [x, y, z] of [[0, 3.1, 0], [-3.2, 1.6, 2.7], [-0.6, 1.2, -1.8]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), lamp); b.position.set(x, y, z); es.add(b); }
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.03).texture; pm.dispose();
+  })();
+  scene.add(new THREE.HemisphereLight(0xffe0b8, 0x2a1a10, 0.2));
+  const sun = new THREE.DirectionalLight(0xc6d6ff, 2.6);   // cool north-sky daylight through the north window
   sun.position.set(-1.5, 5.2, -8); sun.target.position.set(0, 0.5, -0.5);
   sun.castShadow = renderer.shadowMap.enabled;
   if (sun.castShadow) { sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 1, far: 20 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; }
   scene.add(sun, sun.target);
+  /* ================= Visual v2: desktop HDR grade pass =================
+   * Scene -> half-float target (MSAA on WebGL2), soft bloom at 1/4 size, then ONE full-screen pass that does
+   * ACES filmic (same fit as three's), white balance, saturation, split toning, contrast, vignette, dither and sRGB.
+   * Phones and ?q=low never build it: they keep the plain renderer path (ACES + sRGB in the renderer). */
+  function makeGrade(renderer, cfg) {
+    const ext = renderer.extensions;
+    if (!renderer.capabilities.isWebGL2 || !ext.has('EXT_color_buffer_float')) return null;
+    const RT = THREE.WebGLMultisampleRenderTarget || THREE.WebGLRenderTarget;
+    const LIN = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    const main = new RT(4, 4, Object.assign({ depthBuffer: true }, LIN)); if (main.samples !== undefined) main.samples = 4;
+    const ba = new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, LIN)), bb = ba.clone();
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene();
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
+    const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const mk = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false });
+    const bright = mk('uniform sampler2D t; uniform float th; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = 0.25 * (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv - vec2(px.x, -px.y)).rgb); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * clamp((l - th) / (l + 0.0001), 0.0, 1.0), 1.0); }',
+      { t: { value: null }, th: { value: cfg.threshold }, px: { value: new THREE.Vector2() } });
+    const blur = mk('uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 s = texture2D(t, vUv).rgb * 0.227;' +
+      ' s += (texture2D(t, vUv + d * 1.3846).rgb + texture2D(t, vUv - d * 1.3846).rgb) * 0.3162; s += (texture2D(t, vUv + d * 3.2308).rgb + texture2D(t, vUv - d * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(s, 1.0); }',
+      { t: { value: null }, d: { value: new THREE.Vector2() } });
+    const comp = mk([
+      'uniform sampler2D t, bl; uniform float exposure, bloom, sat, contrast, vig; uniform vec3 wb, lift, gain; varying vec2 vUv;',
+      'vec3 fit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }',
+      'vec3 aces(vec3 c){ const mat3 I = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));',
+      '  const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327), vec3(-0.53108,1.10813,-0.07276), vec3(-0.07367,-0.00605,1.07602));',
+      '  return clamp(O * fit(I * (c * exposure / 0.6)), 0.0, 1.0); }',
+      'vec3 toS(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)); }',
+      'void main(){',
+      '  vec3 c = texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * bloom;',
+      '  c = toS(aces(c * wb));',
+      '  float L = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+      '  c = mix(vec3(L), c, sat);',
+      '  c = c * gain + lift * (1.0 - c) * (1.0 - L);',
+      '  c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);',
+      '  vec2 q = (vUv - 0.5) * vec2(1.0, 0.82); c *= 1.0 - vig * smoothstep(0.18, 0.62, dot(q, q) * 2.0);',
+      '  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;',
+      '  gl_FragColor = vec4(c, 1.0); }'].join('\n'),
+      { t: { value: null }, bl: { value: null }, exposure: { value: cfg.exposure }, bloom: { value: cfg.bloom }, sat: { value: cfg.sat }, contrast: { value: cfg.contrast },
+        vig: { value: cfg.vig }, wb: { value: new THREE.Vector3().fromArray(cfg.wb) }, lift: { value: new THREE.Vector3().fromArray(cfg.lift) }, gain: { value: new THREE.Vector3().fromArray(cfg.gain) } });
+    const sz = new THREE.Vector2(); let W = 0, H = 0;
+    function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(sc, cam); }
+    renderer.toneMapping = THREE.NoToneMapping;   // ACES is done in comp
+    renderer.info.autoReset = false;
+    return {
+      cfg: comp.uniforms,
+      render(scene, camera) {
+        renderer.info.reset();
+        renderer.getDrawingBufferSize(sz);
+        if (sz.x !== W || sz.y !== H) { W = sz.x; H = sz.y; main.setSize(W, H); ba.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); bb.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); }
+        renderer.setRenderTarget(main); renderer.render(scene, camera);
+        bright.uniforms.t.value = main.texture; bright.uniforms.px.value.set(1.5 / W, 1.5 / H); pass(bright, ba);
+        const w4 = Math.max(1, W >> 2), h4 = Math.max(1, H >> 2);
+        for (const r of [1, 2.5]) {
+          blur.uniforms.t.value = ba.texture; blur.uniforms.d.value.set(r / w4, 0); pass(blur, bb);
+          blur.uniforms.t.value = bb.texture; blur.uniforms.d.value.set(0, r / h4); pass(blur, ba);
+        }
+        comp.uniforms.t.value = main.texture; comp.uniforms.bl.value = ba.texture; pass(comp, null);
+      }
+    };
+  }
+  const grade = (isTouch || qs.get('q') === 'low') ? null : makeGrade(renderer, {
+    exposure: 1.3, bloom: 0.7, threshold: 0.9, sat: 0.96, contrast: 1.1, vig: 0.5,
+    wb: [1.05, 1.0, 0.9], lift: [0.03, 0.016, 0.004], gain: [1.0, 0.98, 0.93]
+  });
+  if (!grade) renderer.toneMappingExposure = 1.45;   // the low path has no bloom; lift it so the lamplit room still reads
 
   /* ================= state ================= */
   let world = null, built = null, colliders = [];
@@ -46,6 +122,11 @@
   const keys = Object.create(null);
   const player = { pos: new V3(), vel: new V3(), yaw: 0, pitch: 0, onGround: true, fly: false };
   const joy = { x: 0, y: 0 }, touchBtn = { jump: false, down: false };
+  let consoleInput = {};   /* My World 71: the console's Walk in (as in Santorini) */
+  const consoleControls = {
+    input: function (next) { consoleInput = Object.assign({}, next); },
+    stop: function () { consoleInput = {}; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; touchBtn.jump = touchBtn.down = false; player.vel.set(0, 0, 0); }
+  };
   const HW = 0.28, PH = 1.7, EYE = 1.62;
 
   /* ================= books: where they come from ================= */
@@ -80,10 +161,28 @@
     return demoBooks();
   }
   function saveBooks(list) { try { if (window.__stBooks && window.__stBooks.save) window.__stBooks.save(list); else localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* blocked */ } }
+  /* undo / redo of what you shelve here (60 steps, in memory). In My World a placement is a ref put into the study room's bookshelf display (window.__stBooks.add /
+     remove, so undo takes it out of that display again); stand-alone it is the saved list, restored as it was. */
+  const HIST = [], FUT = [];
+  const hosted = () => !!(window.__stBooks && window.__stBooks.add);
+  function pushStep(step) { HIST.push(step); if (HIST.length > 60) HIST.shift(); FUT.length = 0; paintHist(); }
+  function refresh() { if (S.held) { built.books.take(S.held, false); S.held = null; hideCard(); } built.books.set(loadBooks()); }
   function addBook(title, author) {
-    const list = loadBooks().slice(); list.unshift({ id: 'own-' + Date.now().toString(36), title: String(title).slice(0, 60), author: String(author || '').slice(0, 40), text: '' });
-    saveBooks(list); built.books.set(list); toast('📚 已放上书架：' + title);
+    const before = loadBooks().slice(), list = before.slice(); list.unshift({ id: 'own-' + Date.now().toString(36), title: String(title).slice(0, 60), author: String(author || '').slice(0, 40), text: '' });
+    saveBooks(list); built.books.set(list); pushStep({ list: list, before: before }); toast('📚 已放上书架：' + title);
   }
+  function shelve(ref, title) { window.__stBooks.add(ref); built.books.set(loadBooks()); pushStep({ ref: ref, title: title }); toast('📚 已放上书架：' + title); }
+  function undoBooks() {
+    const st = HIST.pop(); if (!st) { toast('没有可撤销的操作'); return false; }
+    if (st.ref) { if (window.__stBooks.remove) window.__stBooks.remove(st.ref); } else { saveBooks(st.before); }
+    FUT.push(st); refresh(); paintHist(); toast('↶ 已撤销'); return true;
+  }
+  function redoBooks() {
+    const st = FUT.pop(); if (!st) { toast('没有可重做的操作'); return false; }
+    if (st.ref) window.__stBooks.add(st.ref); else saveBooks(st.list);
+    HIST.push(st); refresh(); paintHist(); toast('↷ 已重做'); return true;
+  }
+  function paintHist() { const u = $('bUndo'), r = $('bRedo'); if (u) u.disabled = !HIST.length; if (r) r.disabled = !FUT.length; }
 
   /* ================= collision ================= */
   function ladderBox(z) { const L = world.ladder; return { min: { x: L.baseX - 0.08, y: 0, z: z - L.half - 0.05 }, max: { x: L.topX, y: 2.7, z: z + L.half + 0.05 } }; }
@@ -163,12 +262,14 @@
   /* ================= player physics, ladder push ================= */
   function ladderXAt(h) { const L = world.ladder; return L.baseX + (L.topX - L.baseX) * (h / L.railY); }
   function movePlayer(dt) {
-    const p = player, L = world.ladder;
-    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
-    const side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+    const p = player, L = world.ladder, n = consoleInput;
+    p.yaw += ((n.lookLeft ? 1 : 0) - (n.lookRight ? 1 : 0) - (n.lookX || 0)) * dt * 1.6;
+    p.pitch = Math.max(-1.5, Math.min(1.5, p.pitch + ((n.lookUp ? 1 : 0) - (n.lookDown ? 1 : 0) + (n.lookY || 0)) * dt * 1.2));
+    const fwd = (keys.KeyW || keys.ArrowUp || n.forward ? 1 : 0) - (keys.KeyS || keys.ArrowDown || n.back ? 1 : 0) - joy.y + (n.moveY || 0);
+    const side = (keys.KeyD || keys.ArrowRight || n.right ? 1 : 0) - (keys.KeyA || keys.ArrowLeft || n.left ? 1 : 0) + joy.x + (n.moveX || 0);
     let ix = side, iz = -fwd; const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw), wx = cos * ix + sin * iz, wz = -sin * ix + cos * iz;
-    const sprint = !!(keys.ShiftLeft || keys.ShiftRight), jump = !!(keys.Space || touchBtn.jump), down = !!(keys.KeyC || touchBtn.down);
+    const sprint = !!(n.fast || keys.ShiftLeft || keys.ShiftRight), jump = !!(n.up || keys.Space || touchBtn.jump), down = !!(keys.KeyC || touchBtn.down || n.down);
     const speed = p.fly ? (sprint ? 12 : 5) : (S.grab ? 1.5 : sprint ? 4.6 : 2.6);
     const k = 1 - Math.exp(-14 * dt);
     p.vel.x += (wx * speed - p.vel.x) * k; p.vel.z += (wz * speed - p.vel.z) * k;
@@ -285,7 +386,7 @@
     const go = () => { const t = p.querySelector('input:not([data-q])'), a = p.querySelectorAll('input:not([data-q])')[1]; if (!t || !t.value.trim()) return; addBook(t.value.trim(), a ? a.value.trim() : ''); t.value = ''; if (a) a.value = ''; p.classList.remove('show'); };
     p.addEventListener('click', (e) => {
       e.stopPropagation(); const r = e.target.closest('[data-ref]');
-      if (r && window.__stBooks && window.__stBooks.add) { const ref = r.getAttribute('data-ref'); window.__stBooks.add(ref); built.books.set(loadBooks()); toast('📚 已放上书架：' + r.textContent.replace(/^📕 /, '').split('\n')[0]); r.remove(); return; }
+      if (r && hosted()) { shelve(r.getAttribute('data-ref'), r.textContent.replace(/^📕 /, '').split('\n')[0]); r.remove(); return; }
       const c = e.target.closest('[data-c]'); if (!c) return;
       if (c.getAttribute('data-c') === 'add') go(); else p.classList.remove('show');
     });
@@ -293,6 +394,8 @@
     p.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.hasAttribute('data-q')) go(); e.stopPropagation(); });
   })();
   const bAdd = $('bAdd'); if (bAdd) bAdd.addEventListener('click', toggleAdd);
+  const bUndo = $('bUndo'), bRedo = $('bRedo'); if (bUndo) bUndo.addEventListener('click', (e) => { e.stopPropagation(); undoBooks(); }); if (bRedo) bRedo.addEventListener('click', (e) => { e.stopPropagation(); redoBooks(); }); paintHist();
+  window.addEventListener('keydown', (e) => { if (inField(e) || !(e.ctrlKey || e.metaKey) || !built) return; if (e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redoBooks(); else undoBooks(); } else if (e.code === 'KeyY') { e.preventDefault(); redoBooks(); } });
 
   function interact() {
     if (S.climb) { const id = aimBook(); if (id) { takeOrBack(id); return true; } stopClimb(); return true; }
@@ -336,7 +439,7 @@
     updateCamera(dt); if (built && built.update) built.update(dt);
     S.hudT -= dt;
     if (S.hudT <= 0) { S.hudT = 0.2; const cp = camera.position, co = $('coords'); if (co) co.textContent = 'XYZ ' + cp.x.toFixed(1) + ' ' + cp.y.toFixed(1) + ' ' + cp.z.toFixed(1); const id = (S.mode !== 'tour') ? aimBook() : null; const am = $('aim'); if (am) { const m = id && built.books.meta(id); am.textContent = m ? '📕 ' + m.title + (m.author ? ' · ' + m.author : '') : ''; } }
-    renderer.render(scene, camera);
+    if (grade) grade.render(scene, camera); else renderer.render(scene, camera);
   }
 
   /* ================= boot ================= */
@@ -351,7 +454,7 @@
       built = StudyScene.build(world, THREE, window.StudyTex, { books: loadBooks() });
       scene.add(built.group); colliders = built.colliders; initTour();
       window.__study = {
-        world, player, scene, camera, S, built, setMode, teleport, interact, sitOn, toggleGrab, toggleRead, addBook,
+        controls: consoleControls, world, player, scene, camera, S, built, setMode, teleport, interact, sitOn, toggleGrab, toggleRead, addBook, undo: undoBooks, redo: redoBooks, canUndo: () => HIST.length, canRedo: () => FUT.length,
         take: (id) => { takeBook(id); return id; }, putBack, aim: aimBook,
         reload: () => { if (S.held) { built.books.take(S.held, false); S.held = null; hideCard(); } built.books.set(loadBooks()); },
         stats: function () {
@@ -361,6 +464,7 @@
           return { drawCalls: r.calls, renderedTris: r.triangles, sceneTris: Math.round(tris), meshes: geos, books: built.books.count, userBooks: built.books.userCount, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, shadows: renderer.shadowMap.enabled };
         }
       };
+      if (window.MinestInteriorHud) MinestInteriorHud.mount(window.__study, { key: 'st', root: window.__stRoot || document.body, on: function () { return window.__stOn !== false; } });
       setLoad('完成', 1); applyURL(); setMode(S.mode);
       const loading = $('loading'); if (loading) loading.classList.add('done');
       requestAnimationFrame(frame);

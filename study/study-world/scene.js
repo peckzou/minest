@@ -20,22 +20,22 @@
     const std = (o) => { o = Object.assign({ roughness: 0.7, metalness: 0 }, o); if (o.color != null) o.color = lin(o.color); if (o.emissive != null) o.emissive = lin(o.emissive); return new T.MeshStandardMaterial(o); };
     const woodT = tex.wood('dark'), woodL = tex.wood('light');
     const mat = {
-      wood: std({ color: 0xb59a86, map: woodT, roughness: 0.55 }),
-      woodL: std({ color: 0xd9bda0, map: woodL, roughness: 0.5 }),
-      back: std({ color: 0x4a3322, map: woodT, roughness: 0.8 }),
-      brass: std({ color: 0xc9a24a, metalness: 0.85, roughness: 0.32 }),
+      wood: std({ color: 0xb59a86, map: woodT, roughness: 0.38, envMapIntensity: 0.7 }),
+      woodL: std({ color: 0xd9bda0, map: woodL, roughness: 0.34, envMapIntensity: 0.7 }),
+      back: std({ color: 0x3a281a, map: woodT, roughness: 0.8, envMapIntensity: 0.2 }),
+      brass: std({ color: 0xd8b060, metalness: 1.0, roughness: 0.26, envMapIntensity: 1.4 }),
       leatherG: std({ color: 0xffffff, map: tex.leather(), roughness: 0.85 }),
-      chair: std({ color: 0x3a1b17, roughness: 0.5 }),
-      chairG: std({ color: 0x1f3a2a, roughness: 0.5 }),
+      chair: std({ color: 0x4a2018, roughness: 0.42, envMapIntensity: 0.8 }),   // oxblood leather
+      chairG: std({ color: 0x1c3a28, roughness: 0.42, envMapIntensity: 0.8 }),
       plaster: std({ color: 0xffffff, map: tex.plaster(), roughness: 0.95 }),
       ceil: std({ color: 0x5a4a38, roughness: 0.9 }),
       paper: std({ color: 0xe9dfc3, roughness: 0.9 }),
-      shade: std({ color: 0xf1e3bf, emissive: 0xffd58a, emissiveIntensity: 0.55, roughness: 0.9, side: T.DoubleSide }),
-      greenShade: std({ color: 0x1f6b43, emissive: 0x1a5a38, emissiveIntensity: 0.5, roughness: 0.4, side: T.DoubleSide }),
-      bulb: new T.MeshBasicMaterial({ color: lin(0xfff1c9) }),
+      shade: std({ color: 0xf1e3bf, emissive: 0xffc070, emissiveIntensity: 2.2, roughness: 0.9, side: T.DoubleSide }),
+      greenShade: std({ color: 0x1f6b43, emissive: 0x2a8a52, emissiveIntensity: 0.9, roughness: 0.25, envMapIntensity: 1.2, side: T.DoubleSide }),
+      bulb: new T.MeshBasicMaterial({ color: lin(0xfff1c9).multiplyScalar(6) }),   // Visual v2: hot filament, blooms on desktop
       glass: std({ color: 0xcfe1ff, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.18 }),
       stone: std({ color: 0x8a8378, roughness: 0.9 }),
-      globe: std({ color: 0x4d6a78, roughness: 0.5 }),
+      globe: std({ color: 0x4d6a78, roughness: 0.3, envMapIntensity: 0.8 }),
       dark: std({ color: 0x1b1410, roughness: 0.8 })
     };
     const SCALE = { wood: 1 / 0.9, woodL: 1 / 0.9, back: 1 / 0.9, plaster: 1 / 1.4 };
@@ -84,7 +84,7 @@
     const { X0, X1, Z0, Z1, H, win, door } = W, WL = X1 - X0, DL = Z1 - Z0;
     // floor (parquet) and carpet
     const floorTex = tex.parquet(); floorTex.repeat.set(WL / 1.2, DL / 1.2);
-    const floor = new T.Mesh(new T.PlaneGeometry(WL, DL), std({ color: 0xd8c0a0, map: floorTex, roughness: 0.4 }));
+    const floor = new T.Mesh(new T.PlaneGeometry(WL, DL), std({ color: 0xc8ac8c, map: floorTex, roughness: 0.28, envMapIntensity: 0.9 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; group.add(floor);
     const carpet = new T.Mesh(new T.PlaneGeometry(3.8, 5.0), std({ color: 0xffffff, map: tex.carpet(), roughness: 0.95 }));
     carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.012, 0.15); carpet.receiveShadow = true; group.add(carpet);
@@ -112,10 +112,24 @@
     box('wood', wx, win.y1 + 0.05, Z0 + 0.02, ww + 0.2, 0.1, 0.16, 0); box('wood', wx, win.y0 - 0.05, Z0 + 0.1, ww + 0.3, 0.1, 0.3, 0);
     box('wood', wx, (win.y0 + win.y1) / 2, Z0 + 0.03, 0.05, wh, 0.06, 0); box('wood', wx, (win.y0 + win.y1) / 2 + 0.2, Z0 + 0.03, ww, 0.05, 0.06, 0);
     for (const dx of [-0.55, 0.55]) box('wood', wx + dx, (win.y0 + win.y1) / 2, Z0 + 0.03, 0.04, wh, 0.05, 0);
-    const sky = new T.Mesh(new T.PlaneGeometry(ww + 1.5, wh + 1.5), new T.MeshBasicMaterial({ color: 0xe7f0ff }));
+    const sky = new T.Mesh(new T.PlaneGeometry(ww + 1.5, wh + 1.5), new T.MeshBasicMaterial({ color: new T.Color(0xdbe8ff).multiplyScalar(2.6) }));
     sky.position.set(wx, (win.y0 + win.y1) / 2, Z0 - 0.6); group.add(sky);
     const sheer = new T.Mesh(new T.PlaneGeometry(ww, wh), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, side: T.DoubleSide }));
     sheer.position.set(wx, (win.y0 + win.y1) / 2, Z0 + 0.12); group.add(sheer);
+    // Visual v2: a soft shaft of north light from the window toward the floor (additive, no depth write; same direction as app.js sun)
+    {
+      const d = new V3(1.5, -4.7, 7.5).normalize(), pos = [], cl = [];
+      // three nested shells, each inset a little more, so the shaft edges fall off softly instead of a hard wedge
+      for (const [ins, amp] of [[0.1, 0.014], [0.3, 0.014], [0.5, 0.016]]) {
+        const tops = [[win.x0 + ins, win.y0 + 0.05 + ins * 0.6], [win.x1 - ins, win.y0 + 0.05 + ins * 0.6], [win.x1 - ins, win.y1 - ins * 0.6], [win.x0 + ins, win.y1 - ins * 0.6]].map(([x, y]) => new V3(x, y, Z0 + 0.14));
+        const bots = tops.map((p) => p.clone().addScaledVector(d, -p.y / d.y));
+        const q = (a, b, c, e) => { for (const [p, k] of [[a, 1], [b, 1], [c, 0], [a, 1], [c, 0], [e, 0]]) { pos.push(p.x, p.y, p.z); cl.push(amp * k * 0.8, amp * k * 0.88, amp * k); } };
+        for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; q(tops[k], tops[k2], bots[k2], bots[k]); }
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
+      const shaft = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+      shaft.renderOrder = 5; group.add(shaft);
+    }
     // curtains with pleats, pelmet and rod
     const damask = tex.damask(); damask.repeat.set(1, 3);
     function curtain(cx, w) {
@@ -241,7 +255,8 @@
     /* ---------------------------------------------------------------- lights (set up by app.js too, here the local ones) */
     const lights = [];
     function pl(c, i, d, x, y, z, shadow) { const l = new T.PointLight(c, i, d, 1.6); l.position.set(x, y, z); group.add(l); lights.push(l); return l; }
-    pl(0xffd9a0, 1.05, 15, 0, H - 1.0, 0.2); pl(0xffe0a8, 0.55, 6, -0.65 + D.x, 1.25, D.z - 0.08); pl(0xffd9a0, 0.5, 6, -3.2, 1.9, 2.75);
+    // Visual v2: warm lamplight pools, chandelier dimmed so the desk lamp and the reading lamp carry the room
+    pl(0xffbf78, 0.75, 9, 0, H - 1.0, 0.2); pl(0xffc27a, 1.7, 4.2, -0.65 + D.x, 1.2, D.z - 0.08); pl(0xffb36a, 1.6, 5.5, -3.2, 1.5, 2.75);
 
     /* ---------------------------------------------------------------- the ladder (own group, slides on the rail) */
     const ladder = new T.Group(); ladder.name = 'ladder';
@@ -266,7 +281,7 @@
     const bookGroup = new T.Group(); group.add(bookGroup);
     const B = { generic: null, user: null, ids: [], meta: {}, index: {}, taken: new Set(), userBooks: [], count: 0, userCount: 0, atlas: null, geoRange: [] };
     const spineTex = tex.spine();
-    const genMat = std({ color: 0xffffff, map: spineTex, roughness: 0.75 });
+    const genMat = std({ color: 0xffffff, map: spineTex, roughness: 0.6, envMapIntensity: 0.35 });
     const BOX = new T.BoxGeometry(1, 1, 1);
     function normalOf(u) { return u.axis === 'z' ? (u.side > 0 ? 1 : -1) : 0; }
     function placeOf(u, c, w, h, d, y) {   // centre of a book standing at coordinate c along the unit, against the back panel

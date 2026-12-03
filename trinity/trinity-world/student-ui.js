@@ -73,23 +73,24 @@
       openPanel('slot', `<h3>${esc(sl.label)}</h3><div class="sub">${esc(it.title || '未命名')} · ${esc(it.kind)} ${it.missing ? '<span class="trl-tag">原内容已不存在</span>' : ''}<br>Item ID：${esc(it.id)} · 展位 ${esc(sl.id)} · 偏移 ${(rec.dx || 0).toFixed(2)} m</div>
         <div class="trl-row"><button class="trl-b pri" data-a="view">查看原内容</button><button class="trl-b" data-a="rep">更换</button></div>
         <div class="trl-row"><button class="trl-b" data-a="l">◀ 左移</button><button class="trl-b" data-a="r">右移 ▶</button><button class="trl-b" data-a="rl">⟲ 转</button><button class="trl-b" data-a="rr">转 ⟳</button></div>
-        <div class="trl-row"><button class="trl-b dng" data-a="rm">移除</button><button class="trl-b" data-a="un" ${'disabled'}>撤销</button><button class="trl-b" data-a="x">关闭</button></div>`);
-      const un = sheet.querySelector('[data-a=un]'); un.disabled = false;
+        <div class="trl-row"><button class="trl-b dng" data-a="rm">移除</button><button class="trl-b" data-a="un" ${'disabled'}>撤销</button><button class="trl-b" data-a="re" ${'disabled'}>重做</button><button class="trl-b" data-a="x">关闭</button></div>`);
+      const un = sheet.querySelector('[data-a=un]'); un.disabled = !life.hasUndo(); sheet.querySelector('[data-a=re]').disabled = !life.hasRedo();
       bind('[data-a=view]', () => { const br = root.__trItems; if (br && br.open && !String(it.id).startsWith('demo-')) { closePanel(); br.open(it.id); } else ctx.toast('示例条目没有原始内容；接入 My World 的真实 Item 后可打开'); });
       bind('[data-a=rep]', () => pickPanel(sl));
       const adj = (a, b) => () => { life.adjust(sl.id, a, b); slotPanel(sl); };
       bind('[data-a=l]', adj(-0.08, 0)); bind('[data-a=r]', adj(0.08, 0)); bind('[data-a=rl]', adj(0, 0.15)); bind('[data-a=rr]', adj(0, -0.15));
       bind('[data-a=rm]', () => { life.remove(sl.id); closePanel(); ctx.toast('已移除（可撤销）'); lastRemoved = true; });
-      bind('[data-a=un]', () => { life.undo(); slotPanel(sl); }); bind('[data-a=x]', () => closePanel());
+      bind('[data-a=un]', () => { life.undo(); slotPanel(sl); }); bind('[data-a=re]', () => { life.redo(); slotPanel(sl); }); bind('[data-a=x]', () => closePanel());
     }
     let lastRemoved = false;
     function pickPanel(sl) {
       const it = items(), rec = life.state.slots[sl.id];
       openPanel('pick', `<h3>${esc(sl.label)} · 选择要陈列的内容</h3><div class="sub">${it.demo ? '<span class="trl-tag">未接入 My World 看板，显示的是示例条目</span>' : '来自你的看板 Item'}</div>
         <div class="trl-list">${it.list.map((x, n) => `<div class="trl-it" data-n="${n}"><span>${esc(x.title || x.id)}</span><small>${esc(x.kind || 'item')}</small></div>`).join('')}</div>
-        <div class="trl-row">${life.hasUndo && life.hasUndo() ? '<button class="trl-b" data-a="un">撤销</button>' : ''}<button class="trl-b" data-a="x">取消</button></div>`);
+        <div class="trl-row">${life.hasUndo && life.hasUndo() ? '<button class="trl-b" data-a="un">撤销</button>' : ''}${life.hasRedo && life.hasRedo() ? '<button class="trl-b" data-a="re">重做</button>' : ''}${Object.keys(life.state.slots).length ? '<button class="trl-b" data-a="rs">⟲ 重置全部展位</button>' : ''}${life.hasStash && life.hasStash() ? '<button class="trl-b" data-a="rt">⤾ 恢复</button>' : ''}<button class="trl-b" data-a="x">取消</button></div>`);
       sheet.querySelectorAll('.trl-it').forEach((el) => el.addEventListener('click', () => { const x = it.list[+el.dataset.n]; life.place(sl.id, Object.assign({ source: it.demo ? 'demo' : 'myworld' }, x)); closePanel(); ctx.toast('已摆放：' + (x.title || x.id)); }));
-      bind('[data-a=un]', () => { life.undo(); closePanel(); }); bind('[data-a=x]', () => closePanel());
+      bind('[data-a=un]', () => { life.undo(); closePanel(); }); bind('[data-a=re]', () => { life.redo(); closePanel(); }); bind('[data-a=rs]', () => { life.reset(); closePanel(); ctx.toast('已重置全部展位（可恢复）'); }); bind('[data-a=rt]', () => { life.restore(); closePanel(); ctx.toast('已恢复展位'); });
+      bind('[data-a=x]', () => closePanel());
       void rec;
     }
 

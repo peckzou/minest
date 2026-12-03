@@ -5,11 +5,11 @@
   'use strict';
   if (window.MinestWorldShell) return;
   var SHELL = { 'bibury.html': 'bibury/bibury.html', 'downton.html': 'downton/downton.html', 'neuschwanstein.html': 'neuschwanstein/neuschwanstein.html', 'hallstatt.html': 'hallstatt/hallstatt.html', 'venice.html': 'venice.html',
-    'hobbiton.html': 'hobbiton.html', 'giethoorn.html': 'giethoorn/index.html', 'lauterbrunnen.html': 'lauterbrunnen/index.html' };
+    'hobbiton.html': 'hobbiton.html', 'giethoorn.html': 'giethoorn/index.html', 'lauterbrunnen.html': 'lauterbrunnen/index.html', 'staubbach.html': 'staubbach.html' };
   var SITE = 'https://minest-app.vercel.app/';
   function base() { return /^https?:$/.test(location.protocol) ? '' : SITE; }   // the app's own copy (file://) has no world pages: they load from the site
   var INNER = {}; Object.keys(SHELL).forEach(function (k) { INNER[SHELL[k]] = 1; });
-  var PAGE = { hobbiton: ['hobbiton.html', '霍比屯'], bibury: ['bibury.html', '拜伯里'], downton: ['downton.html', '唐顿庄园'], giethoorn: ['giethoorn.html', '羊角村'], hallstatt: ['hallstatt.html', '哈尔施塔特'], lauterbrunnen: ['lauterbrunnen.html', '劳特布龙嫩'], neuschwanstein: ['neuschwanstein.html', '新天鹅堡'], venice: ['venice.html', '威尼斯'] };
+  var PAGE = { hobbiton: ['hobbiton.html', '霍比屯'], bibury: ['bibury.html', '拜伯里'], downton: ['downton.html', '唐顿庄园'], giethoorn: ['giethoorn.html', '羊角村'], hallstatt: ['hallstatt.html', '哈尔施塔特'], lauterbrunnen: ['lauterbrunnen.html', '劳特布龙嫩'], neuschwanstein: ['neuschwanstein.html', '新天鹅堡'], venice: ['venice.html', '威尼斯'], staubbach: ['staubbach.html', '施陶巴赫瀑布'] };
   var NATIVE = { alpchalet: 'MinestAlps', admont: 'MinestAdmont', trinity: 'MinestTrinity', study: 'MinestStudy' };
   function adopt(ov) {
     var f = ov.querySelector('iframe'); if (!f || ov.__shell71) return; ov.__shell71 = 1;
@@ -25,6 +25,7 @@
   function openWorld(id, query) {
     closeOverlays();
     var q = query ? (query.charAt(0) === '?' ? query : '?' + query) : '';
+    if (window.MinestVoxelNative && MinestVoxelNative.open(id, q)) return;   // 73: the engine worlds run in My World itself (tools/voxel-common)
     if (PAGE[id] && window.openWorldOverlay3D) return openWorldOverlay3D(PAGE[id][0] + q, PAGE[id][1]);
     if (id === 'santorini') { if (window.MinestEnterSantorini3D) return MinestEnterSantorini3D(); if (window.MinestOia) return MinestOia.open(); }
     var g = NATIVE[id] && window[NATIVE[id]]; if (g && g.open) return g.open();
@@ -61,5 +62,5 @@
   var st = document.createElement('style'); st.id = 'mn-world-shell-71-css';
   st.textContent = '.mn-world-3d-overlay.mn-shelled > .mn-back-myworld-btn, .wf-venice.mn-shelled > .wf-venice-x { display:none !important; }';
   document.head.appendChild(st);
-  window.MinestWorldShell = { version: '71.1', open: openWorld, closeOverlays: closeOverlays, shelled: function () { return Object.keys(SHELL); } };
+  window.MinestWorldShell = { version: '71.1', open: openWorld, runData: runData, closeOverlays: closeOverlays, shelled: function () { return Object.keys(SHELL); } };
 })();

@@ -299,8 +299,8 @@
     renderAll();
 
     /* ================= UI + interaction (needs the app context) ================= */
-    const hist = [];
-    const snap = () => { hist.push(JSON.stringify(state.slots)); if (hist.length > 30) hist.shift(); };
+    const hist = [], fut = []; let stash = null;   // undo / redo (60 steps) and the set kept by 重置 for 恢复
+    const snap = () => { hist.push(JSON.stringify(state.slots)); if (hist.length > 60) hist.shift(); fut.length = 0; };
     const life = {
       state, slots: SLOTS, lamps, seats, bookInfo, bookMesh, bookIds: bk.ids,
       resident: { x0: -23.6, x1: -12, z0: ZI0, z1: ZI1, y0: FL - 0.1, y1: CEIL },
@@ -309,14 +309,17 @@
       place(slotId, item) { if (!SLOTS.some((q) => q.id === slotId) || !item || !item.id) return false; snap(); state.slots[slotId] = { item: { id: String(item.id), title: item.title || '', kind: item.kind || 'item', source: item.source || '' }, dx: 0, ry: 0, t: Date.now() }; saveState(); renderSlot(slotId); return true; },
       remove(slotId) { if (!state.slots[slotId]) return false; snap(); delete state.slots[slotId]; saveState(); renderSlot(slotId); return true; },
       adjust(slotId, ddx, dry) { const r = state.slots[slotId]; if (!r) return; snap(); r.dx = Math.max(-0.5, Math.min(0.5, (r.dx || 0) + (ddx || 0))); r.ry = Math.max(-0.6, Math.min(0.6, (r.ry || 0) + (dry || 0))); saveState(); renderSlot(slotId); },
-      undo() { if (!hist.length) return false; state.slots = JSON.parse(hist.pop()); saveState(); renderAll(); return true; },
+      undo() { if (!hist.length) return false; fut.push(JSON.stringify(state.slots)); state.slots = JSON.parse(hist.pop()); saveState(); renderAll(); return true; },
+      redo() { if (!fut.length) return false; hist.push(JSON.stringify(state.slots)); state.slots = JSON.parse(fut.pop()); saveState(); renderAll(); return true; },
+      reset() { if (!Object.keys(state.slots).length) return false; stash = JSON.stringify(state.slots); snap(); state.slots = {}; saveState(); renderAll(); return true; },
+      restore() { if (!stash) return false; snap(); state.slots = JSON.parse(stash); stash = null; saveState(); renderAll(); return true; },
       // re-read titles from the original Items (My World bridge); missing ones keep their id and are marked
       async refresh() {
         const br = window.__trItems; if (!br || !br.get) return;
         for (const id in state.slots) { const rec = state.slots[id]; try { const cur = await br.get(rec.item.id); if (cur) { if (cur.title !== rec.item.title || (cur.kind && cur.kind !== rec.item.kind)) { rec.item.title = cur.title; if (cur.kind) rec.item.kind = cur.kind; } rec.item.missing = false; } else rec.item.missing = true; } catch (e) { /* keep as is */ } renderSlot(id); }
         saveState();
       },
-      hasUndo() { return hist.length > 0; }
+      hasUndo() { return hist.length > 0; }, hasRedo() { return fut.length > 0; }, hasStash() { return !!stash; }
     };
     life.dispose = function () { for (const id of Object.keys(slotObj)) disposeSlot(id); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); };
     return { group, colliders, seats, life, update() {}, bookMesh };

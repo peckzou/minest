@@ -58,3 +58,7 @@ tools/victorian-cc0/polyhaven/
 
 # Local-only build secrets for the iOS app (see ios/Minest/Minest.xcconfig)
 ios/Minest/Secrets.xcconfig
+
+# Python bytecode
+__pycache__/
+*.pyc

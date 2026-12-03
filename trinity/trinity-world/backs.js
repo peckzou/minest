@@ -19,7 +19,7 @@
     const group = new THREE.Group();
     const colliders = [];
     const T = tex || {};
-    const std = (o) => new THREE.MeshStandardMaterial(o);
+    const std = (o) => { const m = new THREE.MeshStandardMaterial(o); if (m.color.convertSRGBToLinear) { if (typeof o.color === 'number') m.color.convertSRGBToLinear(); if (typeof o.emissive === 'number') m.emissive.convertSRGBToLinear(); } return m; };   // Visual v2: hex colours are sRGB
     const tStone = T.stone && T.stone(), tGrass = T.grass && T.grass(), tSlab = T.slab && T.slab();
     const mStone = std({ color: 0xffffff, map: tStone, roughness: 0.9, envMapIntensity: 0.3 });
     const mGrass = std({ color: 0xffffff, map: tGrass, roughness: 1.0, envMapIntensity: 0.15 });

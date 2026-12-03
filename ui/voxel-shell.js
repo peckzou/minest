@@ -460,14 +460,723 @@ setInterval(render, 150);
   root.MinestRun = { available: function () { var s = S(); return !!(T && s && s.world && s.scene && ((s.world.gcPath && s.world.gcPath.length) || (s.world.landmarks || []).length > 1)); }, markup: markup, paint: paint, start: start, stop: stop, active: function () { return !!R; } };
 })(window);
 
+/* 71 · the building standard for the engine worlds (Bibury, Downton, Neuschwanstein, Hallstatt, Venice), as in Santorini:
+   world.buildings (registry, see registry.js) + a whole-building editor over it: select, move 1 block, rotate 90, delete, restore,
+   undo / redo (60 steps), reset the original scene / restore the edits made before the reset, autosave.
+   How it works (the pattern of tools/santorini-68/oiabld68.js; the engine and My World are not rewritten):
+   · The generated world is deterministic. The record  { m: { <building id>: { dx, dz, rot, gone } }, n }  is kept in
+     localStorage `minest.world.<id>.bld.v1` only (edits stay on this device; nothing is sent to My World).
+   · Every change puts the world back to its generated state (every touched block is remembered), then replays the record:
+     the building is cut out of its footprint (from its floor level up) and pasted at its new place, turned and moved with the
+     lamps, seats, doors, chimneys and landmarks that belong to it. Building ids stay stable, so a record always finds its building.
+   · Nothing is changed without a check first (inside the world, no water, no steep slope, not into another building or a landmark).
+   Not moved: wall plants and murals, pots and flags (they are meshes the engine builds once at boot), the minimap colours. */
+(function () {
+  'use strict';
+  var root = typeof window !== 'undefined' ? window : globalThis;
+  if (root.MinestWorldBld) return;
+  var me = typeof document !== 'undefined' ? document.currentScript : null;
+  var ID = (me && me.getAttribute('data-world')) || '', DEPTH = 60, EDGE = 3;
+  var eng = null, rec = { m: {}, n: 0 }, stash = null, undo = [], redo = [], sel = null, msg = '';
+  var bOrig = {}, B0 = null, G0 = null, E0 = null, I0 = null, lastSig = null, hl = null, pane = null;
+  var LISTS = ['lamps', 'seats', 'chimneys', 'doors', 'interList', 'landmarks', 'flags'];
+  var FACES = ['n', 'e', 's', 'w'];
+
+  function key() { return 'minest.world.' + ID + '.bld.v1'; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function norm(r) {   // a record without empty entries, so "nothing changed" is always the same record
+    var m = {};
+    Object.keys((r && r.m) || {}).forEach(function (id) {
+      var s = r.m[id], o = { dx: s.dx | 0, dz: s.dz | 0, rot: (s.rot | 0) & 3 };
+      if (s.gone) o.gone = 1;
+      if (o.dx || o.dz || o.rot || o.gone) m[id] = o;
+    });
+    return { m: m, n: (r && r.n) | 0 };
+  }
+  function world() { return eng && eng.world; }
+  function storage() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function save() {
+    var ls = storage(), data = { v: 1, m: rec.m, n: rec.n, stash: stash };
+    try { if (ls) ls.setItem(key(), JSON.stringify(data)); } catch (e) {}
+  }
+  function load() {
+    var ls = storage(), t = null;
+    try { t = ls && ls.getItem(key()); } catch (e) {}
+    if (!t) return;
+    try { var d = JSON.parse(t); rec = norm(d); stash = d.stash ? norm(d.stash) : null; } catch (e) { rec = { m: {}, n: 0 }; }
+  }
+
+  /* ---------------------------------------------------------------- the world: cut / paste */
+  function top(w, x, z) { for (var y = w.H - 1; y >= 0; y--) { var b = w.blocks[w.idx(x, y, z)]; if (b !== 0 && b !== w.B.FLOWER) return y + 1; } return 0; }
+  function setRec(w, x, y, z, id, c, cols) {
+    if (!w.inb(x, y, z)) return;
+    var i = w.idx(x, y, z);
+    if (!(i in bOrig)) bOrig[i] = [w.blocks[i], w.cols[i]];
+    w.blocks[i] = id; w.cols[i] = c || 0; cols[x + w.W * z] = 1;
+  }
+  function snapshot(w, b) {
+    var cells = [], maxY = 0;
+    for (var y = b.y; y < Math.min(w.H, b.y + 45); y++) for (var z = b.z0; z <= b.z1; z++) for (var x = b.x0; x <= b.x1; x++) {
+      var i = w.idx(x, y, z), id = w.blocks[i]; if (id === 0) continue;
+      cells.push([x - b.x0, y - b.y, z - b.z0, id, w.cols[i]]); if (y - b.y > maxY) maxY = y - b.y;
+    }
+    return { w: b.x1 - b.x0 + 1, d: b.z1 - b.z0 + 1, cells: cells, maxY: maxY };
+  }
+  function rotCell(rx, rz, sw, sd, r) { return r === 0 ? [rx, rz] : r === 1 ? [sd - 1 - rz, rx] : r === 2 ? [sw - 1 - rx, sd - 1 - rz] : [rz, sw - 1 - rx]; }
+  function rotPt(u, v, sw, sd, r) { return r === 0 ? [u, v] : r === 1 ? [sd - v, u] : r === 2 ? [sw - u, sd - v] : [v, sw - u]; }
+  function dims(sn, r) { return (r & 1) ? [sn.d, sn.w] : [sn.w, sn.d]; }
+
+  function capture(w) {   // once: the generated state of everything an edit can touch
+    if (B0) return;
+    B0 = w.buildings.map(function (b) { return Object.assign({}, b, { door: b.door ? b.door.slice() : null }); });
+    G0 = new Uint8Array(w.W * w.D);   // the generated ground height per column; under a movable building: its floor level
+    for (var z = 0; z < w.D; z++) for (var x = 0; x < w.W; x++) G0[x + w.W * z] = Math.min(255, top(w, x, z));
+    B0.forEach(function (b) { if (b.movable) for (var zz = b.z0; zz <= b.z1; zz++) for (var xx = b.x0; xx <= b.x1; xx++) G0[xx + w.W * zz] = b.y; });
+    B0.forEach(function (b) {
+      var cx = (b.x0 + b.x1) >> 1, cz = (b.z0 + b.z1) >> 1, i = w.idx(cx, b.y - 1, cz);
+      b.plinth = w.inb(cx, b.y - 1, cz) && w.blocks[i] ? [w.blocks[i], w.cols[i]] : [w.B.STONE || w.B.RUBBLE || 1, 0];
+    });
+    E0 = [];
+    LISTS.forEach(function (name) { (w[name] || []).forEach(function (el) { if (el && typeof el === 'object') E0.push({ el: el, o: clone(el) }); }); });
+    I0 = w.inter && w.inter.forEach ? Array.from(w.inter.entries()) : null;
+  }
+  function putBack(el, o) {   // an element back to the copy of how it was generated, in place (the engine holds on to the object)
+    var c = clone(o);
+    if (Array.isArray(el)) { for (var i = 0; i < c.length; i++) el[i] = c[i]; return; }
+    Object.keys(el).forEach(function (k) { if (!(k in c)) delete el[k]; });
+    Object.keys(c).forEach(function (k) { el[k] = c[k]; });
+  }
+  function revert(w) {
+    var cols = {};
+    Object.keys(bOrig).forEach(function (k) { var i = +k, o = bOrig[k]; w.blocks[i] = o[0]; w.cols[i] = o[1]; cols[(i % w.W) + w.W * (Math.floor(i / w.W) % w.D)] = 1; });
+    bOrig = {};
+    E0.forEach(function (e) { putBack(e.el, e.o); });
+    if (I0) { w.inter.clear(); I0.forEach(function (p) { w.inter.set(p[0], p[1]); }); }
+    w.buildings.forEach(function (b, n) { var o = B0[n]; Object.keys(o).forEach(function (k) { if (k !== 'plinth') b[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; }); delete b.gone; });
+    return cols;
+  }
+  function refreshTop(w, cols) {
+    Object.keys(cols).forEach(function (k) {
+      var i = +k, x = i % w.W, z = Math.floor(i / w.W), t = top(w, x, z);
+      if (w.hm) w.hm[i] = Math.min(255, t);
+      if (w.topH && t > 0) { w.topH[i] = t - 1; var j = w.idx(x, t - 1, z); if (w.topB) w.topB[i] = w.blocks[j]; if (w.topC) w.topC[i] = w.cols[j]; }
+      if (eng.markDirty) eng.markDirty(x, z);
+    });
+  }
+
+  function planFor(w, r) {   // dry run of the footprints a record gives (nothing is changed): id -> box or null
+    var res = {};
+    B0.forEach(function (b) {
+      var s = r.m[b.id]; if (!s) { res[b.id] = { x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }; return; }
+      if (s.gone && !s.dx && !s.dz && !(s.rot & 3)) { res[b.id] = null; return; }
+      var sw = b.x1 - b.x0 + 1, sd = b.z1 - b.z0 + 1, d = (s.rot & 1) ? [sd, sw] : [sw, sd], x0 = b.x0 + (s.dx || 0), z0 = b.z0 + (s.dz || 0);
+      res[b.id] = { x0: x0, z0: z0, x1: x0 + d[0] - 1, z1: z0 + d[1] - 1, gone: !!s.gone };
+    });
+    return res;
+  }
+  function validate(w, r, id) {   // true, or a short reason in Chinese
+    var s = r.m[id]; if (!s || s.gone) return true;
+    var plan = planFor(w, r), me = plan[id]; if (!me) return true;
+    if (me.x0 < EDGE || me.z0 < EDGE || me.x1 > w.W - 1 - EDGE || me.z1 > w.D - 1 - EDGE) return '到边了';
+    for (var oid in plan) {
+      var o = plan[oid]; if (oid === id || !o || o.gone) continue;
+      if (me.x0 <= o.x1 + 1 && me.x1 >= o.x0 - 1 && me.z0 <= o.z1 + 1 && me.z1 >= o.z0 - 1) return '和别的建筑太近';
+    }
+    var lo = 999, hi = 0, wet = w.WATER_Y == null ? -1 : w.WATER_Y + 1;
+    for (var z = me.z0; z <= me.z1; z++) for (var x = me.x0; x <= me.x1; x++) {
+      var t = G0[x + w.W * z]; lo = Math.min(lo, t); hi = Math.max(hi, t);
+      if (t <= wet || (w.B.WATER && t > 0 && w.blocks[w.idx(x, t - 1, z)] === w.B.WATER)) return '那里是水';
+    }
+    if (hi - lo > 3) return '坡太陡';
+    return true;
+  }
+
+  function movePoint(o, b, sn, tx, tz, r, dy) {   // a continuous point of the old place to the new place
+    var p = rotPt(o[0] - b.x0, o[1] - b.z0, sn.w, sn.d, r);
+    return [tx + p[0], tz + p[1], o[2] + dy];
+  }
+  function inside(b, x, y, z) { return x >= b.x0 && x < b.x1 + 1 && z >= b.z0 && z < b.z1 + 1 && y >= b.y - 1 && y < b.y + 45; }
+  function turnEntity(w, el, b, sn, tx, tz, r, dy, owner) {
+    var A = Array.isArray(el), x = A ? el[0] : el.x, y = A ? el[1] : el.y, z = A ? el[2] : el.z;
+    if (typeof x !== 'number' || typeof z !== 'number') return;
+    var p = movePoint([x, z, y == null ? b.y : y], b, sn, tx, tz, r, dy);
+    if (A) { el[0] = p[0]; el[1] = p[2]; el[2] = p[1]; } else { el.x = p[0]; if (y != null) el.y = p[2]; el.z = p[1]; if (typeof el.yaw === 'number') el.yaw -= r * Math.PI / 2; if (typeof el.face === 'string' && FACES.indexOf(el.face) >= 0) el.face = FACES[(FACES.indexOf(el.face) + r) & 3]; else if ((r & 1) && (el.face === 'x' || el.face === 'z')) el.face = el.face === 'x' ? 'z' : 'x'; }
+    if (!A && el.tp) {   // a landmark's teleport
+      ['p', 't'].forEach(function (k) { var a = el.tp[k]; if (!a) return; var q = movePoint([a[0], a[2], a[1]], b, sn, tx, tz, r, dy); a[0] = q[0]; a[1] = q[2]; a[2] = q[1]; });
+      if (typeof el.top === 'number') el.top += dy;
+    }
+    if (!A && el.cells) {   // a door with its blocks: Hallstatt
+      var old = el.cells.map(function (c) { return c.slice(); });
+      el.cells = old.map(function (c) { var q = rotCell(c[0] - b.x0, c[2] - b.z0, sn.w, sn.d, r); return [tx + q[0], c[1] + dy, tz + q[1]]; });
+      if (w.inter && I0) { var moved = []; old.forEach(function (c, i) { var k = w.idx(c[0], c[1], c[2]), v = w.inter.get(k); w.inter.delete(k); if (v) moved.push([w.idx(el.cells[i][0], el.cells[i][1], el.cells[i][2]), v]); }); moved.forEach(function (q) { w.inter.set(q[0], q[1]); }); }
+    }
+  }
+  function hide(el) {   // an element of a deleted building: far away, so nothing finds it (restored in place with the world)
+    if (Array.isArray(el)) { el[1] = -1000; return; }
+    if (typeof el.y === 'number') el.y = -1000; else { el.hide = true; el.name = ''; }
+    if (el.cells) el.cells.forEach(function (c) { c[1] = -1000; });
+  }
+
+  function applyRec(force) {
+    var w = world(); if (!w || !w.buildings) return;
+    capture(w);
+    var sig = JSON.stringify(rec.m); if (sig === lastSig && !force) return; lastSig = sig;
+    var cols = revert(w), m = rec.m, ids = Object.keys(m).filter(function (id) { return B0.some(function (b) { return b.id === id; }); });
+    var byId = {}; B0.forEach(function (b) { byId[b.id] = b; });
+    var snaps = {}; ids.forEach(function (id) { snaps[id] = snapshot(w, byId[id]); });
+    ids.forEach(function (id) {   // cut
+      var b = byId[id], sn = snaps[id];
+      for (var y = b.y; y <= b.y + sn.maxY; y++) for (var z = b.z0; z <= b.z1; z++) for (var x = b.x0; x <= b.x1; x++) setRec(w, x, y, z, 0, 0, cols);
+    });
+    var place = {};
+    ids.forEach(function (id) {   // paste
+      var s = m[id], b = byId[id], sn = snaps[id], r = (s.rot || 0) & 3;
+      if (s.gone) { place[id] = { gone: true }; return; }
+      var d = dims(sn, r), tx = b.x0 + (s.dx || 0), tz = b.z0 + (s.dz || 0), base = b.y;
+      if (s.dx || s.dz) { base = 0; for (var z = tz; z < tz + d[1]; z++) for (var x = tx; x < tx + d[0]; x++) base = Math.max(base, top(w, x, z)); }
+      for (var z2 = tz; z2 < tz + d[1]; z2++) for (var x2 = tx; x2 < tx + d[0]; x2++) {
+        var t = top(w, x2, z2);
+        for (var y = t; y < base; y++) setRec(w, x2, y, z2, b.plinth[0], b.plinth[1], cols);
+        for (var y2 = base; y2 < Math.min(w.H, Math.max(t, base) + 1); y2++) setRec(w, x2, y2, z2, 0, 0, cols);
+      }
+      sn.cells.forEach(function (c) { var p = rotCell(c[0], c[2], sn.w, sn.d, r); setRec(w, tx + p[0], base + c[1], tz + p[1], c[3], c[4], cols); });
+      place[id] = { tx: tx, tz: tz, r: r, dy: base - b.y, base: base, d: d };
+    });
+    // what belongs to a building goes with it (each element belongs to the first building whose old footprint holds it)
+    E0.forEach(function (e) {
+      var o = e.o, A = Array.isArray(o), x = A ? o[0] : o.x, y = A ? o[1] : o.y, z = A ? o[2] : o.z;
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i], b = byId[id]; if (!inside(b, x, y == null ? b.y : y, z)) continue;
+        var pl = place[id], sn = snaps[id];
+        if (pl.gone) hide(e.el); else turnEntity(w, e.el, b, sn, pl.tx, pl.tz, pl.r, pl.dy, id);
+        return;
+      }
+    });
+    w.buildings.forEach(function (b, n) {   // the registry follows
+      var pl = place[b.id]; if (!pl) return;
+      if (pl.gone) { b.gone = true; return; }
+      var o = B0[n];
+      b.x0 = pl.tx; b.z0 = pl.tz; b.x1 = pl.tx + pl.d[0] - 1; b.z1 = pl.tz + pl.d[1] - 1; b.y = pl.base;
+      if (o.door) { var q = rotCell(o.door[0] - o.x0, o.door[2] - o.z0, o.x1 - o.x0 + 1, o.z1 - o.z0 + 1, pl.r); b.door = [pl.tx + q[0], o.door[1] + pl.dy, pl.tz + q[1]]; }
+    });
+    refreshTop(w, cols);
+  }
+
+  /* ---------------------------------------------------------------- edits */
+  function say(t) { msg = t || ''; paint(); }
+  function commit(mut, id, ok) {   // change the record, check it, keep it or take it back
+    var w = world(); if (!w) return false; capture(w);
+    var before = JSON.stringify({ m: rec.m, n: rec.n }), next = norm(rec); mut(next); next = norm(next);
+    if (JSON.stringify({ m: next.m, n: next.n }) === before) { say('没有变化'); return false; }
+    var why = id ? validate(w, next, id) : true;
+    if (why !== true) { say('不能这样改：' + why); return false; }
+    undo.push(before); if (undo.length > DEPTH) undo.shift(); redo.length = 0;
+    next.n = (rec.n | 0) + 1; rec = next; applyRec(); save(); say(ok || '已修改 · 自动保存'); return true;
+  }
+  function entry(r, id) { return (r.m[id] = r.m[id] || { dx: 0, dz: 0, rot: 0 }); }
+  function find(id) { var w = world(); return (w && w.buildings.filter(function (b) { return b.id === id; })[0]) || null; }
+  function label(b) { return b ? b.name + ' · ' + b.id + (b.gone ? '（已删除）' : '') : '（没有选中）'; }
+  function need() { if (!sel) { say('先点选一栋建筑'); return null; } var b = find(sel); if (!b) { say('先点选一栋建筑'); return null; } return b; }
+  var api = {
+    select: function (id) { sel = id && find(id) ? id : null; paint(); return sel; },
+    selected: function () { return sel; },
+    list: function () { var w = world(); return w ? w.buildings.filter(function (b) { return !b.gone; }) : []; },
+    move: function (dx, dz) {
+      var b = need(); if (!b) return false; if (!b.movable) { say('「' + b.name + '」是地标，不能移动'); return false; }
+      if (b.gone) { say('先恢复这栋建筑'); return false; }
+      return commit(function (r) { var s = entry(r, b.id); s.dx += dx; s.dz += dz; }, b.id, '「' + b.name + '」移动了一格');
+    },
+    rotate: function () {
+      var b = need(); if (!b) return false; if (!b.movable) { say('「' + b.name + '」是地标，不能旋转'); return false; }
+      if (b.gone) { say('先恢复这栋建筑'); return false; }
+      return commit(function (r) { var s = entry(r, b.id); s.rot = ((s.rot | 0) + 1) & 3; }, b.id, '「' + b.name + '」旋转了 90°');
+    },
+    remove: function () {
+      var b = need(); if (!b) return false; if (!b.movable) { say('「' + b.name + '」是地标，不能删除'); return false; }
+      if (b.gone) { say('已经删除了 · 点「还原」可以恢复'); return false; }
+      return commit(function (r) { entry(r, b.id).gone = 1; }, null, '已删除「' + b.name + '」 · ♻ 还原可以恢复');
+    },
+    restoreOne: function () {   // a deleted building comes back where it was; a moved one goes back to its generated place
+      var b = need(); if (!b) return false; var s = rec.m[b.id];
+      if (!s) { say('「' + b.name + '」没有修改'); return false; }
+      if (s.gone) return commit(function (r) { delete r.m[b.id].gone; }, b.id, '已恢复「' + b.name + '」');
+      return commit(function (r) { delete r.m[b.id]; }, null, '「' + b.name + '」回到原位');
+    },
+    undo: function () {
+      if (!undo.length) { say('没有可撤销的操作'); return false; }
+      redo.push(JSON.stringify({ m: rec.m, n: rec.n })); rec = norm(JSON.parse(undo.pop())); applyRec(); save(); say('已撤销'); return true;
+    },
+    redo: function () {
+      if (!redo.length) { say('没有可重做的操作'); return false; }
+      undo.push(JSON.stringify({ m: rec.m, n: rec.n })); rec = norm(JSON.parse(redo.pop())); applyRec(); save(); say('已重做'); return true;
+    },
+    reset: function () {   // the original scene; the edits are kept to bring back with restore()
+      if (!Object.keys(rec.m).length) { say('已经是原始场景'); return false; }
+      var keep = norm(rec);
+      if (!commit(function (r) { r.m = {}; }, null, '已重置为原始场景 · 点「恢复」找回之前的修改')) return false;
+      stash = keep; save(); paint(); return true;
+    },
+    restore: function () {   // the edits made before the last reset
+      if (!stash) { say('没有可恢复的修改'); return false; }
+      var back = stash;
+      if (!commit(function (r) { r.m = clone(back.m); }, null, '已恢复重置前的修改')) return false;
+      stash = null; save(); paint(); return true;
+    },
+    state: function () { return clone({ m: rec.m, n: rec.n }); },
+    canUndo: function () { return undo.length; }, canRedo: function () { return redo.length; }, hasStash: function () { return !!stash; },
+    count: function () { return api.list().length; },
+    message: function () { return msg; },
+    bind: function (engine, id) {   // an engine page is ready: replay what was saved
+      eng = engine; if (id) ID = id; B0 = null; lastSig = null; bOrig = {}; undo = []; redo = []; sel = null; rec = { m: {}, n: 0 }; stash = null;
+      load(); try { applyRec(true); } catch (e) { rec = { m: {}, n: 0 }; try { applyRec(true); } catch (x) {} }
+      return api;
+    },
+    at: function (x, y, z) {   // the building holding a block
+      var w = world(), hit = null; if (!w) return null;
+      w.buildings.forEach(function (b) { if (b.gone || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || y < b.y - 1 || y > b.y + 45) return; if (!hit || (b.x1 - b.x0) * (b.z1 - b.z0) < (hit.x1 - hit.x0) * (hit.z1 - hit.z0)) hit = b; });
+      return hit;
+    },
+    near: function (x, y, z, r) {   // the building whose registered door is nearest, within r blocks (the 🚪 prompt)
+      var w = world(), best = null, bd = r; if (!w) return null;
+      w.buildings.forEach(function (b) {
+        if (b.gone || !b.enter || !b.door) return; var d = Math.hypot(x - (b.door[0] + 0.5), z - (b.door[2] + 0.5)); if (d < bd && Math.abs(y - b.door[1]) < 3) { bd = d; best = b; }
+      });
+      return best;
+    },
+    version: '71.1'
+  };
+
+  /* ---------------------------------------------------------------- UI (the 建筑 tool of the console) */
+  function $(s) { return pane && pane.querySelector(s); }
+  function paint() {
+    if (!pane) return;
+    var b = sel && find(sel), has = !!b;
+    $('#oia-bld-sel').textContent = has ? label(b) + (b.floors ? ' · ' + b.floors + ' 层' : '') + (b.movable ? '' : ' · 地标') : '点选一栋建筑，或从下面的列表里选';
+    $('#oia-bld-msg').textContent = msg;
+    pane.querySelectorAll('[data-bld]').forEach(function (e) {
+      var a = e.getAttribute('data-bld');
+      if (a === 'undo') e.disabled = !undo.length; else if (a === 'redo') e.disabled = !redo.length; else if (a === 'restore') e.disabled = !stash; else if (a === 'reset') e.disabled = !Object.keys(rec.m).length;
+      else if (/^(move|rotate|remove|one)/.test(a)) e.disabled = !has;
+    });
+    var list = $('#oia-bld-list'); if (list && eng && eng.player && world()) {
+      var p = eng.player.pos, rows = world().buildings.filter(function (q) { return q.movable || q.gone; }).map(function (q) { return [Math.hypot((q.x0 + q.x1) / 2 - p.x, (q.z0 + q.z1) / 2 - p.z), q]; }).sort(function (a, c) { return a[0] - c[0]; }).slice(0, 8);
+      var html = rows.map(function (r) { return '<button data-bld-pick="' + r[1].id + '"' + (r[1].id === sel ? ' class="on"' : '') + '>' + r[1].name + (r[1].gone ? ' ✕' : '') + '</button>'; }).join('');
+      if (list.__html !== html) { list.innerHTML = html; list.__html = html; }
+    }
+    var n = $('#oia-bld-count'); if (n) n.textContent = api.count() + ' 栋建筑 · 修改自动保存';
+    paintBox();
+  }
+  function paintBox() {
+    var T = root.THREE, w = world(); if (!T || !eng || !eng.scene || !w) return;
+    var b = sel && find(sel);
+    if (!b || b.gone) { if (hl) hl.visible = false; return; }
+    if (!hl) { hl = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)), new T.LineBasicMaterial({ color: 0xffd34d, depthTest: false, transparent: true })); hl.renderOrder = 999; hl.frustumCulled = false; eng.scene.add(hl); }
+    var h = Math.max(4, (b.floors || 1) * 5 + 2);
+    hl.visible = true; hl.scale.set(b.x1 - b.x0 + 3, h, b.z1 - b.z0 + 3); hl.position.set((b.x0 + b.x1 + 1) / 2, b.y + h / 2 - 1, (b.z0 + b.z1 + 1) / 2);
+  }
+  api.markup = function () {
+    return '<h3>建筑</h3><p id="oia-bld-sel" role="status"></p>' +
+      '<div class="camera-actions"><button data-bld="move:0:-1">▲ 北</button><button data-bld="move:0:1">▼ 南</button><button data-bld="move:-1:0">◀ 西</button><button data-bld="move:1:0">东 ▶</button><button data-bld="rotate">⟳ 旋转 90°</button><button data-bld="remove">🗑 删除</button><button data-bld="one">♻ 还原此栋</button></div>' +
+      '<div class="camera-actions"><button data-bld="undo">↶ 撤销</button><button data-bld="redo">↷ 重做</button><button data-bld="reset">⟲ 重置场景</button><button data-bld="restore">⤾ 恢复修改</button></div>' +
+      '<div id="oia-bld-list" class="o71-places"></div><p class="camera-help" id="oia-bld-msg"></p><p class="camera-help"><span id="oia-bld-count"></span></p>';
+  };
+  api.mount = function (el) {
+    pane = el; if (!el.querySelector('#oia-bld-sel')) el.innerHTML = api.markup();
+    if (!el.__bld) {
+      el.__bld = 1;
+      el.addEventListener('click', function (e) {
+        var p = e.target.closest('[data-bld-pick]'); if (p) { e.stopPropagation(); api.select(p.getAttribute('data-bld-pick')); return; }
+        var b = e.target.closest('[data-bld]'); if (!b || b.disabled) return; e.stopPropagation();
+        var a = b.getAttribute('data-bld').split(':');
+        if (a[0] === 'move') api.move(+a[1], +a[2]); else if (a[0] === 'one') api.restoreOne(); else if (api[a[0]]) api[a[0]]();
+      });
+    }
+    paint();
+  };
+  api.pick = function (cx, cy) {   // a tap on the canvas: the first block along the ray decides
+    var cam = eng && eng.camera, cv = (eng && eng.canvas) || document.getElementById('gl'), w = world(); if (!cam || !cv || !w) return null;
+    var r = cv.getBoundingClientRect(), o = cam.position, v = new o.constructor((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1), 0.5).unproject(cam).sub(o).normalize();
+    for (var t = 0; t < 900; t += 0.5) {
+      var x = Math.floor(o.x + v.x * t), y = Math.floor(o.y + v.y * t), z = Math.floor(o.z + v.z * t);
+      if (!w.inb(x, y, z)) { if (y < 0) break; continue; }
+      if (w.blocks[w.idx(x, y, z)] !== 0) { var b = api.at(x, y, z); return b ? b.id : null; }
+    }
+    return null;
+  };
+  api.pickOn = false;   // a page without the console (Alpine) switches picking on with its own 建筑 button
+  api.wire = function () {   // taps on the world pick a building while the tool is open
+    var cv = (eng && eng.canvas) || document.getElementById('gl'); if (!cv || cv.__bld) return; cv.__bld = 1;
+    var down = null;
+    cv.addEventListener('pointerdown', function (e) { down = [e.clientX, e.clientY, Date.now()]; });
+    cv.addEventListener('pointerup', function (e) {
+      if (!down || !(api.pickOn || (root.MinestOiaConsole && MinestOiaConsole.active() === 'bld'))) return;
+      var moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]), dt = Date.now() - down[2]; down = null;
+      if (moved > 6 || dt > 500) return;
+      var id = api.pick(e.clientX, e.clientY); api.select(id); if (!id) say('没点到建筑');
+    });
+  };
+
+  /* the engine page: replay what was saved as soon as the world exists */
+  if (typeof document !== 'undefined' && document.body && !root.__bldManual) {
+    var tries = 0, iv = setInterval(function () {
+      var s = root.__voxel;
+      if (s && s.world && s.world.buildings && s.world.buildings.length) { clearInterval(iv); api.bind(s, ID); api.wire(); paint(); }
+      else if (++tries > 600) clearInterval(iv);
+    }, 250);
+  }
+  root.MinestWorldBld = api;
+})();
+
+/* 74 · exhibition for the engine worlds (as Santorini's ui/world-displays.js / world-museum.js): every registered building (world.buildings,
+   see registry.js) with a door has one display slot beside it, a framed card board on the wall. A slot shows a card of My World's board
+   (by reference "<list id>/<card id>", the cards are never copied); the console's 陈列 tool puts a card into a slot, takes it out, and
+   shows what is on show.
+   · The record { s: { <building id>: "<list id>/<card id>" } } is kept in localStorage `minest.world.<id>.disp.v1` (this device only),
+     saved at once, replayed when the world is ready. A slot follows its building when the building editor moves, turns or deletes it.
+   · The cards come from My World (window.MinestAI, or the parent page's when the world runs in an iframe); nothing in the world's blocks is changed.
+   The pure part (slot geometry, record, card index) also loads in node: MinestWorldExhibit.pure. */
+(function () {
+  'use strict';
+  var root = typeof window !== 'undefined' ? window : globalThis;
+  if (root.MinestWorldExhibit) return;
+  var me = typeof document !== 'undefined' && document.currentScript ? document.currentScript : null;
+  var ID = (me && me.getAttribute('data-world')) || '', eng = null, rec = { s: {} }, pane = null, msg = '', sel = null, group = null, shown = {}, sigAll = '', texCache = {};
+
+  /* ---------------------------------------------------------------- pure */
+  function key() { return 'minest.world.' + ID + '.disp.v1'; }
+  function norm(r) {   // a record of "building id -> card reference" strings only
+    var s = {};
+    Object.keys((r && r.s) || {}).forEach(function (id) { var v = r.s[id]; if (typeof v === 'string' && v && v.length < 200) s[String(id).slice(0, 24)] = v; });
+    return { s: s };
+  }
+  function slotBuildings(w) {   // the buildings that carry a slot: the enterable ones; a world with fewer than 6 of them gives every building one
+    var all = ((w && w.buildings) || []).filter(function (b) { return !b.gone; });
+    var doors = all.filter(function (b) { return b.enter && b.door; });
+    return doors.length >= 6 ? doors : all;
+  }
+  function slotFor(b) {   // where the board hangs: beside the door, on the wall it is in; facing out. { x, y, z, ox, oz }
+    var cx = (b.x0 + b.x1 + 1) / 2, cz = (b.z0 + b.z1 + 1) / 2, hw = (b.x1 - b.x0 + 1) / 2, hd = (b.z1 - b.z0 + 1) / 2;
+    var d = b.door ? [b.door[0] + 0.5, b.door[2] + 0.5] : [cx, b.z1 + 1.5];
+    var ex = (d[0] - cx) / Math.max(1, hw), ez = (d[1] - cz) / Math.max(1, hd), ox = 0, oz = 0;
+    if (Math.abs(ex) > Math.abs(ez)) ox = ex >= 0 ? 1 : -1; else oz = ez >= 0 ? 1 : -1;
+    var sx = oz ? 1 : 0, sz = ox ? 1 : 0;   // sideways along the wall
+    var wall = ox ? (ox > 0 ? b.x1 + 1 : b.x0) : (oz > 0 ? b.z1 + 1 : b.z0);
+    var along = ox ? d[1] : d[0], lo = ox ? b.z0 : b.x0, hi = ox ? b.z1 + 1 : b.x1 + 1;
+    var side = along + 2.2 <= hi - 0.8 ? 2.2 : -2.2;   // right of the door, or left when the wall ends there
+    var a = Math.max(lo + 1, Math.min(hi - 1, along + side));
+    return { x: ox ? wall + ox * 0.08 : a, y: (b.door ? b.door[1] : b.y) + 2.2, z: oz ? wall + oz * 0.08 : a, ox: ox, oz: oz, sx: sx, sz: sz };
+  }
+  function cardsOf(board) {   // [{ ref, title, list, color, text }] of one board, as My World counts its lists
+    var out = [], PAL = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
+    ((board && board.columns) || []).forEach(function (col, i) {
+      if (!col || col.archived) return;
+      var color = /^#[0-9a-f]{6}$/i.test(col.color || '') ? col.color : PAL[i % PAL.length];
+      (col.cards || []).forEach(function (c) {
+        if (!c || !c.id || c.archived) return;
+        out.push({ ref: col.id + '/' + c.id, id: c.id, title: String(c.title || c.term || '卡片'), list: String(col.title || ''), color: color, text: String(c.meaning || c.desc || c.text || '') });
+      });
+    });
+    return out;
+  }
+  function pending(r, w) {   // the record with only the slots whose building exists (a deleted building keeps its card for when it is restored)
+    var ids = {}; ((w && w.buildings) || []).forEach(function (b) { ids[b.id] = 1; });
+    var s = {}; Object.keys(r.s).forEach(function (id) { if (ids[id]) s[id] = r.s[id]; });
+    return { s: s };
+  }
+
+  /* ---------------------------------------------------------------- storage and cards */
+  function storage() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function save() { var ls = storage(); try { if (ls) ls.setItem(key(), JSON.stringify({ v: 1, s: rec.s })); } catch (e) {} }
+  function load() {
+    var ls = storage(), t = null; try { t = ls && ls.getItem(key()); } catch (e) {}
+    rec = { s: {} }; if (!t) return;
+    try { rec = norm(JSON.parse(t)); } catch (e) { rec = { s: {} }; }
+  }
+  function board() {
+    var hosts = [root]; try { if (root.parent && root.parent !== root) hosts.push(root.parent); } catch (e) {}
+    for (var i = 0; i < hosts.length; i++) {
+      try { var A = hosts[i].MinestAI; if (A) { var b = (A.board && A.board()) || (A.boards && A.boards()[0]); if (b) return b; } } catch (e) {}
+    }
+    return null;
+  }
+  function cards() { return cardsOf(board()); }
+  function cardOf(ref) { var l = cards(); for (var i = 0; i < l.length; i++) if (l[i].ref === ref || l[i].id === String(ref).split('/').pop()) return l[i]; return null; }
+  function world() { return eng && eng.world; }
+  function find(id) { var w = world(); return (w && w.buildings && w.buildings.filter(function (b) { return b.id === id; })[0]) || null; }
+
+  /* ---------------------------------------------------------------- the boards in the world */
+  function wrap(g, text, x, y, maxW, lh, maxLines) {
+    var line = '', n = 0, chars = Array.from(String(text || ''));
+    for (var i = 0; i < chars.length && n < maxLines; i++) {
+      if (g.measureText(line + chars[i]).width > maxW) { g.fillText(line, x, y + n * lh); n++; line = ''; }
+      line += chars[i];
+    }
+    if (line && n < maxLines) g.fillText(line, x, y + n * lh);
+  }
+  function texture(T, c) {
+    var k = c.ref + '|' + c.title + '|' + c.color + '|' + c.text.slice(0, 60);
+    if (texCache[k]) return texCache[k];
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 192; var g = cv.getContext('2d');
+    g.fillStyle = '#fbfaf7'; g.fillRect(0, 0, 256, 192); g.fillStyle = c.color; g.fillRect(0, 0, 256, 28);
+    g.fillStyle = '#fff'; g.font = 'bold 15px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(c.list.slice(0, 22), 10, 15);
+    g.fillStyle = '#1d2433'; g.textBaseline = 'alphabetic'; g.font = 'bold 20px system-ui, sans-serif'; wrap(g, c.title, 10, 58, 236, 24, 2);
+    g.fillStyle = '#4a5568'; g.font = '14px system-ui, sans-serif'; wrap(g, c.text, 10, 116, 236, 19, 3);
+    var t = new T.CanvasTexture(cv); texCache[k] = t; return t;
+  }
+  function frame(T, id, b, c) {
+    var s = slotFor(b), g = new T.Group();
+    var back = new T.Mesh(new T.BoxGeometry(1.9, 1.45, 0.08), new T.MeshLambertMaterial({ color: 0x6b4a2b })); g.add(back);
+    var face = new T.Mesh(new T.PlaneGeometry(1.7, 1.275), new T.MeshBasicMaterial({ map: texture(T, c) })); face.position.z = 0.05; g.add(face);
+    g.position.set(s.x, s.y, s.z); g.rotation.y = Math.atan2(s.ox, s.oz); g.userData = { id: id, ref: c.ref, sig: [s.x, s.y, s.z].join(',') };
+    return g;
+  }
+  function sync() {
+    var T = root.THREE, w = world(), flat = !!(eng && eng.pocket && eng.pocket.show);   // a flat drawing (Staubbach) pins its cards in the page instead
+    if ((!T && !flat) || !eng || (!eng.scene && !flat) || !w || typeof document === 'undefined') return;
+    if (!group && !flat) { group = new T.Group(); group.name = 'minest-exhibit'; eng.scene.add(group); }
+    var live = {}, list = cards();
+    var sig = JSON.stringify(rec.s) + '|' + w.buildings.map(function (b) { return b.id + ':' + b.x0 + ',' + b.z0 + ',' + b.y + (b.gone ? 'x' : ''); }).join(';') + '|' + list.length;
+    if (sig === sigAll) return; sigAll = sig;
+    if (flat) {
+      var pins = [];
+      slotBuildings(w).forEach(function (b) { var ref = rec.s[b.id], cd = ref && cardOf(ref); if (!cd) return; var sl = slotFor(b); pins.push({ id: b.id, x: sl.x, y: sl.y, z: sl.z, card: cd }); });
+      eng.pocket.show(pins); return;
+    }
+    slotBuildings(w).forEach(function (b) {
+      var ref = rec.s[b.id], c = ref && cardOf(ref); if (!c) return;
+      live[b.id] = 1;
+      var cur = shown[b.id], s = slotFor(b);
+      if (cur && cur.userData.ref === c.ref && cur.userData.sig === [s.x, s.y, s.z].join(',') && cur.userData.t === c.title + c.text) return;
+      if (cur) { group.remove(cur); }
+      var g = frame(T, b.id, b, c); g.userData.t = c.title + c.text; shown[b.id] = g; group.add(g);
+    });
+    Object.keys(shown).forEach(function (id) { if (!live[id]) { group.remove(shown[id]); delete shown[id]; } });
+  }
+
+  /* ---------------------------------------------------------------- api */
+  function say(t) { msg = t || ''; paint(); }
+  var api = {
+    pure: { norm: norm, slotFor: slotFor, slotBuildings: slotBuildings, cardsOf: cardsOf, pending: pending },
+    slots: function () {   // [{ id, name, ref, card }] of every building that carries a slot
+      var w = world(); return slotBuildings(w).map(function (b) { var ref = rec.s[b.id] || null; return { id: b.id, name: b.name, ref: ref, card: ref ? cardOf(ref) : null }; });
+    },
+    cards: cards,
+    select: function (id) { sel = id && find(id) ? id : null; paint(); return sel; },
+    selected: function () { return sel; },
+    put: function (ref, id) {   // a card onto a slot (the selected one by default)
+      id = id || sel; var b = id && find(id); if (!b) { say('先选一栋建筑的展位'); return false; }
+      if (!slotBuildings(world()).some(function (x) { return x.id === b.id; })) { say('这栋建筑没有展位'); return false; }
+      var c = cardOf(ref); if (!c) { say('找不到这张卡片'); return false; }
+      rec.s[b.id] = c.ref; save(); sync(); say('「' + c.title + '」陈列在「' + b.name + '」'); return true;
+    },
+    clear: function (id) {
+      id = id || sel; if (!id || !rec.s[id]) { say('这个展位是空的'); return false; }
+      delete rec.s[id]; save(); sync(); say('已撤下'); return true;
+    },
+    clearAll: function () { if (!Object.keys(rec.s).length) { say('没有陈列'); return false; } rec = { s: {} }; save(); sync(); say('已全部撤下'); return true; },
+    state: function () { return JSON.parse(JSON.stringify(rec)); },
+    count: function () { return Object.keys(pending(rec, world())).length; },
+    message: function () { return msg; },
+    bind: function (engine, id) { if (group && group.parent && group.parent.remove) group.parent.remove(group); eng = engine; if (id) ID = id; group = null; shown = {}; sigAll = ''; sel = null; load(); try { sync(); } catch (e) {} return api; },
+    refresh: function () { try { sync(); } catch (e) {} },   // the closed worlds call it after the building editor changed something
+    version: '74.1'
+  };
+
+  /* ---------------------------------------------------------------- UI (the 陈列 tool of the console) */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function paint() {
+    if (!pane) return;
+    var sl = api.slots(), list = cards(), b = sel && find(sel), html;
+    var m = pane.querySelector('#oia-exh-msg'); if (m) m.textContent = msg;
+    var h = pane.querySelector('#oia-exh-sel'); if (h) h.textContent = b ? '展位：' + b.name + (rec.s[b.id] ? ' · 陈列中' : ' · 空') : (sl.length + ' 个展位 · 先选一个');
+    var rows = pane.querySelector('#oia-exh-slots');
+    if (rows) {
+      html = sl.slice(0, 40).map(function (s) { return '<button data-exh-slot="' + esc(s.id) + '"' + (s.id === sel ? ' class="on"' : '') + '>' + esc(s.name) + (s.card ? ' · ' + esc(s.card.title.slice(0, 8)) : '') + '</button>'; }).join('');
+      if (rows.__html !== html) { rows.innerHTML = html; rows.__html = html; }
+    }
+    var cl = pane.querySelector('#oia-exh-cards');
+    if (cl) {
+      html = list.length ? list.slice(0, 60).map(function (c) { return '<button data-exh-card="' + esc(c.ref) + '" title="' + esc(c.list) + '">' + esc(c.title.slice(0, 14)) + '</button>'; }).join('') : '<p class="camera-help">My World 里还没有卡片 · 先在看板里建几张</p>';
+      if (cl.__html !== html) { cl.innerHTML = html; cl.__html = html; }
+    }
+    pane.querySelectorAll('[data-exh]').forEach(function (e) { var a = e.getAttribute('data-exh'); if (a === 'clear') e.disabled = !(b && rec.s[b.id]); else if (a === 'clearAll') e.disabled = !Object.keys(rec.s).length; });
+  }
+  api.markup = function () {
+    return '<h3>陈列</h3><p id="oia-exh-sel" role="status"></p><p class="camera-help">每栋可进入的建筑门边有一个展位 · 选展位，再点一张卡片放上去</p>' +
+      '<div id="oia-exh-slots" class="o71-places"></div><div id="oia-exh-cards" class="o71-places"></div>' +
+      '<div class="camera-actions"><button data-exh="clear">撤下</button><button data-exh="clearAll">全部撤下</button></div><p class="camera-help" id="oia-exh-msg"></p>';
+  };
+  api.mount = function (el) {
+    pane = el; if (!el.querySelector('#oia-exh-sel')) el.innerHTML = api.markup();
+    if (!el.__exh) {
+      el.__exh = 1;
+      el.addEventListener('click', function (e) {
+        var s = e.target.closest('[data-exh-slot]'); if (s) { e.stopPropagation(); api.select(s.getAttribute('data-exh-slot')); return; }
+        var c = e.target.closest('[data-exh-card]'); if (c) { e.stopPropagation(); api.put(c.getAttribute('data-exh-card')); return; }
+        var b = e.target.closest('[data-exh]'); if (!b || b.disabled) return; e.stopPropagation();
+        var a = b.getAttribute('data-exh'); if (a === 'clear') api.clear(); else if (a === 'clearAll') api.clearAll();
+      });
+    }
+    paint();
+  };
+
+  if (typeof document !== 'undefined' && document.body && !root.__bldManual) {
+    var tries = 0, iv = setInterval(function () {
+      var s = root.__voxel;
+      if (s && s.world && s.world.buildings && s.world.buildings.length) {
+        clearInterval(iv); api.bind(s, ID);
+        setInterval(function () { if (document.hidden || root.__voxelPaused) return; try { sync(); } catch (e) {} }, 800);   // follows the building editor and the board
+      } else if (++tries > 600) clearInterval(iv);
+    }, 250);
+  }
+  root.MinestWorldExhibit = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})();
+
+/* 74 · guided tour (导览模式) for the engine worlds, as Santorini's tour mode: the camera visits the registered buildings
+   (world.buildings, see registry.js) one after another, hovering in front of each one's door with the name on a banner.
+   · The route: the enterable buildings (a registered door), nearest next, from the one nearest the player, at most 24; a world
+     with fewer than 6 of them visits all its buildings, landmarks included. Deleted buildings are skipped; moved ones are visited where they stand now.
+   · Controls: ▶ / ⏸, ◀ ▶ (previous / next), ✕ stops. It also stops by itself when the page is hidden or closed, when the world is
+     paused, and after the last stop (it then goes round again only when loop is on).
+   · Nothing in the world is changed; the player is only teleported (fly mode, as the engines' own tour spots do).
+   The pure part (route, viewpoint) also loads in node: MinestWorldTour.pure. */
+(function () {
+  'use strict';
+  var root = typeof window !== 'undefined' ? window : globalThis;
+  if (root.MinestWorldTour) return;
+  var eng = null, route = [], at = -1, playing = false, timer = 0, hud = null, DWELL = 6000, loop = true, msg = '', lastWalk = null;
+
+  /* ---------------------------------------------------------------- pure */
+  var MAX = 24, FEW = 6;   // a tour of more than 24 stops is a walk, not a tour; a world with fewer than 6 enterable buildings also shows its landmarks
+  function stops(w) {   // the buildings to visit
+    var all = ((w && w.buildings) || []).filter(function (b) { return !b.gone; });
+    var doors = all.filter(function (b) { return b.enter && b.door; });
+    return doors.length >= FEW ? doors : all;
+  }
+  function centre(b) { return [(b.x0 + b.x1 + 1) / 2, (b.z0 + b.z1 + 1) / 2]; }
+  function plan(w, from) {   // nearest next, starting from the stop nearest to `from` ([x, z]); returns a list of buildings
+    var left = stops(w).slice(), out = [], cur = from || [w ? w.W / 2 : 0, w ? w.D / 2 : 0];
+    while (left.length) {
+      var bi = 0, bd = Infinity;
+      left.forEach(function (b, i) { var c = centre(b), d = Math.hypot(c[0] - cur[0], c[1] - cur[1]); if (d < bd) { bd = d; bi = i; } });
+      var b = left.splice(bi, 1)[0]; out.push(b); cur = centre(b);
+    }
+    return out.slice(0, MAX);
+  }
+  function view(b, h) {   // { p: [x, y, z], t: [x, y, z], mode } in front of the building's door side, looking at it
+    var c = centre(b), hw = (b.x1 - b.x0 + 1) / 2, hd = (b.z1 - b.z0 + 1) / 2, ox = 0, oz = 1;
+    if (b.door) {
+      var ex = (b.door[0] + 0.5 - c[0]) / Math.max(1, hw), ez = (b.door[2] + 0.5 - c[1]) / Math.max(1, hd);
+      if (Math.abs(ex) > Math.abs(ez)) { ox = ex >= 0 ? 1 : -1; oz = 0; } else { ox = 0; oz = ez >= 0 ? 1 : -1; }
+    }
+    var back = 8 + Math.max(hw, hd) * 1.1, up = Math.max(5, (b.floors || 1) * 3 + 2);
+    var w = Math.max(0, Math.min(h && h.W ? h.W - 1 : 1e9, c[0] + ox * (hw + back))), z = Math.max(0, Math.min(h && h.D ? h.D - 1 : 1e9, c[1] + oz * (hd + back)));
+    return { p: [w, b.y + up, z], t: [c[0], b.y + Math.max(2, up * 0.45), c[1]], mode: 'fly' };
+  }
+
+  /* ---------------------------------------------------------------- tour */
+  function world() { return eng && eng.world; }
+  function say(t) { msg = t || ''; paintHud(); var o = typeof document !== 'undefined' && document.getElementById('oia-operation-status'); if (o && t) o.textContent = t; }
+  function clearTimer() { if (timer) { clearTimeout(timer); timer = 0; } }
+  function schedule() { clearTimer(); if (playing) timer = setTimeout(function () { api.next(); }, DWELL); }
+  function visit(i) {
+    var w = world(); if (!w || !route.length || !eng.teleport) return false;
+    at = ((i % route.length) + route.length) % route.length;
+    var b = route[at];
+    if (b.gone) { route = plan(w, centre(b)); if (!route.length) { api.stop(); return false; } at = 0; b = route[0]; }
+    try { eng.teleport(view(b, w)); } catch (e) { api.stop(); return false; }
+    say('导览 ' + (at + 1) + '/' + route.length + ' · ' + b.name + (b.enter ? ' · 门前可点「开门互动」进去' : ''));
+    schedule(); return true;
+  }
+  var api = {
+    pure: { MAX: MAX, stops: stops, plan: plan, view: view },
+    bind: function (engine) { eng = engine; api.stop(true); return api; },
+    start: function () {
+      var w = world(); if (!w || !eng.teleport) { say('世界还没准备好'); return false; }
+      var p = eng.player && eng.player.pos;
+      route = plan(w, p ? [p.x, p.z] : null);
+      if (!route.length) { say('这个世界没有可以参观的建筑'); return false; }
+      if (root.MinestOiaEditor && MinestOiaEditor.active) MinestOiaEditor.explore('walk');
+      playing = true; return visit(0);
+    },
+    next: function () {
+      if (!route.length) return false;
+      if (at + 1 >= route.length && !loop) { api.stop(); return false; }
+      return visit(at + 1);
+    },
+    prev: function () { if (!route.length) return false; return visit(at - 1); },
+    pause: function () { playing = false; clearTimer(); paintHud(); },
+    resume: function () { if (!route.length) return api.start(); playing = true; schedule(); paintHud(); return true; },
+    stop: function (quiet) {
+      var was = playing || route.length > 0;
+      playing = false; clearTimer(); route = []; at = -1;
+      if (was && !quiet && eng && eng.setMode) { try { eng.setMode('walk', true); } catch (e) {} }   // back on the ground where the tour left you
+      if (!quiet) msg = was ? '导览结束' : '';
+      paintHud(); return was;
+    },
+    active: function () { return route.length > 0; },
+    playing: function () { return playing; },
+    index: function () { return at; },
+    route: function () { return route.map(function (b) { return b.id; }); },
+    message: function () { return msg; },
+    setDwell: function (ms) { DWELL = Math.max(500, ms | 0); },
+    setLoop: function (on) { loop = !!on; },
+    version: '74.1'
+  };
+
+  /* ---------------------------------------------------------------- HUD + the 导览 tool of the console */
+  function paintHud() {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (!hud) {
+      hud = document.createElement('div'); hud.id = 'o71-tour-hud'; hud.hidden = true; hud.setAttribute('role', 'status');
+      hud.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:999px;background:rgba(20,26,40,.82);color:#fff;font:13px system-ui,sans-serif;max-width:92vw';
+      hud.innerHTML = '<span data-tour-t style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw"></span><button data-tour="prev" aria-label="上一站">◀</button><button data-tour="toggle" aria-label="暂停或继续">⏸</button><button data-tour="next" aria-label="下一站">▶</button><button data-tour="stop" aria-label="结束导览">✕</button>';
+      hud.addEventListener('click', function (e) { var b = e.target.closest('[data-tour]'); if (!b) return; e.stopPropagation(); act(b.getAttribute('data-tour')); });
+      document.body.appendChild(hud);
+    }
+    hud.hidden = !route.length;
+    var t = hud.querySelector('[data-tour-t]'); if (t && t.textContent !== msg) t.textContent = msg;
+    var tg = hud.querySelector('[data-tour="toggle"]'); if (tg) tg.textContent = playing ? '⏸' : '▶';
+    if (pane) {
+      var s = pane.querySelector('#oia-tour-msg'); if (s) s.textContent = route.length ? msg : (msg || '点「开始导览」，镜头会依次带你看每栋建筑');
+      var st = pane.querySelector('[data-tour="start"]'); if (st) st.textContent = route.length ? '重新开始' : '▶ 开始导览';
+      pane.querySelectorAll('[data-tour="prev"],[data-tour="next"],[data-tour="toggle"],[data-tour="stop"]').forEach(function (b) { b.disabled = !route.length; });
+    }
+  }
+  var pane = null;
+  function act(a) { if (a === 'start') api.start(); else if (a === 'stop') api.stop(); else if (a === 'next') api.next(); else if (a === 'prev') api.prev(); else if (a === 'toggle') { if (playing) api.pause(); else api.resume(); } }
+  api.markup = function () {
+    return '<h3>导览</h3><p class="camera-help">镜头依次飞到每栋可进入的建筑门前 · 到了门口可点「开门互动」走进去</p>' +
+      '<div class="camera-actions"><button data-tour="start">▶ 开始导览</button><button data-tour="prev">◀ 上一站</button><button data-tour="toggle">⏸ 暂停</button><button data-tour="next">下一站 ▶</button><button data-tour="stop">结束</button></div>' +
+      '<p class="camera-help" id="oia-tour-msg" role="status"></p>';
+  };
+  api.mount = function (el) {
+    pane = el; if (!el.querySelector('#oia-tour-msg')) el.innerHTML = api.markup();
+    if (!el.__tour) { el.__tour = 1; el.addEventListener('click', function (e) { var b = e.target.closest('[data-tour]'); if (!b || b.disabled) return; e.stopPropagation(); act(b.getAttribute('data-tour')); }); }
+    paintHud();
+  };
+
+  if (typeof document !== 'undefined' && document.body && !root.__bldManual) {
+    var tries = 0, iv = setInterval(function () {
+      var s = root.__voxel;
+      if (s && s.world && s.world.buildings && s.world.buildings.length) { clearInterval(iv); api.bind(s); } else if (++tries > 600) clearInterval(iv);
+    }, 250);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) api.stop(); });
+    root.addEventListener('pagehide', function () { api.stop(true); });
+    setInterval(function () { if (root.__voxelPaused && route.length) api.stop(true); }, 500);   // the overlay was closed
+  }
+  root.MinestWorldTour = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})();
+
 /* The voxel-world console of My World (as in Santorini, by Codex), for a world running in its own engine page:
    one back pill, the title, ≡ and the console — Walk in / 视角 / 地图 / 地点, 一键世界 / 体素世界 / 返回小岛.
    The engine's own shell (intro hints, hotbar, touch buttons, joystick, landmark menu, model panel) stays hidden. */
 (function () {
   'use strict';
   var me = document.currentScript, NAME = (me && me.getAttribute('data-name')) || '', ID = (me && me.getAttribute('data-world')) || '';
-  var WORLDS = [['santorini', '圣托里尼'], ['alpchalet', '阿尔卑斯木屋'], ['admont', '阿德蒙特图书馆'], ['trinity', '三一学院'], ['study', '英式藏书室'],
-    ['hobbiton', '霍比屯'], ['bibury', '拜伯里'], ['downton', '唐顿庄园'], ['giethoorn', '羊角村'], ['hallstatt', '哈尔施塔特'], ['lauterbrunnen', '劳特布龙嫩'], ['neuschwanstein', '新天鹅堡'], ['venice', '威尼斯']];
+  var WORLDS = /*series*/[["santorini", "圣托里尼"], ["hobbiton", "霍比屯"], ["lauterbrunnen", "劳特布龙嫩"], ["bibury", "拜伯里"], ["downton", "唐顿庄园"], ["hallstatt", "哈尔施塔特"], ["giethoorn", "羊角村"], ["neuschwanstein", "新天鹅堡"], ["venice", "威尼斯"], ["staubbach", "施陶巴赫瀑布"], ["alpchalet", "阿尔卑斯木屋"], ["admont", "阿德蒙特图书馆"], ["trinity", "三一学院"], ["study", "英式藏书室"]];   // [id, name] of every One-Tap world: filled from world-series.json by tools/myworld/build_world_shells.py
   window.__oiaOn = true;
   function engine() { return window.__voxel; }
   function toParent(msg) { try { if (window.parent && window.parent !== window) { window.parent.postMessage(msg, '*'); return true; } } catch (e) {} return false; }
@@ -496,18 +1205,19 @@ setInterval(render, 150);
     if (!document.getElementById('title')) {   // a world without the engine's title block gets Santorini's
       var tt = document.createElement('div'); tt.id = 'title'; tt.className = 'mc';
       tt.innerHTML = '<b>' + ((me && me.getAttribute('data-title')) || NAME) + '</b><span id="modeLabel"></span>'; document.body.appendChild(tt);
-      setInterval(function () { var s = engine(), E = window.MinestOiaEditor, m = E && E.active ? '全局视角 · 拖动旋转、捏合缩放' : s && s.S.mode === 'fly' ? (proxy() && proxy().kind === 'react' ? '第一人称 · 在 Walk in 控制台操作' : '飞行探索 · 在 Walk in 控制台操作') : '步行探索 · 在 Walk in 控制台操作', el = document.getElementById('modeLabel'); if (el && el.textContent !== m) el.textContent = m; }, 300);
+      setInterval(function () { var s = engine(), E = window.MinestOiaEditor, m = proxy() && proxy().kind === 'pocket' ? '口袋地图 · 拖动旋转、捏合缩放' : E && E.active ? '全局视角 · 拖动旋转、捏合缩放' : s && s.S.mode === 'fly' ? (proxy() && proxy().kind === 'react' ? '第一人称 · 在 Walk in 控制台操作' : '飞行探索 · 在 Walk in 控制台操作') : '步行探索 · 在 Walk in 控制台操作', el = document.getElementById('modeLabel'); if (el && el.textContent !== m) el.textContent = m; }, 300);
     }
     var back = document.createElement('button'); back.type = 'button'; back.id = 'oia-back'; back.className = 'mc'; back.textContent = '‹ 回到 My World (小岛)'; back.onclick = leave;
     var toggle = document.createElement('button'); toggle.type = 'button'; toggle.id = 'oia-console-toggle'; toggle.textContent = '≡'; toggle.setAttribute('aria-label', '打开 My World 控制台'); toggle.setAttribute('aria-expanded', 'false');
     var c = document.createElement('section'); c.id = 'oia-console'; c.hidden = true; c.setAttribute('aria-label', 'My World 控制台');
     c.innerHTML = '<header><b>🌴 World › ' + NAME + '</b><span>体素世界</span><button data-console="cancel" aria-label="取消当前工具" disabled>取消</button><button data-console="close" aria-label="收起控制台">×</button></header>' +
-      '<div class="console-grid"><nav aria-label="浏览工具"><button data-console="walk"><i>🚶</i><span>Walk in</span></button><button data-console="view"><i>🌐</i><span>视角</span></button><button data-console="map"><i>🗺️</i><span>地图</span></button><button data-console="place"><i>📍</i><span>地点</span></button><button data-console="drive"><i>🚗</i><span>动态呈现</span></button>' + (window.MinestRun ? '<button data-console="run"><i>🏃</i><span>Run</span></button>' : '') + '</nav><main>' +
-      '<section id="oia-idle-pane"><h3>选择一个工具</h3><p>再点一次已选按钮，或点「取消」，即可退出当前操作。</p><div><button data-console="walk">🚶 Walk in</button><button data-console="view">🌐 管理视角</button><button data-console="place">📍 地点</button><button data-console="drive">🚗 动态呈现</button>' + (window.MinestRun ? '<button data-console="run">🏃 Run</button>' : '') + '</div></section>' +
+      '<div class="console-grid"><nav aria-label="浏览工具"><button data-console="walk"><i>🚶</i><span>Walk in</span></button><button data-console="view"><i>🌐</i><span>视角</span></button><button data-console="map"><i>🗺️</i><span>地图</span></button><button data-console="place"><i>📍</i><span>地点</span></button><button data-console="drive"><i>🚗</i><span>动态呈现</span></button>' + (window.MinestWorldBld ? '<button data-console="bld"><i>🏠</i><span>建筑</span></button>' : '') + (window.MinestWorldExhibit ? '<button data-console="exhibit"><i>🖼</i><span>陈列</span></button>' : '') + (window.MinestWorldTour ? '<button data-console="tour"><i>🎥</i><span>导览</span></button>' : '') + (window.MinestRun ? '<button data-console="run"><i>🏃</i><span>Run</span></button>' : '') + '</nav><main>' +
+      '<section id="oia-idle-pane"><h3>选择一个工具</h3><p>再点一次已选按钮，或点「取消」，即可退出当前操作。</p><div><button data-console="walk">🚶 Walk in</button><button data-console="view">🌐 管理视角</button><button data-console="place">📍 地点</button><button data-console="drive">🚗 动态呈现</button>' + (window.MinestWorldBld ? '<button data-console="bld">🏠 建筑</button>' : '') + (window.MinestWorldExhibit ? '<button data-console="exhibit">🖼 陈列</button>' : '') + (window.MinestWorldTour ? '<button data-console="tour">🎥 导览</button>' : '') + (window.MinestRun ? '<button data-console="run">🏃 Run</button>' : '') + '</div></section>' +
       '<div id="oia-navigation-pane" hidden></div>' +
       '<section id="oia-camera-pane" hidden><h3>全局视角</h3><p id="oia-camera-summary" role="status"></p><p id="oia-selection"></p><div class="camera-actions"><button data-camera="fit">看全世界</button><button data-camera="top">正上方俯视</button><button data-camera="light">编辑照明：明亮</button><button data-camera="gesture" id="oia-camera-gesture">当前：旋转</button><button data-camera="out">− 缩小</button><button data-camera="in">＋ 放大</button></div><label>镜头距离<input id="oia-camera-distance" type="range" min="12" max="3500" step="1" aria-label="镜头距离"></label><p class="camera-help">拖动旋转 · 双指捏合缩放并平移<br>切换「平移」后单指拖动平移</p><button data-console="walk">🚶 Walk in · 步行与飞行</button></section>' +
       '<section id="oia-map-pane" hidden><h3>世界地图</h3><p>轻点地图定位镜头 · 下方滑杆调整时间</p><div id="oia-console-map"></div></section>' +
       '<section id="oia-place-pane" class="o71-places" hidden><h3>地点</h3><p>轻点一个地点，镜头飞过去；想走进去就用 Walk in</p><div></div></section>' +
+      (window.MinestWorldBld ? '<section id="oia-bld-pane" hidden></section>' : '') + (window.MinestWorldExhibit ? '<section id="oia-exhibit-pane" hidden></section>' : '') + (window.MinestWorldTour ? '<section id="oia-tour-pane" hidden></section>' : '') +
       (window.MinestRun ? MinestRun.markup() : '') + '<section id="oia-world-pane" hidden></section></main>' +
       '<nav aria-label="世界导航"><button data-console="door">🚪<br>开门互动</button><button data-console="worlds">🌍<br>一键世界</button><button data-console="voxel">🧊<br>体素世界</button><button data-console="return">‹<br>返回小岛</button></nav></div>' +
       '<footer><p id="oia-operation-status" role="status"></p><span id="oia-building-count"></span></footer>';
@@ -532,17 +1242,27 @@ setInterval(render, 150);
       var prev = active; active = name; c.dataset.tool = name || '';
       if (window.MinestWorldNavigation) MinestWorldNavigation.stop();
       if (prev === 'walk' && name !== 'walk' && window.MinestOiaEditor) MinestOiaEditor.explore('edit');
-      var panes = { idle: null, navigation: 'walk', camera: 'view', map: 'map', place: 'place', world: 'worlds', run: 'run' };
+      if (prev === 'bld' && name !== 'bld' && window.MinestWorldBld) MinestWorldBld.select(null);
+      var panes = { idle: null, navigation: 'walk', camera: 'view', map: 'map', place: 'place', world: 'worlds', run: 'run', bld: 'bld', exhibit: 'exhibit', tour: 'tour' };
       Object.keys(panes).forEach(function (k) { var pn = c.querySelector('#oia-' + k + '-pane'); if (pn) pn.hidden = name !== panes[k]; });
-      if (window.MinestRun && MinestRun.active() && /^(walk|view|place)$/.test(name || '')) MinestRun.stop();   // those tools need the camera back
+      if (window.MinestRun && MinestRun.active() && /^(walk|view|place|bld)$/.test(name || '')) MinestRun.stop();   // those tools need the camera back
       if (name === 'run' && window.MinestRun) MinestRun.paint();
       if (name === 'worlds') chooseWorld();
       if (name === 'place') fillPlaces();
+      if (name === 'bld' && window.MinestWorldBld) { MinestWorldBld.mount(c.querySelector('#oia-bld-pane')); if (window.MinestOiaEditor && !MinestOiaEditor.active) MinestOiaEditor.explore('edit'); }
+      if (name === 'exhibit' && window.MinestWorldExhibit) MinestWorldExhibit.mount(c.querySelector('#oia-exhibit-pane'));
+      if (name === 'tour' && window.MinestWorldTour) MinestWorldTour.mount(c.querySelector('#oia-tour-pane'));
+      if (window.MinestWorldTour && MinestWorldTour.active() && /^(walk|view|place|bld)$/.test(name || '')) MinestWorldTour.stop();   // those tools need the camera back
       if (name === 'map' && proxy()) fillExtras();
       if (name === 'walk' && window.MinestOiaEditor && MinestOiaEditor.active) MinestOiaEditor.explore('walk');
-      c.querySelectorAll('[data-console]').forEach(function (b) { var on = !!name && b.getAttribute('data-console') === name; b.classList.toggle('on', on); if (/^(walk|view|map|place|worlds|run)$/.test(b.dataset.console)) b.setAttribute('aria-pressed', String(on)); });
+      c.querySelectorAll('[data-console]').forEach(function (b) { var on = !!name && b.getAttribute('data-console') === name; b.classList.toggle('on', on); if (/^(walk|view|map|place|worlds|run|bld|exhibit|tour)$/.test(b.dataset.console)) b.setAttribute('aria-pressed', String(on)); });
       c.querySelector('[data-console="cancel"]').disabled = !name; c.querySelector('main').scrollTop = 0;
       status(name ? '再次点击已选工具可取消' : '已退出工具 · 可自由查看世界');
+    }
+    function doorAct() {
+      var s = engine(), E = window.MinestOiaEditor;
+      if (E && E.active) { tab('walk'); status('已进入 Walk in · 走到门前再点「开门互动」'); return; }
+      if (proxy()) proxy().door(); else if (s && s.interact) s.interact(); else key('KeyE');
     }
     function open(on) { if (window.MinestWorldNavigation) MinestWorldNavigation.stop(); c.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); tab(on ? active : null); }
     window.MinestOiaConsole = { open: function (n) { open(true); if (n) tab(n); }, cancel: function () { tab(null); }, active: function () { return active; } };
@@ -561,12 +1281,7 @@ setInterval(render, 150);
         return;
       }
       if (a === 'voxel') return toParent({ action: 'minestOpenVoxel' });
-      if (a === 'door') {
-        var s = engine(), E = window.MinestOiaEditor;
-        if (E && E.active) { tab('walk'); status('已进入 Walk in · 走到门前再点「开门互动」'); return; }
-        if (proxy()) proxy().door(); else if (s && s.interact) s.interact(); else key('KeyE');
-        return;
-      }
+      if (a === 'door') return doorAct();
       tab(active === a ? null : a);
     });
     if (window.MinestWorldNavigation) c.querySelector('#oia-navigation-pane').innerHTML = MinestWorldNavigation.markup('oia');
@@ -575,7 +1290,10 @@ setInterval(render, 150);
       if (px.kind === 'react' && fly) fly.textContent = '👁 第一人称';
       if (ed) ed.textContent = px.kind === 'react' ? '🌐 鸟瞰' : '🌐 全景';
       var mb = c.querySelector('nav [data-console="map"]'), mp = c.querySelector('#oia-map-pane');
-      if (px.kind === 'react') { mb.innerHTML = '<i>🌅</i><span>光影</span>'; mp.querySelector('h3').textContent = '光影与季节'; mp.querySelector('p').textContent = '这个世界自带的时间、天气与季节'; }
+      if (px.kind === 'pocket') {   // one fixed isometric map: no walking, no door; its views and seasons go where Santorini has its map
+        c.querySelectorAll('[data-console="walk"], [data-console="door"], [data-console="view"]').forEach(function (el) { el.hidden = true; });
+        mb.innerHTML = '<i>🗺</i><span>视图</span>'; mp.querySelector('h3').textContent = '视图与季节'; mp.querySelector('p').textContent = '这张口袋地图自带的视图与季节';
+      } else if (px.kind === 'react') { mb.innerHTML = '<i>🌅</i><span>光影</span>'; mp.querySelector('h3').textContent = '光影与季节'; mp.querySelector('p').textContent = '这个世界自带的时间、天气与季节'; }
       else mb.hidden = true;
       c.querySelectorAll('#oia-camera-pane .camera-actions, #oia-camera-pane label, #oia-camera-pane .camera-help').forEach(function (el) { el.hidden = true; });
       var cp = c.querySelector('#oia-camera-pane'); cp.querySelector('h3').textContent = '全局视角';
@@ -583,7 +1301,14 @@ setInterval(render, 150);
       go.querySelector('button').onclick = function () { window.MinestOiaEditor.explore('edit'); status('已切到全局视角'); };
     }
     document.body.appendChild(back); document.body.appendChild(toggle); document.body.appendChild(c);
-    var info = c.querySelector('#oia-building-count'); setInterval(function () { var n = places().length, t = n ? n + ' 个地点 · ' + NAME : NAME; if (info.textContent !== t) info.textContent = t; var map = document.getElementById('mmWrap'), host = c.querySelector('#oia-console-map'); if (!proxy() && map && map.parentElement !== host) host.appendChild(map); }, 500);
+    var prompt = document.createElement('button'); prompt.type = 'button'; prompt.id = 'oia-door-prompt'; prompt.hidden = true; prompt.onclick = doorAct; document.body.appendChild(prompt);
+    setInterval(function () {   // the 🚪 prompt: a registered door is near (the building's name and its rooms)
+      var s = engine(), B = window.MinestWorldBld, E = window.MinestOiaEditor, near = null;
+      if (B && s && s.player && s.player.pos && !(E && E.active)) near = B.near(s.player.pos.x, s.player.pos.y, s.player.pos.z, 4);
+      var t = near ? '🚪 ' + near.name + (near.rooms ? ' · ' + near.rooms + ' 间房' : '') + ' · 点此开门' : '';
+      prompt.hidden = !near; if (prompt.textContent !== t) prompt.textContent = t;
+    }, 300);
+    var info = c.querySelector('#oia-building-count'); setInterval(function () { var n = places().length, t = n ? n + ' 个地点 · ' + NAME : NAME; if (window.MinestWorldBld && engine() && engine().world && engine().world.buildings) t = MinestWorldBld.count() + ' 栋建筑 · 修改自动保存'; if (info.textContent !== t) info.textContent = t; var map = document.getElementById('mmWrap'), host = c.querySelector('#oia-console-map'); if (!proxy() && map && map.parentElement !== host) host.appendChild(map); }, 500);
     // the engine's own pointer lock and tour start stay out while the editing camera is on
     document.addEventListener('click', function (e) { if (window.MinestOiaEditor && MinestOiaEditor.active && e.target && e.target.id === 'gl') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     document.addEventListener('keydown', function (e) { if (window.MinestOiaEditor && MinestOiaEditor.active && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) e.stopImmediatePropagation(); }, true);
