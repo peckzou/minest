@@ -101,6 +101,12 @@ const WORKSHOP_1_BLOB = 'ce3e777cbc17927b447fee72e9b149faa976fbb3';
     assert(new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./${file.replace('.', '\\.')}'`).test(two), `2.0 loads ${name} from ${file}`);
     assert(fs.existsSync(path.join(root, 'type3d', file)), file);
   }
+  // the holo console's steps are done by hand: objects carried under the pointer into the core, the reactor held to charge
+  assert(/installHoloConsole\(\{[^}]*\bcamera\b[^}]*\bdom: renderer\.domElement/.test(two), 'the page hands the holo console its camera and canvas');
+  const holo = read('type3d/holo-console-2.js');
+  assert(/function inject\(/.test(holo) && /carry\.inWell \|\| thrown/.test(holo), 'a choice is locked by carrying or throwing it into the core');
+  assert(!/id: 'confirm' \}/.test(holo), 'no LOCK key: confirm is only sent when an object lands in the core');
+  assert(/gesture\.hold[^;]*charge = Math\.min\(1, charge \+/.test(holo), 'fabrication is ignited by holding the reactor to a full charge');
   const ws = two.match(/const WORKSPACES = (\{[^}]*\})/); assert(ws, '2.0 names its workspaces');
   assert.deepEqual(Object.keys(new Function('return ' + ws[1])()), ['wood', 'tech', 'holo'], 'three workspaces: wood, tech, holo');
   assert(/URLSearchParams\(location\.search\)\.get\('ws'\)/.test(two), 'the workspace is read from ?ws=');

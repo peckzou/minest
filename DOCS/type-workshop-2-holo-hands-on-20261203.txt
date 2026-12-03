@@ -1,0 +1,17 @@
+Type Workshop 2.0 - holo console, hands-on rework (2026-12-03)
+
+Why: the first console was chips and a LOCK key; every step read as pressing a button.
+
+What changed (type3d/holo-console-2.js, one hook in type3d/workshop-2.html; 1.0 untouched)
+- Material, typeface and colour are objects on three bays (crystals, specimen cards, orbs). Hover lifts one,
+  grabbing it puts it under the pointer, a docking ring opens in front of the Item. Let go inside the ring,
+  or throw it at the core: it is drawn in, breaks into light, the Item takes it and the step locks
+  (onAction('confirm')). Let go anywhere else and it returns to its bay. The LOCK key is gone.
+- FABRICATE is a reactor: hold it, the rig spins up and the ring fills in 1.1 s, a full ring ignites
+  (onAction('fabricate')); letting go early winds it down.
+- The Item: drag sideways to turn, pull up or down to take it apart or put it back (the rail still works).
+- The page passes camera and dom (the canvas) to installHoloConsole so objects can follow the pointer.
+  select() called from code (no live pointer) still does the whole step at once.
+
+Not covered: touch devices, Duo, frame rate on a real GPU.
+Tests: node --test tests/type-workshop/*.cjs

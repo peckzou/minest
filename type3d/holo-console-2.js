@@ -1,16 +1,19 @@
 /* Type Workshop 2.0 — pure digital Holo Workbench, the third complete workspace.
-   Everything on it is light, and everything is a control the hand operates:
-     left    three decks — 01 material, 02 typeface, 03 colour. Tap a sample or slide a finger along the row;
-             the amber LOCK key on the open deck commits the step and sends it into the core.
-     centre  the Item as a layered assembly (chassis · material · type · colour · frame). Tap it or pull the
-             EXPLODE rail to take it apart into a labelled exploded view; drag it to turn it.
-     right   the status gates 01–04 (tap the open gate to lock it), the progress meter, the craft's four tools.
-     front   the process key, the FABRICATE ignition, the explode rail.
+   Everything on it is light, and every step is something the hand does to an object, never a key that is pressed:
+     left    three bays of objects — 01 material crystals, 02 type specimens, 03 colour orbs. Take one off its bay
+             (the Item shows it at once), carry it to the core and let go inside the docking ring, or throw it
+             at the core: it is drawn in, breaks into light and is written into the Item. That locks the step.
+     centre  the Item as a layered assembly (chassis · material · type · colour · frame). Drag it sideways to
+             turn it, pull it up or down (or use the EXPLODE rail) to take it apart into a labelled exploded view.
+     right   the status gates 01–04, the progress meter, the craft's four tools.
+     front   the process key, the reactor (hold it: the rig spins up and charges, a full ring ignites the
+             fabrication, letting go early winds it down), the explode rail.
      floor   the process dial: the fourteen crafts on a ring. Tap a key, or drag the ring and let go.
    It follows the Holo Console MK II (holo-lab-2): gimbal rings, a geodesic shell, a scan plane, lettered bands,
    a shock ring on every commit, inertia on what is thrown.
    The page owns the production state. This file reads it through getState() and asks for changes through
-   onAction(id) (material | font | color | confirm | fabricate) and onCraft(id); explode is the console's own view. */
+   onAction(id) (material | font | color | confirm | fabricate) and onCraft(id); explode is the console's own view.
+   ctx.camera and ctx.dom (the canvas) let objects be carried under the pointer; without them a tap injects. */
 import { FONT_FACES, materialsFor } from './craft-setup-2.js';
 import { KITS } from './toolkits.js';
 
@@ -31,7 +34,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hex = c => '#' + ('000000' + (c >>> 0).toString(16)).slice(-6);
 
 export function installHoloConsole(ctx) {
-  const { THREE, scene, reduce, getState, onAction, onCraft, at } = ctx;
+  const { THREE, scene, reduce, getState, onAction, onCraft, at, camera, dom } = ctx;
   const root = new THREE.Group(); root.position.set(at.x, 0, at.z); scene.add(root); root.visible = false;
   const pickables = [], hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const state = { active: false, explode: false, explodeA: 0, pulse: 0, selectedCraft: 'neon', tool: 0 };
@@ -98,6 +101,7 @@ export function installHoloConsole(ctx) {
     R.spin.add(arcs(R.r, 0.018, R.arcs, glow(R.col, 0.6)));
     R.spin.add(arcs(R.r + 0.05, 0.005, [[0, 1]], glow(R.col, 0.2)));
     R.spin.add(ticks(R.r - 0.06, R.n, 0.018, 6, lineMat(R.col, 0.45)));
+    R.mats = []; R.spin.traverse(o => { if (o.material) R.mats.push(o.material); });
     R.spin.add(new THREE.Mesh(new THREE.RingGeometry(R.r - 0.025, R.r + 0.025, 12, 1, 0, 0.06), glow(0xffffff, 0.9)));      // a bright runner
   }
   const shell = add(core, new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1.36, 1)), lineMat(CY, 0.05)));
@@ -162,9 +166,18 @@ export function installHoloConsole(ctx) {
     const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(-sx * 0.42, -sy * 0.4, -0.1)]), lineMat(AM, 0)); g.add(beam);
     return { g, head, beam, i };
   });
-  // the packet that carries a locked choice from its deck into the core
-  const packet = add(root, new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), glow(0xffffff, 0))); const packetLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lineMat(AM, 0)); root.add(packetLine);
-  const pk = { t: 9, from: new THREE.Vector3(), to: new THREE.Vector3(0, CORE_Y, 0) };
+  // what an injected object breaks into
+  const BN = 150, bPos = new Float32Array(BN * 3), bVel = new Float32Array(BN * 3); let burstT = 9;
+  const burstP = add(core, new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(bPos, 3)), new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })));
+  function burst(color) {
+    burstT = 0; burstP.material.color.set(color);
+    for (let j = 0; j < BN; j++) { const a = Math.random() * TAU, u = Math.random() * 2 - 1, r = Math.sqrt(1 - u * u), sp = 1.2 + Math.random() * 3.4; bPos.set([0, item.position.y, 0.3], j * 3); bVel.set([Math.cos(a) * r * sp, u * sp * 0.6, Math.sin(a) * r * sp], j * 3); }
+  }
+  // the docking ring that opens in front of the Item while an object is in the hand
+  const well = add(core, new THREE.Group(), 0, 0, 0.62); well.mat = glow(AM, 0); well.ring = add(well, new THREE.Group());
+  well.ring.add(arcs(0.92, 0.022, [[0.02, 0.21], [0.27, 0.21], [0.52, 0.21], [0.77, 0.21]], well.mat)); well.ring.add(arcs(1.02, 0.006, [[0, 1]], well.mat)); well.ring.add(ticks(0.8, 48, 0.03, 4, well.line = lineMat(AM, 0)));
+  well.label = plate(1.5, 0.15, 900, 90, 0); add(well, well.label, 0, -1.14, 0);
+  const tether = add(core, new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lineMat(0xffffff, 0)));      // the pull between the object in the hand and the core
 
   /* ───────── the slate: the word and what the hand should do next ───────── */
   const slate = plate(2.3, 0.72, 1024, 320, 0.85); add(root, slate, 0, 3.22, -1.15); slate.rotation.x = -0.1;
@@ -182,44 +195,47 @@ export function installHoloConsole(ctx) {
     D.row = add(g, new THREE.Group(), 0, -0.05, 0);
     return D;
   });
-  function setOptions(D, list) {      // list: [{ label, draw(x, W, H) }]
-    for (const t of D.tiles) { unpick(t.hit); D.row.remove(t.m); t.m.geometry.dispose(); t.m.material.map.dispose(); t.m.material.dispose(); }
+  const keep = (t, m) => { m.userData.base = m.opacity; t.mats.push(m); return m; };
+  const GEO = [() => new THREE.OctahedronGeometry(0.125, 0), () => new THREE.IcosahedronGeometry(0.115, 0), () => new THREE.CylinderGeometry(0.1, 0.1, 0.17, 6), () => new THREE.DodecahedronGeometry(0.115, 0), () => new THREE.TetrahedronGeometry(0.15, 0)];
+  function crystal(t, color, i) {
+    const g = new THREE.Group(), geo = GEO[i % GEO.length]();
+    g.add(new THREE.Mesh(geo, keep(t, glow(color, 0.5)))); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), keep(t, lineMat(0xeafcff, 0.95)))); g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), keep(t, glow(0xffffff, 0.85))));
+    g.userData.spin = 0.5 + (i % 3) * 0.2; return g;
+  }
+  function orb(t, c) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), keep(t, glow(c, 0.9)))); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 14), keep(t, glow(c, 0.16))));
+    for (const [rx, rz] of [[1.2, 0], [0.4, 1.1]]) { const r = new THREE.Mesh(new THREE.RingGeometry(0.128, 0.136, 40), keep(t, glow(c, 0.85))); r.rotation.set(rx, 0, rz); g.add(r); }
+    g.userData.spin = 1.1; return g;
+  }
+  function setOptions(D, list) {      // list: [{ color, draw(x, W, H), body(t) }] — body is the object the hand takes
+    for (const t of D.tiles) { unpick(t.hit); D.row.remove(t.g); t.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
     D.tiles = []; D.n = list.length; const pitch = D.pitch = DECK_W / D.n, tw = Math.min(0.36, pitch * 0.94);
     list.forEach((o, i) => {
-      const m = plate(tw, 0.38, 180, 190, 0.5); add(D.row, m, -DECK_W / 2 + pitch * (i + 0.5), 0, 0);
+      const g = add(D.row, new THREE.Group(), -DECK_W / 2 + pitch * (i + 0.5), 0, 0), m = plate(tw, 0.38, 180, 190, 0.5); g.add(m);
       m.draw('o', (x, W, H) => o.draw(x, W, H));
-      D.tiles.push({ m, x: m.position.x, lift: 0, hit: hit(D.row, pitch, 0.42, 0.1, { type: 'opt', kind: D.kind, i }, m.position.x, 0, 0) });
+      const t = { g, m, i, lift: 0, hov: 0, carry: 0, inj: -1, s: 1, color: o.color || CY, mats: [], body: null, home: new THREE.Vector3(g.position.x, 0, 0), to: new THREE.Vector3() };
+      if (o.body) t.body = add(g, o.body(t, i), 0, 0.06, 0.03); else add(g, outline(tw, 0.28, keep(t, lineMat(ICE, 0.5)), 0.03), 0, 0.05, -0.05);
+      t.hit = hit(g, pitch, 0.42, 0.16, { type: 'opt', kind: D.kind, i });
+      D.tiles.push(t);
     });
     D.cursor.scale.x = tw / 0.3 * 1.08;
   }
   const tileName = (x, W, H, text, color = '#d9f6ff') => { x.fillStyle = color; x.font = '600 25px ' + SANS; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = String(text); while (s.length > 1 && x.measureText(s).width > W - 8) s = s.slice(0, -1); x.fillText(s, W / 2, H - 26); };
-  function materialTiles(mode) {
-    return materialsFor(mode).map(m => ({ draw(x, W, H) {
-      const cx = W / 2, cy = 72, r = 56; x.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; x[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.closePath();
-      const g = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, hex(m.color)); g.addColorStop(1, hex(m.color)); x.fillStyle = g; x.globalAlpha = 0.85; x.fill(); x.globalAlpha = 1;
-      x.strokeStyle = '#bff0ff'; x.lineWidth = 4; x.stroke(); x.save(); x.clip(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; for (let k = -W; k < W; k += 16) { x.beginPath(); x.moveTo(k, 140); x.lineTo(k + 140, 0); x.stroke(); } x.restore();
-      tileName(x, W, H, m.zh);
-    } }));
-  }
+  function materialTiles(mode) { return materialsFor(mode).map(m => ({ color: m.color, body: (t, i) => crystal(t, m.color, i), draw(x, W, H) { tileName(x, W, H, m.zh); } })); }
   function fontTiles() {
-    return FONT_FACES.map(f => ({ draw(x, W, H) {
+    return FONT_FACES.map(f => ({ color: ICE, draw(x, W, H) {
       frame(x, W, 132, '#42d7ff', 'rgba(8,30,42,.5)', 12, 3);
       x.save(); x.translate(W / 2, 70); x.transform(f.sx, 0, f.slant * -2.2, 1, 0, 0); x.fillStyle = '#fff'; x.font = '800 76px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Aa', 0, 0); x.restore();
       tileName(x, W, H, f.zh);
     } }));
   }
   function colorTiles() {
-    return HOLO_PALETTE.map(c => ({ draw(x, W, H) {
-      const cx = W / 2, cy = 80; const g = x.createRadialGradient(cx, cy, 4, cx, cy, 78); g.addColorStop(0, '#fff'); g.addColorStop(0.3, c); g.addColorStop(0.62, c); g.addColorStop(0.66, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 160);
-      x.strokeStyle = c; x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, 70, 0, TAU); x.stroke();
-      x.fillStyle = c; x.font = '600 20px ' + MONO; x.textAlign = 'center'; x.fillText(c.slice(1).toUpperCase(), cx, H - 12);
+    return HOLO_PALETTE.map(c => ({ color: c, body: t => orb(t, c), draw(x, W, H) { x.fillStyle = c; x.font = '600 20px ' + MONO; x.textAlign = 'center'; x.fillText(c.slice(1).toUpperCase(), W / 2, H - 12);
     } }));
   }
   setOptions(decks[1], fontTiles()); setOptions(decks[2], colorTiles());
-  // the LOCK key rides on whichever deck is open
-  const lock = new THREE.Group(); lock.plate = plate(0.42, 0.2, 252, 120); lock.add(lock.plate); hit(lock, 0.44, 0.24, 0.1, { type: 'action', id: 'confirm' });
-  lock.plate.draw('k', (x, W, H) => { frame(x, W, H, '#ffac45', 'rgba(80,44,6,.6)', 14, 5); x.fillStyle = '#ffe2b0'; x.font = '800 34px ' + SANS; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('锁定 ▸', W / 2, 44); x.font = '600 20px ' + MONO; x.fillStyle = '#ffac45'; x.fillText('LOCK STEP', W / 2, 90); });
-  add(decks[0].g, lock, DECK_W / 2 - 0.21, 0.27, 0.02);
+
 
   /* ───────── right: status gates, progress, tools ───────── */
   const statusG = add(rightG, new THREE.Group(), 2.5, 0, 0.1); statusG.rotation.y = -0.34;
@@ -234,8 +250,9 @@ export function installHoloConsole(ctx) {
   /* ───────── front desk: process key · FABRICATE · explode rail ───────── */
   const desk = add(root, new THREE.Group(), 0, 0.96, 1.5); desk.rotation.x = -0.5;
   const procKey = plate(0.86, 0.3, 516, 180); add(desk, procKey, -1.12, 0, 0); hit(desk, 0.88, 0.32, 0.1, { type: 'process' }, -1.12, 0, 0);
-  const fab = add(desk, new THREE.Group()); fab.face = plate(0.98, 0.36, 588, 216, 0.95); fab.add(fab.face); hit(fab, 1.0, 0.4, 0.12, { type: 'action', id: 'fabricate' });
-  fab.halo = add(fab, outline(1.06, 0.44, lineMat(GR, 0.5), 0.06));
+  const fab = add(desk, new THREE.Group()); fab.face = plate(0.62, 0.62, 480, 480, 0.95); fab.add(fab.face); hit(fab, 0.86, 0.86, 0.12, { type: 'action', id: 'fabricate' });      // the reactor: held, not pressed
+  fab.halo = add(fab, new THREE.Mesh(new THREE.RingGeometry(0.335, 0.345, 64), glow(GR, 0.5)), 0, 0, 0.004); const CH = 40; fab.segs = [];
+  for (let i = 0; i < CH; i++) fab.segs.push(add(fab, new THREE.Mesh(new THREE.RingGeometry(0.37, 0.42, 3, 1, Math.PI / 2 - (i + 0.86) / CH * TAU, 0.72 / CH * TAU), glow(AM, 0.1)), 0, 0, 0.006));
   const rail = add(desk, new THREE.Group(), 1.12, 0, 0), RAIL_W = 0.66;
   rail.label = plate(0.86, 0.13, 516, 78, 0.85); add(rail, rail.label, 0, 0.11, 0);
   rail.label.draw('l', (x, W, H) => { x.fillStyle = '#ffac45'; x.font = '700 30px ' + SANS; x.textBaseline = 'middle'; x.fillText('爆炸图 EXPLODED VIEW', 4, H / 2); });
@@ -279,14 +296,24 @@ export function installHoloConsole(ctx) {
   }
   function setExplode(v) { state.explodeT = clamp(v, 0, 1); const on = state.explodeT > 0.5; if (on !== state.explode) { state.explode = on; fire(0x9fefff); } }
 
-  /* ───────── the hand: tap, slide, throw ───────── */
-  let ptr = null, gesture = null; const spin = { yaw: 0, vel: 0 };
+  /* ───────── the hand: take, carry, throw, hold ───────── */
+  let ptr = null, gesture = null, carry = null, injecting = null, hov = null, nudge = 0, charge = 0, curCss = ''; const spin = { yaw: 0, vel: 0 }, fx = { kind: '', t: 9 };
   const unitPx = () => (innerWidth < innerHeight ? innerHeight / 12.3 : innerHeight / 5.9);      // css px per metre at the console
-  function tap(u) {
+  const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), _c = new THREE.Vector3(), _p = new THREE.Vector3(), _col = new THREE.Color();
+  const cursor = c => { if (dom && c !== curCss) { curCss = c; dom.style.cursor = c; } };
+  function aim(x, y) { const r = dom.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2); rc.setFromCamera(ndc, camera); return rc.ray; }
+  /* where an object is let go: just in front of the Item (world), and that point on the screen */
+  function coreAim() { core.getWorldPosition(_c); _c.y += item.position.y; if (camera) { camera.getWorldPosition(_p).sub(_c).normalize(); _c.addScaledVector(_p, 0.6); } return _c; }
+  function coreScreen() { const r = dom.getBoundingClientRect(); _p.copy(coreAim()).project(camera); return { x: r.left + (_p.x + 1) / 2 * r.width, y: r.top + (1 - _p.y) / 2 * r.height }; }
+  const openFor = (D, st) => { const s = st.setup || {}; return !st.fab && !s.ready && (s.step || 0) === D.idx; };
+  function inject(D, t) { if (injecting) return; injecting = t; t.inj = 0; t.D = D; }
+  /* the object has reached the Item: it breaks up, the Item takes it, the step is locked */
+  function land(D, t) { injecting = null; burst(t.color); fire(t.color); fx.kind = D.kind; fx.t = 0; if (onAction) onAction('confirm'); }
+  function tap(u, live) {
     const st = read(), s = st.setup || {};
-    if (u.type === 'opt') goTo(u.kind, u.i);
-    else if (u.type === 'action') { if (onAction) onAction(u.id); state.pulse = 1; }
-    else if (u.type === 'status') { if (onAction) onAction(u.i === 3 ? 'fabricate' : !s.ready && u.i === s.step ? 'confirm' : DECKS[u.i][0]); state.pulse = 0.6; }
+    if (u.type === 'opt') { const D = decks[STEP[u.kind]], ok = openFor(D, st); goTo(u.kind, u.i); if (ok && !live) inject(D, D.tiles[u.i]); else if (ok) nudge = 1; }     // a tap only shows it; it still has to be carried in
+    else if (u.type === 'action') { if (u.id === 'fabricate' && live && s.ready && !st.fab) nudge = 1; else if (onAction) onAction(u.id); state.pulse = 1; }
+    else if (u.type === 'status') { nudge = 1; state.pulse = 0.6; }
     else if (u.type === 'craft') { if (onCraft && u.id !== read().mode) onCraft(u.id); state.pulse = 1; }   // the craft already in hand keeps its setup
     else if (u.type === 'process') { if (onCraft) onCraft(HOLO_CRAFTS[(HOLO_CRAFTS.indexOf(st.mode) + 1) % N]); state.pulse = 1; }
     else if (u.type === 'explode' || u.type === 'item') setExplode(state.explode ? 0 : 1);
@@ -295,39 +322,69 @@ export function installHoloConsole(ctx) {
   }
   function dragStart(G) {
     const u = G.u, st = read();
-    if (u.type === 'opt') G.start = u.i;
+    if (u.type === 'opt') {
+      const D = decks[STEP[u.kind]]; goTo(u.kind, u.i);
+      if (!camera || !dom || injecting || !openFor(D, st)) { G.dead = true; return; }
+      const t = D.tiles[u.i]; carry = { D, t, inWell: false }; t.g.getWorldPosition(t.to); G.dock = aim(G.x0, G.y0).origin.distanceTo(t.to);
+      G.lx = G.x0; G.ly = G.y0; G.tm = performance.now(); G.vx = G.vy = 0; cursor('grabbing'); state.pulse = 0.5;
+    }
     else if (u.type === 'craft') { ringS.held = true; ringS.vel = 0; G.rot0 = ringS.rot; }
     else if (u.type === 'explode') G.e0 = state.explodeT || 0;
-    else if (u.type === 'item') { G.yaw0 = spin.yaw; spin.vel = 0; spin.held = true; }
+    else if (u.type === 'item') { G.yaw0 = spin.yaw; G.e0 = state.explodeT || 0; spin.vel = 0; spin.held = true; }
     G.mode = st.mode;
   }
   function dragMove(G, e) {
-    const u = G.u, dx = e.clientX - G.x0, k = unitPx();
-    if (u.type === 'opt') { const D = decks[STEP[u.kind]], i = scrubIndex(G.start, dx, D.pitch * k, D.n); if (i !== G.at) { G.at = i; goTo(u.kind, i); } }
+    const u = G.u, dx = e.clientX - G.x0, dy = e.clientY - G.y0, k = unitPx(); if (G.dead) return;
+    if (u.type === 'opt' && carry) {
+      const now = performance.now(), dtm = Math.max(1, now - G.tm) / 1000; G.vx += ((e.clientX - G.lx) / dtm - G.vx) * 0.5; G.vy += ((e.clientY - G.ly) / dtm - G.vy) * 0.5; G.lx = e.clientX; G.ly = e.clientY; G.tm = now;
+      const ray = aim(e.clientX, e.clientY), c = coreAim(), cs = coreScreen(), d = Math.hypot(e.clientX - cs.x, e.clientY - cs.y), wp = k * 1.05;
+      const w = clamp(1 - (d - wp) / (wp * 2.2), 0, 1), far = ray.origin.distanceTo(c); carry.inWell = d < wp;
+      carry.t.to.copy(ray.origin).addScaledVector(ray.direction, G.dock + (far - G.dock) * w * w * (3 - 2 * w)); if (carry.inWell) carry.t.to.lerp(c, 0.45);     // the core pulls on it
+    }
     else if (u.type === 'craft') { const r = G.rot0 + dx / (k * RING_R * (ringS.fold || FOLD)); ringS.vel = (r - ringS.rot) * 60; ringS.rot = r; }
     else if (u.type === 'explode') setExplode(G.e0 + dx / (k * RAIL_W));
-    else if (u.type === 'item') { const y = G.yaw0 + dx / (k * 0.9); spin.vel = (y - spin.yaw) * 60; spin.yaw = y; }
+    else if (u.type === 'item') {
+      if (G.pull === undefined) G.pull = Math.abs(dy) > Math.abs(dx);
+      if (G.pull) setExplode(G.e0 + Math.abs(dy) / (k * 0.7) * (G.e0 > 0.5 ? -1 : 1));     // pulled apart, or pushed back together
+      else { const y = G.yaw0 + dx / (k * 0.9); spin.vel = (y - spin.yaw) * 60; spin.yaw = y; }
+    }
   }
   function dragEnd(G) {
     const u = G.u;
-    if (u.type === 'craft') { ringS.held = false; ringS.vel = reduce ? 0 : clamp(ringS.vel, -6, 6); ringS.settle = true; }
+    if (u.type === 'opt' && carry) {
+      const cs = coreScreen(), tx = cs.x - G.lx, ty = cs.y - G.ly, sp = Math.hypot(G.vx, G.vy), fresh = performance.now() - G.tm < 90;
+      const thrown = fresh && sp > 650 && (G.vx * tx + G.vy * ty) / (sp * Math.max(1, Math.hypot(tx, ty))) > 0.7;      // let go while moving at the core
+      if (carry.inWell || thrown) inject(carry.D, carry.t); else nudge = 1;
+      carry = null; cursor('');
+    }
+    else if (u.type === 'craft') { ringS.held = false; ringS.vel = reduce ? 0 : clamp(ringS.vel, -6, 6); ringS.settle = true; }
     else if (u.type === 'item') { spin.held = false; spin.vel = reduce ? 0 : clamp(spin.vel, -8, 8); }
   }
   function select(obj) {
     const u = obj && obj.userData && obj.userData.holo; if (!u) return false;
     const live = ptr && performance.now() - ptr.t < 120;
-    if (!live) return tap(u);                     // called from code: a plain tap
-    gesture = { u, id: ptr.id, x0: ptr.x, y0: ptr.y, moved: false };
+    if (!live) return tap(u, false);              // called from code: the whole step at once
+    gesture = { u, id: ptr.id, x0: ptr.x, y0: ptr.y, t0: ptr.t, moved: false, hold: u.type === 'action' && u.id === 'fabricate' };
     return true;
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('pointerdown', e => { ptr = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() }; }, true);
     window.addEventListener('pointermove', e => {
-      const G = gesture; if (!G || e.pointerId !== G.id) return;
+      const G = gesture;
+      if (!G) {      // what the pointer is over answers before it is touched
+        if (!state.active || !camera || !dom || e.pointerType === 'touch' || e.target !== dom) { if (hov) { hov = null; cursor(''); } return; }
+        aim(e.clientX, e.clientY); const h = rc.intersectObjects(pickables, false)[0]; hov = h ? h.object.userData.holo : null; cursor(hov ? (hov.type === 'opt' || hov.type === 'item' || hov.type === 'craft' ? 'grab' : 'pointer') : '');
+        return;
+      }
+      if (e.pointerId !== G.id || G.hold) return;
       if (!G.moved && Math.hypot(e.clientX - G.x0, e.clientY - G.y0) > 7) { G.moved = true; dragStart(G); }
       if (G.moved) dragMove(G, e);
     }, true);
-    const end = e => { const G = gesture; if (!G || e.pointerId !== G.id) return; gesture = null; if (G.moved) dragEnd(G); else if (e.type === 'pointerup') tap(G.u); };
+    const end = e => {
+      const G = gesture; if (!G || e.pointerId !== G.id) return; gesture = null;
+      if (G.hold) { if (!G.fired && performance.now() - G.t0 < 260 && e.type === 'pointerup') tap(G.u, true); }
+      else if (G.moved) dragEnd(G); else if (e.type === 'pointerup') tap(G.u, true);
+    };
     window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
   }
 
@@ -350,7 +407,7 @@ export function installHoloConsole(ctx) {
       x.textBaseline = 'middle'; x.fillStyle = col; x.font = '800 44px ' + MONO; x.fillText('0' + (D.idx + 1), 20, H / 2 + 2);
       x.fillStyle = '#e6fbff'; x.font = '700 32px ' + SANS; x.fillText(D.zh, 86, 34); x.fillStyle = col; x.font = '600 20px ' + MONO; x.fillText(D.en, 86, 72);
       x.textAlign = 'right'; x.fillStyle = done ? '#b9ffd6' : '#fff'; x.font = '700 32px ' + SANS; let v = String(value || '—'); while (v.length > 1 && x.measureText(v).width > 300) v = v.slice(0, -1);
-      x.fillText(v, W - (colorHex ? 70 : 22), 36); x.fillStyle = col; x.font = '600 20px ' + MONO; x.fillText(done ? '已锁定 LOCKED ✓' : now ? '选择中 · 滑动 / 点选' : '等待 WAIT', W - 22, 74);
+      x.fillText(v, W - (colorHex ? 70 : 22), 36); x.fillStyle = col; x.font = '600 20px ' + MONO; x.fillText(done ? '已锁定 LOCKED ✓' : now ? '抓住 · 拖进核心' : '等待 WAIT', W - 22, 74);
       if (colorHex) { x.fillStyle = colorHex; x.fillRect(W - 58, 18, 36, 36); }
       x.textAlign = 'left';
     });
@@ -363,7 +420,7 @@ export function installHoloConsole(ctx) {
       x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 34px ' + MONO; x.fillText(done ? '✓' : G.names[0], cx, cy + 2); x.textAlign = 'left';
       x.fillStyle = '#e6fbff'; x.font = '700 36px ' + SANS; x.fillText(G.names[1], 124, 42); x.fillStyle = col; x.font = '600 22px ' + MONO; x.fillText(G.names[2], 124, 90);
       x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = '700 34px ' + SANS; let v = String(value || '—'); while (v.length > 1 && x.measureText(v).width > 330) v = v.slice(0, -1); x.fillText(v, W - 24, 42);
-      x.fillStyle = col; x.font = '600 22px ' + MONO; x.fillText(busy ? 'RUNNING' : done ? 'LOCKED' : now ? (i === 3 ? 'READY ▸ 点此制作' : 'OPEN ▸ 点此锁定') : 'WAIT', W - 24, 90); x.textAlign = 'left';
+      x.fillStyle = col; x.font = '600 22px ' + MONO; x.fillText(busy ? 'RUNNING' : done ? 'LOCKED' : now ? (i === 3 ? 'READY ▸ 按住蓄力' : 'OPEN ▸ 拖入核心') : 'WAIT', W - 24, 90); x.textAlign = 'left';
     });
   }
   function redraw(st, s, p) {
@@ -380,9 +437,10 @@ export function installHoloConsole(ctx) {
     const kit = KITS[st.mode] || [];
     tools.forEach((T, i) => T.m.draw([kit[i], state.tool === i].join('|'), (x, W, H) => { const on = state.tool === i, c = on ? '#ffac45' : '#42d7ff'; frame(x, W, H, c, on ? 'rgba(70,40,6,.5)' : 'rgba(8,30,42,.4)', 16, 4); x.textBaseline = 'middle'; x.fillStyle = c; x.font = '700 26px ' + MONO; x.fillText('T' + (i + 1) + (on ? ' ● ARMED' : ' ○ TOOL'), 18, 36); x.fillStyle = '#fff'; x.font = '800 40px ' + MONO; x.fillText(String(kit[i] || '—').toUpperCase(), 18, 88); }));
     procKey.draw(st.mode, (x, W, H) => { frame(x, W, H, '#42d7ff', 'rgba(8,30,42,.5)', 20, 4); x.textBaseline = 'middle'; x.fillStyle = '#42d7ff'; x.font = '700 26px ' + MONO; x.fillText('PROCESS 工艺 ▸', 22, 40); x.fillStyle = '#fff'; x.font = '800 62px ' + SANS; x.fillText(craft, 22, 112); });
+    const wk = carry ? (carry.inWell ? 'in' : 'carry') : 'idle'; well.label.draw(wk, (x, W, H) => { const c = wk === 'in' ? '#52ff9a' : '#ffac45'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = c; x.font = '700 44px ' + SANS; x.fillText(wk === 'in' ? '松手 · 注入核心  RELEASE' : '拖进这个环里再松手  DOCK HERE', W / 2, H / 2); x.textAlign = 'left'; });
     const fabKey = st.fab ? 'run' + pc : s.ready ? 'ready' : 'wait' + s.step;
-    fab.face.draw(fabKey, (x, W, H) => { const c = st.fab || s.ready ? '#52ff9a' : '#3d7890'; frame(x, W, H, c, s.ready ? 'rgba(10,60,34,.6)' : 'rgba(8,30,42,.45)', 26, 6); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = s.ready || st.fab ? '#eafff2' : '#7fa9b8'; x.font = '800 84px ' + SANS; x.fillText(st.fab ? pc + '%' : '制作', W / 2, 88); x.fillStyle = c; x.font = '700 30px ' + MONO; x.fillText(st.fab ? 'FABRICATING…' : s.ready ? 'FABRICATE ▸ READY' : 'FABRICATE · 先完成 0' + ((s.step || 0) + 1), W / 2, 170); x.textAlign = 'left'; });
-    const hint = doneT < 3 ? 'ITEM COMPLETE · 已制成并收入库存' : st.fab ? '制作中 · 字母正在核心里成形' : s.ready ? '三步已锁定 · 按下前方「制作」' : ['01 材质 · 在左侧滑动或点选样片，再按「锁定」', '02 字体 · 滑动或点选字样，再按「锁定」', '03 颜色 · 滑动或点选色球，再按「锁定」'][s.step || 0];
+    fab.face.draw(fabKey, (x, W, H) => { const c = st.fab || s.ready ? '#52ff9a' : '#3d7890'; x.beginPath(); x.arc(W / 2, H / 2, W / 2 - 8, 0, TAU); x.fillStyle = s.ready ? 'rgba(10,60,34,.6)' : 'rgba(8,30,42,.45)'; x.fill(); x.strokeStyle = c; x.lineWidth = 6; x.stroke(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = s.ready || st.fab ? '#eafff2' : '#7fa9b8'; x.font = '800 118px ' + SANS; x.fillText(st.fab ? pc + '%' : '制作', W / 2, H / 2 - 26); x.fillStyle = c; x.font = '700 30px ' + MONO; x.fillText(st.fab ? 'FABRICATING' : s.ready ? '按住蓄力 · HOLD' : '先完成 0' + ((s.step || 0) + 1), W / 2, H / 2 + 76); x.textAlign = 'left'; });
+    const hint = doneT < 3 ? 'ITEM COMPLETE · 已制成并收入库存' : st.fab ? '制作中 · 字母正在核心里成形' : s.ready ? '三步已锁定 · 按住前方反应堆蓄力，满格点火' : ['01 材质 · 抓起左侧一块晶体，拖进核心松手', '02 字体 · 抓起一张字样，拖进核心松手', '03 颜色 · 抓起一颗色球，拖进或甩进核心'][s.step || 0];
     slate.draw([st.word, craft, hint].join('|'), (x, W, H) => {
       frame(x, W, H, '#42d7ff', 'rgba(4,18,26,.6)', 26, 4); x.textBaseline = 'middle';
       x.fillStyle = '#7fe3ff'; x.font = '700 28px ' + MONO; x.fillText('MINEST · HOLO FABRICATION CORE', 36, 46); x.textAlign = 'right'; x.fillStyle = '#ffac45'; x.fillText(craft, W - 36, 46); x.textAlign = 'left';
@@ -403,7 +461,7 @@ export function installHoloConsole(ctx) {
     // what changed since the last frame
     if (st.mode !== lastMode) { setOptions(decks[0], materialTiles(st.mode)); if (lastMode !== null) fire(0x9fefff); lastMode = st.mode; lastStep = step; state.tool = 0; }
     if (step !== lastStep) {
-      if (step > lastStep && lastStep >= 0 && lastStep < 3) { const D = decks[lastStep]; pk.from.copy(D.g.position).add(leftG.position); pk.t = 0; fire(step === 3 ? GR : 0xffc47a); }
+      if (step > lastStep && lastStep >= 0 && lastStep < 3) fire(step === 3 ? GR : 0xffc47a);
       lastStep = step;
     }
     // the page forms the real piece in the core: the layered Item steps aside until the next Item is started
@@ -412,7 +470,9 @@ export function installHoloConsole(ctx) {
     hideK += ((hideItem ? 1 : 0) - hideK) * ease(dt * 6); liftK += ((made ? 1 : 0) - liftK) * ease(dt * 6);   // the finished piece keeps the centre; the next Item is laid out above it
     if (!!st.fab !== lastFab) { lastFab = !!st.fab; if (st.fab) { fire(GR); setExplode(0); } else { doneT = 0; fire(0xffffff); } }
     if (!st.fab && doneT < 1.4) p = 1;                                              // hold the full meter while the Item is filed
-    const openDeck = decks[Math.min(2, step)]; if (lock.parent !== openDeck.g) openDeck.g.add(lock);
+    // the reactor: held down it charges, a full ring ignites; let go early and it winds down
+    if (gesture && gesture.hold && !gesture.fired && s.ready && !st.fab) { charge = Math.min(1, charge + dt / 1.1); if (charge >= 1) { gesture.fired = true; charge = 0; burst(GR); fire(GR); if (onAction) onAction('fabricate'); } } else charge = Math.max(0, charge - dt * 2.2);
+    const CG = charge; nudge = Math.max(0, nudge - dt * 0.8); fx.t += dt / 0.6;
     redraw(st, s, p);
 
     // layout: side columns swing in above the core on a tall screen
@@ -426,11 +486,28 @@ export function installHoloConsole(ctx) {
       D.g.scale.setScalar(b * (0.9 + 0.1 * D.on)); D.g.position.set(-2.5 + D.on * 0.2, D.y0, 0.1 + D.on * 0.3); D.g.rotation.y = 0.34 + D.on * 0.06;
       const dim = now ? 1 : done ? 0.55 : 0.3;
       D.head.material.opacity = 0.35 + 0.6 * (now ? 1 : done ? 0.75 : 0.3); D.rail.material.opacity = 0.5 * dim;
-      D.tiles.forEach((t, k) => { const on = k === sel ? 1 : 0; t.lift += (on - t.lift) * ease(dt * 12); t.m.position.z = t.lift * 0.09; t.m.position.y = t.lift * 0.02; t.m.scale.setScalar(1 + t.lift * 0.14); t.m.material.opacity = dim * (0.42 + 0.58 * t.lift); });
-      const tx = sel >= 0 && D.tiles[sel] ? D.tiles[sel].x : 0; D.selX += (tx - D.selX) * ease(dt * 14); D.cursor.position.x = D.selX; D.cursor.visible = sel >= 0;
+      D.tiles.forEach((t, k) => {
+        const on = k === sel ? 1 : 0, hv = now && hov && hov.type === 'opt' && hov.kind === D.kind && hov.i === k ? 1 : 0, held = carry && carry.t === t;
+        t.lift += (on - t.lift) * ease(dt * 12); t.hov += (hv - t.hov) * ease(dt * 14); t.carry += ((held || t.inj >= 0 ? 1 : 0) - t.carry) * ease(dt * 10);
+        if (t.inj >= 0) {      // drawn into the core
+          t.inj += dt / 0.34; const e = Math.min(1, t.inj); D.row.worldToLocal(_v.copy(coreAim())); t.g.position.lerp(_v, reduce ? 1 : e * e); t.s = 2.3 * (1 - e * 0.8);
+          if (t.inj >= 1) { t.inj = -1; t.g.position.copy(t.home); t.s = 0.01; land(D, t); }
+        } else if (held) { D.row.worldToLocal(_v.copy(t.to)); t.g.position.lerp(_v, ease(dt * 22)); t.s += (2.3 - t.s) * ease(dt * 10); }
+        else { _v.copy(t.home); _v.z = t.lift * 0.09 + t.hov * 0.14; _v.y = t.lift * 0.02 + t.hov * 0.03; t.g.position.lerp(_v, ease(dt * 9)); t.s += (1 + t.lift * 0.14 + t.hov * 0.18 - t.s) * ease(dt * 10); }
+        t.g.scale.setScalar(Math.max(0.001, t.s));
+        const b = dim * (0.42 + 0.58 * Math.max(t.lift, t.hov)); t.m.material.opacity = b * (t.body ? 1 - t.carry : 1) + (t.body ? 0 : t.carry * (1 - b)); for (const m of t.mats) m.opacity = m.userData.base * Math.min(1, b + t.carry);
+        if (t.body) { t.body.rotation.y += dt * t.body.userData.spin * (1 + t.hov * 3 + t.carry * 7) * motion; t.body.rotation.x = Math.sin(time * 0.8 + k) * 0.25 * motion; }
+      });
+      const tx = sel >= 0 && D.tiles[sel] ? D.tiles[sel].home.x : 0; D.selX += (tx - D.selX) * ease(dt * 14); D.cursor.position.x = D.selX; D.cursor.visible = sel >= 0;
       D.cursor.material.opacity = dim * (0.75 + 0.25 * Math.sin(time * 5) * motion * D.on); D.cursor.material.color.setHex(done ? GR : now ? 0xffffff : CY);
     });
-    lock.visible = !s.ready && !st.fab; lock.plate.material.opacity = 0.75 + 0.25 * Math.sin(time * 4.2) * motion; lock.scale.setScalar(1 + state.pulse * 0.08);
+    // the docking ring: opens when something is in the hand, tightens and turns green when it may be let go
+    const wIn = carry && carry.inWell, wT = carry ? (wIn ? 1 : 0.55 + 0.2 * Math.sin(time * 6) * motion) : injecting ? 1 : nudge * 0.6; well.mat.opacity += (wT - well.mat.opacity) * ease(dt * 10); well.line.opacity = well.mat.opacity * 0.7; well.label.material.opacity = carry ? 0.95 : 0;
+    well.mat.color.setHex(wIn || injecting ? GR : AM); well.line.color.copy(well.mat.color); well.visible = well.mat.opacity > 0.01; well.position.y = item.position.y; well.ring.rotation.z += dt * (wIn ? 2.4 : 0.5) * motion; well.s = (well.s || 1) + ((wIn ? 0.78 : 1) - (well.s || 1)) * ease(dt * 12); well.ring.scale.setScalar(well.s);
+    fab.visible = !carry && !injecting; const ct = carry ? carry.t : injecting; tether.visible = !!ct && !reduce;
+    if (ct) { ct.g.getWorldPosition(_v); core.worldToLocal(_v); core.worldToLocal(_p.copy(coreAim())); tether.geometry.setFromPoints([_v.clone(), _p.clone()]); tether.material.color.set(ct.color); tether.material.opacity = carry && !carry.inWell ? 0.35 + 0.25 * Math.sin(time * 14) : 0.95; }
+    // the rig takes the colour in the hand, then the colour that was locked
+    _col.set(carry && carry.D.kind === 'color' ? carry.t.color : s.color || CY); for (const R of rings) if (R.col === CY) for (const m of R.mats) m.color.lerp(_col, ease(dt * 5));
 
     // status, progress, tools
     statusG.scale.setScalar(boot(0.3));
@@ -438,11 +515,12 @@ export function installHoloConsole(ctx) {
     const lit = p * bars.length; bars.forEach((b, i) => { const on = i < Math.round(lit); b.material.opacity += ((on ? 0.95 : 0.12) - b.material.opacity) * ease(dt * 10); b.material.color.setHex(st.fab || s.ready ? GR : i >= 12 ? AM : CY); b.scale.y = on ? 1 : 0.5; });
     const litS = p * SEG; segs.forEach((m, i) => { const on = i < Math.round(litS); m.material.opacity += ((on ? 0.95 : 0.1) - m.material.opacity) * ease(dt * 10); m.material.color.setHex(st.fab || s.ready ? GR : CY); });
     tools.forEach((T, i) => { const on = state.tool === i || (st.fab && Math.floor(time * 3) % 4 === i) ? 1 : 0; T.on += (on - T.on) * ease(dt * 10); T.m.position.z = T.on * 0.08; T.m.material.opacity = 0.5 + 0.45 * T.on; });
-    emitters.forEach((E, i) => { const on = tools[i].on; E.beam.material.opacity = on * (0.55 + 0.35 * Math.sin(time * 18 + i) * motion); E.head.material.opacity = 0.3 + 0.7 * on; E.g.scale.setScalar(boot(0.5) * (1 + on * 0.25)); });
+    emitters.forEach((E, i) => { const on = tools[i].on; E.beam.material.opacity = Math.max(on, CG) * (0.55 + 0.35 * Math.sin(time * 18 + i) * motion); E.head.material.opacity = 0.3 + 0.7 * on; E.g.scale.setScalar(boot(0.5) * (1 + on * 0.25)); });
 
     // front desk
     desk.scale.setScalar(boot(0.45)); desk.position.set(0, portrait ? 0.86 : 0.96, portrait ? 1.75 : 1.5);
-    const armed = s.ready && !st.fab; fab.scale.setScalar(1 + (armed ? 0.035 * Math.sin(time * 4.2) * motion : 0) + state.pulse * 0.05);
+    const armed = s.ready && !st.fab, fh = hov && hov.type === 'action' ? 0.06 : 0; fab.scale.setScalar(1 + (armed ? 0.035 * Math.sin(time * 4.2) * motion : 0) + state.pulse * 0.05 + fh - CG * 0.08);
+    fab.segs.forEach((m, i) => { const on = st.fab ? i < Math.round(p * CH) : CG > 0 ? i < Math.ceil(CG * CH) : armed && Math.floor(time * 14) % CH === i; m.material.opacity += ((on ? 1 : armed ? 0.22 : 0.08) - m.material.opacity) * ease(dt * 14); m.material.color.setHex(st.fab || CG > 0.75 ? GR : AM); });
     fab.halo.material.opacity = armed ? 0.55 + 0.4 * Math.sin(time * 4.2) * motion : st.fab ? 0.9 : 0.12; fab.halo.scale.setScalar(armed ? 1.03 + 0.03 * Math.sin(time * 4.2) * motion : 1);
     state.explodeA += ((state.explodeT || 0) - state.explodeA) * ease(dt * 7); const E = state.explodeA;
     rail.knob.position.x = -RAIL_W / 2 + E * RAIL_W; rail.knob.rotation.z = time * 1.2 * motion; rail.fill.scale.x = Math.max(0.001, E * RAIL_W); rail.fill.position.x = -RAIL_W / 2 + E * RAIL_W / 2;
@@ -451,23 +529,23 @@ export function installHoloConsole(ctx) {
     if (!spin.held) { spin.yaw += spin.vel * dt; spin.vel *= Math.exp(-dt * 1.6); if (Math.abs(spin.vel) < 0.15) spin.yaw += (Math.round(spin.yaw / TAU) * TAU - spin.yaw) * ease(dt * 2.2); }
     const fabA = st.fab ? 1 : 0; update.fab = (update.fab || 0) + (fabA - (update.fab || 0)) * ease(dt * 5); const F = update.fab;
     item.rotation.y = spin.yaw + E * -0.72 + Math.sin(time * 0.5) * 0.12 * motion * (1 - E); item.rotation.x = E * 0.1;
-    item.visible = hideK < 0.97; item.scale.setScalar(Math.max(0.001, boot(0.05) * (1 + state.pulse * 0.06) * (1 - hideK) * (1 - liftK * 0.2))); item.position.y = liftK * 0.62 - hideK * 0.5; itemHit.position.y = item.position.y;
+    item.position.x = Math.sin(time * 70) * 0.008 * CG * motion; item.visible = hideK < 0.97; item.scale.setScalar(Math.max(0.001, boot(0.05) * (1 + state.pulse * 0.06) * (1 - hideK) * (1 - liftK * 0.2))); item.position.y = liftK * 0.62 - hideK * 0.5; itemHit.position.y = item.position.y;
     layers.forEach((L, i) => {
       L.g.position.z = (i - 2) * (0.012 + E * 0.4) + Math.sin(time * 1.1 + i) * 0.012 * E * motion;
+      if (L.face) { const e = fx.t < 1 && !reduce ? 1 - Math.pow(1 - fx.t, 3) : 1; L.face.scale.set(fx.kind === 'material' && i === 1 ? Math.max(0.001, e) : 1, fx.kind === 'font' && i >= 2 ? Math.max(0.001, e) : 1, 1); if (fx.kind === 'color' && i === 3) L.face.scale.setScalar(1 + (1 - e) * 0.4); }      // the injected choice is written in: wiped, unfolded, flooded
       const k = (1 - hideK) * (i === 3 && !(s.color || step >= 2) ? 0.25 : 1) * (i === 2 && step < 1 ? 0.75 : 1);
       for (const m of L.mats) m.opacity = m.userData.base * k;
       L.tag.material.opacity = E * 0.95; L.lead.material.opacity = E * 0.8; L.tag.visible = E > 0.02;
       if (L.bolts) for (const b of L.bolts) { b.position.x = b.userData.dir[0] * (IW * 0.5 + E * 0.16); b.position.y = b.userData.dir[1] * (IH * 0.53 + E * 0.12); b.rotation.z = time * 2 * motion; }
     });
-    const speed = 1 + F * 5 + state.pulse * 2;
-    rings.forEach(R => { R.spin.rotation.z += dt * R.w * 2.2 * speed * motion; }); shell.rotation.y += dt * 0.05 * speed * motion; shell.material.opacity = 0.05 + F * 0.1;
+    const speed = 1 + F * 5 + state.pulse * 2 + CG * 9 + (carry && carry.inWell ? 2.5 : 0);
+    rings.forEach(R => { R.spin.rotation.z += dt * R.w * 2.2 * speed * motion; }); shell.rotation.y += dt * 0.05 * speed * motion; shell.material.opacity = 0.05 + F * 0.1 + CG * 0.22;
     scan.position.y = Math.sin(time * (0.9 + F * 3)) * 0.78 * (motion || 0); bands.forEach(b => { b.material.map.offset.x += dt * b.userData.speed * speed * motion; });
-    sparks.rotation.y -= dt * 0.07 * speed * motion; sparks.material.opacity = 0.45 + F * 0.4;
-    dial.rotation.z += dt * 0.03 * motion; dial2.rotation.z -= dt * 0.05 * speed * motion; cone.material.opacity = 0.025 + 0.01 * Math.sin(time * 2) * motion + F * 0.05;
+    sparks.rotation.y -= dt * 0.07 * speed * motion; sparks.material.opacity = 0.45 + F * 0.4 + CG * 0.5; sparks.scale.setScalar(1 - 0.5 * CG);
+    dial.rotation.z += dt * 0.03 * motion; dial2.rotation.z -= dt * 0.05 * speed * motion; cone.material.opacity = 0.025 + 0.01 * Math.sin(time * 2) * motion + F * 0.05 + CG * 0.14;
     state.pulse = Math.max(0, state.pulse - dt * 2.5);
     shockT += dt; const sk = shockT / 0.9; shock.visible = sk < 1 && !reduce; if (shock.visible) { shock.scale.setScalar(0.3 + sk * 2.6); shock.material.opacity = (1 - sk) * 0.8; shock.material.color.setHex(shockCol); }
-    pk.t += dt / 0.5; const pv = pk.t < 1 && !reduce; packet.visible = packetLine.visible = pv;
-    if (pv) { const e = 1 - Math.pow(1 - pk.t, 2); packet.position.lerpVectors(pk.from, pk.to, e); packet.rotation.y = time * 9; packet.material.opacity = 1; packetLine.geometry.setFromPoints([pk.from, packet.position]); packetLine.material.opacity = 0.7 * (1 - pk.t); }
+    burstT += dt; burstP.visible = burstT < 0.9 && !reduce; if (burstP.visible) { const d = Math.exp(-dt * 3.2); for (let j = 0; j < BN * 3; j++) { bPos[j] += bVel[j] * dt; bVel[j] *= d; } burstP.geometry.attributes.position.needsUpdate = true; burstP.material.opacity = 1 - burstT / 0.9; }
 
     // the process dial: the chosen craft comes to the front; a thrown ring coasts, then the nearest key is taken
     const sel = Math.max(0, HOLO_CRAFTS.indexOf(st.mode)), home = -craftKeys[sel].a;
@@ -481,10 +559,10 @@ export function installHoloConsole(ctx) {
     ring.scale.setScalar(0.6 + 0.4 * boot(0));
     // every key stays readable: the ring is folded onto the front half, and a key crossing the back seam fades as it swaps sides
     // on a narrow screen fourteen keys are too small to tap: five large ones show, the rest come round with a swipe
-    const fold = portrait ? 1.15 : FOLD, big = portrait ? 1.5 : 1; ringS.fold = fold;
+    const fold = portrait ? 1.15 : FOLD, big = portrait ? 1.5 : 1, hf = portrait ? 0 : Math.PI / N; ringS.fold = fold;
     craftKeys.forEach((k, i) => {
-      let th = (k.a + ringS.rot) % TAU; if (th > Math.PI) th -= TAU; if (th < -Math.PI) th += TAU;
-      const ph = th * fold + 0.07 * Math.tanh(th / 0.2), seam = portrait ? clamp((1.12 - Math.abs(th)) / 0.2, 0, 1) : clamp((Math.PI - Math.abs(th)) / 0.25, 0, 1);
+      let th = (k.a + ringS.rot) % TAU; if (th > Math.PI + hf) th -= TAU; if (th <= -Math.PI + hf) th += TAU;      // the seam sits half a key past the back, so no key rests on it
+      const ph = th * fold + 0.07 * Math.tanh(th / 0.2), seam = portrait ? clamp((1.12 - Math.abs(th)) / 0.2, 0, 1) : clamp(Math.min(Math.PI + hf - th, th + Math.PI - hf) / 0.2, 0, 1);
       k.g.position.x = Math.sin(ph) * RING_R; k.g.position.z = Math.cos(ph) * RING_R; k.g.rotation.y = ph * 0.55;
       const on = i === sel ? 1 : 0; k.on += (on - k.on) * ease(dt * 9); k.g.position.y = k.on * 0.16; k.g.scale.setScalar(Math.max(0.001, (0.84 + k.on * 0.41) * seam * big)); k.g.visible = seam > 0.02; k.p.material.opacity = (0.55 + 0.45 * k.on) * seam;
     });
