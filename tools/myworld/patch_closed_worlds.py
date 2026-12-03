@@ -176,6 +176,10 @@ def patch_inline():
             done = True
         s = re.sub(r'<script src="ui/voxel-closed\.js[^"]*"[^>]*></script>', '', s)
         tag = '<script src="ui/voxel-closed.js?v=' + VERSION + '" data-world="' + wid + '" data-closed="' + VERSION + '"></script>'
+        # build_world_shells.py adds its own perf tag when ours is not followed by a newline: keep only the first one
+        perfs = list(re.finditer(r'<script src="ui/voxel-perf\.js[^"]*" data-shell="71"></script>\n?', s))
+        for m in reversed(perfs[1:]):
+            s = s[:m.start()] + s[m.end():]
         perf = re.search(r'<script src="ui/voxel-perf\.js[^"]*" data-shell="71"></script>', s)
         if perf:
             s = s[:perf.end()] + tag + s[perf.end():]
