@@ -4166,7 +4166,7 @@ canvas.addEventListener('pointerdown', e => {
     down = null; palDrag = { x0: e.clientX, y0: e.clientY, lx: e.clientX, moved: false, isTouch, t: performance.now(), v: 0 };
     return;
   }
-  if (flow.phase === 'work') { const h0 = rayOrTouchHit(station.knobs, e.clientX, e.clientY, isTouch, 44); if (h0) { const k = h0.object.userData.ctl; if (centreFirst('station', isTouch)) return; down = null;
+  if (flow.phase === 'work') { const h0 = rayOrTouchHit(station.knobs, e.clientX, e.clientY, isTouch, 44); if (h0) { const k = nearestCtl(e.clientX, e.clientY, h0.object.userData.ctl); if (centreFirst('station', isTouch)) return; down = null;
     if (k === 'lever') { setCtl('lever', true); flow.heldBy = 'pick'; } else if (k === 'pack') setCtl('pack', true); else toggleCtl(k); return; } }
   if (flow.phase === 'type' && ray.intersectObject(tw.group, true)[0]) { down = null; setKeys(!ui.keys); }   // the typewriter: its keyboard comes up (again: goes away)
   else if (flow.phase === 'gallery' && flow.roam && ray.intersectObject(tw.group, true)[0]) { down = null; sitDown(); }      // …or, when the typist is up and about, he comes back and sits
@@ -4187,6 +4187,13 @@ addEventListener('pointerup', e => {
   }
 });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (t === 'pointercancel') palDrag = null; });
+/* seen from the side the controls' hit boxes overlap on screen: the control meant is the one whose knob or base is nearest the pointer */
+function nearestCtl(x, y, fallback) {
+  let best = fallback, bd = 70;
+  for (const k of ['lever', 'valve', 'sw', 'pack']) { const c = station.ctl[k];
+    for (const o of [c.knob, c.lamp]) { o.getWorldPosition(_projV).project(camera); const d = Math.hypot(x - (_projV.x * 0.5 + 0.5) * innerWidth, y - (-_projV.y * 0.5 + 0.5) * innerHeight); if (d < bd) { bd = d; best = k; } } }
+  return best;
+}
 /** touch: the first tap on a control that is not in the centre of the view brings it there; the next one works it */
 function centreFirst(zone, isTouch) {
   const z = DESK_ZONES[zone]; if (!isTouch || !z || ui.deskZone === zone || WS === 'holo') return false;
