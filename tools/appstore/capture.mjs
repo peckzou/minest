@@ -10,6 +10,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { SCENES, prepare } from './scenes.mjs';
+import { demoStorage } from './demo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -50,15 +51,17 @@ async function open(lang) {
   });
   // no live services: sign-in, sync and AI stay off so nothing personal or flaky shows
   await ctx.route(/firebase|googleapis\.com\/identitytoolkit|firestore|gstatic\.com\/firebasejs|\/api\//, r => r.abort());
-  await ctx.addInitScript(([lang]) => {
+  const demo = has('no-demo') ? {} : demoStorage(lang);
+  await ctx.addInitScript(([lang, demo]) => {
     try {
+      for (const k in demo) if (localStorage.getItem(k) == null) localStorage.setItem(k, demo[k]);
       localStorage.setItem('minest.lang', lang);
       localStorage.setItem('minest.onboarding.v1', '1');
       window.__minestSystemLangs = [lang === 'zh' ? 'zh-CN' : 'en-US'];
       window.__mnAppStore = true;   // pages may look for it to leave out debug-only notes
     } catch (e) {}
     addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#mn-sh{display:none!important}'; document.head.appendChild(st); });   // Spatial Home opens by itself after a while
-  }, [lang]);
+  }, [lang, demo]);
   const pg = await ctx.newPage(); const errors = [];
   pg.on('pageerror', e => errors.push(String(e.message || e).slice(0, 200)));
   await pg.goto(srv.base + '/iphone.html', { waitUntil: 'load', timeout: 180000 });
@@ -113,7 +116,7 @@ if (has('survey')) {
       await pg.waitForTimeout(sc.settle || 1500);
       await shot(pg, path.join(dir, sc.id + (SCALE < 2 ? '.jpg' : '.png')), SCALE < 2);
       const missing = await pg.evaluate(() => { try { return (window.MinestLang && MinestLang.missing && MinestLang.missing()) || []; } catch (e) { return []; } });
-      log.push({ lang, scene: sc.id, note, errors: errors.slice(0, 6), untranslated: [].concat(missing).slice(0, 30) });
+      log.push({ lang, scene: sc.id, note: note.slice(0, 4000), errors: errors.slice(0, 6), untranslated: [].concat(missing).slice(0, 30) });
       await ctx.close();
     }
   }
