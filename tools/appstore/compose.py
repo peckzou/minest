@@ -48,6 +48,20 @@ def wrap(draw, text, font, width):
     return lines
 
 
+def balanced(draw, text, font, width):
+    """As few lines as fit, then as even as they can be (no lone last word)."""
+    lines = wrap(draw, text, font, width)
+    if '\n' in text or len(lines) < 2:
+        return lines
+    w = width
+    while w > width * 0.4:
+        nxt = wrap(draw, text, font, w - 8)
+        if len(nxt) > len(lines):
+            break
+        w -= 8
+    return wrap(draw, text, font, w)
+
+
 def compose(shot, size, item, lang, fonts):
     W, H = size
     s = W / 1290
@@ -62,18 +76,23 @@ def compose(shot, size, item, lang, fonts):
         except Exception:
             try: f.set_variation_by_axes([wght])
             except Exception: pass
-    y = int(170 * s)
-    for line in wrap(d, item[lang][0], head_font, W - int(160 * s)):
+    head_lines = balanced(d, item[lang][0], head_font, W - int(160 * s))
+    sub_lines = balanced(d, item[lang][1], sub_font, W - int(200 * s))
+    head_h, sub_h = int((140 if zh else 128) * s), int(70 * s)
+    block = len(head_lines) * head_h + int(18 * s) + len(sub_lines) * sub_h
+    phone_top = int(760 * s)
+    y = int(110 * s) + max(0, (phone_top - int(150 * s) - block) // 2)
+    for line in head_lines:
         tw = d.textlength(line, font=head_font)
         d.text(((W - tw) / 2, y), line, font=head_font, fill=(255, 255, 255))
-        y += int((140 if zh else 128) * s)
+        y += head_h
     y += int(18 * s)
-    for line in wrap(d, item[lang][1], sub_font, W - int(220 * s)):
+    for line in sub_lines:
         tw = d.textlength(line, font=sub_font)
         d.text(((W - tw) / 2, y), line, font=sub_font, fill=(255, 255, 255, 215) if False else tuple(int(255 * 0.86 + c * 0.14) for c in top))
-        y += int(70 * s)
+        y += sub_h
     # the phone: screenshot with rounded corners inside a dark outline, its bottom running off the image
-    y += int(70 * s)
+    y = phone_top
     pw = int(W * 0.80)
     ph = int(pw * shot.height / shot.width)
     frame = int(24 * s)
