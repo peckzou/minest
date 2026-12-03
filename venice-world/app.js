@@ -18,8 +18,8 @@
 
   /* ================= renderer / scene ================= */
   const canvas = $('gl');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
   const wantShadow = qs.get('q') !== 'low' && !(isTouch && qs.get('shadow') !== '1');
   renderer.shadowMap.enabled = wantShadow;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -439,7 +439,7 @@
   }
 
   /* ================= people (instanced voxel villagers) ================= */
-  const NPC_N = 100;
+  const NPC_N = isTouch ? 50 : 100;
   const npcs = [];
   const PART = {
     body: { w: 0.52, h: 0.72, d: 0.3 }, head: { w: 0.36, h: 0.36, d: 0.36 }, hair: { w: 0.4, h: 0.14, d: 0.4 },
@@ -1124,6 +1124,7 @@
   let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 60;
   function frame(now) {
     requestAnimationFrame(frame);
+    if (document.hidden || window.__voxelPaused) { last = now; return; }   /* 71 perf: no work while the page is hidden or the overlay is closed */
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     S.elapsed += dt;
     if (S.auto) S.time = (S.time + dt * 0.12) % 24;
@@ -1159,7 +1160,7 @@
     try {
       setLoad('正在规划运河与街区…', 0.04); await nextFrame();
       world = VW.create(1597);
-      window.__venice = window.__voxel = { controls: consoleControls, world, player, scene, camera, S, setMode, teleport };
+      window.__venice = window.__voxel = { controls: consoleControls, world, player, scene, camera, S, setMode, teleport, markDirty };
       setLoad('烘焙像素贴图…', 0.16); await nextFrame();
       const atlas = new THREE.CanvasTexture(VeniceTex.buildCanvas());
       atlas.magFilter = THREE.NearestFilter; atlas.minFilter = THREE.NearestFilter; atlas.generateMipmaps = false;

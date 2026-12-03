@@ -1004,6 +1004,7 @@
   let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 60;
   function frame(now) {
     requestAnimationFrame(frame);
+    if (document.hidden || window.__voxelPaused) { last = now; return; }   /* 71 perf: no work while the page is hidden or the overlay is closed */
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     S.elapsed += dt;
     if (S.auto) S.time = (S.time + dt * 0.12) % 24;
