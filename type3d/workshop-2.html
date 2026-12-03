@@ -4028,7 +4028,7 @@ function sitDown() {
 const touches = new Map(); let pinch = null, palDrag = null;
 canvas.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) { const t = touches.get(e.pointerId); t.x = e.clientX; t.y = e.clientY; }
-  if (pinch && touches.size === 2) { const [a, b] = [...touches.values()]; look.zoom = clamp(pinch.zoom * pinch.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1), 0.4, 1.5); return; }
+  if (pinch && touches.size === 2) { const [a, b] = [...touches.values()]; look.zoom = clamp(pinch.zoom * pinch.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1), WS === 'holo' ? 0.26 : 0.4, 1.5); return; }
   if (craftSetup && craftSetup.dragging) { craftSetup.pointerMove(e.clientX, e.clientY); return; }
   if (palDrag) {
     if (!palDrag.moved && Math.hypot(e.clientX - palDrag.x0, e.clientY - palDrag.y0) < 9) return;
@@ -4055,9 +4055,10 @@ canvas.addEventListener('pointermove', e => {
   }
   const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.drag && Math.hypot(dx, dy) < 9) return;
   if (!down.drag) { down.drag = true; down.lx = e.clientX; down.ly = e.clientY; return; }
-  look.yaw = clamp(look.yaw - (e.clientX - down.lx) * 0.006, -(DESK_ZONES[ui.deskZone].look ? 2.2 : 1.25), DESK_ZONES[ui.deskZone].look ? 2.2 : 1.25); look.pitch = clamp(look.pitch + (e.clientY - down.ly) * 0.004, -0.5, 0.7); down.lx = e.clientX; down.ly = e.clientY;
+  { const yawMax = DESK_ZONES[ui.deskZone].look ? 2.2 : 1.25; look.yaw = WS === 'holo' ? look.yaw - (e.clientX - down.lx) * 0.006 : clamp(look.yaw - (e.clientX - down.lx) * 0.006, -yawMax, yawMax); }      // the holo console is walked all the way round
+  look.pitch = clamp(look.pitch + (e.clientY - down.ly) * 0.004, -0.5, 0.7); down.lx = e.clientX; down.ly = e.clientY;
 });
-canvas.addEventListener('wheel', e => { e.preventDefault(); look.zoom = clamp(look.zoom * Math.exp(e.deltaY * 0.0012), 0.45, 1.5); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); look.zoom = clamp(look.zoom * Math.exp(e.deltaY * 0.0012), WS === 'holo' ? 0.26 : 0.45, 1.5); }, { passive: false });
 canvas.addEventListener('dblclick', () => { look.yaw = 0; look.pitch = 0; look.zoom = 1; });
 const _projV = new THREE.Vector3();
 /** Screen-space magnetic touch assist: if a finger tap lands within `maxPx` CSS pixels of an interactive 3D control, snap cleanly to it! */
@@ -4782,7 +4783,7 @@ function* holoPackJob(S, item) {
   S.dispose(); if (byId(item.id) === item && item.pack !== 'boxed') { item.pack = 'boxed'; persist(item); }
   inFlight.delete(item.id); syncShelf(); renderInv(); renderLists();
 }
-holoConsole = installHoloConsole({ THREE, scene, M, std, canvasTex, mesh, B, C, reduce, at: HOLO,
+holoConsole = installHoloConsole({ THREE, scene, camera, dom: renderer.domElement, M, std, canvasTex, mesh, B, C, reduce, at: HOLO,
   getState: () => ({ mode: ui.mode, word: holoWord(), setup: craftSetup.state, materialZh: getCraftMaterial(ui.mode, craftSetup.state.material).zh, fontZh: getFontFace(craftSetup.state.font).zh,
     colorHex: craftSetup.state.color || (craftSetup.state.step === 2 ? HOLO_COLORS[holoWork.color] : ''), fab: holoWork.fab, progress: holoProgress() }),
   onAction: holoAction,

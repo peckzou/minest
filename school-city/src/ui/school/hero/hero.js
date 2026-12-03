@@ -229,6 +229,7 @@ export function createHero(deps) {
     let placeClock = 0;
     let onDiscoverCb = null;
     let levelNow = 1;
+    let heroName = '';
     const budget = ()=>effectBudget(deps.reducedMotion(), lifeLow(), phoneSized());
     function spawnFigure() {
         const meshes = buildPerson(LOOK, 'school-hero');
@@ -1043,7 +1044,7 @@ export function createHero(deps) {
                 const p = screenPoint();
                 const r = canvas.getBoundingClientRect();
                 const inside = p[0] > 0 && p[1] > 0 && p[0] < r.width && p[1] < r.height && !ui.fly.active;
-                fx.tag(inside ? p : null, `🧒 ${word('level')} ${levelNow}`);
+                fx.tag(inside ? p : null, `🧒 ${heroName ? heroName + ' · ' : ''}${word('level')} ${levelNow}`);
             }
             if (mode !== 'walk' && !saved) {
                 lastSave += d;
@@ -1133,6 +1134,17 @@ export function createHero(deps) {
             };
         },
         screenPoint,
+        setCharacter (c) {
+            heroName = c.name;
+            const { name: _name, ...look } = c;
+            Object.assign(LOOK, look);
+            if (!handles) return;
+            for (const h of handles)h.release();
+            book?.release();
+            spawnFigure();
+            if (!shown) for (const h of handles ?? [])h.setVisible(false);
+            poseKey = -1;
+        },
         placeAt (x, z) {
             if (!placed || ui.fly.active || nodes === 0) return false;
             stand();

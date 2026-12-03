@@ -76,6 +76,8 @@ export interface FlyMode {
   enter(): boolean;
   /** Glides back to the builder's view (or cuts to it with `instant`). */
   exit(opts?: { instant?: boolean }): void;
+  /** (minest) A key the game may take while flying (E to land at a school): true if it did. */
+  extraKey: ((e: KeyboardEvent) => boolean) | null;
   /** The newest dressing (props are in the way too). */
   dressed(dressing: DressingPlan): void;
   /** Once a frame before the town is drawn; dt in real seconds. */
@@ -331,6 +333,10 @@ export function createFly(host: FlyHost): FlyMode {
       if (phase === 'in' || phase === 'flying') api.exit();
       return;
     }
+    if (phase === 'flying' && api.extraKey?.(e)) {
+      e.stopImmediatePropagation();
+      return;
+    }
     if (FLY_KEYS.has(e.code)) {
       e.preventDefault();
       keys.add(e.code);
@@ -390,6 +396,7 @@ export function createFly(host: FlyHost): FlyMode {
   };
 
   const api: FlyMode = {
+    extraKey: null,
     button,
     el: layer,
     get active() {

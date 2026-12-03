@@ -3,8 +3,9 @@ import { RARITY_INFO, SLOTS, SLOT_INFO, STAT_NAMES, earnableStats } from '../../
 import { radarAxis, radarPoints } from '../../../school/hero-logic.js';
 import { PLACES } from '../../../school/places.js';
 import { el } from '../../dom.js';
+import { cardShelf } from '../cards/card-shelf.js';
 import { accentOf, tierOf } from './gear-art.js';
-import { say, word } from './labels.js';
+import { heroLang, say, word } from './labels.js';
 if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL("./hero.css", import.meta.url).href }));
 const DOMAIN_COLOR = {
     math: '#6d8ccf',
@@ -16,7 +17,7 @@ const DOMAIN_COLOR = {
     life: '#88c26b'
 };
 const SVG = 'http://www.w3.org/2000/svg';
-export function mountHeroPanel(pill, host, hero, learner, found = new Set(), locateOn) {
+export function mountHeroPanel(pill, host, hero, learner, found = new Set(), locateOn, cards) {
     const lvBadge = el('span', {
         class: 'lc-hero-lv',
         text: '1'
@@ -86,40 +87,79 @@ export function mountHeroPanel(pill, host, hero, learner, found = new Set(), loc
     }
     hero.onState = sync;
     const poll = setInterval(sync, 400);
+    let pocket = cards ? 'cards' : 'gear';
+    const side = el('div', {
+        class: 'lc-bag-side',
+        attrs: {
+            'data-ui': 'hero-side'
+        }
+    });
     const body = el('div', {
-        class: 'lc-hero-scroll',
+        class: 'lc-hero-scroll lc-bag-pocket',
         attrs: {
             'data-ui': 'hero-body'
         }
     });
+    const tabs = el('div', {
+        class: 'lc-bag-tabs',
+        attrs: {
+            role: 'tablist'
+        }
+    });
     const closeBtn = el('button', {
-        class: 'lc-btn lc-school-x',
-        text: word('close'),
+        class: 'lc-bag-x',
+        text: '×',
         attrs: {
             type: 'button',
-            'data-hero': 'close'
+            'data-hero': 'close',
+            'aria-label': word('close'),
+            title: word('close')
         },
         on: {
             click: ()=>api.close()
         }
     });
     const sheet = el('div', {
-        class: 'lc-pop lc-hero-sheet',
+        class: 'lc-hero-sheet lc-bag',
         attrs: {
             role: 'dialog',
-            'aria-modal': 'true'
+            'aria-modal': 'true',
+            'aria-label': word('bag')
         }
     }, [
         el('div', {
-            class: 'lc-hero-head'
+            class: 'lc-bag-flap'
         }, [
+            el('span', {
+                class: 'lc-bag-buckle',
+                attrs: {
+                    'aria-hidden': 'true'
+                }
+            }),
             el('h2', {
-                text: `🧒 ${word('heroTitle')}`
+                class: 'lc-bag-title',
+                text: `🎒 ${word('bag')}`
             }),
             closeBtn
         ]),
-        body
+        el('div', {
+            class: 'lc-bag-inside'
+        }, [
+            side,
+            el('div', {
+                class: 'lc-bag-main'
+            }, [
+                tabs,
+                body
+            ])
+        ])
     ]);
+    let shelf = null;
+    const shelfOf = ()=>shelf ??= cardShelf({
+            ...cards,
+            lang: heroLang(),
+            host
+        });
     const back = el('div', {
         class: 'lc-hero-back',
         attrs: {
@@ -304,105 +344,131 @@ export function mountHeroPanel(pill, host, hero, learner, found = new Set(), loc
         const withSkills = l.mastery.filter((m)=>m.total > 0);
         const overall = withSkills.length ? Math.round(withSkills.reduce((n, m)=>n + m.score, 0) / withSkills.length) : 0;
         const bare = STRANDS.filter((s)=>!withSkills.some((m)=>m.strand === s.id));
-        body.replaceChildren(el('div', {
-            class: 'lc-hero-top'
+        side.replaceChildren(el('div', {
+            class: 'lc-bag-name',
+            text: `🧒 ${word('heroTitle')}`
+        }), portrait, el('div', {
+            class: 'lc-hero-info'
         }, [
-            portrait,
             el('div', {
-                class: 'lc-hero-info'
+                class: 'lc-hero-level',
+                attrs: {
+                    'data-ui': 'hero-level'
+                }
             }, [
-                el('div', {
-                    class: 'lc-hero-level',
+                el('span', {
+                    text: word('level')
+                }),
+                el('b', {
+                    text: String(lv.level)
+                })
+            ]),
+            el('div', {
+                class: 'lc-hero-xp'
+            }, [
+                el('i', {
                     attrs: {
-                        'data-ui': 'hero-level'
+                        style: `width:${lv.into / lv.need * 100}%`
                     }
-                }, [
-                    el('span', {
-                        text: word('level')
-                    }),
-                    el('b', {
-                        text: String(lv.level)
-                    })
-                ]),
-                el('div', {
-                    class: 'lc-hero-xp'
-                }, [
-                    el('i', {
-                        attrs: {
-                            style: `width:${lv.into / lv.need * 100}%`
-                        }
-                    })
-                ]),
-                el('div', {
-                    class: 'lc-hero-sub',
-                    text: `${lv.into} / ${lv.need} ${word('xp')} · ${lv.xp} ${word('xp')}`
+                })
+            ]),
+            el('div', {
+                class: 'lc-hero-sub',
+                text: `${lv.into} / ${lv.need} ${word('xp')} · ${lv.xp} ${word('xp')}`
+            }),
+            el('div', {
+                class: 'lc-hero-sub',
+                text: `${l.owned.length} ${word('owned')} · ${word('total')} ${overall}`
+            })
+        ]), el('div', {
+            class: 'lc-bag-radar'
+        }, [
+            el('h3', {
+                class: 'lc-hero-h',
+                text: word('stats')
+            }),
+            radar(l)
+        ]));
+        const tab = (id, icon, name)=>el('button', {
+                class: 'lc-bag-tab',
+                attrs: {
+                    type: 'button',
+                    role: 'tab',
+                    'aria-selected': String(pocket === id),
+                    'data-pocket': id
+                },
+                on: {
+                    click: ()=>{
+                        pocket = id;
+                        render();
+                        body.scrollTop = 0;
+                    }
+                }
+            }, [
+                el('i', {
+                    text: icon
                 }),
-                el('div', {
-                    class: 'lc-hero-sub',
-                    text: `${l.owned.length} ${word('owned')} · ${word('total')} ${overall}`
-                }),
-                el('h3', {
-                    class: 'lc-hero-h',
-                    text: word('sets')
-                }),
-                ...l.bonuses.length ? l.bonuses.map((b)=>el('p', {
-                        class: 'lc-hero-set',
-                        text: `★ ${say(b.name)}  +${b.amount} ${say(STAT_NAMES[b.stat])}`
-                    })) : [
-                    el('p', {
-                        class: 'lc-hero-set',
-                        text: word('noSets')
-                    })
-                ]
-            ])
-        ]), el('h3', {
+                el('span', {
+                    text: name
+                })
+            ]);
+        tabs.replaceChildren(...cards ? [
+            tab('cards', '🃏', word('tabCards'))
+        ] : [], tab('gear', '🛡️', word('tabGear')), tab('places', '🗺️', word('tabPlaces')));
+        body.setAttribute('data-pocket', pocket);
+        if (pocket === 'cards' && cards) {
+            const sh = shelfOf();
+            sh.refresh();
+            body.replaceChildren(sh.el);
+        } else if (pocket === 'places') body.replaceChildren(discoveries());
+        else body.replaceChildren(el('h3', {
             class: 'lc-hero-h',
             text: word('slots')
         }), el('div', {
             class: 'lc-hero-slots'
-        }, slots), el('div', {
-            class: 'lc-hero-cols'
-        }, [
-            el('div', {}, [
-                el('h3', {
-                    class: 'lc-hero-h',
-                    text: word('stats')
-                }),
-                radar(l)
-            ]),
-            el('div', {}, [
-                el('h3', {
-                    class: 'lc-hero-h',
-                    text: word('mastery')
-                }),
-                el('div', {
-                    class: 'lc-hero-bars',
-                    attrs: {
-                        'data-ui': 'hero-mastery'
-                    }
-                }, withSkills.flatMap((m)=>{
-                    const info = strandInfo(m.strand);
-                    const color = DOMAIN_COLOR[info.domain];
-                    return [
-                        el('span', {
-                            text: `${domainInfo(info.domain).icon} ${say(info)}`,
-                            title: `${say(domainInfo(info.domain))} · ${m.learned}/${m.total}`
-                        }),
-                        bar(m.score, color),
-                        el('span', {
-                            class: 'lc-hero-num',
-                            text: String(m.score)
-                        })
-                    ];
-                })),
-                ...bare.length ? [
-                    el('p', {
-                        class: 'lc-hero-sub',
-                        text: bare.map((s)=>say(s)).join(' · ') + ' - ' + word('noSkills')
+        }, slots), el('h3', {
+            class: 'lc-hero-h',
+            text: word('sets')
+        }), ...l.bonuses.length ? l.bonuses.map((b)=>el('p', {
+                class: 'lc-hero-set',
+                text: `★ ${say(b.name)}  +${b.amount} ${say(STAT_NAMES[b.stat])}`
+            })) : [
+            el('p', {
+                class: 'lc-hero-set',
+                text: word('noSets')
+            })
+        ], el('div', {}, [
+            el('h3', {
+                class: 'lc-hero-h',
+                text: word('mastery')
+            }),
+            el('div', {
+                class: 'lc-hero-bars',
+                attrs: {
+                    'data-ui': 'hero-mastery'
+                }
+            }, withSkills.flatMap((m)=>{
+                const info = strandInfo(m.strand);
+                const color = DOMAIN_COLOR[info.domain];
+                return [
+                    el('span', {
+                        text: `${domainInfo(info.domain).icon} ${say(info)}`,
+                        title: `${say(domainInfo(info.domain))} · ${m.learned}/${m.total}`
+                    }),
+                    bar(m.score, color),
+                    el('span', {
+                        class: 'lc-hero-num',
+                        text: String(m.score)
                     })
-                ] : []
-            ])
-        ]), discoveries());
+                ];
+            })),
+            ...bare.length ? [
+                el('p', {
+                    class: 'lc-hero-sub',
+                    text: bare.map((s)=>say(s)).join(' · ') + ' - ' + word('noSkills')
+                })
+            ] : []
+        ]));
         startPortrait(l);
     }
     function startPortrait(l) {
@@ -431,7 +497,14 @@ export function mountHeroPanel(pill, host, hero, learner, found = new Set(), loc
             back.removeAttribute('hidden');
             sync();
         },
+        openCard (skillId) {
+            if (!cards) return api.open();
+            pocket = 'cards';
+            api.open();
+            shelfOf().open(skillId);
+        },
         close () {
+            shelf?.close();
             stopLoop?.();
             stopLoop = null;
             back.setAttribute('hidden', '');
