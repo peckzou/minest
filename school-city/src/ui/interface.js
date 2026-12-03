@@ -1167,6 +1167,7 @@ export function createInterface(host) {
         }
         run.last = cell;
     };
+    let landTo = null;
     let stroke = null;
     const strokeAt = (x, y)=>stroke ? pickCell(view.screenToRay(x, y), stroke.world0, stroke.terrain0) : null;
     const strokeAdd = (cols)=>{
@@ -1206,7 +1207,7 @@ export function createInterface(host) {
         if (!seen) return false;
         const { x: cx, z: cz } = landColumn(seen.pick);
         const brush = heldLength() ?? 1;
-        const levelTo = game.terrain.height[columnIndex(cx, cz)];
+        const levelTo = landTo ?? game.terrain.height[columnIndex(cx, cz)];
         setGhost(null, '');
         game.begin();
         stroke = {
@@ -1854,6 +1855,7 @@ export function createInterface(host) {
             home: ()=>startRecentre(),
             onSync: (fn)=>void syncers.push(fn),
             onUse: (fn)=>void (taker = fn),
+            levelTo: (h)=>void (landTo = h),
             stamp: (edits)=>collector.hand(()=>{
                     game.begin();
                     const n = game.editRun(edits);

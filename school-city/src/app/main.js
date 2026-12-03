@@ -23,6 +23,7 @@ import { mountHeroPanel } from '../ui/school/hero/hero-panel.js';
 import { learnerOfProgress, readProgress, setBonusXpSource } from '../ui/school/progress.js';
 import { placesXp, readPlaces } from '../school/places.js';
 import { decodeTown, encodeTown, isTall, loadTown } from '../world/save.js';
+import { SIZE_X } from '../core/grid.js';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics.js';
 import { setLifeLow } from '../life/quality.js';
 import { createAutosave } from './autosave.js';
@@ -358,8 +359,31 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 const opening = view.getCamera();
+function landView(c) {
+    const h = game.terrain.height;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for(let i = 0; i < h.length; i++){
+        if (h[i] === 0) continue;
+        const x = i % SIZE_X, z = i / SIZE_X | 0;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (z < z0) z0 = z;
+        if (z > z1) z1 = z;
+    }
+    if (x0 === Infinity) return c;
+    const fits = 64 * SIZE_X / 84 * (1.6 / c.zoom), across = Math.max(x1 - x0, z1 - z0) + 1;
+    return {
+        ...c,
+        zoom: across > fits ? c.zoom * fits / across : c.zoom,
+        target: [
+            (x0 + x1 + 1) / 2,
+            c.target[1],
+            (z0 + z1 + 1) / 2
+        ]
+    };
+}
 function homeCamera() {
-    const c = opening;
+    const c = landView(opening);
     const home = window.innerWidth < window.innerHeight ? {
         ...c,
         zoom: Math.max(0.7, c.zoom * Math.min(1, window.innerWidth / window.innerHeight * 1.05))
@@ -572,6 +596,8 @@ if (consoleMode) {
         chooseLanguage,
         look: asked?.look ?? {},
         decor: asked?.decor,
+        hero,
+        places: placesFound,
         air: {
             wind: (x, z)=>signals.wind(x, z),
             night: ()=>signals.time.isNight
