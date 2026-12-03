@@ -934,6 +934,7 @@
   root.__mnHook = {
     scene: function (o) {
       try { var c = makeCtx(o); c.sync(); pending = c; tryBind(); } catch (e) { if (root.console) console.warn('minest closed hook', e); }
+      if (root.MinestClosedLook && c) c.look = root.MinestClosedLook.apply(c, o);   // 77 · visual v2 (closed-look.js)
     },
     current: function () { return ctx; }
   };
