@@ -51,41 +51,110 @@
   }
   window.addEventListener('resize', resize); resize();
 
-  /* ================= lights (bright natural-light interior) ================= */
-  // reflections: a small bright "room" (cream walls, white window strips) baked with PMREM,
-  // so the gilding and the polished floor read as metal and stone instead of flat colour
+  /* ================= lights (Visual v2: low warm morning sun through the east windows) ================= */
+  // reflections: a small "room" baked with PMREM. Visual v2: darker warm walls, a cream vault and hot white window strips,
+  // so the gilding and the polished floor pick up real highlights instead of a flat beige wash.
   (function envMap() {
     const es = new THREE.Scene();
-    const room = new THREE.Mesh(new THREE.BoxGeometry(20, 8, 6), new THREE.MeshBasicMaterial({ color: 0xcfc4ae, side: THREE.BackSide }));
+    const room = new THREE.Mesh(new THREE.BoxGeometry(20, 8, 6), new THREE.MeshBasicMaterial({ color: 0x6e5a40, side: THREE.BackSide }));
     room.position.y = 3; es.add(room);
-    const strip = new THREE.MeshBasicMaterial({ color: 0xffffff }); strip.color.setScalar(2.2);
+    const strip = new THREE.MeshBasicMaterial({ color: 0xfff0d8 }); strip.color.multiplyScalar(5.0);
     for (let i = -4; i <= 4; i++) for (const z of [-2.95, 2.95]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 3), strip); w.position.set(i * 2.2, 4.5, z); w.lookAt(i * 2.2, 4.5, 0); es.add(w); }
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(20, 6), new THREE.MeshBasicMaterial({ color: 0xf6eedc })); top.rotation.x = Math.PI / 2; top.position.y = 6.9; es.add(top);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(20, 6), new THREE.MeshBasicMaterial({ color: 0xd8c8a6 })); top.rotation.x = Math.PI / 2; top.position.y = 6.9; es.add(top);
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(es, 0.02).texture;
     pm.dispose();
   })();
-  const hemi = new THREE.HemisphereLight(0xfff6e2, 0xb9ad96, 0.45);
+  // sky fill is weak and warm-over-brown: the room is lit by the windows, not by an even ambient
+  const hemi = new THREE.HemisphereLight(0xfff0d6, 0x6a5238, 0.12);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.5);
+  // ~4300 K morning sun; same direction as the light shafts in scene.js
+  const sun = new THREE.DirectionalLight(0xffdcae, 4.6);
   sun.position.set(18, 30, 24);
   sun.castShadow = renderer.shadowMap.enabled;
   if (sun.castShadow) {
     sun.shadow.mapSize.set(2048, 2048);
-    const SH = 40;
-    Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 140 });
+    const SH = 32;
+    Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 120 });
     sun.shadow.camera.updateProjectionMatrix();
-    sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   }
   scene.add(sun, sun.target);
-  // soft fill from the window side so the shadows do not go black
-  const fill = new THREE.DirectionalLight(0xeaf0ff, 0.3);
-  fill.position.set(-16, 20, -22);
+  // cool north-sky fill through the opposite windows
+  const fill = new THREE.DirectionalLight(0xc9dcff, 0.45);
+  fill.position.set(-10, 18, -26);
   scene.add(fill);
-  // a gentle warm point light under the dome
-  const domeLight = new THREE.PointLight(0xffe9c0, 0.4, 40, 1.4);
+  // warm bounce under the dome (the sunlit floor lights the vault)
+  const domeLight = new THREE.PointLight(0xffd9a0, 1.1, 30, 1.6);
   domeLight.position.set(0, 9, 0);
   scene.add(domeLight);
+  const bounce = new THREE.HemisphereLight(0x000000, 0xffcf96, 0.08);   // floor -> vault bounce only (sky colour black)
+  scene.add(bounce);
+
+  /* ================= Visual v2: desktop HDR grade pass =================
+   * Scene -> half-float target (MSAA on WebGL2), soft bloom at 1/4 size, then ONE full-screen pass that does
+   * ACES filmic (same fit as three's), white balance, saturation, split toning, contrast, vignette, dither and sRGB.
+   * Phones and ?q=low never build it: they keep the plain renderer path (ACES + sRGB in the renderer). */
+  function makeGrade(renderer, cfg) {
+    const ext = renderer.extensions;
+    if (!renderer.capabilities.isWebGL2 || !ext.has('EXT_color_buffer_float')) return null;
+    const RT = THREE.WebGLMultisampleRenderTarget || THREE.WebGLRenderTarget;
+    const LIN = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    const main = new RT(4, 4, Object.assign({ depthBuffer: true }, LIN)); if (main.samples !== undefined) main.samples = 4;
+    const ba = new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, LIN)), bb = ba.clone();
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene();
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
+    const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const mk = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false });
+    const bright = mk('uniform sampler2D t; uniform float th; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = 0.25 * (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv - vec2(px.x, -px.y)).rgb); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * clamp((l - th) / (l + 0.0001), 0.0, 1.0), 1.0); }',
+      { t: { value: null }, th: { value: cfg.threshold }, px: { value: new THREE.Vector2() } });
+    const blur = mk('uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 s = texture2D(t, vUv).rgb * 0.227;' +
+      ' s += (texture2D(t, vUv + d * 1.3846).rgb + texture2D(t, vUv - d * 1.3846).rgb) * 0.3162; s += (texture2D(t, vUv + d * 3.2308).rgb + texture2D(t, vUv - d * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(s, 1.0); }',
+      { t: { value: null }, d: { value: new THREE.Vector2() } });
+    const comp = mk([
+      'uniform sampler2D t, bl; uniform float exposure, bloom, sat, contrast, vig; uniform vec3 wb, lift, gain; varying vec2 vUv;',
+      'vec3 fit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }',
+      'vec3 aces(vec3 c){ const mat3 I = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));',
+      '  const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327), vec3(-0.53108,1.10813,-0.07276), vec3(-0.07367,-0.00605,1.07602));',
+      '  return clamp(O * fit(I * (c * exposure / 0.6)), 0.0, 1.0); }',
+      'vec3 toS(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)); }',
+      'void main(){',
+      '  vec3 c = texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * bloom;',
+      '  c = toS(aces(c * wb));',
+      '  float L = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+      '  c = mix(vec3(L), c, sat);',
+      '  c = c * gain + lift * (1.0 - c) * (1.0 - L);',
+      '  c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);',
+      '  vec2 q = (vUv - 0.5) * vec2(1.0, 0.82); c *= 1.0 - vig * smoothstep(0.18, 0.62, dot(q, q) * 2.0);',
+      '  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;',
+      '  gl_FragColor = vec4(c, 1.0); }'].join('\n'),
+      { t: { value: null }, bl: { value: null }, exposure: { value: cfg.exposure }, bloom: { value: cfg.bloom }, sat: { value: cfg.sat }, contrast: { value: cfg.contrast },
+        vig: { value: cfg.vig }, wb: { value: new THREE.Vector3().fromArray(cfg.wb) }, lift: { value: new THREE.Vector3().fromArray(cfg.lift) }, gain: { value: new THREE.Vector3().fromArray(cfg.gain) } });
+    const sz = new THREE.Vector2(); let W = 0, H = 0;
+    function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(sc, cam); }
+    renderer.toneMapping = THREE.NoToneMapping;   // ACES is done in comp
+    renderer.info.autoReset = false;
+    return {
+      cfg: comp.uniforms,
+      render(scene, camera) {
+        renderer.info.reset();
+        renderer.getDrawingBufferSize(sz);
+        if (sz.x !== W || sz.y !== H) { W = sz.x; H = sz.y; main.setSize(W, H); ba.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); bb.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); }
+        renderer.setRenderTarget(main); renderer.render(scene, camera);
+        bright.uniforms.t.value = main.texture; bright.uniforms.px.value.set(1.5 / W, 1.5 / H); pass(bright, ba);
+        const w4 = Math.max(1, W >> 2), h4 = Math.max(1, H >> 2);
+        for (const r of [1, 2.5]) {
+          blur.uniforms.t.value = ba.texture; blur.uniforms.d.value.set(r / w4, 0); pass(blur, bb);
+          blur.uniforms.t.value = bb.texture; blur.uniforms.d.value.set(0, r / h4); pass(blur, ba);
+        }
+        comp.uniforms.t.value = main.texture; comp.uniforms.bl.value = ba.texture; pass(comp, null);
+      }
+    };
+  }
+  const grade = (isTouch || qs.get('q') === 'low') ? null : makeGrade(renderer, {
+    exposure: 1.0, bloom: 0.55, threshold: 1.0, sat: 1.08, contrast: 1.07, vig: 0.32,
+    wb: [1.04, 1.0, 0.93], lift: [0.03, 0.018, 0.0], gain: [1.0, 0.985, 0.95]
+  });
 
   /* ================= state ================= */
   let world = null;
@@ -399,7 +468,7 @@
       const cp = camera.position, co = $('coords');
       if (co) co.textContent = 'XYZ ' + cp.x.toFixed(1) + ' ' + cp.y.toFixed(1) + ' ' + cp.z.toFixed(1);
     }
-    renderer.render(scene, camera);
+    if (grade) grade.render(scene, camera); else renderer.render(scene, camera);
   }
 
   /* ================= boot ================= */
