@@ -120,7 +120,9 @@
     if (line.joined) {
       const base = line.from, span = mod(line.fromS - line.backS, base.length), k = span / (line.length - line.joinS);
       const f = s => (mod(s, line.length) - line.joinS) * k, ok = s => f(s) > 1 && f(s) < span - 1;
-      if (!ok(train.s) || !ok(tail) || due(line, f(train.s), span)) return false;
+      // the whole train is off the branch's own track, however short that is
+      const off = train.dir > 0 ? mod(train.s, line.length) - line.joinS : line.length - mod(train.s, line.length);
+      if (!ok(train.s) || !ok(tail) || off <= train.length || due(line, f(train.s), span)) return false;
       return move(train, base, mod(line.backS + f(train.s), base.length));
     }
     for (const j of R.lines) {

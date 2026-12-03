@@ -247,6 +247,8 @@
     if (LAY.additions.lines.length >= MAX_LINES) return '最多自建十二条线';
     LAY.add('line', { pts }); return LAY.save() ? true : '这个浏览器不让保存，新线留不下来';
   }
+  // a loop with a line joined to it keeps its shape: the joined line's ends sit on its rails
+  const hasBranch = add => LAY.additions.lines.some(l => l.nodes && l.nodes[0].on === 'user' + add.id) ? '这条线上接着岔线，先删掉岔线再改它' : null;
   function loopProblem(pts) {
     if (!LAY.validLine(pts)) return '点太挤了：相邻两点至少隔 3 米，整条线至少 8 米见方';
     if (pts.some(p => Math.abs(p[0]) > R.SIZE.x - 4 || Math.abs(p[1]) > R.SIZE.z - 4)) return '有的点太靠边';
@@ -332,7 +334,7 @@
       const bad = joinProblem(nodes, add); if (bad) return bad; add.nodes = orient(nodes); return null;
     }
     const pts = add.pts.map(q => q.slice()); pts[h.i] = [round1(x), round1(z)];
-    const bad = loopProblem(pts); if (bad) return bad; add.pts = pts; return null;
+    const bad = hasBranch(add) || loopProblem(pts); if (bad) return bad; add.pts = pts; return null;
   }
 
   let downAt = null;
@@ -390,7 +392,7 @@
   $('#sel-left').addEventListener('click', () => { if (sel && sel.place) turnModel(sel.place, Math.PI / 8); });
   $('#sel-right').addEventListener('click', () => { if (sel && sel.place) turnModel(sel.place, -Math.PI / 8); });
   $('#sel-point').addEventListener('click', () => {
-    if (!sel || sel.place) return; const add = sel.add, key = add.nodes ? 'nodes' : 'pts', next = add[key].filter((q, i) => i !== sel.i), bad = add.nodes ? joinProblem(next, add) : loopProblem(next);
+    if (!sel || sel.place) return; const add = sel.add, key = add.nodes ? 'nodes' : 'pts', next = add[key].filter((q, i) => i !== sel.i), bad = add.nodes ? joinProblem(next, add) : hasBranch(add) || loopProblem(next);
     if (bad) { hint.textContent = bad + '，这个点删不得。'; return; } add[key] = next; LAY.save(); reopen('这个点删掉了。');
   });
   $('#sel-del').addEventListener('click', () => { if (!sel) return; if (sel.place) { const p = sel.place; select(null); removeModel(p); showHandles(); hint.textContent = '模型已删除。'; return; } LAY.remove(sel.add.id); LAY.save(); reopen('这条线已删除。'); });
