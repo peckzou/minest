@@ -52,6 +52,8 @@
     return bi < 0 ? { d: 99, i: 0 } : { d: Math.sqrt(best), i: bi };
   }
 
+  const FLAT = { sidings: 1, roundhouse: 1, display: 1, museum: 1, coaling: 1, works: 1, pavilion: 1, hotel: 1, signalbox: 1, minirail: 1 };
+  const PADS = LAY.places.concat(LAY.additions.places).filter(p => FLAT[p.type] && isFinite(p.x) && isFinite(p.z)).map(p => ({ x: p.x, z: p.z, r: p.r || 5 }));
   // heights for a line drawn without them: follow the land a little above it, eased along the line
   function withHeights(def) {
     if (def.pts.every(p => p.length > 2)) return def.pts.map(p => [p[0], p[2], p[1]]);
@@ -68,8 +70,6 @@
   function riverDist(x, z) { let best = 1e9; for (let i = 0; i < river.length; i += 2) { const d = (river[i].x - x) ** 2 + (river[i].z - z) ** 2; if (d < best) best = d; } return Math.sqrt(best); }
   const WATER = -0.55;
 
-  const FLAT = { sidings: 1, roundhouse: 1, display: 1, museum: 1, coaling: 1, works: 1, pavilion: 1, hotel: 1, signalbox: 1, minirail: 1 };
-  const PADS = LAY.places.concat(LAY.additions.places).filter(p => FLAT[p.type] && isFinite(p.x) && isFinite(p.z)).map(p => ({ x: p.x, z: p.z, r: p.r || 5 }));
   // land before the railway is cut into it
   function natural0(x, z) {
     let h = 0.12 + fbm(x * 0.09 + 3, z * 0.09 + 7) * 0.5;
