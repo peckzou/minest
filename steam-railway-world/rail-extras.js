@@ -8,7 +8,7 @@
 
   function roads(scene) {
     const g = new T.Group(); g.name = 'Roads'; scene.add(g);
-    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: K.speckle('#a39a88', ['#8f8676', '#b5ac98', '#7f786a'], 64) });
+    const m = window.SteamRailSurface.apply(new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: K.speckle('#a39a88', ['#8f8676', '#b5ac98', '#7f786a'], 64) }), 'gravel', { scale: 0.6, colour: 0.6 });
     R.ROADS.forEach(rd => {
       const S = rd.samples, n = S.length, pos = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx = [];
       for (let i = 0; i < n; i++) {
@@ -20,7 +20,7 @@
       const o = new T.Mesh(geo, m); o.receiveShadow = true; g.add(o);
     });
     // stone road bridge of three arches
-    const b = R.ROAD_BRIDGE, len = b.x1 - b.x0 + 3, sh = new T.Shape(), stone = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: K.stoneTex() }); stone.map.repeat.set(0.6, 0.6);
+    const b = R.ROAD_BRIDGE, len = b.x1 - b.x0 + 3, sh = new T.Shape(), stone = window.SteamRailSurface.apply(new T.MeshStandardMaterial({ color: 0x9a9384, roughness: 0.95 }), 'stone'); stone.color.convertSRGBToLinear();
     sh.moveTo(0, 0.25); sh.quadraticCurveTo(len / 2, 0.75, len, 0.25); sh.lineTo(len, -2.2); sh.lineTo(0, -2.2); sh.closePath();
     const span = (len - 4 * 0.8) / 3; for (let k = 0; k < 3; k++) { const x0 = 0.8 + k * (span + 0.8), h = new T.Path(); h.moveTo(x0, -3); h.lineTo(x0, -0.9); h.absellipse(x0 + span / 2, -0.9, span / 2, 0.95, Math.PI, 0, true); h.lineTo(x0 + span, -3); h.closePath(); sh.holes.push(h); }
     const wall = add(g, new T.ExtrudeGeometry(sh, { depth: 1.7, bevelEnabled: false, curveSegments: 12 }), stone, b.x0 - 1.5, b.y - 0.28, b.z - 0.85); wall.name = 'RoadBridge';
@@ -173,7 +173,7 @@
       if (R.lines.some(l => R.nearest(l, x, z).d < 1.5)) continue;
       list.push([x, H.h, z, shore ? 0.15 + r() * 0.3 : (0.3 + r() * 0.9 * Math.min(1.6, slope)) * (H.h > 11 ? 0.55 : 1), r()]);
     }
-    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), o = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), m, list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), c = new T.Color();
+    const m = window.SteamRailSurface.apply(new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 'rock', { scale: 0.5 }), o = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), m, list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), c = new T.Color();
     list.forEach((t, i) => { q.setFromEuler(e.set(t[4] * 6, t[4] * 17, t[4] * 29)); o.setMatrixAt(i, m4.compose(new T.Vector3(t[0], t[1] + t[3] * 0.1, t[2]), q, new T.Vector3(t[3], t[3] * (0.5 + t[4] * 0.5), t[3] * (0.7 + t[4] * 0.5)))); o.setColorAt(i, c.setHSL(0.09, 0.08 + t[4] * 0.08, t[1] > 12.5 ? 0.82 : 0.42 + t[4] * 0.2).convertSRGBToLinear()); });
     o.castShadow = o.receiveShadow = true; o.name = 'Rocks'; scene.add(o); return list.length;
   }
@@ -217,7 +217,7 @@
   }
   function castle(town, cx, cz, ctx) {
     const g = new T.Group(); g.name = 'Castle'; at(g, cx, cz, -0.3); town.add(g);
-    const st = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: K.stoneTex() }), roof = mat(0x3d4a66, 0.7);
+    const st = window.SteamRailSurface.apply(new T.MeshStandardMaterial({ color: 0x9a9384, roughness: 0.95 }), 'stone'), roof = mat(0x3d4a66, 0.7);
     box(g, 6, 2.6, 5, st, 0, 1.3, 0); box(g, 3, 4.6, 3, st, 0, 2.3, -0.4); cone(g, 2.4, 1.6, roof, 0, 5.4, -0.4).rotation.y = Math.PI / 4;
     for (const [x, z] of [[-3, -2.5], [3, -2.5], [-3, 2.5], [3, 2.5]]) { cyl(g, 0.8, 4, st, x, 2, z); cone(g, 1.0, 1.5, roof, x, 4.75, z); box(g, 0.2, 0.4, 0.04, ctx.glow, x, 3, z + 0.8 * Math.sign(z)); }
     for (let k = -5; k <= 5; k++) for (const z of [-2.55, 2.55]) if (k % 2) box(g, 0.34, 0.34, 0.2, st, k * 0.5, 2.77, z);

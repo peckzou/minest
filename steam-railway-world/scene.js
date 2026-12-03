@@ -23,6 +23,11 @@
   sun.castShadow = true; sun.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
   Object.assign(sun.shadow.camera, { left: -175, right: 175, top: 125, bottom: -125, near: 10, far: 700 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.08;
   scene.add(hemi, sun, sun.target);
+  // the sky is also what polished metal, water and glass reflect
+  const pmrem = new T.PMREMGenerator(renderer), envScene = new T.Scene(), envGeo = new T.SphereGeometry(50, 24, 16), envSky = new T.Mesh(envGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })); envGeo.setAttribute('color', new T.BufferAttribute(new Float32Array(envGeo.attributes.position.count * 3), 3)); envScene.add(envSky);
+  let envRT = null;
+  function reflectSky(m) { const strength = m.env, old = envRT, P = envGeo.attributes.position, C = envGeo.attributes.color, top = new T.Color(m.top).convertSRGBToLinear(), mid = new T.Color(m.mid).convertSRGBToLinear(), low = new T.Color(m.low).convertSRGBToLinear(), gnd = new T.Color(0x4a4a3a).convertSRGBToLinear().multiplyScalar(m.hemi), c = new T.Color();
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 50; if (y > 0.25) c.copy(mid).lerp(top, (y - 0.25) / 0.75); else if (y > 0) c.copy(low).lerp(mid, y / 0.25); else c.copy(low).lerp(gnd, Math.min(1, -y * 4)); C.setXYZ(i, c.r, c.g, c.b); } C.needsUpdate = true; envRT = pmrem.fromScene(envScene, 0.02, 1, 200); scene.environment = envRT.texture; if (old) old.dispose(); scene.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = strength; }); }
 
   // the room: a dark floor and the layout's timber fascia
   const fascia = new T.Group(); scene.add(fascia);
@@ -60,9 +65,9 @@
 
   // light: day, dusk, night
   const MOODS = {
-    day: { label: '白天', top: 0x3f7fc4, mid: 0xa9cbe6, low: 0xdfe6e4, sun: [70, 95, 45], sunCol: 0xfff3dc, sunI: 2.3, hemi: 0.75, hemiSky: 0xdfeaff, fog: 0xc4d4e0, exp: 1.0, win: 0.0, lamp: 0.15, stars: 0, smoke: 0xffffff },
-    dusk: { label: '黄昏', top: 0x2a3566, mid: 0xd0795a, low: 0xf2b06a, sun: [-110, 26, 30], sunCol: 0xffa25a, sunI: 1.9, hemi: 0.42, hemiSky: 0xb7a0c8, fog: 0xc98f72, exp: 1.02, win: 1.5, lamp: 1.6, stars: 0.15, smoke: 0xffd2b0 },
-    night: { label: '夜晚', top: 0x04060f, mid: 0x0c1430, low: 0x1c2644, sun: [60, 80, -50], sunCol: 0x8fa8ff, sunI: 0.5, hemi: 0.22, hemiSky: 0x40508a, fog: 0x0b1020, exp: 1.18, win: 2.6, lamp: 3, stars: 1, smoke: 0x7684a6 }
+    day: { label: '白天', top: 0x3f7fc4, mid: 0xa9cbe6, low: 0xdfe6e4, sun: [70, 95, 45], sunCol: 0xfff3dc, sunI: 2.6, env: 0.6, hemi: 0.75, hemiSky: 0xdfeaff, fog: 0xc4d4e0, exp: 1.0, win: 0.0, lamp: 0.15, stars: 0, smoke: 0xffffff },
+    dusk: { label: '黄昏', top: 0x2a3566, mid: 0xd0795a, low: 0xf2b06a, sun: [-110, 26, 30], sunCol: 0xffa25a, sunI: 2.2, env: 0.7, hemi: 0.42, hemiSky: 0xb7a0c8, fog: 0xc98f72, exp: 1.02, win: 1.5, lamp: 1.6, stars: 0.15, smoke: 0xffd2b0 },
+    night: { label: '夜晚', top: 0x04060f, mid: 0x0c1430, low: 0x1c2644, sun: [60, 80, -50], sunCol: 0x8fa8ff, sunI: 0.5, env: 0.9, hemi: 0.22, hemiSky: 0x40508a, fog: 0x0b1020, exp: 1.18, win: 2.6, lamp: 3, stars: 1, smoke: 0x7684a6 }
   };
   const order = ['day', 'dusk', 'night']; let mood = params.get('light') in MOODS ? params.get('light') : 'day';
   const townLights = []; town.lights.slice(0, small ? 6 : 14).forEach(p => { const l = new T.PointLight(0xffc46b, 0, 9, 2); l.position.set(p[0], p[1] + 0.1, p[2]); scene.add(l); townLights.push(l); });
@@ -70,7 +75,7 @@
     mood = id; const m = MOODS[id];
     skyU.top.value.set(m.top); skyU.mid.value.set(m.mid); skyU.low.value.set(m.low); skyU.sunCol.value.set(m.sunCol).multiplyScalar(id === 'night' ? 0.5 : 1); skyU.stars.value = m.stars;
     sun.position.set(m.sun[0] * 2.4, m.sun[1] * 2.4, m.sun[2] * 2.4); skyU.sunDir.value.copy(sun.position).normalize(); sun.color.set(m.sunCol); sun.intensity = m.sunI;
-    hemi.intensity = m.hemi; hemi.color.set(m.hemiSky); scene.fog.color.set(m.fog); renderer.toneMappingExposure = m.exp;
+    hemi.intensity = m.hemi * 0.45; hemi.color.set(m.hemiSky); reflectSky(m); scene.fog.color.set(m.fog); renderer.toneMappingExposure = m.exp;
     town.glow.emissiveIntensity = m.win; town.lamp.emissiveIntensity = m.lamp; townLights.forEach(l => { l.intensity = id === 'day' ? 0 : id === 'dusk' ? 0.9 : 1.6; });
     trains.forEach(t => { t.lamp.intensity = id === 'day' ? 0 : id === 'dusk' ? 1.2 : 2.4; t.fire.intensity = id === 'day' ? 0 : 1.2; });
     smokeU.tint.value.set(m.smoke); land.water.material.color.set(id === 'night' ? 0x02060c : id === 'dusk' ? 0x1c2a36 : 0x1d4a55);

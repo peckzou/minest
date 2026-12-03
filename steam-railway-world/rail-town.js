@@ -147,11 +147,15 @@
       (r() < 0.25 + hi * 0.6 ? pines : rounds).push([x, H.h, z, 0.55 + r() * 0.5, r()]);
     }
     const g = new T.Group(); g.name = 'Trees'; scene.add(g);
+    // foliage keeps a rounded, uneven outline and smooth shading, so a crown reads as leaves rather than a moulded solid
+    const soften = (geo, f) => { const P = geo.attributes.position, Nn = geo.attributes.normal, p = new T.Vector3(), n = new T.Vector3(); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); f(p, n); P.setXYZ(i, p.x, p.y, p.z); Nn.setXYZ(i, n.x, n.y, n.z); } return geo; };
     const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
     const inst = (geo, m, list, f) => { const o = new T.InstancedMesh(geo, m, list.length); list.forEach((t, i) => { f(t); q.setFromAxisAngle(UP, t[4] * 6.28); o.setMatrixAt(i, m4.compose(v, q, s)); if (m.userData.tint) o.setColorAt(i, c.setHSL(m.userData.tint[0] + (t[4] - 0.5) * m.userData.tint[3], m.userData.tint[1], m.userData.tint[2] + (t[4] - 0.5) * 0.1).convertSRGBToLinear()); }); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
-    const trunk = new T.MeshStandardMaterial({ color: 0x140d08, roughness: 1 }), pineM = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }), leafM = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true });
-    pineM.userData.tint = [0.38, 0.38, 0.2, 0.05]; leafM.userData.tint = [0.27, 0.42, 0.3, 0.12];
-    const coneG = new T.ConeGeometry(1, 1, 7), blob = new T.IcosahedronGeometry(1, 1), tr = new T.CylinderGeometry(0.6, 1, 1, 5);
+    const SF = window.SteamRailSurface, trunk = SF.apply(new T.MeshStandardMaterial({ color: 0x2a1c12, roughness: 1 }), 'wood', { scale: 0.4 }), pineM = SF.apply(new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'leaf', { scale: 0.7, bump: 1.3, macro: 0.5 }), leafM = SF.apply(new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'leaf', { bump: 1.2, macro: 0.5 });
+    pineM.userData.tint = [0.36, 0.3, 0.2, 0.06]; leafM.userData.tint = [0.26, 0.34, 0.3, 0.14];
+    const coneG = soften(new T.ConeGeometry(1, 1, 8, 2), (p, n) => { const a = Math.atan2(p.z, p.x), k = 1 + 0.16 * Math.sin(a * 5 + p.y * 9) + 0.1 * Math.sin(a * 11 + 2); p.x *= k; p.z *= k; p.y -= 0.12 * Math.hypot(p.x, p.z) * (0.6 + 0.4 * Math.sin(a * 7)); n.set(p.x, 0.55, p.z).normalize(); });
+    const blob = soften(new T.IcosahedronGeometry(1, 1), (p, n) => { const k = 1 + 0.2 * Math.sin(p.x * 4.1 + p.y * 2.3) * Math.sin(p.z * 3.7 + 1.3) + 0.12 * Math.sin(p.y * 7 + p.x * 5); n.copy(p).normalize(); p.multiplyScalar(k); n.lerp(p.clone().normalize(), 0.3).normalize(); });
+    const tr = new T.CylinderGeometry(0.6, 1, 1, 7);
     inst(tr, trunk, pines, t => { v.set(t[0], t[1] + 0.3 * t[3], t[2]); s.set(0.09 * t[3], 0.7 * t[3], 0.09 * t[3]); });
     [[0.62, 1.2, 0.95], [0.48, 1.05, 1.6], [0.32, 0.9, 2.2]].forEach(L => inst(coneG, pineM, pines, t => { v.set(t[0], t[1] + L[2] * t[3], t[2]); s.set(L[0] * t[3], L[1] * t[3], L[0] * t[3]); }));
     inst(tr, trunk, rounds, t => { v.set(t[0], t[1] + 0.4 * t[3], t[2]); s.set(0.1 * t[3], 0.9 * t[3], 0.1 * t[3]); });

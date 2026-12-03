@@ -1,11 +1,11 @@
 // Land, water, track, tunnels and bridges of the steam railway.
 (function () {
   'use strict';
-  const T = window.THREE, R = window.SteamRail;
+  const T = window.THREE, R = window.SteamRail, S = window.SteamRailSurface;
   const mats = new Map();
   function mat(color, rough = 0.85, metal = 0, extra) {
     const key = color + '|' + rough + '|' + metal + '|' + (extra ? JSON.stringify(extra) : '');
-    if (!mats.has(key)) { const m = new T.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal }, extra)); m.color.convertSRGBToLinear(); if (extra && extra.emissive) m.emissive.convertSRGBToLinear(); mats.set(key, m); }
+    if (!mats.has(key)) { const m = new T.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal }, extra)); m.color.convertSRGBToLinear(); if (extra && extra.emissive) m.emissive.convertSRGBToLinear(); const kind = S.guess(color, rough, metal, extra); if (kind) S.apply(m, kind, metal >= 0.8 ? { colour: 0.5, macro: 0.3 } : null); mats.set(key, m); }
     return mats.get(key);
   }
   function add(parent, geo, m, x = 0, y = 0, z = 0) { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
@@ -97,7 +97,7 @@
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const uvs = new Float32Array(nx * nz * 2); for (let k = 0; k < nx * nz; k++) { uvs[k * 2] = pos[k * 3] * 0.5; uvs[k * 2 + 1] = pos[k * 3 + 2] * 0.5; }
     g.setAttribute('uv', new T.BufferAttribute(uvs, 2));
-    const land = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, map: speckle('#e9e9e4', ['#ffffff', '#d2d4c8', '#c4c8b4', '#f4f1e6']) }));
+    const land = new T.Mesh(g, S.apply(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, map: speckle('#e9e9e4', ['#ffffff', '#d2d4c8', '#c4c8b4', '#f4f1e6']) }), 'grass', { macro: 0.4 }));
     land.receiveShadow = true; land.castShadow = true; land.name = 'Land';
     scene.add(land);
     // the cut edge of the scenery, like the plaster profile of a model layout
@@ -106,7 +106,7 @@
     const P = k => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
     side(i => P((nz - 1) * nx + i), nx); side(i => P(nx - 1 - i), nx); side(i => P(i * nx), nz); side(i => P((nz - 1 - i) * nx + nx - 1), nz);
     const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute(edge, 3)); eg.setAttribute('color', new T.Float32BufferAttribute(ecol, 3)); eg.setIndex(eidx); eg.computeVertexNormals();
-    scene.add(new T.Mesh(eg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })));
+    scene.add(new T.Mesh(eg, S.apply(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide }), 'rock', { scale: 0.6 })));
     // water
     const ripple = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#7f7fff'; x.fillRect(0, 0, w, h); const r = R.rng(4); for (let i = 0; i < 260; i++) { const px = r() * w, py = r() * h, l = 10 + r() * 30; const gr = x.createLinearGradient(px, py - 3, px, py + 3); gr.addColorStop(0, '#6f86ff'); gr.addColorStop(1, '#8f78ff'); x.fillStyle = gr; x.fillRect(px, py, l, 3); } }, [26, 16]);
     ripple.encoding = T.LinearEncoding;
@@ -117,10 +117,10 @@
 
   function buildTrack(scene, quality) {
     const g = new T.Group(); g.name = 'Track'; scene.add(g);
-    const ballast = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: speckle('#8f8a82', ['#6e6a63', '#a8a299', '#5d5953', '#b9b2a6'], 64) });
+    const ballast = S.apply(new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: speckle('#8f8a82', ['#6e6a63', '#a8a299', '#5d5953', '#b9b2a6'], 64) }), 'gravel', { scale: 0.5 });
     ballast.map.repeat.set(2, 2);
     const rail = mat(0xb9bcc0, 0.32, 0.9), centre = mat(0x2a2a2c, 0.5, 0.7), tie = mat(0x4a3526, 0.9);
-    const stone = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: stoneTex() }); stone.map.repeat.set(0.6, 0.6);
+    const stone = S.apply(new T.MeshStandardMaterial({ color: 0x9a9384, roughness: 0.95 }), 'stone'); stone.color.convertSRGBToLinear();
     const dark = new T.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 1, side: T.DoubleSide });
     const railProfile = o => [[o - 0.03, -0.09], [o - 0.03, 0], [o + 0.03, 0], [o + 0.03, -0.09]];
     R.lines.forEach(line => {
