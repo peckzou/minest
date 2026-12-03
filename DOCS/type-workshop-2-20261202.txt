@@ -1,0 +1,54 @@
+Type Workshop 2.0 — tests and notes (2026-12-02)
+
+What 2.0 is
+  A page of its own: type3d/workshop-2.html. 1.0 (type3d/workshop.html) is left exactly as it was.
+  Three workspaces over one Item-making state, chosen by ?ws=wood|tech|holo (else the one last chosen, kept in
+  localStorage "minest.typeWorkshop2.ws"; else tech). A switch reloads the page.
+    wood  the craftsman's wooden bench
+    tech  the metal-and-machine room
+    holo  the pure digital holographic console
+  Every making step is an object that is operated: material (drag the library, pull the lever), typeface (drag the
+  blocks, pull the lever), colour (touch a well on the palette), then the craft's own machine.
+
+The 2.0 files (1.0's files are loaded as they are, never edited)
+  type3d/workshop-2.html             the page, the wood and tech benches
+  type3d/toolkits-2.js               the tool wall and the cart; DOCK, dockStages, slotOf (built on toolkits.js)
+  type3d/craft-setup-2.js            material / typeface / colour; FONT_FACES, materialsFor, newSetup, advanceSetup
+  type3d/holo-console-2.js           the holo console; HOLO_CONTROLS, HOLO_CRAFTS, radialPose
+  type3d/gallery-bay-2.js            the gallery bay of the tech room
+  type3d/westworld-print-room-2.js   the print room
+
+The test: tests/type-workshop/workshop-2.test.cjs
+  Run from the repo root: node tests/type-workshop/workshop-2.test.cjs
+  (the blueprint's loop over tests/*/*.test.cjs picks it up). No dependencies, no browser: it imports the three
+  modules' pure exports and reads the two pages as text.
+
+  dockStages(a, b)
+    - a whole docking (0 → 1) says seat, tool 0..3, clamp, lock, once each and in that order
+    - a stage is said when its mark is reached and not again on the next frame; no movement says nothing
+    - the same seven stages come out whatever the frame rate (1 to 1000 even frames, 50 runs of uneven ones)
+    - the marks in DOCK rise, and the lock is at 1
+    - every tray in KITS has four tools, one docking stage each
+  newSetup(mode) / advanceSetup(s)
+    - a new setup starts at step 0 with the craft's first material, the first typeface, no colour, not ready
+    - every one of the 14 crafts has a library of at least two different materials with a name and a colour;
+      an unknown material or typeface falls back to the first; an unknown craft gets the general library
+    - three advances: steps 1, 2, 3, ready only after the third; further advances change nothing
+    - advancing changes the step, not what was chosen; two setups do not share state
+  HOLO_CONTROLS / radialPose(i, n, r)
+    - the six controls, material → typeface → colour before fabricate
+    - the console offers exactly the 14 crafts the tool wall has trays for
+    - poses are on the ring of radius r, evenly spaced, start at the far side (z = -r), never two in one place,
+      centred on the console; r is 1 unless given
+  1.0 unchanged
+    - type3d/workshop.html has the git blob id it had when 2.0 was branched (ce3e777c…, the same as on main);
+      any edit to it fails the test. If 1.0 is ever changed on purpose, the id in the test goes with that change.
+    - 1.0 loads none of the -2 files and does not read 2.0's setting
+    - 2.0 loads installToolkits / installCraftSetup / installHoloConsole from the -2 modules, names the three
+      workspaces wood, tech, holo and reads ?ws=
+
+Not covered
+  - Nothing is rendered: the three rooms' look, the drag / lever / palette handling inside installCraftSetup,
+    the console's picking and the workspace switch are not exercised here (they need a browser and WebGL).
+  - gallery-bay-2.js and westworld-print-room-2.js have no pure exports tested here.
+  - No Duo layout, no real device.
