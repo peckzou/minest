@@ -379,6 +379,7 @@ body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{di
 body.hud-off #wsSwitch{display:none!important}
 #flow{left:auto;right:max(12px,env(safe-area-inset-right));justify-content:flex-end;align-items:flex-end;padding:0;max-width:calc(100vw - 24px)}
 #flow[data-phase=type],#flow[data-phase=gallery]{max-width:calc(100vw - 118px)}
+@media (max-width:560px){#flow button,#flow button.wide{min-width:0}}
 #walkPad{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));bottom:calc(max(126px,calc(env(safe-area-inset-bottom) + 102px)) + var(--tkbh,0px));pointer-events:none}
 #walkPad[hidden],#walkPad [hidden]{display:none!important}
 #standBtn{pointer-events:auto;box-sizing:border-box;width:84px;height:92px;border-radius:13px;border:1.5px solid #b89154;background:linear-gradient(#3a2618,#1c120b);color:#f3e6cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
@@ -4711,15 +4712,15 @@ function standUp() {
 }
 $('standBtn').addEventListener('click', e => { e.currentTarget.blur(); standUp(); });
 {
-  const st = $('stick'), R = 36; let id = null, vx = 0, vy = 0, timer = 0;
+  const st = $('stick'), R = 36; let id = null, vx = 0, vy = 0, timer = 0, fx = 0, fz = -1;      // fx, fz: the way the camera faced when the stick was taken (first person turns with him)
   const step = () => { if (Math.hypot(vx, vy) < 0.25 || !(flow.phase === 'gallery' && flow.roam)) return;
-    const p = hero.root.position; let fx = cam.look.x - camera.position.x, fz = cam.look.z - camera.position.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    const p = hero.root.position;
     const dx = -fz * vx + fx * -vy, dz = fx * vx + fz * -vy;      // as seen on the screen, like the arrow keys
     walkTo(p.x + dx * 1.1, p.z + dz * 1.1) || walkTo(p.x + dx * 0.5, p.z + dz * 0.5); };
   const move = e => { const r = st.getBoundingClientRect(); let x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; const l = Math.hypot(x, y); if (l > R) { x *= R / l; y *= R / l; }
     vx = x / R; vy = y / R; st.style.setProperty('--x', x + 'px'); st.style.setProperty('--y', y + 'px'); };
-  const end = () => { id = null; vx = vy = 0; clearInterval(timer); st.classList.remove('held'); st.style.setProperty('--x', '0px'); st.style.setProperty('--y', '0px'); };
-  st.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { st.setPointerCapture(id); } catch (err) { /* synthetic pointer */ } st.classList.add('held'); move(e); step(); clearInterval(timer); timer = setInterval(step, 220); });
+  const end = () => { id = null; vx = vy = 0; clearInterval(timer); if (flow.phase === 'gallery' && flow.roam && path.length && path.every(g => typeof g !== 'function')) { path = []; hero.goTo(hero.root.position.x, hero.root.position.z, hero.root.rotation.y, false); } st.classList.remove('held'); st.style.setProperty('--x', '0px'); st.style.setProperty('--y', '0px'); };
+  st.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { st.setPointerCapture(id); } catch (err) { /* synthetic pointer */ } st.classList.add('held'); fx = cam.look.x - camera.position.x; fz = cam.look.z - camera.position.z; { const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl; } move(e); step(); clearInterval(timer); timer = setInterval(step, 220); });
   st.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, e => { if (e.pointerId === id) end(); });
 }
