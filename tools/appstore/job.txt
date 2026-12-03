@@ -1,1 +1,1 @@
---lang zh --scale 3 --only 7-pet
+--lang both --scale 3 --only 4-board,2-world
