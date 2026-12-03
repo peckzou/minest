@@ -416,6 +416,7 @@ export function installHoloConsole(ctx) {
       else if (G.moved) dragEnd(G); else if (e.type === 'pointerup') tap(G.u, true);
     };
     window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
+    window.addEventListener('dblclick', e => { if (state.active && hov && e.target === dom) e.stopPropagation(); }, true);      // quick strikes on a control are not the page's view reset
     // the wheel over the Item sizes the Item itself; anywhere else it is the page's zoom of the whole console
     window.addEventListener('wheel', e => { if (!state.active || !hov || hov.type !== 'item' || e.target !== dom) return; e.preventDefault(); e.stopPropagation(); zoomT = clamp(zoomT * Math.exp(-e.deltaY * 0.0015), 0.55, 2.4); }, { capture: true, passive: false });
   }
@@ -573,7 +574,7 @@ export function installHoloConsole(ctx) {
     if (!spin.held) { spin.yaw += spin.vel * dt; spin.vel *= Math.exp(-dt * 1.6); if (Math.abs(spin.vel) < 0.15) spin.yaw += (Math.round(spin.yaw / TAU) * TAU - spin.yaw) * ease(dt * 2.2); }
     const fabA = st.fab ? 1 : 0; update.fab = (update.fab || 0) + (fabA - (update.fab || 0)) * ease(dt * 5); const F = update.fab;
     item.rotation.y = spin.yaw + E * -0.72 + Math.sin(time * 0.5) * 0.12 * motion * (1 - E); item.rotation.x = E * 0.1;
-    zoomK += (zoomT - zoomK) * ease(dt * 10); item.position.x = Math.sin(time * 70) * 0.008 * Math.max(CG, act * 0.6) * motion; item.visible = hideK < 0.97; item.scale.setScalar(Math.max(0.001, boot(0.05) * (1 + state.pulse * 0.06) * (1 - hideK) * (1 - liftK * 0.2) * zoomK)); item.position.y = liftK * 0.62 - hideK * 0.5; itemHit.position.y = item.position.y;
+    zoomK += (zoomT - zoomK) * ease(dt * 10); itemHit.scale.setScalar(zoomK); item.position.x = Math.sin(time * 70) * 0.008 * Math.max(CG, act * 0.6) * motion; item.visible = hideK < 0.97; item.scale.setScalar(Math.max(0.001, boot(0.05) * (1 + state.pulse * 0.06) * (1 - hideK) * (1 - liftK * 0.2) * zoomK)); item.position.y = liftK * 0.62 - hideK * 0.5; itemHit.position.y = item.position.y;
     layers.forEach((L, i) => {
       L.g.position.z = (i - 2) * (0.012 + E * 0.4) + Math.sin(time * 1.1 + i) * 0.012 * E * motion;
       if (L.face) { const e = fx.t < 1 && !reduce ? 1 - Math.pow(1 - fx.t, 3) : 1; L.face.scale.set(fx.kind === 'material' && i === 1 ? Math.max(0.001, e) : 1, fx.kind === 'font' && i >= 2 ? Math.max(0.001, e) : 1, 1); if (fx.kind === 'color' && i === 3) L.face.scale.setScalar(1 + (1 - e) * 0.4); }      // the injected choice is written in: wiped, unfolded, flooded
