@@ -7,6 +7,14 @@ import { getKind } from './activities/index.js';
 import { RARITY_INFO, SLOT_INFO, STAT_NAMES } from '../../school/gear.js';
 import { learned, learnOutcome, markDone, gearForSkill, readProgress, recordMiss, schoolMastery, schoolProgress, totalProgress, writeProgress } from './progress.js';
 import { say, word } from './hero/labels.js';
+import { readJourney, writeJourney, record, conceptLevels } from '../../school/journey.js';
+import { openSkillScreen, pips } from './journey/skill-screen.js';
+import { growthView } from './journey/growth.js';
+import { compassView } from './journey/skill-compass.js';
+import { starsAll, starsOf } from '../../school/skill-system.js';
+import { frameworkOf } from '../../school/framework.js';
+import { artElement, play as playArt, stillAt } from './cards/art.js';
+import { colorOf } from './cards/skill-card.js';
 if (typeof document !== 'undefined') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL("./school-panel.css", import.meta.url).href }));
 const LABELS = {
     open: {
@@ -92,6 +100,14 @@ const LABELS = {
     licence: {
         zh: 'MIT 许可声明',
         en: 'MIT licence'
+    },
+    growth: {
+        zh: '成长',
+        en: 'Growth'
+    },
+    compass: {
+        zh: '罗盘',
+        en: 'Compass'
     }
 };
 const panelLang = ()=>currentLang() === 'zh' ? 'zh' : 'en';
@@ -128,7 +144,15 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
     const stopAll = ()=>{
         for (const m of active)m.destroy();
         active.clear();
+        closeScreen();
+        stopGrowth?.();
+        stopGrowth = null;
     };
+    const journeyStore = storage();
+    const journey = readJourney(journeyStore);
+    const saveJourney = ()=>writeJourney(journeyStore, journey);
+    let screen = null;
+    let stopGrowth = null;
     const body = el('div', {
         class: 'lc-school-body',
         attrs: {
@@ -305,32 +329,121 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         heading.textContent = `${s.icon} ${schoolName(s)}`;
         sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
         upBtn.removeAttribute('hidden');
-        body.replaceChildren(...whereRow(s), el('p', {
-            class: 'lc-school-build',
-            text: panelLang() === 'zh' ? `${label('build')}：${s.build}` : `${label('build')}: ${tr(s.build, 'en')}`
-        }), ...s.skills.length ? s.skills.map((k)=>skillCard(s, k)) : [
+        const concepts = conceptLevels(journey);
+        const starMap = starsAll(journey);
+        const nextUp = s.skills.find((k)=>!learned(answers, k));
+        const path = el('ol', {
+            class: 'lc-sk-path',
+            attrs: {
+                'data-school-path': s.id,
+                style: `--school-color:${s.color}`
+            }
+        }, s.skills.map((k, i)=>{
+            const got = learned(answers, k);
+            const gear = gearForSkill(k);
+            const lv = concepts.get(k.id) ?? 0;
+            return el('li', {
+                class: 'lc-sk-stop',
+                attrs: {
+                    style: `--i:${i}`
+                }
+            }, [
+                el('button', {
+                    class: 'lc-sk-node',
+                    attrs: {
+                        type: 'button',
+                        'data-skill': k.id,
+                        'data-learned': got ? '1' : '0',
+                        'data-next': k === nextUp ? '1' : '0',
+                        'aria-label': `${i + 1}. ${tr(k.name, panelLang())}${got ? ' ✓' : ''}`,
+                        title: tr(k.name, panelLang())
+                    },
+                    on: {
+                        click: ()=>openSkill(s, k),
+                        pointerenter: (e)=>playArt(e.currentTarget.querySelector('.lc-sk-node-art')),
+                        pointerleave: (e)=>stillAt(e.currentTarget.querySelector('.lc-sk-node-art'))
+                    }
+                }, [
+                    el('span', {
+                        class: 'lc-sk-node-num',
+                        text: String(i + 1)
+                    }),
+                    artElement(k, colorOf(frameworkOf(k.id)), panelLang(), 'lc-sk-node-art'),
+                    el('span', {
+                        class: 'lc-sk-node-gear',
+                        attrs: {
+                            'data-got': got ? '1' : '0',
+                            style: `--rarity:${RARITY_INFO[gear.rarity].color}`,
+                            title: `${say(gear.name)} · ${say(RARITY_INFO[gear.rarity])} · +${gear.power} ${say(STAT_NAMES[gear.stat])}`
+                        },
+                        text: gear.icon
+                    }),
+                    ...got ? [
+                        el('span', {
+                            class: 'lc-sk-node-check',
+                            text: '✓',
+                            attrs: {
+                                'aria-hidden': 'true'
+                            }
+                        })
+                    ] : []
+                ]),
+                el('span', {
+                    class: 'lc-sk-node-name',
+                    text: tr(k.name, panelLang())
+                }),
+                el('span', {
+                    class: 'lc-sk-node-stars',
+                    attrs: {
+                        'data-stars': String(starsOf(starMap, k.id, got)),
+                        'aria-label': `${starsOf(starMap, k.id, got)}/3 ★`
+                    },
+                    text: '★'.repeat(starsOf(starMap, k.id, got)) + '☆'.repeat(3 - starsOf(starMap, k.id, got))
+                }),
+                pips(lv)
+            ]);
+        }));
+        body.replaceChildren(...whereRow(s), ...s.skills.length ? [
+            path
+        ] : [
             el('p', {
                 class: 'lc-school-say',
                 text: label('none')
             })
-        ]);
+        ], el('details', {
+            class: 'lc-school-build'
+        }, [
+            el('summary', {
+                text: `🏗 ${label('build')}`
+            }),
+            el('p', {
+                text: panelLang() === 'zh' ? s.build : tr(s.build, 'en')
+            })
+        ]));
         body.scrollTop = 0;
     }
     function whereRow(s) {
         const slot = slotOf(s);
         if (!slot) return [];
         const c = centerOf(slot);
-        const row = el('p', {
+        const row = el('div', {
             class: 'lc-school-where',
             attrs: {
                 'data-school-where': s.id
-            },
-            text: `${label('where')} (${slot.x}, ${slot.z})`
-        });
+            }
+        }, [
+            el('span', {
+                class: 'lc-school-coords',
+                text: `📍 (${slot.x}, ${slot.z})`,
+                attrs: {
+                    title: label('where')
+                }
+            })
+        ]);
         if (locateOn) {
-            row.append(' ', el('button', {
+            row.append(el('button', {
                 class: 'lc-btn lc-school-locate',
-                text: label('locate'),
+                text: `🗺 ${label('locate')}`,
                 attrs: {
                     type: 'button',
                     'data-school': 'locate'
@@ -341,7 +454,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
             }));
         }
         if (hooks) {
-            row.append(' ', el('button', {
+            row.append(el('button', {
                 class: 'lc-btn lc-school-locate lc-school-go',
                 text: `🧒 ${word('goSchool')}`,
                 attrs: {
@@ -358,141 +471,100 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         ];
     }
     let peeking = false;
-    function playUnlock(outcome, card) {
-        const r = card.getBoundingClientRect();
-        const from = {
-            x: r.left + Math.min(r.width / 2, 160),
-            y: r.top + 24
+    function playUnlock(outcome, from, onEnd) {
+        const r = from.getBoundingClientRect();
+        const at = {
+            x: r.left + r.width / 2,
+            y: r.top + Math.min(r.height / 2, 120)
         };
+        let ended = false;
         const end = ()=>{
-            if (!peeking) return;
+            if (ended) return;
+            ended = true;
             peeking = false;
             back.classList.remove('lc-school-peek');
+            syncOpen();
+            onEnd();
         };
         peeking = true;
         back.classList.add('lc-school-peek');
+        syncOpen();
         const guard = setTimeout(end, 12000);
-        hooks?.learned(outcome, from, ()=>{
+        hooks?.learned(outcome, at, ()=>{
             clearTimeout(guard);
             end();
         });
     }
-    function skillCard(s, k) {
-        const title = ()=>`${k.icon} ${tr(k.name, panelLang())}${learned(answers, k) ? '  ✓ ' + label('learned') : ''}`;
-        const heading3 = el('h3', {
-            text: title()
-        });
-        const host = el('div', {
-            class: 'lc-act-host',
-            attrs: {
-                'data-act-host': k.id
-            }
-        });
-        const said = el('div', {
-            class: 'lc-school-say',
-            attrs: {
-                'aria-live': 'polite'
-            }
-        });
-        let current = null;
-        const gear = gearForSkill(k);
-        const chip = el('div', {
-            class: 'lc-school-gear',
-            attrs: {
-                'data-gear': k.id,
-                'data-got': learned(answers, k) ? '1' : '0',
-                style: `--rarity:${RARITY_INFO[gear.rarity].color}`
-            }
-        }, [
-            el('span', {
-                text: gear.icon
-            }),
-            el('span', {
-                text: `${learned(answers, k) ? word('gearOf') : word('unlocks')}: ${say(gear.name)}`
-            }),
-            el('span', {
-                class: 'lc-school-gear-stat',
-                text: `${say(RARITY_INFO[gear.rarity])} · ${say(SLOT_INFO[gear.slot])} · +${gear.power} ${say(STAT_NAMES[gear.stat])}`
-            })
-        ]);
-        const card = el('section', {
-            class: 'lc-school-skill',
-            attrs: {
-                'data-skill': k.id,
-                'data-learned': learned(answers, k) ? '1' : '0',
-                style: `--school-color:${s.color}`
-            }
-        }, [
-            heading3,
-            chip,
-            el('p', {
-                class: 'lc-school-lesson',
-                text: tr(k.lesson, panelLang())
-            }),
-            host
-        ]);
-        const go = el('button', {
-            class: 'lc-btn lc-act-go',
-            text: label(learned(answers, k) ? 'replay' : 'start'),
-            attrs: {
-                type: 'button',
-                'data-act': 'go'
+    function openSkill(s, k) {
+        closeScreen();
+        screen = openSkillScreen(back, s, k, {
+            lang: panelLang,
+            journey,
+            save: saveJourney,
+            isLearned: (x)=>learned(answers, x),
+            onMiss: (x)=>{
+                recordMiss(answers, x);
+                save();
             },
-            on: {
-                click: ()=>play()
+            onWin: (x, from, ready)=>{
+                const outcome = learnOutcome(answers, x, hooks?.bonusXp?.() ?? 0);
+                markDone(answers, x);
+                save();
+                api.story.changed?.();
+                if (outcome.fresh && hooks) playUnlock(outcome, from, ready);
+                else ready();
+            },
+            open: (x)=>openSkill(s, x),
+            extra: (x)=>api.story.extra?.(x) ?? null,
+            openAny: (school, skill)=>openSkill(school, skill),
+            compass: (x)=>{
+                closeScreen();
+                showCompass(x.id);
+            },
+            seeCard: (x)=>api.story.card?.(x),
+            exit: ()=>{
+                closeScreen();
+                showSchool(s);
+                body.querySelector(`[data-skill="${k.id}"]`)?.focus({
+                    preventScroll: false
+                });
             }
         });
-        card.append(el('div', {
-            class: 'lc-act-bar'
-        }, [
-            go,
-            said
-        ]));
-        function play() {
-            if (current) {
-                current.destroy();
-                active.delete(current);
-                current = null;
-            }
-            host.replaceChildren();
-            said.textContent = '';
-            const kind = getKind(k.activity.kind);
-            if (!kind) {
-                said.textContent = label('unknown') + k.activity.kind;
-                return;
-            }
-            try {
-                current = kind.mount(host, k.activity, {
-                    lang: panelLang(),
-                    reduceMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
-                    onMiss: ()=>{
-                        recordMiss(answers, k);
-                        save();
-                    },
-                    onDone: ()=>{
-                        const outcome = learnOutcome(answers, k, hooks?.bonusXp?.() ?? 0);
-                        markDone(answers, k);
-                        save();
-                        card.setAttribute('data-learned', '1');
-                        heading3.textContent = title();
-                        said.textContent = label('right');
-                        go.textContent = label('replay');
-                        chip.setAttribute('data-got', '1');
-                        chip.children[1].textContent = `${word('gearOf')}: ${say(gear.name)}`;
-                        if (outcome.fresh) {
-                            chip.setAttribute('data-new', '1');
-                            if (hooks) playUnlock(outcome, card);
-                        }
-                    }
-                });
-                active.add(current);
-                go.textContent = label('replay');
-            } catch (e) {
-                host.replaceChildren();
-                said.textContent = label('unknown') + (e instanceof Error ? e.message : k.activity.kind);
-            }
-        }
-        return card;
+        back.setAttribute('data-screen', 'skill');
+    }
+    function closeScreen() {
+        screen?.destroy();
+        screen = null;
+        back.removeAttribute('data-screen');
+    }
+    function showCompass(focus) {
+        stopAll();
+        const c = compassView({
+            lang: panelLang(),
+            journey,
+            learned: (id)=>answers[id]?.done === true,
+            play: (school, skill)=>openSkill(school, skill),
+            navigate: (school, skill)=>{
+                api.close();
+                api.story.navigate?.(school, skill);
+            },
+            focus
+        });
+        heading.textContent = c.title;
+        sub.textContent = c.sub;
+        upBtn.removeAttribute('hidden');
+        body.replaceChildren(...c.nodes);
+        body.scrollTop = 0;
+    }
+    function showGrowth() {
+        stopAll();
+        const g = growthView(journey, panelLang());
+        stopGrowth = g.stop;
+        heading.textContent = g.title;
+        sub.textContent = g.sub;
+        upBtn.removeAttribute('hidden');
+        body.replaceChildren(...g.nodes);
+        body.scrollTop = 0;
     }
     const button = el('button', {
         class: 'lc-btn lc-school-btn',
@@ -529,6 +601,46 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
             click: ()=>chooseLanguage(zh ? 'en' : 'zh')
         }
     }) : null;
+    const growthBtn = el('button', {
+        class: 'lc-btn lc-school-btn lc-school-growth',
+        title: label('growth'),
+        attrs: {
+            type: 'button',
+            'aria-label': label('growth'),
+            'data-ui': 'school-growth'
+        },
+        on: {
+            click: ()=>(showGrowth(), back.removeAttribute('hidden'), syncOpen())
+        }
+    }, [
+        el('span', {
+            text: '🌱'
+        }),
+        el('span', {
+            class: 'lc-school-btn-label',
+            text: label('growth')
+        })
+    ]);
+    const compassBtn = el('button', {
+        class: 'lc-btn lc-school-btn lc-school-compass',
+        title: label('compass'),
+        attrs: {
+            type: 'button',
+            'aria-label': label('compass'),
+            'data-ui': 'school-compass'
+        },
+        on: {
+            click: ()=>(showCompass(), back.removeAttribute('hidden'), syncOpen())
+        }
+    }, [
+        el('span', {
+            text: '🧭'
+        }),
+        el('span', {
+            class: 'lc-school-btn-label',
+            text: label('compass')
+        })
+    ]);
     const pill = el('div', {
         class: 'lc-card lc-school-pill',
         attrs: {
@@ -536,8 +648,13 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         }
     }, [
         button,
+        compassBtn,
+        growthBtn,
         langBtn
     ]);
+    const syncOpen = ()=>{
+        parent.classList.toggle('lc-school-open', !back.hasAttribute('hidden') && !peeking);
+    };
     closeBtn.textContent = label('close');
     upBtn.textContent = label('back');
     const api = {
@@ -552,12 +669,43 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
             if (s) showSchool(s);
             else showList();
             back.removeAttribute('hidden');
+            syncOpen();
+        },
+        play (s, k) {
+            stopAll();
+            showSchool(s);
+            back.removeAttribute('hidden');
+            syncOpen();
+            openSkill(s, k);
+        },
+        showGrowth () {
+            showGrowth();
+            back.removeAttribute('hidden');
+            syncOpen();
+        },
+        showCompass (focus) {
+            showCompass(focus);
+            back.removeAttribute('hidden');
+            syncOpen();
+        },
+        journey: ()=>journey,
+        saveJourney: ()=>saveJourney(),
+        story: {},
+        found (places) {
+            for (const p of places)record(journey, 'place.find', {
+                data: {
+                    place: p
+                }
+            });
+            if (places.length) saveJourney();
         },
         close () {
             stopAll();
+            api.story.changed?.();
             peeking = false;
             back.classList.remove('lc-school-peek');
             back.setAttribute('hidden', '');
+            syncOpen();
         }
     };
     parent.append(pill, back);
