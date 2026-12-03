@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14161a">
+  <title>蒸汽铁道 · Minest</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="exhibit">
+    <canvas id="view" aria-label="蒸汽火车模型沙盘：山地、桥梁、隧道、村庄与车站"></canvas>
+    <header>
+      <p id="place">Minest 模型室</p>
+      <h1>蒸汽铁道</h1>
+      <p id="caption" aria-live="polite">两列蒸汽火车正在沙盘上运行。拖动环顾，滚轮或双指缩放。</p>
+    </header>
+    <nav id="views" aria-label="镜头">
+      <button type="button" data-view="overview" aria-pressed="true">全景</button>
+      <button type="button" data-view="station">车站</button>
+      <button type="button" data-view="truss">铁桥</button>
+      <button type="button" data-view="trestle">栈桥</button>
+      <button type="button" data-view="tunnel">隧道口</button>
+      <button type="button" data-view="village">村庄</button>
+      <button type="button" data-view="fair">集市</button>
+      <button type="button" data-view="shed">机务段</button>
+      <button type="button" data-view="mine">煤矿</button>
+      <button type="button" data-view="chase">跟车</button>
+      <button type="button" data-view="cab">驾驶室</button>
+    </nav>
+    <div class="controls">
+      <button id="run" type="button" aria-pressed="true">停车</button>
+      <label id="throttle-box">速度 <input id="throttle" type="range" min="20" max="200" value="100" aria-label="列车速度"></label>
+      <button id="whistle" type="button">鸣笛</button>
+      <button id="train" type="button">换到货运列车</button>
+      <button id="light" type="button">黄昏</button>
+      <button id="sound" type="button" aria-pressed="false">开启声音</button>
+    </div>
+  </main>
+  <script src="../vendor/three.min.js" defer></script>
+  <script src="rail-core.js" defer></script>
+  <script src="rail-build.js" defer></script>
+  <script src="rail-extras.js" defer></script>
+  <script src="rail-town.js" defer></script>
+  <script src="rail-train.js" defer></script>
+  <script src="scene.js" defer></script>
+</body>
+</html>
