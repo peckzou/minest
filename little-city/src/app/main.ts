@@ -48,6 +48,7 @@ import { dressDue, onlyStartingTrees } from '@/ui/growth';
 import { isPhone } from '@/ui/dom';
 import { createInterface, type Interface } from '@/ui/interface';
 import { mountSchoolPanel, type SchoolPanel } from '@/ui/school/school-panel'; // minest: the School City's skills panel
+import { mountQuestUi, type QuestUi } from '@/ui/school/journey/quest-ui'; // minest: 求学之旅 story
 import { createHero } from '@/ui/school/hero/hero'; // minest: the School City's learner character
 import { mountHeroPanel } from '@/ui/school/hero/hero-panel';
 import { learnerOfProgress, readProgress, setBonusXpSource } from '@/ui/school/progress';
@@ -630,10 +631,41 @@ schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answer
   goToSchool: (s) => hero.goToSchool(s),
   bonusXp: () => placesXp(placesFound),
 }, chooseLanguage); // minest: the 中文 / EN key, and in My World the answers are Minest's
-const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z) => ui.glideTo([x, y, z], 5));
+const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z) => ui.glideTo([x, y, z], 5), {
+  // minest: the backpack's skill cards (the shelf reads the journey; its buttons close the backpack first)
+  journey: () => schools.journey(),
+  learned: (id) => schools.progress()[id]?.done === true,
+  play: (s, k) => (heroPanel.close(), schools.play(s, k)),
+  take: (s, k) => (heroPanel.close(), quest ? quest.navigate(s, k) : schools.open(s.id)),
+  system: (id) => (heroPanel.close(), schools.showCompass(id)),
+});
 hero.onTap = () => heroPanel.open();
-hero.onDiscover = () => heroPanel.refresh(true);
+hero.onDiscover = (found) => {
+  heroPanel.refresh(true);
+  schoolPanel?.found(found.map((p) => p.id)); // minest: 求学之旅 logs each Place found
+};
 const schools = schoolPanel;
+// minest: 求学之旅 — the story's quest card, the ❓ over its schools and the character card (not in My World's console).
+const quest: QuestUi | null = consoleMode ? null : mountQuestUi({
+  host: ui.el,
+  view,
+  hero,
+  lang: () => (currentLang() === 'zh' ? 'zh' : 'en'),
+  store: storage(),
+  journey: () => schools.journey(),
+  saveJourney: () => schools.saveJourney(),
+  learned: (id) => schools.progress()[id]?.done === true,
+  play: (s, k) => schools.play(s, k),
+  covered: () => schools.isOpen || heroPanel.isOpen,
+  locateOn: (x, y, z) => ui.glideTo([x, y, z], 5),
+  fly: { active: () => ui.fly.active, enter: () => ui.fly.enter(), exit: () => ui.fly.exit({ instant: true }), key: (fn) => (ui.fly.extraKey = fn) },
+  openSchool: (s) => schools.open(s.id),
+  showGrowth: () => schools.showGrowth(),
+});
+schools.story.extra = (k) => quest?.transferFor(k) ?? null;
+schools.story.changed = () => quest?.refresh();
+schools.story.navigate = (s, k) => quest?.navigate(s, k);
+schools.story.card = (k) => (schools.close(), heroPanel.openCard(k.id)); // minest: a result screen's 🃏 opens the card in the backpack
 if (consoleMode) {
   decorNow = connectConsole({ ui, game, view, schools, flush: () => autosave.flush(), chooseLanguage, look: asked?.look ?? {}, decor: asked?.decor, hero, places: placesFound, air: { wind: (x, z) => signals.wind(x, z), night: () => signals.time.isNight }, sky: {
     state: () => ({ time: signals.holding, season: signals.seasonHolding, weather: signals.weatherHolding }),
@@ -803,6 +835,7 @@ function frame(now: number): void {
   mischief.flush();
   mischief.holdEdits = false;
   hero.frame(real); // minest
+  quest?.frame(); // minest: the story's markers follow the camera
   ui?.beforeRender();
   // A frame that rebuilds what mischief left waiting says nothing of how fast the page draws either.
   if (view.pending() > 0) busyFrames = Math.max(busyFrames, 1);
