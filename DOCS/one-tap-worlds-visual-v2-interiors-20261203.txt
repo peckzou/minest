@@ -56,3 +56,41 @@ study-room,study-corner,study-desk}-{before,after}.png and {admont-hall,trinity-
 
 Not done: the Wren sun pools on the marble are visible but soft (the presses reach the window sills, so most of the
 light lands in the bays). Wren walls are still bright cream; a stronger grade there would darken the oak too.
+
+Round 2: Trinity (2026-12-03)
+Wren Library (wren.js)
+- Clerestory: window sills raised from 0.48 m to 4.3 m above the library floor (WIN_SILL), above the 3.72 m presses and
+  their busts, as in the real library; inner wall strips/piers, panes and the exterior window rhythm all follow. Cornice
+  strips moved up to H - 0.75. Wall colliders unchanged (one per long wall).
+- Glazing bars (mullion, two side bars, five transoms per window) cast shadows, so the sun lays crisp window-grid pools
+  on the marble and the press ends.
+- Sun shafts: one additive volume per east window (aperture extruded along the sun to the floor or west wall), soft
+  edges from view angle vs face normal, fade along the length. One draw call, desktop grade path only.
+- Presses rebuilt as open double-faced cases (spine board, top, plinth, wall stile, uprights, 5 shelves). Books now
+  face into both bays (they were buried inside a solid slab) plus wall shelving above the lectern cases up to the sill.
+  Same single collider per press. 4724 -> 14043 book instances (1 instanced draw call); new spine texture (gilt bands,
+  title label) tinted by 10 binding colours. Honey-oak grain texture on presses and press ends (were flat cream).
+- Marble busts: socle, shoulders, neck, head; warm fresnel rim term (onBeforeCompile).
+- Walls: warm stone 0xd6c6a6, shaded by world height (x0.5 toward the ceiling, slight darkening at the skirting).
+- Marble: darker greys (#dcd7cb / #1e1d1c), roughness 0.3, envMapIntensity 0.1 (the generic baked env washed the floor
+  white at grazing angles). Env fill lowered on walls/oak/books. Skylight point fills 0.55 -> 0.12.
+- Glass emissive 2.2 (bloom on desktop).
+app.js
+- SUN_OFF (34,22,5) -> (32,28,-14): ~39 deg, from ESE; the slant puts the pools across the walk, not only in the bays.
+- ROOM grade gets a fill-light term (fi); wren: hemi 0.07, fill 0.04, sun x3.8, exposure 0.92. out: hemi 0.42,
+  exposure 0.82, sat 1.0, warmer wb.
+- In the Wren the shadow box shrinks 70 -> 24 m and is centred 12 m ahead of the view on the library floor (crisper pools).
+- Wren book mesh is drawn only near the library (court/hall go back to round-1 triangle counts).
+Great Hall (hall.js): oak board floor texture (joints, grain), roughness 0.55 / env 0.25 (the big specular blob is
+  softened); grained oak panelling and tables; plaster 0xd9c9aa darkening into the roof.
+Court (scene.js): stone 0xeadbbd and trim 0xe6d8ba (Ketton honey, was near white), lawn 0xaeb48c.
+
+Perf (draw calls / rendered tris, headless Chrome)
+                 round 1           round 2
+  court desktop  207 / 198k        209 / 125k
+  wren desktop   -                 119 / 467k (shadow pass includes the books)
+  hall desktop   -                 124 / 96k
+  court ?q=low   152 / 118k        153 / 79k
+Checks: audit --check exit 0 (trinity 8/8); SMOKE=0 node --test tests/world-standard/*.cjs 165 pass 0 fail 1 skip;
+patch_trinity.py --all and build_world_shells.py clean (pages reverted).
+Screenshots: .kiro/artifacts/visual-v2/trinity-{court,wren,hall}-after.png, trinity-court-low.png (overwritten).

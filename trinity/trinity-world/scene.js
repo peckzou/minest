@@ -73,13 +73,13 @@
     const T = tex || {};
     const std = (o) => { const m = new THREE.MeshStandardMaterial(o); if (m.color.convertSRGBToLinear) { if (typeof o.color === 'number') m.color.convertSRGBToLinear(); if (typeof o.emissive === 'number') m.emissive.convertSRGBToLinear(); } return m; };   // Visual v2: hex colours are sRGB
     const tStone = T.stone && T.stone(), tGrass = T.grass && T.grass(), tSlab = T.slab && T.slab(), tSlate = T.slate && T.slate(), tRoad = T.road && T.road();
-    const mStone = std({ color: 0xffffff, map: tStone, roughness: 0.92, envMapIntensity: 0.35 });
+    const mStone = std({ color: 0xeadbbd, map: tStone, roughness: 0.92, envMapIntensity: 0.3 });   // Visual v2 r2: Ketton/Clipsham honey, not white
     const mRoof = std({ color: 0xffffff, map: tSlate, roughness: 0.75, envMapIntensity: 0.4 });
-    const mGrass = std({ color: 0xd2d6b4, map: tGrass, roughness: 1.0, envMapIntensity: 0.2 });   // Visual v2: a warmer, less acid lawn
+    const mGrass = std({ color: 0xaeb48c, map: tGrass, roughness: 1.0, envMapIntensity: 0.2 });   // Visual v2: a warmer, less acid lawn
     const mSlab = std({ color: 0xffffff, map: tSlab, roughness: 0.9, envMapIntensity: 0.3 });
     const mRoad = std({ color: 0xffffff, map: tRoad, roughness: 0.95, envMapIntensity: 0.15 });
     const mGround = std({ color: 0x8c9a7a, roughness: 1.0, envMapIntensity: 0.1 });
-    const mTrim = std({ color: 0xf1e9d3, roughness: 0.85, envMapIntensity: 0.35 });
+    const mTrim = std({ color: 0xe6d8ba, roughness: 0.85, envMapIntensity: 0.3 });
     const mGold = std({ color: 0xe2bc5a, roughness: 0.3, metalness: 1.0 });
     const mWater = std({ color: 0x4d7f9c, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.2 });
     const mStatue = std({ color: 0xd9d3c4, roughness: 0.7 });
