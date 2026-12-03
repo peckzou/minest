@@ -461,7 +461,9 @@ export function openSkillScreen(parent, s, k, deps) {
             attrs: {
                 'aria-label': w('gained')
             }
-        }, chips), el('div', {
+        }, chips), ...[
+            deps.extra?.(k)
+        ].filter((x)=>!!x), el('div', {
             class: 'lc-sk-reflect'
         }, [
             el('div', {

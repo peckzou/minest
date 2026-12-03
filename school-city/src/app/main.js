@@ -18,6 +18,7 @@ import { dressDue, onlyStartingTrees } from '../ui/growth.js';
 import { isPhone } from '../ui/dom.js';
 import { createInterface } from '../ui/interface.js';
 import { mountSchoolPanel } from '../ui/school/school-panel.js';
+import { mountQuestUi } from '../ui/school/journey/quest-ui.js';
 import { createHero } from '../ui/school/hero/hero.js';
 import { mountHeroPanel } from '../ui/school/hero/hero-panel.js';
 import { learnerOfProgress, readProgress, setBonusXpSource } from '../ui/school/progress.js';
@@ -589,6 +590,27 @@ hero.onDiscover = (found)=>{
     schoolPanel?.found(found.map((p)=>p.id));
 };
 const schools = schoolPanel;
+const quest = consoleMode ? null : mountQuestUi({
+    host: ui.el,
+    view,
+    hero,
+    lang: ()=>currentLang() === 'zh' ? 'zh' : 'en',
+    store: storage(),
+    journey: ()=>schools.journey(),
+    saveJourney: ()=>schools.saveJourney(),
+    learned: (id)=>schools.progress()[id]?.done === true,
+    play: (s, k)=>schools.play(s, k),
+    covered: ()=>schools.isOpen || heroPanel.isOpen,
+    locateOn: (x, y, z)=>ui.glideTo([
+            x,
+            y,
+            z
+        ], 5),
+    flying: ()=>ui.fly.active,
+    showGrowth: ()=>schools.showGrowth()
+});
+schools.story.extra = (k)=>quest?.transferFor(k) ?? null;
+schools.story.changed = ()=>quest?.refresh();
 if (consoleMode) {
     decorNow = connectConsole({
         ui,
@@ -759,6 +781,7 @@ function frame(now) {
     mischief.flush();
     mischief.holdEdits = false;
     hero.frame(real);
+    quest?.frame();
     ui?.beforeRender();
     if (view.pending() > 0) busyFrames = Math.max(busyFrames, 1);
     render();

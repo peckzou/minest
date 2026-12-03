@@ -493,10 +493,12 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
                 const outcome = learnOutcome(answers, x, hooks?.bonusXp?.() ?? 0);
                 markDone(answers, x);
                 save();
+                api.story.changed?.();
                 if (outcome.fresh && hooks) playUnlock(outcome, from, ready);
                 else ready();
             },
             open: (x)=>openSkill(s, x),
+            extra: (x)=>api.story.extra?.(x) ?? null,
             exit: ()=>{
                 closeScreen();
                 showSchool(s);
@@ -606,6 +608,21 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
             back.removeAttribute('hidden');
             syncOpen();
         },
+        play (s, k) {
+            stopAll();
+            showSchool(s);
+            back.removeAttribute('hidden');
+            syncOpen();
+            openSkill(s, k);
+        },
+        showGrowth () {
+            showGrowth();
+            back.removeAttribute('hidden');
+            syncOpen();
+        },
+        journey: ()=>journey,
+        saveJourney: ()=>saveJourney(),
+        story: {},
         found (places) {
             for (const p of places)record(journey, 'place.find', {
                 data: {
@@ -616,6 +633,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         },
         close () {
             stopAll();
+            api.story.changed?.();
             peeking = false;
             back.classList.remove('lc-school-peek');
             back.setAttribute('hidden', '');

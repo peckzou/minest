@@ -80,6 +80,15 @@ export interface SchoolPanel {
   close(): void;
   /** Places of the town were found (ids): logged in the journey. */
   found(places: readonly string[]): void;
+  /** Opens a skill's game screen straight away (the story's ❓). */
+  play(school: School, skill: Skill): void;
+  /** Opens the Growth view. */
+  showGrowth(): void;
+  /** The journey log (shared with the story), and writing it. */
+  journey(): Journey;
+  saveJourney(): void;
+  /** The story: more for a skill's result screen, and told when a skill is won. */
+  story: { extra?(k: Skill): HTMLElement | null; changed?(): void };
 }
 
 function storage(): Storage | null {
@@ -296,10 +305,12 @@ export function mountSchoolPanel(
         const outcome = learnOutcome(answers, x, hooks?.bonusXp?.() ?? 0);
         markDone(answers, x);
         save();
+        api.story.changed?.();
         if (outcome.fresh && hooks) playUnlock(outcome, from, ready);
         else ready();
       },
       open: (x) => openSkill(s, x),
+      extra: (x) => api.story.extra?.(x) ?? null,
       exit: () => {
         closeScreen();
         showSchool(s);
@@ -370,12 +381,28 @@ export function mountSchoolPanel(
       back.removeAttribute('hidden');
       syncOpen();
     },
+    play(s, k) {
+      stopAll();
+      showSchool(s);
+      back.removeAttribute('hidden');
+      syncOpen();
+      openSkill(s, k);
+    },
+    showGrowth() {
+      showGrowth();
+      back.removeAttribute('hidden');
+      syncOpen();
+    },
+    journey: () => journey,
+    saveJourney: () => saveJourney(),
+    story: {},
     found(places) {
       for (const p of places) record(journey, 'place.find', { data: { place: p } });
       if (places.length) saveJourney();
     },
     close() {
       stopAll();
+      api.story.changed?.();
       peeking = false;
       back.classList.remove('lc-school-peek');
       back.setAttribute('hidden', '');

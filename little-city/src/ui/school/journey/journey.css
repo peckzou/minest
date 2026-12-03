@@ -326,13 +326,20 @@ details.lc-school-build p {
 /* the win: stamp, evidence chips, reflection */
 .lc-sk-result {
   flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 14px;
   overflow-y: auto;
   padding: 8px 0;
+}
+.lc-sk-result > :first-child {
+  margin-top: auto; /* centred while it fits, scrolls from the top when it does not */
+}
+.lc-sk-result > :last-child {
+  margin-bottom: auto;
 }
 .lc-sk-result[hidden] {
   display: none;
@@ -610,5 +617,530 @@ details.lc-school-build p {
   .lc-sk-node,
   .lc-gr-fill {
     transition: none;
+  }
+}
+
+/* ── the story: quest card, markers, transfer question ─────────── */
+.lc-q-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+.lc-q-layer[hidden],
+.lc-q-mark[hidden],
+.lc-q-prompt[hidden] {
+  display: none;
+}
+.lc-q-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 52px;
+  padding: 0 0 8px;
+  pointer-events: auto;
+  cursor: pointer;
+  font: inherit;
+  color: var(--lc-ink);
+  border: 2px solid var(--lc-ink);
+  border-radius: 50% 50% 50% 50% / 44% 44% 56% 56%;
+  background: var(--lc-pick);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lc-pick) 45%, transparent), 0 4px 0 var(--lc-shadow);
+  clip-path: none;
+}
+.lc-q-mark::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-right: 2px solid var(--lc-ink);
+  border-bottom: 2px solid var(--lc-ink);
+  transform: translateX(-50%) rotate(45deg);
+}
+.lc-q-mark-icon {
+  font-size: 24px;
+  line-height: 1;
+  animation: lc-q-bob 1.6s ease-in-out infinite;
+}
+.lc-q-mark[data-status='now'],
+.lc-q-mark[data-status='transfer'] {
+  animation: lc-q-glow 1.6s ease-in-out infinite;
+}
+.lc-q-mark[data-status='done'] {
+  width: 30px;
+  height: 36px;
+  padding-bottom: 6px;
+  background: var(--lc-card);
+  box-shadow: 0 3px 0 var(--lc-shadow);
+  opacity: 0.85;
+}
+.lc-q-mark[data-status='done'] .lc-q-mark-icon {
+  font-size: 15px;
+  animation: none;
+}
+@keyframes lc-q-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes lc-q-glow {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc-pick) 55%, transparent), 0 4px 0 var(--lc-shadow); }
+  50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--lc-pick) 0%, transparent), 0 4px 0 var(--lc-shadow); }
+}
+.lc-q-prompt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 4px 10px;
+  pointer-events: auto;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--lc-ink);
+  border: 0;
+  border-radius: 999px;
+}
+
+.lc-q-card {
+  position: absolute;
+  top: calc(92px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 248px;
+  padding: 8px 10px 10px;
+  box-sizing: border-box;
+  font-size: 12.5px;
+}
+.lc-q-card[data-folded] {
+  width: auto;
+  padding: 3px;
+}
+.lc-q-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lc-q-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--lc-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.lc-q-count {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.lc-q-icon {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+  border-radius: 50%;
+}
+.lc-q-me svg {
+  display: block;
+}
+.lc-q-chapter {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.lc-q-ask {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.lc-q-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lc-q-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+.lc-q-step[data-status='now'] {
+  opacity: 1;
+  font-weight: 800;
+}
+.lc-q-step[data-status='done'] {
+  opacity: 0.75;
+  text-decoration: line-through;
+  text-decoration-color: rgba(58, 47, 42, 0.35);
+}
+.lc-q-step-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--lc-ink);
+  border-radius: 50%;
+  background: var(--lc-card);
+  font-size: 12px;
+  text-decoration: none;
+}
+.lc-q-step[data-status='done'] .lc-q-step-mark {
+  background: #7bc47f;
+  color: #fff;
+  font-weight: 900;
+}
+.lc-q-step[data-status='now'] .lc-q-step-mark {
+  background: var(--lc-pick);
+}
+.lc-q-main {
+  flex-direction: row;
+  height: 36px;
+  font-size: 13.5px;
+  font-weight: 800;
+  border: 1.6px solid var(--lc-ink);
+  background: var(--lc-pick);
+  box-shadow: 1px 2px 0 var(--lc-shadow);
+}
+.lc-q-said:empty {
+  display: none;
+}
+.lc-q-said {
+  font-weight: 700;
+}
+.lc-q-pips {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+.lc-q-pips i {
+  width: 18px;
+  height: 6px;
+  border: 1.3px solid var(--lc-ink);
+  border-radius: 4px;
+}
+.lc-q-pips i[data-status='done'] {
+  background: #7bc47f;
+}
+.lc-q-pips i[data-status='now'] {
+  background: var(--lc-pick);
+}
+.lc-q-card .lc-btn,
+.lc-q-modal .lc-btn,
+.lc-ch .lc-btn {
+  border: 1.6px solid var(--lc-ink);
+  box-shadow: 1px 2px 0 var(--lc-shadow);
+  font-weight: 700;
+}
+.lc-q-card .lc-q-icon {
+  box-shadow: none;
+  background: var(--lc-card);
+}
+.lc-flying .lc-q-card,
+.lc-flying .lc-q-layer {
+  display: none;
+}
+
+/* the transfer question (a card of its own, or inside a skill's result) */
+.lc-q-back,
+.lc-ch-back {
+  position: absolute;
+  inset: 0;
+  z-index: 45; /* above the figure's name tag (.lc-hero-fx, 40) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(58, 47, 42, 0.32);
+}
+.lc-q-modal {
+  width: min(460px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+  box-sizing: border-box;
+  animation: lc-sk-in 0.2s ease-out;
+}
+.lc-q-mhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+.lc-q-mhead b {
+  flex: 1;
+}
+.lc-q-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.lc-q-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lc-q-inline {
+  width: min(520px, 100%);
+  padding: 10px 12px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, #c99a1d 12%, var(--lc-card));
+  border: 2px solid #c99a1d;
+  border-radius: 14px;
+}
+.lc-q-tlabel {
+  font-size: 12px;
+  font-weight: 800;
+  color: #8a6a10;
+}
+.lc-q-task {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.lc-q-opts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.lc-q-opt {
+  min-height: 86px;
+  padding: 8px 6px;
+  font-size: 13px;
+  line-height: 1.3;
+  background: var(--lc-card);
+  text-align: center;
+}
+.lc-q-opt-icon {
+  font-size: 28px;
+}
+.lc-q-opt[data-right='1'] {
+  background: color-mix(in srgb, #7bc47f 45%, var(--lc-card));
+  animation: lc-sk-pop 0.35s ease-out;
+}
+.lc-q-opt[data-wrong='1'] {
+  background: color-mix(in srgb, #e56b58 22%, var(--lc-card));
+  animation: lc-sk-shake 0.32s ease;
+  opacity: 0.7;
+}
+.lc-q-opt:disabled:not([data-right]) {
+  cursor: default;
+}
+.lc-q-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-weight: 800;
+}
+.lc-q-why {
+  margin: 0;
+  padding: 8px 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  background: var(--lc-soft);
+  border-radius: 10px;
+}
+.lc-q-why[hidden] {
+  display: none;
+}
+.lc-q-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 10px;
+  text-align: center;
+  background: color-mix(in srgb, var(--lc-pick) 35%, var(--lc-card));
+  border: 2px solid var(--lc-ink);
+  border-radius: 14px;
+  animation: lc-sk-stamp 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* the character card */
+.lc-ch {
+  width: min(620px, 96vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+  box-sizing: border-box;
+  animation: lc-sk-in 0.2s ease-out;
+}
+.lc-ch-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.lc-ch-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.lc-ch-main {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+.lc-ch-left {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 170px;
+}
+.lc-ch-shot {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 172px;
+  background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--lc-pick) 40%, var(--lc-card)) 0 55%, var(--lc-card) 56%);
+  border: 1.6px solid var(--lc-ink);
+  border-radius: 16px;
+}
+.lc-ch-nametag {
+  padding: 2px 10px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--lc-ink);
+  border-radius: 999px;
+}
+.lc-ch-name {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 16px;
+  text-align: center;
+  color: var(--lc-ink);
+  background: var(--lc-card);
+  border: 1.6px solid var(--lc-ink);
+  border-radius: 10px;
+}
+.lc-ch-rand {
+  flex-direction: row;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--lc-card);
+}
+.lc-ch-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.lc-ch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lc-ch-label {
+  flex: none;
+  width: 56px;
+  font-weight: 800;
+  font-size: 12.5px;
+}
+.lc-ch-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.lc-ch-dot {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  cursor: pointer;
+  background: var(--dot);
+  border: 1.6px solid var(--lc-ink);
+  border-radius: 50%;
+}
+.lc-ch-dot[aria-pressed='true'] {
+  outline: 3px solid var(--lc-pick);
+  outline-offset: 2px;
+  transform: scale(1.1);
+}
+.lc-ch-pill {
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--lc-ink);
+  cursor: pointer;
+  background: var(--lc-card);
+  border: 1.6px solid var(--lc-ink);
+  border-radius: 999px;
+}
+.lc-ch-pill[aria-pressed='true'] {
+  background: var(--lc-pick);
+}
+.lc-ch-go {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.lc-ch-go .lc-btn {
+  flex-direction: row;
+  height: 40px;
+  padding: 0 16px;
+  background: var(--lc-card);
+}
+.lc-ch .lc-ch-done {
+  background: var(--lc-pick);
+}
+
+@media (max-width: 560px) {
+  .lc-q-card {
+    top: calc(104px + env(safe-area-inset-top));
+    width: 210px;
+    font-size: 12px;
+  }
+  .lc-ch-main {
+    flex-direction: column;
+    align-items: center;
+  }
+  .lc-ch-label {
+    width: 48px;
+  }
+  .lc-q-opt {
+    min-height: 96px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-q-mark,
+  .lc-q-mark-icon,
+  .lc-q-opt[data-right='1'],
+  .lc-q-opt[data-wrong='1'],
+  .lc-q-done,
+  .lc-q-modal,
+  .lc-ch {
+    animation: none;
   }
 }

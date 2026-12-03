@@ -51,6 +51,8 @@ export interface SkillScreenDeps {
   open(k: Skill): void;
   /** Back to the school's path. */
   exit(): void;
+  /** Something more for the result screen (the story's transfer question when this skill ends a chapter). */
+  extra?(k: Skill): HTMLElement | null;
 }
 
 export interface SkillScreen {
@@ -246,6 +248,7 @@ export function openSkillScreen(parent: HTMLElement, s: School, k: Skill, deps: 
         el('span', { class: 'lc-sk-stamp-level' }, [pips(level), el('span', { text: `${w('concept')} · ${CONCEPT_LEVELS[level]![L]}` })]),
       ]),
       el('div', { class: 'lc-sk-chips', attrs: { 'aria-label': w('gained') } }, chips),
+      ...[deps.extra?.(k)].filter((x): x is HTMLElement => !!x),
       el('div', { class: 'lc-sk-reflect' }, [
         el('div', { class: 'lc-sk-ask', text: `🪞 ${w('hardest')}` }),
         el('div', { class: 'lc-sk-steps' }, stepBtns),
