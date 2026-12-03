@@ -64,10 +64,12 @@
   const river = (() => { const out = []; for (let i = 0; i < RIVER.length - 1; i++) for (let k = 0; k < 24; k++) { const t = k / 24; out.push({ x: lerp(RIVER[i][0], RIVER[i + 1][0], t), z: lerp(RIVER[i][1], RIVER[i + 1][1], t) }); } return out; })();
   // soften the river corners
   for (let pass = 0; pass < 12; pass++) for (let i = 1; i < river.length - 1; i++) { river[i].x = (river[i - 1].x + river[i].x * 2 + river[i + 1].x) / 4; }
-  const lines = LAY.lines.map(def => { const l = makeLine(def.id, withHeights(def)); l.name = def.name; l.user = !!def.user; return l; });
+  const lines = LAY.lines.map(def => { const l = makeLine(def.id, withHeights(def)); l.name = def.name; l.user = !!def.user; l.twin = def.twin; return l; });
   function riverDist(x, z) { let best = 1e9; for (let i = 0; i < river.length; i += 2) { const d = (river[i].x - x) ** 2 + (river[i].z - z) ** 2; if (d < best) best = d; } return Math.sqrt(best); }
   const WATER = -0.55;
 
+  const FLAT = { sidings: 1, roundhouse: 1, display: 1, museum: 1, coaling: 1, works: 1, pavilion: 1, hotel: 1, signalbox: 1, minirail: 1 };
+  const PADS = LAY.places.concat(LAY.additions.places).filter(p => FLAT[p.type] && isFinite(p.x) && isFinite(p.z)).map(p => ({ x: p.x, z: p.z, r: p.r || 5 }));
   // land before the railway is cut into it
   function natural0(x, z) {
     let h = 0.12 + fbm(x * 0.09 + 3, z * 0.09 + 7) * 0.5;
@@ -86,6 +88,8 @@
     h += peak(116, 0, 6, 6, 2.4);
     h = lerp(h, -1.5, smooth(1, 0.35, ((x + 96) / 13) ** 2 + ((z - 12) / 9.5) ** 2));
     const f = LAY.flyover; h = lerp(h, -0.04, smooth(17, 9, Math.hypot(x - f.x, z - f.z)));
+    // yards, sheds and halls stand on level ground
+    for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 7) h = lerp(h, 0.22, smooth(p.r + 7, p.r + 1, d)); }
     return h;
   }
   function natural(x, z) {
@@ -99,6 +103,9 @@
   lines.forEach((line, li) => {
     const S = line.samples, n = S.length;
     S.forEach(p => { p.nat = natural(p.x, p.z); p.kind = p.nat > p.y + 3.1 ? 'tunnel' : 'open'; });
+    // the second track of a double line goes underground exactly where the first does
+    const twin = line.twin && lines.find(l => l.id === line.twin);
+    if (twin) S.forEach(p => { p.kind = twin.samples[nearest(twin, p.x, p.z).i].kind === 'tunnel' ? 'tunnel' : 'open'; });
     // drop tunnels too short to be worth a portal
     let i = 0;
     while (i < n) { if (S[i].kind !== 'tunnel') { i++; continue; } let j = i; while (j < n && S[j].kind === 'tunnel') j++; if ((j - i) * line.step < 6) for (let k = i; k < j; k++) S[k].kind = 'open'; i = j; }
@@ -117,7 +124,7 @@
   const BED = 0.34;                         // rail top sits this far above the levelled land
   function height(x, z) {
     let h = natural(x, z), hole = false, roofY = 0, roofK = 0;
-    const cuts = [];
+    const cuts = [], caps = [];
     for (const line of lines) {
       const near = nearest(line, x, z);
       if (near.d > 7) continue;
@@ -125,11 +132,14 @@
       if (p.kind === 'tunnel') { const k = smooth(4, 2, near.d); if (k > roofK) { roofK = k; roofY = base + 3.3; } continue; }
       const side = Math.max(2.4, Math.abs(h - base) * 1.25 + 1.2);
       if (p.portal && near.d < 1.5) hole = true;
+      if (p.kind === 'bridge' && near.d < 2.6) caps.push({ d: near.d, base });
       cuts.push({ d: near.d, w: smooth(1.25 + side, 1.25, near.d) * p.level, base });
     }
     // the nearer line has the last word where two run side by side
     cuts.sort((a, b) => b.d - a.d).forEach(c => { h = lerp(h, c.base, c.w); });
     if (roofK > 0) h = Math.max(h, lerp(h, roofY, roofK));
+    // a bank never stands higher than the deck of a bridge that runs into it
+    for (const c of caps) h = Math.min(h, lerp(h, c.base - 0.12, smooth(2.6, 1.5, c.d)));
     return { h, hole };
   }
   // village streets and the valley road; the road crosses the river on its own bridge

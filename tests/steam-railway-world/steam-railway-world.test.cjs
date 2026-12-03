@@ -17,7 +17,7 @@ test('the page loads files that exist and has its controls', () => {
   const scene = fs.readFileSync(path.join(dir, 'scene.js'), 'utf8');
   for (const v of [...html.matchAll(/data-view="([^"]+)"/g)].map(m => m[1])) assert.match(scene, new RegExp(`\\b${v}: \\{`), v);
   assert.match(scene, /prefers-reduced-motion/);
-  const ext = fs.readFileSync(path.join(dir, 'rail-extras.js'), 'utf8');
+  const ext = fs.readFileSync(path.join(dir, 'rail-extras.js'), 'utf8') + fs.readFileSync(path.join(dir, 'rail-expo.js'), 'utf8');
   for (const m of [...html.matchAll(/data-model="([^"]+)"/g)].map(x => x[1])) assert.match(ext, new RegExp(`\\b${m}\\b`), 'model ' + m);
 });
 
@@ -60,6 +60,7 @@ test('the land is levelled under open track, stands over tunnels and falls away 
     for (let i = 0; i < S.length; i += 3) {
       const p = S[i], h = R.height(p.x, p.z).h;
       if (p.kind === 'open' && p.level === 1) assert.ok(Math.abs(h - (p.y - R.BED)) < 0.12, `${line.id} ${i} open ${h} ${p.y}`);
+      if (p.kind === 'bridge') assert.ok(h < p.y - R.BED + 0.01, `${line.id} ${i} bank over the deck ${h} ${p.y}`);
       if (p.kind === 'tunnel') assert.ok(h > p.y + 2.5, `${line.id} ${i} roof ${h}`);
     }
     for (const b of R.BRIDGES.filter(x => R.lines[x.line] === line)) { const p = S[b.c]; assert.ok(R.height(p.x, p.z).h < p.y - 0.7, b.kind + ' clear below'); }
@@ -88,11 +89,11 @@ test('the scene modules build in three.js without a browser, and the levers work
   ctx.document = { createElement: canvas, createElementNS: canvas };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'vendor', 'three.min.js'), 'utf8'), ctx);
-  for (const f of ['rail-build.js', 'rail-extras.js', 'rail-town.js', 'rail-train.js']) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
+  for (const f of ['rail-build.js', 'rail-train.js', 'rail-extras.js', 'rail-expo.js', 'rail-town.js']) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
   const T = ctx.THREE, scene = new T.Scene();
   ctx.SteamRailBuild.buildLand(scene, 'low'); ctx.SteamRailBuild.buildTrack(scene, 'low');
   const town = ctx.SteamRailTown.build(scene, 'low');
-  for (const n of ['Land', 'Water', 'Track', 'Station', 'Village-Vale', 'Village-Eastbank', 'Village-Highfold', 'Halt', 'Fair', 'BigWheel', 'Carousel', 'EngineShed', 'Turntable', 'Mine', 'Sawmill', 'Farm', 'Windmill', 'MillWheel', 'Roads', 'RoadBridge', 'Trees', 'Rocks', 'Balloon', 'Bridge-truss', 'Bridge-girder', 'Bridge-trestle', 'Bridge-viaduct', 'Bridge-flyover', 'Halt-NORTHROW', 'Halt-SOUTHROW', 'Yard', 'Castle', 'Lighthouse', 'Village-Northrow', 'Village-Westmere', 'Portal']) assert.ok(scene.getObjectByName(n), n);
+  for (const n of ['Land', 'Water', 'Track', 'Station', 'Village-Vale', 'Village-Eastbank', 'Village-Highfold', 'Halt', 'Fair', 'BigWheel', 'Carousel', 'EngineShed', 'Turntable', 'Mine', 'Sawmill', 'Farm', 'Windmill', 'MillWheel', 'Roads', 'RoadBridge', 'Trees', 'Rocks', 'Balloon', 'Bridge-truss', 'Bridge-girder', 'Bridge-trestle', 'Bridge-viaduct', 'Bridge-flyover', 'Halt-NORTHROW', 'Halt-SOUTHROW', 'Yard', 'Castle', 'Sidings', 'Roundhouse', 'ExpoTurntable', 'LocoParade', 'Museum', 'CoalingTower', 'SignalBox', 'Works', 'Pavilion', 'Hotel', 'MiniRailway', 'Footbridge', 'Windpump', 'Lighthouse', 'Village-Northrow', 'Village-Westmere', 'Portal']) assert.ok(scene.getObjectByName(n), n);
   let portals = 0; scene.traverse(o => { if (o.name === 'Portal') portals++; });
   assert.strictEqual(portals, R.lines.reduce((n, l) => n + l.tunnels.length * 2, 0));
   assert.ok(town.signals.length >= 6); assert.ok(town.trees > 1000);
