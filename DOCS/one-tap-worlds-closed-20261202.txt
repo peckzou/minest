@@ -1,0 +1,47 @@
+One-Tap worlds on closed bundles: Giethoorn and Lauterbrunnen (20261202)
+
+What they are
+  giethoorn/index.html and lauterbrunnen/index.html are minified React + three.js bundles (assets/index-Bl3IAhUz.js, assets/index-DpqtOipf.js, about 1 MB each,
+  no source in the repo). Each bundle holds two projects: Giethoorn + Hallstatt, Lauterbrunnen + Highclere (the page's own switcher).
+  Both pages load and run offline in headless Chrome. The only request that fails without a network is the Google Fonts stylesheet (it does not block the page);
+  the earlier "did not load" was a too-short wait: software GL draws about 2-7 frames per second (Lauterbrunnen: 10 000 draw calls).
+
+How it is reached (tools/myworld/patch_closed_worlds.py, safe to re-run: the second run changes nothing)
+  1. ONE statement is put into each bundle at an anchor that occurs exactly once, where the scene, the camera and the world data already exist:
+       window.__mnHook && window.__mnHook.scene({ id, kind, scene, camera, controls, renderer, world, player | state, ... })
+     Giethoorn/Hallstatt: before `let ue={id:`lake_boat``; Lauterbrunnen: before `o.current={teleportToPreset:e=>{T.isSeated`; Highclere: before `s.current={teleportToPreset:e=>{M.isSeated`.
+     If a bundle is rebuilt the anchors change and the script stops with an assertion instead of patching blindly.
+  2. ui/voxel-closed.js (generated from tools/myworld/voxel-shell/closed.js + exhibition.js + tour.js) is loaded in <head> before the bundle with data-world.
+     The bundle URL gets ?v=75 so an old cached copy is not used. giethoorn/index.html's title now says Giethoorn.
+  3. The hook object is added to window.__voxel (made by the proxy shell ui/voxel-shell-lite.js): world.buildings, scene, camera, player, teleport, setMode.
+     The shared console (建筑 / 陈列 / 导览), the exhibition and the tour then work as in the engine worlds. Coordinates are shifted by (ox, oz) so none is negative.
+
+Per dimension
+  S1 native: NOT possible. The engine is inside the bundle; it cannot be inlined into My World's pages as inert script blocks. Stays an iframe. (Rebuild on the
+     Santorini engine is the alternative; not done here: it means re-modelling both villages.)
+  S2 mobile perf: ui/voxel-perf.js (pixel ratio 1.5, no antialias on a phone) was there; the bundle already drops to ratio 1 / no shadows on a software GL.
+     New: quality button (auto / smooth / sharp, saved per project). Auto steps the pixel ratio down after 3 s under 20 fps and up after 8 s over 52 fps (0.75 .. cap).
+     The number of people cannot be capped from outside.
+  S3 console: 建筑, 陈列, 导览 and the door prompt are bound to the registry.
+  S4 registered buildings: Giethoorn 10, Hallstatt 11 (the bundle's own records: bounds, ceiling, door id) with enter; Lauterbrunnen: the church and the chalet
+     (enterable) and 93 house groups of the valley (found as Groups on the scene root; ids lb_house_N follow the generation order, which is fixed);
+     Highclere: one castle. enter = opens the door, first person, player just inside.
+  S5 editor: move (1 block, at most 8 from the original; 3 in Hallstatt), rotate 90, delete, restore, undo / redo (60), reset / restore, autosave
+     (localStorage minest.world.<project>.bld.v1). Giethoorn/Hallstatt: the building is drawn as instances of 6 InstancedMeshes; every instance wholly inside the building's
+     box (+1.6) moves with it; the roof, lamp and door pivot move under a wrapper group; the bundle's own collision record (the building box) is updated, so the walls and the
+     door still work where the building now stands. Lauterbrunnen: a house group moves by its position and rotation; the church and the chalet take the loose parts inside their
+     box plus their floor zones and interactives (they cannot be rotated: their stairs have a fixed direction). Highclere: the castle is one landmark, not editable.
+     Limits that need the source: parts that stand outside the box (a tree touching the wall, a lantern) stay where they were; walkable terrain cannot be checked for water, so
+     moves are limited by a reach, by the world edge, by the bank (canal / shore) and by other buildings; the minimap of the bundle's own HUD is not updated.
+     Lauterbrunnen's village houses have no collision in the bundle at all (the player walks through them), the editor does not add any.
+  S6 exhibition + tour: exhibition.js and tour.js unchanged, bound to the registry (Lauterbrunnen has 95 slots: no building there has more than the registry gives).
+  S7 HUD: fps and draw calls, pixel ratio, time of day (the bundle's own light preset), fog density, minimap of the buildings and the player, a door chime (AudioContext).
+     The bundle's own HUD (time, season, camera mode, landmarks) stays as it is.
+
+Verification
+  node --test tests/world-standard/closed.test.cjs   (pure helpers, the editor on a stub world, idempotent patch)
+  node tools/world-standard/audit.cjs --check        (giethoorn and lauterbrunnen: 7/8, S1 is the only miss)
+  Headless Chrome (args --use-gl=angle --no-sandbox, node tools/visual-engine/serve.cjs): both pages open with no console error from the hook; Giethoorn: move, rotate,
+  delete, undo, enter on the church; Lauterbrunnen: church move / delete, house list, enter, switch to Highclere (one castle registered). Software GL is too slow to judge
+  frames (a screenshot may show the state one edit late); the state, the saved record and the scene objects were read back.
+Not verified: a real phone; walking through a moved door by hand; the 导览 camera path end to end on a slow GL.

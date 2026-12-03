@@ -259,3 +259,6 @@ Remaining gaps, honestly.
 - Lauterbrunnen's React page did not finish loading in the headless test (no network here), so its console was not checked in a browser; giethoorn's was.
   Touch devices were not tested (the caps are by code reading and desktop run).
 - The Hobbiton doorsteps are computed from hole x/z, direction and door height; checked for one hole (moved the player to 114.5, 24, 95), not all 12.
+
+7. Update 20261202 (closed bundles): lauterbrunnen and giethoorn are now 7/8 (S1 stays FAIL) through a hook patched into their bundles:
+   see DOCS/one-tap-worlds-closed-20261202.txt, tools/myworld/patch_closed_worlds.py, tests/world-standard/closed.test.cjs.
