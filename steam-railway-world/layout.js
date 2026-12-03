@@ -13,7 +13,11 @@
       // the exhibition lines: a country oval north and south of the valley, and a short show line in the east
       { id: 'north', name: '北原线', y: 0.3, pts: [[-100, -44], [-50, -44], [0, -45], [28, -44], [42, -48], [46, -56], [42, -64], [28, -68], [0, -68], [-50, -68], [-100, -68], [-112, -64], [-116, -56], [-112, -48]] },
       { id: 'south', name: '南原线', y: 0.3, pts: [[-50, 44], [0, 44], [50, 44], [62, 48], [66, 57], [62, 65], [50, 69], [0, 69], [-50, 69], [-62, 65], [-66, 57], [-62, 48]] },
-      { id: 'show', name: '博览线', y: 0.3, pts: [[64, -18], [72, -22], [78, -14], [80, 0], [78, 14], [72, 22], [64, 18], [62, 0]] }
+      { id: 'show', name: '博览线', y: 0.3, pts: [[64, -18], [72, -22], [78, -14], [80, 0], [78, 14], [72, 22], [64, 18], [62, 0]] },
+      // the second track of each double line runs just inside the first
+      { id: 'north2', name: '北原复线', twin: 'north', y: 0.3, pts: [[-100, -47.4], [-50, -47.4], [0, -48.4], [27, -47.4], [38, -50.6], [42, -56], [38, -61.4], [27, -64.6], [0, -64.6], [-50, -64.6], [-100, -64.6], [-109, -61.4], [-112.6, -56], [-109, -50.6]] },
+      { id: 'south2', name: '南原复线', twin: 'south', y: 0.3, pts: [[-50, 47.4], [0, 47.4], [49, 47.4], [59, 50.6], [62.6, 57], [59, 62.4], [49, 65.6], [0, 65.6], [-50, 65.6], [-59, 62.4], [-62.6, 57], [-59, 50.6]] },
+      { id: 'west', name: '西湖线', y: 0.3, pts: [[-120, -36], [-96, -38], [-76, -36], [-68, -26], [-67, 0], [-68, 26], [-78, 38], [-100, 37], [-122, 36], [-127, 24], [-126, 0], [-127, -26]] }
     ],
     river: [[4, -92], [6, -70], [7, -44], [12, -31], [11, -21], [14, -9], [13, 2], [10, 14], [13, 27.5], [17, 44], [19, 66], [16, 92]],
     // a bridge is found by the line and a point on it; y picks the upper track where a line crosses itself
@@ -43,15 +47,35 @@
     places: [
       { type: 'fair', x: -1.5, z: 19.5, r: 5.2 }, { type: 'shed', x: 47.5, z: 12.5, r: 7.5 }, { type: 'mine', x: -30, z: -8, r: 4.5 },
       { type: 'sawmill', x: 24.5, z: -12.5, r: 5 }, { type: 'farm', x: -43, z: 17, r: 5.5 },
-      { type: 'farm', x: -84, z: 66, r: 5.5 }, { type: 'farm', x: -96, z: -56, r: 5.5 }, { type: 'farm', x: 96, z: -50, r: 5.5 },
-      { type: 'sawmill', x: -78, z: -30, r: 5 }, { type: 'mine', x: 92, z: 52, r: 4.5 }, { type: 'fair', x: -74, z: 34, r: 5.2 },
-      { type: 'castle', x: 116, z: 0, r: 6 }, { type: 'lighthouse', x: -84, z: 12, r: 2.5 }, { type: 'yard', line: 'loop', x: -134, z: 20, r: 11, name: 'WESTMERE GOODS' },
-      { type: 'halt', line: 'loop', x: -20, z: -79, r: 9, name: 'NORTHROW' }, { type: 'halt', line: 'loop', x: -30, z: 80, r: 9, name: 'SOUTHROW' }
+      { type: 'farm', x: -84, z: 66, r: 5.5 }, { type: 'farm', x: -100, z: -57, r: 5.5 }, { type: 'farm', x: 96, z: -50, r: 5.5 },
+      { type: 'sawmill', x: -78, z: -30, r: 5 }, { type: 'mine', x: 92, z: 52, r: 4.5 }, { type: 'fair', x: -80, z: 26, r: 5.2 },
+      { type: 'castle', x: 116, z: 0, r: 6 }, { type: 'lighthouse', x: -84, z: 8, r: 2.5 }, { type: 'yard', line: 'loop', x: -134, z: 20, r: 11, name: 'WESTMERE GOODS' },
+      { type: 'halt', line: 'loop', x: -20, z: -79, r: 9, name: 'NORTHROW' }, { type: 'halt', line: 'loop', x: -30, z: 80, r: 9, name: 'SOUTHROW' },
+      // the exhibition
+      { type: 'sidings', x: -40, z: -37.5, r: 9, rot: 1.5708, tracks: 5, len: 30, name: 'VALE MARSHALLING YARD' }, { type: 'display', x: 34, z: -37.6, r: 9, count: 5, rot: 3.1416 },
+      { type: 'coaling', x: -8, z: -37.5, r: 7, rot: 1.5708 }, { type: 'signalbox', x: -68, z: -37.5, r: 4, name: 'NORTH JUNCTION' },
+      { type: 'museum', x: 34, z: 36.2, r: 9 }, { type: 'sidings', x: -38, z: 36.6, r: 8, rot: -1.5708, tracks: 4, len: 26, name: 'SOUTH SIDINGS' }, { type: 'signalbox', x: -8, z: 37, r: 4, rot: 3.1416, name: 'SOUTH JUNCTION' },
+      { type: 'roundhouse', x: 112, z: 48, r: 15, rot: -2.2, stalls: 11, name: 'GREAT EASTERN ROUNDHOUSE' }, { type: 'works', x: 108, z: -44, r: 13, rot: 0.6 },
+      { type: 'pavilion', x: 71, z: 0, r: 8, rot: -1.5708 }, { type: 'hotel', x: -84, z: -56, r: 6 }, { type: 'minirail', x: -112, z: -22, r: 7 }, { type: 'minirail', x: 30, z: 57, r: 6, rad: 3.6 },
+      { type: 'windpump', x: -76, z: 62, r: 3 }, { type: 'windpump', x: 60, z: -30, r: 3 }, { type: 'coaling', x: -100, z: 56, r: 7, rot: 0.4 },
+      { type: 'display', x: -96, z: -8, r: 7, count: 3, rot: 1.5708 }, { type: 'hotel', x: 88, z: 30, r: 6, rot: 2.2, name: 'FLYOVER INN' },
+      { type: 'halt', line: 'north', x: -60, z: -44, r: 9, name: 'EXPO NORTH' }, { type: 'halt', line: 'south', x: 20, z: 44, r: 9, name: 'MUSEUM' }, { type: 'halt', line: 'show', x: 80, z: 0, r: 6, name: 'EXPO' },
+      { type: 'sidings', x: -50, z: -56, r: 9, rot: 1.5708, tracks: 5, len: 30, name: 'NORTH FIELD YARD' }, { type: 'display', x: 0, z: -56, r: 8, count: 4, rot: 3.1416 }, { type: 'coaling', x: 28, z: -56, r: 6, rot: 1.5708 }, { type: 'signalbox', x: -72, z: -56, r: 4, rot: 1.5708, name: 'WEST BOX' }, { type: 'windpump', x: -24, z: -56, r: 3 },
+      { type: 'sidings', x: -5, z: 56.5, r: 8, rot: 1.5708, tracks: 5, len: 26, name: 'MUSEUM YARD' }, { type: 'display', x: -38, z: 56.5, r: 8, count: 3 }, { type: 'signalbox', x: 50, z: 56.5, r: 4, rot: -1.5708, name: 'EAST BOX' }, { type: 'coaling', x: 14, z: 56.5, r: 5, rot: 1.5708 },
+      { type: 'pavilion', x: -84, z: -22, r: 8, rot: 1.5708, name: 'LAKESIDE HALL' }, { type: 'works', x: -98, z: 24, r: 12, rot: 3.1416, name: 'WESTMERE WORKS' }, { type: 'sidings', x: 133, z: 66, r: 7, tracks: 4, len: 22, name: 'ENGINE SIDINGS' }, { type: 'museum', x: 128, z: -56, r: 9, rot: -1.2, name: 'CARRIAGE MUSEUM' },
+      { type: 'sidings', x: -124, z: 52, r: 5, tracks: 3, len: 16, rot: 0.4 }, { type: 'roundhouse', x: 120, z: -78, r: 9, rot: 2.6, stalls: 5, name: 'NORTH SHED' }, { type: 'display', x: 90, z: 74, r: 7, count: 3, rot: 0.5 }, { type: 'hotel', x: -112, z: 58, r: 6, rot: 0.9, name: 'TERMINUS HOTEL' },
+      { type: 'footbridge', line: 'north', x: -75, z: -44, r: 3 }, { type: 'footbridge', line: 'west', x: -67, z: 0, r: 3 }, { type: 'halt', line: 'west', x: -100, z: 37, r: 9, name: 'LAKESIDE' }, { type: 'footbridge', line: 'south', x: 34, z: 44, r: 3 }, { type: 'footbridge', line: 'main', x: 30, z: -31, r: 3 }, { type: 'footbridge', line: 'loop', x: 30, z: 80, r: 3 }
     ],
     trains: [
       { name: '客运快车', kind: 'passenger', line: 'main', seed: 1, body: 0x1f4a36, wheel: 0x8a1f1a, coach: 0x7a1f22, cars: ['coach', 'coach', 'coach', 'coach', 'coach'], cruise: 7.5, stops: [{ x: -17, z: 28, ahead: 11, wait: 9, name: '明谷站' }], startBefore: 80 },
       { name: '山线货运', kind: 'freight', line: 'hill', seed: 2, body: 0x1c1d20, wheel: 0x2a2c2e, cars: ['box', 'log', 'tank', 'coal', 'box', 'log', 'caboose'], cruise: 5, stops: [{ x: -26.5, z: 1.6, ahead: 9, wait: 7, name: '高坡小站' }], startBefore: -60 },
-      { name: '环线特快', kind: 'mixed', line: 'loop', seed: 3, body: 0x1f3a5a, wheel: 0xb8923f, coach: 0x23405e, cars: ['coach', 'coach', 'coach', 'coach', 'box', 'coal', 'log', 'box', 'caboose'], cruise: 9, stops: [{ x: -8, z: -79, wait: 8, name: '北排站' }, { x: -42, z: 80, wait: 8, name: '南排站' }, { x: -134, z: -6, wait: 12, name: '西湖货场', cargo: true }], startBefore: 70 }
+      { name: '环线特快', kind: 'mixed', line: 'loop', seed: 3, body: 0x1f3a5a, wheel: 0xb8923f, coach: 0x23405e, cars: ['coach', 'coach', 'coach', 'coach', 'box', 'coal', 'log', 'box', 'caboose'], cruise: 9, stops: [{ x: -8, z: -79, wait: 8, name: '北排站' }, { x: -42, z: 80, wait: 8, name: '南排站' }, { x: -134, z: -6, wait: 12, name: '西湖货场', cargo: true }], startBefore: 70 },
+      { name: '北原客车', kind: 'passenger', line: 'north', seed: 4, body: 0x6a1f1c, wheel: 0x2a2c2e, coach: 0x3d5a3a, cars: ['coach', 'coach', 'coach', 'coach'], cruise: 7, stops: [{ x: -52, z: -44, wait: 8, name: '博览北站' }], startBefore: 120 },
+      { name: '南原货运', kind: 'freight', line: 'south', seed: 5, body: 0x5a3a1c, wheel: 0x2a2c2e, cars: ['coal', 'coal', 'box', 'tank', 'log', 'box', 'coal', 'caboose'], cruise: 5.5, stops: [{ x: 28, z: 44, wait: 9, name: '博物馆站', cargo: true }], startBefore: 100 },
+      { name: '北原货运', kind: 'freight', line: 'north2', seed: 7, body: 0x1c1d20, wheel: 0x8a1f1a, cars: ['tank', 'tank', 'box', 'coal', 'coal', 'log', 'box', 'caboose'], cruise: 5, stops: [{ x: -20, z: -64.6, wait: 8, name: '北原货场', cargo: true }], startBefore: 150 },
+      { name: '南原客车', kind: 'passenger', line: 'south2', seed: 8, body: 0x1f3a5a, wheel: 0x8a1f1a, coach: 0x7a1f22, cars: ['coach', 'coach', 'coach'], cruise: 6.5, stops: [{ x: 20, z: 47.4, wait: 8, name: '博物馆站' }], startBefore: 90 },
+      { name: '西湖观光车', kind: 'passenger', line: 'west', seed: 9, body: 0x1f4a36, wheel: 0xb8923f, coach: 0xe6dcc0, cars: ['coach', 'coach', 'coach'], cruise: 5, stops: [{ x: -100, z: 37, wait: 9, name: '西湖站' }], startBefore: 60 },
+      { name: '博览小火车', kind: 'passenger', line: 'show', seed: 6, body: 0x3d2a52, wheel: 0xb8923f, coach: 0xb8923f, cars: ['coach', 'coach'], cruise: 4, stops: [{ x: 80, z: 4, wait: 10, name: '博览馆' }], startBefore: 40 }
     ]
   };
   // what the visitor has added in the page, kept in this browser

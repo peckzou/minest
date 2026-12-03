@@ -84,10 +84,15 @@
   const bridgeAt = k => { const b = R.BRIDGES.find(x => x.kind === k), p = R.lines[b.line].samples[b.c]; return [p.x, p.y, p.z]; };
   const tp = hill.samples[hill.tunnels[1].i0 - 8];
   const VIEWS = {
-    overview: { t: [0, 1, 6], yaw: 0, pitch: 0.62, dist: 262, text: '整座沙盘：中间是明谷干线和山线，外面一圈是环线，东头自己跨过自己。' },
+    overview: { t: [0, 1, 6], yaw: 0, pitch: 0.62, dist: 262, text: '火车博览会：九条线、九列车，机库、编组场、博物馆和陈列场都在线路之间。' },
     valley: { t: [0, 1, 2], yaw: 0, pitch: 0.62, dist: 112, text: '明谷：干线绕一周，山线在高处翻山过桥。' },
     flyover: { t: [R.LAY.flyover.x, 2.4, R.LAY.flyover.z], yaw: 0.25, pitch: 0.24, dist: 34, text: '立交桥：环线绕东头一圈爬高四米，从自己头顶跨过去。' },
     yard: { t: [-131, 2, 20], yaw: -1.2, pitch: 0.3, dist: 30, text: '西湖货场：龙门吊在这里给货车装卸。' },
+    parade: { t: [34, 1.5, -38], yaw: 3.14, pitch: 0.42, dist: 30, text: '名机车陈列场：五台名车停在展台上，北原线的列车从后面开过。' },
+    marshal: { t: [-40, 1.5, -40], yaw: 2.7, pitch: 0.5, dist: 44, text: '明谷编组场：五股道停满货车，旁边是煤台和水塔。' },
+    roundhouse: { t: [112, 2, 48], yaw: 2.4, pitch: 0.5, dist: 40, text: '东方扇形机库：十一个库位围着转车台，机车从库门里探出头。' },
+    museum: { t: [34, 2, 38], yaw: 0.3, pitch: 0.35, dist: 34, text: '铁道博物馆：铁和玻璃的拱顶大厅，南原线的货车在门前装卸。' },
+    expo: { t: [71, 2, 0], yaw: 1.2, pitch: 0.45, dist: 40, text: '博览馆：玻璃穹顶下转着一台小机车，博览小火车绕馆一圈。' },
     castle: { t: [116, 4, 0], yaw: 2.2, pitch: 0.3, dist: 30, text: '东山城堡，被环线的回头弯围在中间。' },
     station: { t: [-17, 1.4, 26.5], yaw: 0.5, pitch: 0.2, dist: 22, text: '明谷站：客运快车每圈在这里停靠。' },
     truss: { t: bridgeAt('truss'), yaw: -0.55, pitch: 0.12, dist: 21, text: '干线上的钢桁架桥，跨过河口。' },
