@@ -1,0 +1,49 @@
+One-Tap worlds visual v2, group engines-b (Bibury, Neuschwanstein, Downton), 2026-12-03
+
+Scope: bibury/bb-world/{app,mesher,props,world}.js, neuschwanstein/ns-world/{app,mesher,props}.js,
+downton/da-world/{app,mesher,props}.js. No generated pages committed.
+
+Shared engine changes (all three app.js / mesher.js)
+- Colour: renderer.outputEncoding = sRGBEncoding, ACESFilmic tone mapping, per-world exposure (V2.exposure).
+  The atlas texture is sRGB. linearize(scene) converts material, map, vertex and instance colours to linear once,
+  then every 1 s for objects created later. mesher.js stores vertex colour as sqrt(linear) for 8-bit precision; the
+  voxel shader hook squares it back and applies a per-world grade (slight desaturation, warm/olive tint).
+- Voxel shading: face SHADE [0.86,0.86,0.62,1,0.76,0.76], stronger AO [0.3,0.55,0.78,1], per-block warm/cool
+  jitter on blocks flagged jit.
+- Sky: new shader with zenith/horizon gradient, pale mid band, warm haze around a low sun, sun disc and halo,
+  fbm clouds (5 octaves desktop, 3 on touch or ?q=low). Old sun sprite and block clouds hidden.
+- Fog: height-falloff fog (V2.fogH) with a warm in-scatter toward the sun, applied before tone mapping, so
+  distance tints toward the sky and the sun side.
+- Water: Schlick fresnel reflection of the sky gradient and sun haze, dark shore band at grazing angles,
+  sun glint, animated ripple normals, same fog as land. Neuschwanstein and Downton: one water plane over
+  the whole map (the old one only showed the lakes near the camera).
+- Light: default time 18.1 (golden hour), editor daylight 17.3 (was 12). Sun colour and strength from an
+  art-directed table keyed on sun height (SUNK), sky-tinted hemisphere fill with a terrain bounce colour,
+  lamps x1.7. KEYS sky blues brightened at 11, 15.5, 17.4, 18.6, 19.4.
+- Shadows: editor view fits the shadow box to the whole map; walking fits it ahead of the camera. Shadow map
+  size unchanged (2048).
+
+Landscape (props.js)
+- The flat pale-green surround (buildFar: flat floor + ring of low-poly hills, and farFloor in app.js) is
+  replaced by buildLand: one continuous terrain that starts at the map's own edge heights, carries the
+  rivers out in channels and blends into per-world hills. Ground is one painted CanvasTexture (fields,
+  hedges, dry-stone walls, woods, tree contact shadows) with texels concentrated near the map. Trees and
+  hamlets are InstancedMesh. Tree count 2800 desktop / 800 touch / 500 ?q=low. A ring water sheet
+  (buildFarWater) sits round the map. farFloor is kept but hidden.
+- Bibury: Coln valley, wheat/stubble/pasture fields of ~58 units with dry-stone walls and hedges, beech woods,
+  honey-stone hamlets. world.js stone/stoneL/stoneD/honey/honeyL/church palettes made warmer (Cotswold honey).
+- Neuschwanstein: Alpine foreland, autumn woods (toned down), mountains to the south.
+- Downton: parkland with scattered oaks, Highclere-style fields.
+
+Perf (headless software GL, 1100x700, same views; drawCalls / triangles)
+  bibury   edit 521/468k -> 524/750k   wide 464/461k -> 441/730k   street 250/285k -> 332/555k   river 78/198k -> 119/467k
+  neusch   edit 191/780k -> 193/958k   wide 192/793k -> 193/958k   street 121/478k -> 154/644k   river 187/694k -> 180/860k
+  downton  edit 402/427k -> 405/709k   wide 316/387k -> 295/656k   street 187/304k -> 169/573k   river 230/237k -> 264/507k
+  ?q=low edit: bibury 524/505k, neusch 193/836k, downton 405/465k (about +7-9% tris over the old desktop path).
+  Draw calls are flat; the added triangles are the instanced trees and the terrain mesh.
+
+Tests: node tools/world-standard/audit.cjs --check exit 0 (all three worlds 8/8);
+SMOKE=0 node --test tests/world-standard/*.cjs 165 pass 0 fail; build_world_shells.py asserts pass;
+interaction.pw.js (bibury, downton) and pw_ns_interact.js run with the same output as on the base commit.
+
+Screenshots: .kiro/artifacts/visual-v2/<world>-<edit|wide|street|river>-{before,after}.png, <world>-edit-low.png

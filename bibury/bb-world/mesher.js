@@ -10,8 +10,13 @@
     { dir: [0, 0, -1], corners: [{ p: [1, 0, 0], uv: [0, 0] }, { p: [0, 0, 0], uv: [1, 0] }, { p: [1, 1, 0], uv: [0, 1] }, { p: [0, 1, 0], uv: [1, 1] }] },
     { dir: [0, 0, 1], corners: [{ p: [0, 0, 1], uv: [0, 0] }, { p: [1, 0, 1], uv: [1, 0] }, { p: [0, 1, 1], uv: [0, 1] }, { p: [1, 1, 1], uv: [1, 1] }] }
   ];
-  const SHADE = [0.9, 0.9, 0.7, 1.0, 0.84, 0.84];
-  const AO = [0.52, 0.72, 0.87, 1.0];
+  /* visual v2: the colours go out as the square root of linear light (8 bits stay smooth in the darks) and the voxel materials square
+   * them back (app.js voxHook). The palette is linearised here; face shading and ambient occlusion act in linear light (deeper contact shadows). */
+  const SHADE = [0.86, 0.86, 0.62, 1.0, 0.76, 0.76];
+  const AO = [0.3, 0.55, 0.78, 1.0];
+  const s2l = (v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  const LINP = new WeakMap();
+  function linPal(p) { let L = LINP.get(p); if (!L || L.length !== p.length) { L = p.map((c) => [s2l(c[0]), s2l(c[1]), s2l(c[2])]); LINP.set(p, L); } return L; }
   const TS = 16, COLS = 8, ROWS = 8;
 
   function Attr() { return { pos: [], nor: [], uv: [], col: [], idx: [], n: 0 }; }
@@ -31,6 +36,7 @@
 
   function buildChunk(world, cx, cz, CH) {
     const { W, D, H, blocks, cols, palette, BI } = world;
+    const LP = linPal(palette);
     const x0 = cx * CH, z0 = cz * CH, x1 = Math.min(W, x0 + CH), z1 = Math.min(D, z0 + CH);
     const opaque = Attr(), glow = Attr(), lit = Attr();
     const hash3 = BBWorld.hash3;
@@ -48,8 +54,9 @@
           if (id === 0) continue;
           const info = BI[id];
           const A = info.lit ? lit : info.glow ? glow : opaque;
-          const pc = palette[cols[x + W * z + WD * y]] || palette[0];
+          const pc = LP[cols[x + W * z + WD * y]] || LP[0];
           const hv = hash3(x, y, z);
+          const hw = info.jit ? (hash3(x + 31, y + 7, z + 13) - 0.5) * 0.12 : 0;   // a little warm / cool per block
           const wv = id === world.B.GLASS ? hash3(x, Math.floor((y - 1) / 4), z) : 0;
           const jb = id === world.B.GLASS ? (wv < 0.3 ? 0.6 : 0.8 + wv * 0.2) : 1 + (hv - 0.5) * 2 * info.jit;
           for (let f = 0; f < 6; f++) {
@@ -78,7 +85,7 @@
               A.nor.push(d[0] * 127, d[1] * 127, d[2] * 127);
               A.uv.push(Math.round((u0 + du * (eps + cr.uv[0] * (1 - 2 * eps))) * 65535), Math.round((v0 + dv * (eps + cr.uv[1] * (1 - 2 * eps))) * 65535));
               const k = shade * AO[ao[c]];
-              A.col.push(Math.min(255, Math.round(pc[0] * k * 255)), Math.min(255, Math.round(pc[1] * k * 255)), Math.min(255, Math.round(pc[2] * k * 255)));
+              A.col.push(Math.min(255, Math.round(Math.sqrt(pc[0] * k * (1 + hw)) * 255)), Math.min(255, Math.round(Math.sqrt(pc[1] * k) * 255)), Math.min(255, Math.round(Math.sqrt(pc[2] * k * (1 - hw)) * 255)));
             }
             if (ao[0] + ao[3] > ao[1] + ao[2]) A.idx.push(base, base + 1, base + 3, base, base + 3, base + 2);
             else A.idx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);

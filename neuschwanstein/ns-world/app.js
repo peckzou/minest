@@ -19,6 +19,9 @@
   const EMBED = !!window.__nsEmbed;
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
   if (isTouch) document.body.classList.add('touch');
+  /* visual v2 (art direction of this world): golden hour first, the editing light, exposure, aerial-perspective fog (density, ground, height scale) */
+  const V2 = { t0: 18.1, editT: 17.3, exposure: 1.0, fog: 0.00052, fogH: [20, 320], sun: 1.0, hemi: 1.25, glow: 0.9, cloud: 0.5, bounce: 0x6e7a50, grade: [0.9, 1.0, 0.99, 0.96] };
+  const LOWQ = qs.get('q') === 'low';
 
   /* ================= renderer / scene ================= */
   const canvas = $('gl');
@@ -27,8 +30,77 @@
   const wantShadow = qs.get('q') !== 'low' && !(isTouch && qs.get('shadow') !== '1');
   renderer.shadowMap.enabled = wantShadow;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;   /* visual v2: sRGB output and ACES filmic tone mapping (every colour is linearised: linearize) */
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = V2.exposure;
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xbcdcf4, 0.0011);
+  /* ---- visual v2: linear light ----
+   * Every hand-picked colour, texture and vertex colour is sRGB; linearize() turns materials, maps, vertex and instance colours into
+   * linear light once (new ones are picked up every second). Fog-lit materials get fogHook: aerial perspective with a height falloff
+   * (thicker in the valley than up a hill) and a warm glow toward a low sun, mixed before the tone mapping like the sky. */
+  const FOGU = { uSunW: { value: new V3(0, 1, 0) }, uFogSun: { value: new THREE.Color(0, 0, 0) }, uFogH: { value: new THREE.Vector2(V2.fogH[0], V2.fogH[1]) } };
+  const FOG_V = '#ifdef USE_FOG\n#ifdef USE_INSTANCING\n vFogW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n vFogW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif\n#endif\n';
+  const FOG_P = '#ifdef USE_FOG\nvarying vec3 vFogW; uniform vec3 uSunW; uniform vec3 uFogSun; uniform vec2 uFogH;\n#endif\n';
+  const FOG_F = '#ifdef USE_FOG\n { vec3 fd = vFogW - cameraPosition; float fl = length(fd); fd /= max(fl, 0.001);\n'
+    + '   float hy = max(0.0, 0.5 * (vFogW.y + cameraPosition.y) - uFogH.x); float dn = fogDensity * exp(-hy / uFogH.y);\n'
+    + '   float ff = 1.0 - exp(-dn * dn * fl * fl);\n'
+    + '   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + uFogSun * pow(max(dot(fd, uSunW), 0.0), 6.0), ff); }\n#endif\n';
+  function fogHook(sh) {
+    if (sh.fragmentShader.indexOf('#include <tonemapping_fragment>') < 0 || sh.vertexShader.indexOf('#include <fog_vertex>') < 0) return;
+    Object.assign(sh.uniforms, FOGU);
+    sh.vertexShader = sh.vertexShader.replace('#include <fog_pars_vertex>', '#include <fog_pars_vertex>\n#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif').replace('#include <fog_vertex>', '#include <fog_vertex>\n' + FOG_V);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + FOG_P).replace('#include <tonemapping_fragment>', FOG_F + '#include <tonemapping_fragment>').replace('#include <fog_fragment>', '');
+  }
+  function voxHook(sh) {   // the voxel chunks: colours stored as sqrt(linear) (mesher.js), squared back here
+    fogHook(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n vColor *= color;\n#endif');
+    const G = V2.grade, f = (v) => v.toFixed(3);   // the world's grade: a little less saturation, a warmer, more olive green
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, ' + f(G[0]) + ') * vec3(' + f(G[1]) + ', ' + f(G[2]) + ', ' + f(G[3]) + ');');
+  }
+  const LIN = new WeakSet();
+  const s2l = (v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  function linearize(root) {
+    root.traverse((o) => {
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : null;
+      if (!ms) return;
+      let vox = false;
+      for (const m of ms) {
+        if (m.onBeforeCompile === voxHook) { vox = true; continue; }
+        if (LIN.has(m) || m.isShaderMaterial) continue;
+        LIN.add(m);
+        if (m.color) m.color.convertSRGBToLinear();
+        if (m.emissive) m.emissive.convertSRGBToLinear();
+        if (m.specular) m.specular.convertSRGBToLinear();
+        for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (t && t.encoding !== THREE.sRGBEncoding) { t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; } }
+        if (m.fog && !o.isSprite) m.onBeforeCompile = fogHook;
+        m.needsUpdate = true;
+      }
+      const g = o.geometry, c = !vox && g && g.attributes && g.attributes.color;
+      if (c && !LIN.has(c)) { LIN.add(c); if (c.array instanceof Float32Array) { for (let i = 0; i < c.array.length; i++) c.array[i] = s2l(c.array[i]); c.needsUpdate = true; } }
+      const ic = o.isInstancedMesh && o.instanceColor;
+      if (ic && !LIN.has(ic)) { LIN.add(ic); for (let i = 0; i < ic.array.length; i++) ic.array[i] = s2l(ic.array[i]); ic.needsUpdate = true; }
+    });
+  }
+  // the sun by its height: colour temperature and strength (sRGB hex, linearised), art-directed rather than a straight blend
+  const SUNK = [[-0.06, 0xff4a1a, 0.0], [0.0, 0xff6a2a, 0.6], [0.08, 0xff9450, 1.7], [0.2, 0xffb874, 2.5], [0.38, 0xffd6a6, 2.9], [0.65, 0xffecd8, 3.1], [1.01, 0xfff4ea, 3.1]]
+    .map((k) => [k[0], new THREE.Color(k[1]).convertSRGBToLinear(), k[2]]);
+  let sunI = 0;
+  function sunKey(e, out) {
+    let i = 0; while (i < SUNK.length - 2 && e >= SUNK[i + 1][0]) i++;
+    const a = SUNK[i], b = SUNK[i + 1], f = Math.max(0, Math.min(1, (e - a[0]) / (b[0] - a[0])));
+    out.copy(a[1]).lerp(b[1], f); sunI = (a[2] + (b[2] - a[2]) * f) * V2.sun; return sunI;
+  }
+  const bounceL = new THREE.Color(V2.bounce).convertSRGBToLinear(), candleL = new THREE.Color(1.0, 0.84, 0.6).convertSRGBToLinear(), candleGL = new THREE.Color(0.5, 0.38, 0.24).convertSRGBToLinear();
+  const moonColL = new THREE.Color(0.5, 0.62, 1.0).convertSRGBToLinear(), fogSun = new THREE.Color();
+  let farWater = null;
+  function buildFarWater() {   // one sheet of water round the map: lakes and the rivers' run-out in the far land show through it
+    const Rw = 4600, cx = world.W / 2, cz = world.D / 2, sh = new THREE.Shape();
+    sh.moveTo(cx - Rw, -(cz - Rw)); sh.lineTo(cx + Rw, -(cz - Rw)); sh.lineTo(cx + Rw, -(cz + Rw)); sh.lineTo(cx - Rw, -(cz + Rw)); sh.closePath();
+    const hole = new THREE.Path(); hole.moveTo(0, 0); hole.lineTo(world.W, 0); hole.lineTo(world.W, -world.D); hole.lineTo(0, -world.D); hole.closePath(); sh.holes.push(hole);
+    const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
+    farWater = new THREE.Mesh(g, waterMat); farWater.position.y = VW.WATER_Y - 0.02; farWater.renderOrder = 5; farWater.frustumCulled = false; farWater.name = 'v2-far-water';
+    scene.add(farWater);
+  }
   const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 3000);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
@@ -42,7 +114,7 @@
 
   /* ================= state ================= */
   let world = null, props = null;
-  const S = { mode: 'tour', sit: null, time: parseFloat(qs.get('t')) || 10.5, auto: qs.get('auto') === '1', shadows: wantShadow, tourT: 0, hudT: 0, lampT: 0, held: 0, locked: false, elapsed: 0 };
+  const S = { mode: 'tour', sit: null, time: parseFloat(qs.get('t')) || V2.t0, auto: qs.get('auto') === '1', shadows: wantShadow, tourT: 0, hudT: 0, lampT: 0, held: 0, locked: false, elapsed: 0 };
   const keys = Object.create(null);
   let consoleInput = {};   /* My World 71: the console's Walk in (as in Santorini) */
   const consoleControls = {
@@ -65,23 +137,51 @@
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   const lampLights = [];
-  for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc27a, 0, 20, 1.5); lampLights.push(l); scene.add(l); }
+  for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc27a, 0, 20, 1.5); l.color.convertSRGBToLinear(); lampLights.push(l); scene.add(l); }
   let indoor = 0;   // 0 outside .. 1 inside (roof over the head): softer fog, a warmer fill
 
   /* ================= sky ================= */
+  /* visual v2: the sky in linear light, tone-mapped like the scene: zenith-to-horizon gradient, the warm haze round a low sun (the
+   * same term as the fog, so the far land melts into the horizon), sun disc and halo, soft drifting clouds lit from the sun side. */
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new THREE.Color() } },
+    defines: { CLOUD_OCT: (isTouch || LOWQ) ? 3 : 5 },
+    uniforms: {
+      uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new THREE.Color() },
+      uFog: { value: new THREE.Color() }, uFogSun: FOGU.uFogSun, uTime: { value: 0 }, uDay: { value: 1 }, uNight: { value: 0 }, uSunVis: { value: 1 }, uCloud: { value: V2.cloud }
+    },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: [
-      'uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSunDir; uniform vec3 uSunCol; varying vec3 vDir;',
+      'uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uFog; uniform vec3 uFogSun;',
+      'uniform float uTime; uniform float uDay; uniform float uNight; uniform float uSunVis; uniform float uCloud; varying vec3 vDir;',
+      'float hs(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }',
+      'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }',
+      'float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < CLOUD_OCT; i++) { s += a * vn(p); p = p * 2.07 + vec2(3.1, 1.7); a *= 0.5; } return s; }',
       'void main(){ vec3 d = normalize(vDir); float h = d.y;',
-      ' vec3 col = mix(uHor, uTop, pow(clamp(h,0.0,1.0), 0.5));',
-      ' col = mix(col, uHor*0.85, smoothstep(0.0,-0.3,h));',
       ' float sd = max(dot(d, uSunDir), 0.0);',
-      ' float vis = smoothstep(-0.25, 0.1, uSunDir.y);',
-      ' col += uSunCol * (pow(sd, 5.0)*0.22 + pow(sd, 80.0)*0.35) * vis;',
-      ' gl_FragColor = vec4(col, 1.0); }'
+      ' float t = pow(clamp(h, 0.0, 1.0), 0.3);',
+      ' vec3 mid = vec3(dot(uHor, vec3(0.3, 0.5, 0.2))) * 0.7 + uTop * 0.4;',   // horizon, a pale band, then the blue (no muddy pink between)
+      ' vec3 col = mix(mix(uHor, mid, smoothstep(0.0, 0.14, h)), uTop, pow(smoothstep(0.06, 0.75, h), 0.6));',
+      ' col += uFogSun * (pow(sd, 6.0) * (1.0 - t) * (1.0 - t) * (1.0 - t) + pow(sd, 16.0) * 0.5);',
+      ' col += uSunCol * (pow(sd, 40.0) * 0.45 + pow(sd, 500.0) * 2.5) * uSunVis;',
+      ' col += uSunCol * smoothstep(0.99955, 0.9998, sd) * 24.0 * uSunVis;',
+      ' if (h > 0.0) {',
+      '  vec2 uv = d.xz / (h + 0.16) * 1.2 + vec2(uTime * 0.006, uTime * 0.002);',
+      '  float c = fbm(uv * 1.5);',
+      '  float cov = smoothstep(0.6 - uCloud * 0.25, 0.92 - uCloud * 0.18, c) * smoothstep(0.01, 0.16, h);',
+      '  float c2 = fbm(uv * 1.5 + uSunDir.xz * 0.14);',
+      '  float lit = clamp(0.6 + (c - c2) * 3.0, 0.0, 1.0);',
+      '  vec3 shade = uHor * 0.5 + vec3(dot(uTop, vec3(0.3, 0.5, 0.2))) * 0.35;',
+      '  vec3 bright = uHor * 0.55 + uTop * 0.15 + uSunCol * (0.5 + 1.6 * pow(sd, 4.0)) * uDay;',
+      '  vec3 cc = mix(shade, bright, lit);',
+      '  cc = mix(cc, uTop * 0.4 + vec3(0.004), uNight * 0.9);',
+      '  col = mix(col, cc, cov * 0.9);',
+      ' }',
+      ' col = mix(col, uFog + uFogSun * pow(sd, 6.0), smoothstep(0.04, -0.02, h));',
+      ' gl_FragColor = vec4(col, 1.0);',
+      ' #include <tonemapping_fragment>',
+      ' #include <encodings_fragment>',
+      '}'
     ].join('\n')
   });
   const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1500, 24, 16), skyMat);
@@ -146,39 +246,54 @@
   const farFloor = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: 0x5f7e46 }));
   farFloor.rotation.x = -Math.PI / 2; farFloor.position.y = 15.4;
   scene.add(farFloor);
+  farFloor.visible = false;   // visual v2: the far land (props.js buildLand) and the far water (buildFarWater) take its place
 
   /* ================= water ================= */
+  /* visual v2 water: smooth moving ripples, Schlick fresnel toward the reflected sky (zenith-horizon gradient and the warm haze of a low
+   * sun), a sharp sun glint, the body colour of the river / lake, the same aerial-perspective fog as the land; tone-mapped with the scene. */
   const waterMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: {
       uTime: { value: 0 }, uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) },
-      uSky: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
-      uFog: { value: new THREE.Color() }, uFogD: { value: 0.0036 }, uNight: { value: 0 }
+      uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
+      uFog: { value: new THREE.Color() }, uFogD: { value: 0.0036 }, uNight: { value: 0 }, uSunW: FOGU.uSunW, uFogSun: FOGU.uFogSun, uFogH: FOGU.uFogH
     },
-    vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: [
-      'uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFog; uniform float uFogD; uniform float uNight;',
-      'varying vec3 vW; varying float vD;',
-      'float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }',
+      'uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uDeep; uniform vec3 uShallow;',
+      'uniform vec3 uFog; uniform float uFogD; uniform float uNight; uniform vec3 uSunW; uniform vec3 uFogSun; uniform vec2 uFogH;',
+      'varying vec3 vW;',
+      'float hs(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }',
+      'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }',
       'void main(){',
-      ' vec2 p = vW.xz*2.0;',
-      ' float t1 = floor(uTime*1.6);',
-      ' vec2 c1 = floor(p + vec2(uTime*0.55, uTime*0.30));',
-      ' vec2 c2 = floor(p*0.5 + vec2(-uTime*0.25, uTime*0.4) + 17.0);',
-      ' float n1 = h21(c1 + t1*0.37); float n2 = h21(c2 + 31.7);',
-      ' vec3 N = normalize(vec3((n1-0.5)*0.34, 1.0, (n2-0.5)*0.34));',
-      ' vec3 V = normalize(cameraPosition - vW);',
-      ' float fr = pow(1.0 - max(dot(N,V),0.0), 3.0);',
-      ' vec3 base = mix(uDeep, uShallow, n1*0.55 + n2*0.25 + 0.1);',
-      ' vec3 col = mix(base, uSky, fr*0.8);',
-      ' vec3 R = reflect(-uSunDir, N);',
-      ' float spec = pow(max(dot(R,V),0.0), 110.0);',
-      ' col += uSunCol * spec * 1.6;',
-      ' col += vec3(0.16) * step(0.94, n1) * (1.0 - uNight*0.85);',
-      ' float a = mix(0.74, 0.95, fr);',
-      ' float fog = 1.0 - exp(-uFogD*uFogD*vD*vD);',
-      ' col = mix(col, uFog, fog); a = mix(a, 1.0, fog);',
-      ' gl_FragColor = vec4(col, a); }'
+      ' vec2 p = vW.xz; float t = uTime;',
+      ' vec3 fd = vW - cameraPosition; float fl = length(fd); fd /= max(fl, 0.001);',
+      ' float calm = 1.0 / (1.0 + fl * 0.012);',
+      ' vec2 g = vec2(cos(p.x * 0.9 + p.y * 0.3 + t * 1.1), cos(p.y * 0.8 + p.x * 0.2 - t * 0.9)) * 0.045;',
+      ' g += vec2(cos(p.x * 2.3 - p.y * 1.7 + t * 2.0), cos(p.y * 2.1 + p.x * 1.3 + t * 1.7)) * 0.025;',
+      ' vec2 q = p * 1.6 + vec2(t * 0.35, t * 0.22); float e = 0.2, n0 = vn(q);',
+      ' g += vec2(n0 - vn(q + vec2(e, 0.0)), n0 - vn(q + vec2(0.0, e))) / e * 0.05;',
+      ' vec3 N = normalize(vec3(g.x * calm, 1.0, g.y * calm));',
+      ' vec3 V = -fd; float cosT = max(dot(N, V), 0.0);',
+      ' float fr = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);',
+      ' vec3 Rf = reflect(fd, N); float ry = clamp(Rf.y, 0.0, 1.0);',
+      ' float rs = max(dot(Rf, uSunW), 0.0);',
+      ' vec3 sky = mix(uHor, uTop, pow(ry, 0.42)) + uFogSun * pow(rs, 6.0) * (1.0 - 0.8 * pow(ry, 0.42));',
+      ' vec3 body = mix(uDeep, uShallow, 0.3 + 0.35 * n0);',
+      ' vec3 shore = mix(body * 0.55, uFog, 0.35 * (1.0 - calm));',
+      ' sky = mix(shore, sky, smoothstep(0.02, 0.16, ry));',
+      ' fr = min(fr, 0.82);',
+      ' vec3 col = mix(body, sky, fr);',
+      ' float sp = max(dot(Rf, uSunDir), 0.0);',
+      ' col += uSunCol * (pow(sp, 600.0) * 30.0 + pow(sp, 60.0) * 0.5) * (1.0 - uNight);',
+      ' float a = mix(0.8, 0.98, fr);',
+      ' float hy = max(0.0, 0.5 * (vW.y + cameraPosition.y) - uFogH.x); float dn = uFogD * exp(-hy / uFogH.y);',
+      ' float ff = 1.0 - exp(-dn * dn * fl * fl);',
+      ' col = mix(col, uFog + uFogSun * pow(max(dot(fd, uSunW), 0.0), 6.0), ff); a = mix(a, 1.0, ff);',
+      ' gl_FragColor = vec4(col, a);',
+      ' #include <tonemapping_fragment>',
+      ' #include <encodings_fragment>',
+      '}'
     ].join('\n')
   });
   const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(56, 40), waterMat);   // the Bergsee (centred on the lake by the world at boot)
@@ -188,17 +303,18 @@
   scene.add(waterMesh);
 
   /* ================= time of day ================= */
-  const KEYS = [
-    [0, 0x050818, 0x0e1535, 0x04101c, 0x0a2438],
-    [5, 0x0a1232, 0x28285a, 0x061424, 0x123046],
-    [6.3, 0x3a5a9a, 0xf09a70, 0x0e3a4a, 0x2a6a74],
-    [8, 0x5aa2e4, 0xcde6f6, 0x0f5866, 0x4ab8b4],
-    [12, 0x3a8ce8, 0xbcdcf4, 0x0c6070, 0x52c4bc],
-    [16.5, 0x4a96e0, 0xcfe2f2, 0x0e5a6a, 0x48b6b0],
-    [18, 0x4a7cc8, 0xf8b878, 0x124858, 0x3a8a86],
-    [19.2, 0x2a3270, 0xe2745c, 0x0a2a3e, 0x2a5668],
-    [20.6, 0x0e1438, 0x35305a, 0x061a2a, 0x123446],
-    [24, 0x050818, 0x0e1535, 0x04101c, 0x0a2438]
+  const KEYS = [   // visual v2: hour, zenith, horizon, deep and shallow water (sRGB, linearised when sampled); golden hour 17.4 - 18.6
+    [0, 0x040816, 0x0c1430, 0x020a12, 0x061824],
+    [5, 0x0a1232, 0x2a2a58, 0x04101a, 0x0a2230],
+    [6.2, 0x2c4a8a, 0xf2a074, 0x082a38, 0x1a5260],
+    [7.6, 0x4f8fd6, 0xe9dccc, 0x0a3c4c, 0x2a7a84],
+    [11, 0x3f8ad8, 0xc4dcf0, 0x0a4454, 0x2e8a90],
+    [15.5, 0x478ccc, 0xd4e0e6, 0x0a4252, 0x2e848a],
+    [17.4, 0x4382c4, 0xf0d4aa, 0x0c3c4a, 0x2e7478],
+    [18.6, 0x3b6eb2, 0xf4ae74, 0x0c3240, 0x2a6066],
+    [19.4, 0x2e4478, 0xe0745e, 0x0a2230, 0x1e4048],
+    [20.4, 0x10163e, 0x3a3060, 0x04121c, 0x0c2028],
+    [24, 0x040816, 0x0c1430, 0x020a12, 0x061824]
   ];
   const cTop = new THREE.Color(), cHor = new THREE.Color(), cDeep = new THREE.Color(), cShal = new THREE.Color(), cTmp = new THREE.Color();
   function sampleKey(t, idx, out) {
@@ -213,52 +329,56 @@
   const matWorld = new THREE.MeshLambertMaterial({ vertexColors: true });
   const matGlow = new THREE.MeshBasicMaterial({ vertexColors: true });
   const matLit = new THREE.MeshBasicMaterial({ vertexColors: true });   // the fire in the hearth: lit day and night
+  [matWorld, matGlow, matLit].forEach((m) => { m.onBeforeCompile = voxHook; LIN.add(m); });   // visual v2: gamma-2 vertex colours, the fog
 
   function updateSky(cam) {
-    const t = window.MinestOiaEditor && window.MinestOiaEditor.active && window.MinestOiaEditor.daylight ? 12 : ((S.time % 24) + 24) % 24;
+    const t = window.MinestOiaEditor && window.MinestOiaEditor.active && window.MinestOiaEditor.daylight ? V2.editT : ((S.time % 24) + 24) % 24;
     const a = (t - 5.5) / 14 * Math.PI;
     sunDir.set(Math.cos(a), Math.sin(a), 0.3).normalize();
     const e = sunDir.y;
     dayF = smooth(-0.08, 0.35, e);
     nightF = 1 - smooth(-0.12, 0.14, e);
     sampleKey(t, 1, cTop); sampleKey(t, 2, cHor); sampleKey(t, 3, cDeep); sampleKey(t, 4, cShal);
-    // sun / moon light
-    sunCol.copy(warmCol).lerp(whiteCol, smooth(0.04, 0.5, e));
-    if (e > -0.02) {
-      lightDir.copy(sunDir); sun.color.copy(sunCol); sun.intensity = 0.06 + 0.82 * smooth(-0.02, 0.32, e);
-    } else {
-      lightDir.copy(sunDir).negate(); sun.color.copy(moonCol); sun.intensity = 0.42 * smooth(0.0, 0.25, -e);
-    }
-    hemi.color.setRGB(lerp(0.2, 0.74, dayF), lerp(0.26, 0.85, dayF), lerp(0.46, 1.0, dayF)).lerp(cHor, 0.22);
-    hemi.groundColor.setRGB(lerp(0.07, 0.42, dayF), lerp(0.07, 0.38, dayF), lerp(0.12, 0.33, dayF));
-    hemi.intensity = lerp(0.5, 0.62, dayF) + indoor * (0.18 + 0.42 * nightF);
-    if (indoor > 0.05) { const k = indoor * (0.25 + 0.45 * nightF); hemi.color.lerp(cTmp.setRGB(1.0, 0.84, 0.6), k); hemi.groundColor.lerp(cTmp.setRGB(0.5, 0.38, 0.24), k); }   // candlelight fills the rooms, also at night
-    // sky uniforms
-    skyMat.uniforms.uTop.value.copy(cTop); skyMat.uniforms.uHor.value.copy(cHor);
-    skyMat.uniforms.uSunDir.value.copy(sunDir); skyMat.uniforms.uSunCol.value.copy(sunCol);
+    cTop.convertSRGBToLinear(); cHor.convertSRGBToLinear(); cDeep.convertSRGBToLinear(); cShal.convertSRGBToLinear();
+    // sun / moon light (visual v2: colour temperature and strength by the sun's height, linear light; a sky-tinted fill, ground bounce from the land)
+    sunKey(e, sunCol);
+    if (e > -0.02) { lightDir.copy(sunDir); sun.color.copy(sunCol); sun.intensity = sunI; }
+    else { lightDir.copy(sunDir).negate(); sun.color.copy(moonColL); sun.intensity = 0.45 * smooth(0.0, 0.25, -e); }
+    hemi.color.copy(cTop).lerp(cHor, 0.45);
+    hemi.groundColor.copy(bounceL).multiplyScalar(0.12 + 0.88 * dayF);
+    hemi.intensity = lerp(0.9, V2.hemi, dayF) + indoor * (0.35 + 0.8 * nightF);
+    if (indoor > 0.05) { const k = indoor * (0.25 + 0.45 * nightF); hemi.color.lerp(candleL, k); hemi.groundColor.lerp(candleGL, k); }   // candlelight fills the rooms, also at night
+    fogSun.copy(sunCol).multiplyScalar(V2.glow * (1 - smooth(0.1, 0.65, e)) * smooth(-0.1, 0.02, e));
+    const edit = !!(window.MinestOiaEditor && window.MinestOiaEditor.active);
     const under = cam.y < VW.WATER_Y - 0.05 && inLake(cam.x, cam.z);
-    if (under) { scene.fog.color.setRGB(0.07, 0.28, 0.4).multiplyScalar(0.3 + dayF * 0.7); scene.fog.density = 0.07; }
-    else { scene.fog.color.copy(cHor); scene.fog.density = indoor > 0.5 ? 0.0004 : 0.0011; }
+    if (under) { scene.fog.color.setRGB(0.07, 0.28, 0.4).multiplyScalar(0.3 + dayF * 0.7).convertSRGBToLinear(); scene.fog.density = 0.07; fogSun.setRGB(0, 0, 0); }
+    else { scene.fog.color.copy(cHor); scene.fog.density = indoor > 0.5 ? 0.0004 : edit ? V2.fog * 0.75 : V2.fog; }
     renderer.setClearColor(scene.fog.color);
-    waterMesh.visible = !under;   // (an alpine lake: turquoise, see KEYS)
+    FOGU.uSunW.value.copy(sunDir); FOGU.uFogSun.value.copy(fogSun);
+    // sky uniforms
+    const su = skyMat.uniforms;
+    su.uTop.value.copy(cTop); su.uHor.value.copy(cHor); su.uSunDir.value.copy(sunDir); su.uSunCol.value.copy(sunCol); su.uFog.value.copy(scene.fog.color);
+    su.uTime.value = S.elapsed; su.uDay.value = dayF; su.uNight.value = nightF; su.uSunVis.value = smooth(-0.05, 0.02, e);
+    waterMesh.visible = !under; if (farWater) farWater.visible = !under;
     const wu = waterMat.uniforms;
-    wu.uSunDir.value.copy(lightDir); wu.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity > 0.2 ? 1 : 0.4);
-    wu.uSky.value.copy(cHor).lerp(cTop, 0.35); wu.uDeep.value.copy(cDeep); wu.uShallow.value.copy(cShal);
-    wu.uFog.value.copy(cHor); wu.uFogD.value = scene.fog.density; wu.uNight.value = nightF;
+    wu.uSunDir.value.copy(lightDir); wu.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity / 3);
+    wu.uTop.value.copy(cTop); wu.uHor.value.copy(cHor); wu.uDeep.value.copy(cDeep); wu.uShallow.value.copy(cShal);
+    wu.uFog.value.copy(scene.fog.color); wu.uFogD.value = scene.fog.density; wu.uNight.value = nightF;
     // celestial sprites & stars follow the camera
     sunSprite.position.copy(cam).addScaledVector(sunDir, 900); sunSprite.lookAt(cam);
     moonSprite.position.copy(cam).addScaledVector(sunDir, -900); moonSprite.lookAt(cam);
-    sunSprite.visible = e > -0.12; moonSprite.visible = e < 0.1;
+    sunSprite.visible = false; moonSprite.visible = e < 0.1;   // visual v2: the sun is drawn by the sky shader
     skyMesh.position.copy(cam); stars.position.copy(cam);
     starMat.opacity = clamp(nightF * 1.1 - 0.1, 0, 0.95);
     cloudMesh.visible = !(window.MinestOiaEditor && window.MinestOiaEditor.active);   /* 71 clouds */
+    cloudMesh.visible = false;   // visual v2: soft clouds in the sky shader instead of the blocks
     // clouds
     const TILE = cloudMesh.userData.TILE, drift = S.elapsed * 2.2;
     cloudMesh.position.x = Math.floor((cam.x - drift) / TILE) * TILE + drift;
     cloudMesh.position.z = Math.floor(cam.z / TILE) * TILE;
     cloudMat.color.setRGB(1, 1, 1).lerp(cHor, 0.3 * (1 - dayF) + 0.1).multiplyScalar(0.2 + dayF * 0.8);
     // windows glow at night
-    matGlow.color.copy(winDay).lerp(winNight, nightF);
+    matGlow.color.copy(winDay).lerp(winNight, nightF).convertSRGBToLinear().multiplyScalar(1 + nightF * 1.4);
     // lamp lights
   }
 
@@ -969,17 +1089,23 @@
 
   /* shadow camera follows the player/target, snapped to the shadow texel grid */
   const _r = new V3(), _u = new V3(), _c = new V3(), _up = new V3(0, 1, 0);
-  function updateShadow() {
+  function updateShadow() {   // visual v2: in the editing view the shadow box covers the whole map; walking, it reaches ahead of the camera
     if (!S.shadows) return;
-    const ctr = _c.copy(S.mode === 'tour' ? player.pos : camera.position);
+    const ed = !!(window.MinestOiaEditor && window.MinestOiaEditor.active), half = ed ? Math.ceil(Math.max(world.W, world.D) * 0.75) : SH, sc = sun.shadow.camera;
+    if (sc.right !== half) { Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, far: ed ? 1000 : 420 }); sc.updateProjectionMatrix(); sun.shadow.normalBias = ed ? 0.1 : 0.03; }
+    const ctr = _c;
+    if (ed) ctr.set(world.W / 2, world.BASE + 6, world.D / 2);
+    else if (S.mode === 'tour') ctr.copy(player.pos);
+    else { camera.getWorldDirection(_fw); _fw.y = 0; if (_fw.lengthSq() > 1e-6) _fw.normalize(); ctr.copy(camera.position).addScaledVector(_fw, SH * 0.45); }
     _r.crossVectors(_up, lightDir).normalize(); _u.crossVectors(lightDir, _r).normalize();
-    const tex = (SH * 2) / sun.shadow.mapSize.x;
+    const tex = (half * 2) / sun.shadow.mapSize.x;
     const a = Math.round(ctr.dot(_r) / tex) * tex, b = Math.round(ctr.dot(_u) / tex) * tex, d = ctr.dot(lightDir);
     ctr.set(0, 0, 0).addScaledVector(_r, a).addScaledVector(_u, b).addScaledVector(lightDir, d);
     sun.target.position.copy(ctr);
-    sun.position.copy(ctr).addScaledVector(lightDir, 200);
+    sun.position.copy(ctr).addScaledVector(lightDir, ed ? 480 : 200);
     sun.target.updateMatrixWorld();
   }
+  const _fw = new V3();
   function updateLamps() {   // the 6 nearest lights: chandeliers / candles inside burn day and night, lanterns outside at night
     const cp = camera.position, arr = world.lamps, best = [];
     for (let i = 0; i < arr.length; i++) {
@@ -987,7 +1113,7 @@
       const d = (l[0] - cp.x) ** 2 + (l[1] - cp.y) ** 2 * 2.5 + (l[2] - cp.z) ** 2;
       if (best.length < lampLights.length || d < best[best.length - 1][0]) { best.push([d, l]); best.sort((p, q) => p[0] - q[0]); if (best.length > lampLights.length) best.pop(); }
     }
-    lampLights.forEach((L, i) => { const b = best[i]; if (!b) { L.intensity = 0; return; } const l = b[1]; L.position.set(l[0], l[1] + 0.4, l[2]); L.intensity = (l[3] ? 1.35 : 1.7 * nightF) * (l[4] || 1); L.distance = l[3] ? 18 : 16; });
+    lampLights.forEach((L, i) => { const b = best[i]; if (!b) { L.intensity = 0; return; } const l = b[1]; L.position.set(l[0], l[1] + 0.4, l[2]); L.intensity = (l[3] ? 1.35 : 1.7 * nightF) * (l[4] || 1) * 1.7; L.distance = l[3] ? 18 : 16; });
     // indoors: is there a roof above the camera?
     const x = Math.floor(cp.x), z = Math.floor(cp.z); let roof = 0; if (x >= 0 && z >= 0 && x < world.W && z < world.D) for (let y = Math.floor(cp.y) + 1; y < Math.min(world.H, cp.y + 30); y++) if (solidAt(x, y, z)) { roof = 1; break; }
     indoor += (roof - indoor) * 0.5;
@@ -1003,13 +1129,13 @@
     updateCamera(dt);
     updateSky(camera.position);
     waterMat.uniforms.uTime.value = S.elapsed;
-    waterMesh.position.x = Math.round(camera.position.x); waterMesh.position.z = Math.round(camera.position.z);
     farFloor.position.x = waterMesh.position.x; farFloor.position.z = waterMesh.position.z;
     updateNPCs(dt, S.elapsed); updateBirds(dt, S.elapsed); updateFlags(S.elapsed); updateSmoke(S.elapsed); updateCows(dt, S.elapsed);
     if (props) props.update(dt, S.elapsed, camera.position, nightF);
     updateTarget();
     updateShadow();
     S.lampT -= dt; if (S.lampT <= 0) { S.lampT = 0.25; updateLamps(); }
+    S.linT = (S.linT || 0) - dt; if (S.linT <= 0) { S.linT = 1; linearize(scene); }   // visual v2: things made later (birds, the held block)
     // rebuild edited chunks (max 2 per frame)
     if (dirty.size) { let n = 0; for (const i of dirty) { meshChunk(i % CX, Math.floor(i / CX)); dirty.delete(i); if (++n >= 2) break; } }
     $('uw').style.display = camera.position.y < VW.WATER_Y - 0.05 && inLake(camera.position.x, camera.position.z) ? 'block' : 'none';
@@ -1034,11 +1160,11 @@
       world = window.__nsWorld || VW.create(1869); window.__nsWorld = world;
       if (window.__nsApply) window.__nsApply(world, null);
       window.__ns = window.__voxel = { controls: consoleControls, world, player, scene, camera, S, setMode, teleport, markDirty, interact, toggleDoor, sitOn, renderer, stats: () => { const r = renderer.info; return { drawCalls: r.render.calls, tris: r.render.triangles, geometries: r.memory.geometries, textures: r.memory.textures, fps: Math.round(fps), props: props ? props.stats() : null }; }, lights: () => lampLights.map((l) => +l.intensity.toFixed(2)), indoor: () => indoor };
-      { const L = world.lake; waterMesh.geometry.dispose(); waterMesh.geometry = new THREE.PlaneGeometry(L.w, L.d); waterMesh.position.x = L.x; waterMesh.position.z = L.z; lakeHW = L.w / 2; lakeHD = L.d / 2; }
+      { waterMesh.geometry.dispose(); waterMesh.geometry = new THREE.PlaneGeometry(world.W, world.D); waterMesh.position.x = world.W / 2; waterMesh.position.z = world.D / 2; lakeHW = world.W / 2; lakeHD = world.D / 2; }   // visual v2: one sheet over the whole map (the lakes showed only round the camera)
       player.pos.set(world.spawn.x, world.spawn.y, world.spawn.z);
       setLoad('烘焙像素贴图…', 0.16); await nextFrame();
       const atlas = new THREE.CanvasTexture(NSTex.buildCanvas());
-      atlas.magFilter = THREE.NearestFilter; atlas.minFilter = THREE.NearestFilter; atlas.generateMipmaps = false;
+      atlas.magFilter = THREE.NearestFilter; atlas.minFilter = THREE.NearestFilter; atlas.generateMipmaps = false; atlas.encoding = THREE.sRGBEncoding;
       matWorld.map = atlas; matGlow.map = atlas; matLit.map = atlas; matWorld.needsUpdate = true; matGlow.needsUpdate = true; matLit.needsUpdate = true;
       CX = Math.ceil(world.W / CH); CZ = Math.ceil(world.D / CH);
       const total = CX * CZ; let done = 0;
@@ -1047,8 +1173,9 @@
         if (done % 3 === 0) { setLoad('砌白色石灰岩 · 盖青石板屋顶 ' + done + '/' + total, 0.2 + 0.6 * done / total); await nextFrame(); }
       }
       setLoad('点亮王座厅的金冠吊灯 · 挂上壁画…', 0.86); await nextFrame();
-      props = NSProps.build(world, THREE, scene, { isTouch });
+      props = NSProps.build(world, THREE, scene, { isTouch, low: LOWQ });
       spawnNPCs(); makeNPCMeshes(); spawnBirds(); spawnFlags(); spawnSmoke(); spawnCows();
+      buildFarWater(); linearize(scene);   // visual v2
       buildHeld(); buildMinimap(); buildTele(); initTour(); buildHotbar();
       setLoad('完成', 1);
       applyURLCamera();
