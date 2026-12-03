@@ -65,6 +65,36 @@
   #gate { position: absolute; inset: 0; overflow: hidden; } #gate canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .orb { position: absolute; width: 96px; height: 140px; margin: -70px 0 0 -48px; border-radius: 4px; background-size: cover; background-position: center; background-color: #5a2a22; box-shadow: 0 0 30px rgba(181,140,255,.6); cursor: pointer; transition: box-shadow .2s; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff3d6; font-size: 13px; padding: 6px; box-sizing: border-box; } .orb:hover { box-shadow: 0 0 50px 10px rgba(255,217,107,.8); z-index: 3; } .orb.me { width: 150px; height: 218px; margin: -109px 0 0 -75px; box-shadow: 0 0 80px 20px rgba(233,185,73,.55); cursor: default; }
   .crystal { width: 150px; height: 150px; margin: 2vh auto 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b58cff 30%, #4a2fb0 65%, #120e26); box-shadow: 0 0 70px 18px rgba(140,110,255,.55); animation: candle 3s infinite; } .askin { display: flex; gap: 8px; max-width: 620px; margin: 0 auto 12px; } .askin input { flex: 1; font: inherit; padding: 10px 16px; border-radius: 999px; border: 1.5px solid #b58cff; background: rgba(255,255,255,.06); color: #fff; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; } .hintline { color: #7c6a4f; font-size: 13px; }
+  /* 📰 the morning paper: a folded newspaper that opens along its crease into a full front page */
+  #main.news { background: radial-gradient(ellipse at 50% 38%, #46b8f3 0%, #1f97e0 55%, #1478c4 100%); overflow: hidden; }
+  .np-stage { position: absolute; left: 0; right: 0; top: 0; bottom: 64px; display: flex; align-items: center; justify-content: center; perspective: 1700px; }
+  .np-fold { position: relative; flex: none; transform-style: preserve-3d; transition: transform .95s cubic-bezier(.3,.1,.2,1); cursor: pointer; }
+  .np-fold.closed { transform: translateY(var(--q)) scale(.8) rotateX(11deg) rotate(-1.6deg); } .np-fold.open { transform: none; cursor: default; }
+  .np-pan { position: absolute; left: 0; right: 0; transform-style: preserve-3d; } .np-pan.p0 { top: 0; z-index: 1; } .np-pan.p1 { transform-origin: 50% 0; transition: transform .95s cubic-bezier(.3,.1,.2,1); }
+  .np-fold.closed .np-pan.p1 { transform: translateZ(-1px) rotateX(-180deg); }
+  .np-face, .np-back { position: absolute; inset: 0; overflow: hidden; background: #f4f0e4; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 14px 34px rgba(0,30,70,.28); }
+  .np-back { transform: rotateX(180deg); background: linear-gradient(#e6e0cf, #d8d1bd); } .np-face .np-paper { position: absolute; left: 0; }
+  .np-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.08) 70%); transition: opacity .95s; } .np-fold.open .np-shade { opacity: 0; }
+  .np-crease { position: absolute; left: 0; right: 0; height: 10px; pointer-events: none; } .p0 .np-crease { bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.09)); } .p1 .np-crease { top: 0; background: linear-gradient(rgba(255,255,255,.7) 0, rgba(0,0,0,.1) 1px, transparent); }
+  .np-hint { position: absolute; left: 0; right: 0; text-align: center; transform: translateZ(1px); color: rgba(255,255,255,.75); font: 14px/1 system-ui, -apple-system, sans-serif; letter-spacing: .08em; transition: opacity .4s; pointer-events: none; }
+  .np-paper { --ink: #1d1c19; display: flex; flex-direction: column; box-sizing: border-box; padding: calc(var(--u) * 3.4) calc(var(--u) * 4.2) calc(var(--u) * 2.6); color: var(--ink); font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif; -webkit-user-select: none; user-select: none; }
+  .np-meta { display: flex; justify-content: space-between; font-size: calc(var(--u) * 1.4); letter-spacing: .14em; text-transform: uppercase; color: #555; }
+  .np-mast { text-align: center; font-family: "Old English Text MT", "UnifrakturMaguntia", "Luminari", "Times New Roman", serif; font-size: calc(var(--u) * 8.4); line-height: 1.12; margin: calc(var(--u) * .5) 0 calc(var(--u) * .2); white-space: nowrap; }
+  .np-sub { text-align: center; font-size: calc(var(--u) * 1.45); letter-spacing: .3em; color: #555; margin-bottom: calc(var(--u) * .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np-dl { display: flex; justify-content: space-between; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); padding: calc(var(--u) * .5) 0; font-size: calc(var(--u) * 1.45); letter-spacing: .1em; }
+  .np-art { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: calc(var(--u) * 2.2); } .np-art + .np-art { border-top: 1px solid var(--ink); margin-top: calc(var(--u) * 1.6); }
+  .np-hl { margin: 0 0 calc(var(--u) * .9); font: 700 calc(var(--u) * 4.2)/1.14 Georgia, "Songti SC", "Noto Serif SC", serif; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .np-art + .np-art .np-hl { font-size: calc(var(--u) * 3.5); }
+  .np-from { font-size: calc(var(--u) * 1.75); font-style: italic; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .np-from b { font-style: normal; font-weight: 400; letter-spacing: .12em; text-transform: uppercase; font-size: .86em; }
+  .np-by { font-size: calc(var(--u) * 1.75); margin: calc(var(--u) * .6) 0 calc(var(--u) * .5); }
+  .np-body { flex: 1; min-height: 0; overflow: hidden; columns: 2; column-gap: calc(var(--u) * 3.2); column-fill: auto; column-rule: 1px solid #d3cdbd; font-size: calc(var(--u) * 1.95); line-height: 1.4; text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
+  .np-body p { margin: 0; text-indent: 1.4em; } .np-body p:first-child { text-indent: 0; } .np-body p:first-child::first-letter { float: left; font-size: 2.9em; line-height: .85; padding: .06em .08em 0 0; font-weight: 700; }
+  .np-cont { text-align: right; font-style: italic; color: #c0392b; font-size: calc(var(--u) * 1.7); margin-top: calc(var(--u) * .6); cursor: pointer; } .np-cont:hover { text-decoration: underline; }
+  .np-foot { display: flex; gap: calc(var(--u) * 1.6); align-items: baseline; border-top: 3px double var(--ink); margin-top: calc(var(--u) * 1.8); padding-top: calc(var(--u) * .8); font-size: calc(var(--u) * 1.4); color: #444; white-space: nowrap; overflow: hidden; }
+  .np-foot b { letter-spacing: .14em; color: var(--ink); } .np-foot span { cursor: pointer; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .np-foot span::before { content: '■ '; color: #c0392b; } .np-foot span:hover { color: #c0392b; }
+  #main.news .stagebar { max-width: calc(100% - 20px); overflow-x: auto; scrollbar-width: none; box-sizing: border-box; } #main.news .stagebar::-webkit-scrollbar { display: none; }
+  @media (max-width: 520px) { #main.news .stagebar { left: 10px; right: 10px; transform: none; gap: 6px; padding: 7px 10px; } }
+  @media (prefers-reduced-motion: reduce) { .np-fold, .np-pan.p1, .np-shade { transition: none; } }
 </style>
 </head>
 <body>
@@ -240,7 +270,51 @@
       if (!hits.length) { chat.appendChild(el('div', 'b g', '书里没有找到相关的句子。')); return; } chat.appendChild(el('div', 'b g', '书里有 ' + hits.length + ' 句和它有关。它这样回答你：')); hits.slice(0, 4).forEach(function (h, k) { setTimeout(function () { var b = el('div', 'b k'), body = el('span'); b.appendChild(el('small', '', (AUTHOR || '书') + ' · 回答 ' + (k + 1))); b.appendChild(body); chat.appendChild(b); type(body, h[1], function () { var z = zhOf(h[1]); if (z) chat.insertBefore(el('div', 'b g', z), b.nextSibling); }); b.ondblclick = function () { go(0, h[2]); }; main.scrollTop = main.scrollHeight; }, 400 + k * 1700); }); note('问书', q + '\n' + hits[0][1]); }
     btn.onclick = ask; inp.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') ask(); }; window.__ask = function (q) { inp.value = q; ask(); }; }
 
-  var MODES = [['📖 翻书', mPlain], ['🕯 烛光对话', mTalk], ['🌃 霓虹书城', mSpace], ['✨ 概念星图', mStars], ['🚀 穿越阅读', mWarp], ['💫 金句长廊', mGold], ['🏮 名言天灯', mLantern], ['🏆 引用榜', mCite], ['🪐 关联星门', mGate], ['🔮 问书', mAsk]], cur = -1;
+  /* 10 · the morning paper: the book arrives folded like a newspaper; tap it and it opens along its crease into a front page.
+     Each issue runs two of the book's sections as articles (real text, two columns, a drop cap), and "continued" opens the
+     book at that section. ◀ ▶ (or ← →) bring the next issue: the paper folds, is swapped, and opens again. */
+  function mNews() { main.classList.add('news');
+    var stg = el('div', 'np-stage'), fold = el('div', 'np-fold closed'), hint = el('div', 'np-hint', '轻点展开'); stg.appendChild(fold); main.appendChild(stg);
+    var prev = el('button', '', '◀ 上一期'), lab = el('span'), next = el('button', '', '下一期 ▶'), tog = el('button', '', '展开'), clip = el('button', '', '✂ 剪下头条'), src = el('button', '', '📖 读原文'), bar = el('div', 'stagebar');
+    [prev, lab, next, tog, clip, src].forEach(function (b) { bar.appendChild(b); }); main.appendChild(bar);
+    var prose = function (i, stop) { var n = 0; for (var j = i; j < stop && j < paras.length; j++) if (!paras[j].h && paras[j].t.length >= 140) n += paras[j].t.length; return n; };   // contents pages and lists are not news
+    var list = secs.map(function (s, q) { return { title: s.title, i: s.i, stop: q + 1 < secs.length ? secs[q + 1].i : paras.length }; }).filter(function (s) { return prose(s.i, s.stop) >= 500; });
+    if (!list.length) { var run = 0, cut = []; paras.forEach(function (p, i) { if (p.h || p.t.length < 140) return; if (run % 6 === 0) cut.push(i); run++; }); list = cut.map(function (i, q) { return { title: sents(paras[i].t)[0].slice(0, 60), i: i, stop: q + 1 < cut.length ? cut[q + 1] : paras.length }; }); }
+    var eds = []; for (var k = 0; k < list.length; k += 2) eds.push([k, k + 1].filter(function (q) { return q < list.length; }));
+    var KEY = 'pi.news.' + FILE, e = 0, open = false, busy = 0, W = 0, H = 0, RM = matchMedia('(prefers-reduced-motion: reduce)').matches; try { e = Math.max(0, Math.min(eds.length - 1, +localStorage.getItem(KEY) || 0)); } catch (x) {}
+    if (!eds.length) { stg.innerHTML = ''; stg.appendChild(el('div', 'col', '这本书没有可排版的正文。')); return; }
+    function story(q) { var s = list[q], out = [], n = 0; for (var j = s.i; j < s.stop && j < paras.length && n < 2600; j++) { if (paras[j].h || paras[j].t.length < 25) continue; out.push(paras[j].t); n += paras[j].t.length; } return out; }
+    function hl(s) { var t = s.title.replace(/[\[\]]/g, '').replace(/\s+/g, ' ').replace(/^开篇 · /, '').trim(), z = seczh(t); if (t.length > 96) t = t.slice(0, 94) + '…'; return { t: z || t, en: z ? (t.length > 60 ? t.slice(0, 58) + '…' : t) : '' }; }
+    var now = new Date(), DATE = now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月 ' + now.getDate() + ' 日 · 星期' + '日一二三四五六'[now.getDay()];
+    function paper() { var p = el('div', 'np-paper'), add = function (par, tag, cls, text) { var x = el(tag, cls, text); par.appendChild(x); return x; };
+      p.style.width = W + 'px'; p.style.height = H + 'px'; var m = add(p, 'div', 'np-meta'); add(m, 'span', '', 'Morning Edition · 晨间版'); add(m, 'span', '', '随书附赠');
+      add(p, 'div', 'np-mast', 'The Island Post'); add(p, 'div', 'np-sub', '哲学岛晨报 · 今日刊载《' + (ZH || TITLE) + '》');
+      var dl = add(p, 'div', 'np-dl'); add(dl, 'span', '', '第 1 卷 · 第 ' + (e + 1) + ' 期'); add(dl, 'span', '', DATE);
+      var seen = {}; eds[e].forEach(function (q) { var s = list[q], h = hl(s), a = add(p, 'div', 'np-art'), body; if (seen[h.t] && h.en) h = { t: h.en, en: h.t }; seen[h.t] = 1; add(a, 'h2', 'np-hl', h.t);
+        var fr = add(a, 'div', 'np-from'); fr.appendChild(document.createTextNode('From ')); add(fr, 'b', '', ZH || TITLE); if (h.en) fr.appendChild(document.createTextNode(' · ' + h.en));
+        if (AUTHOR) add(a, 'div', 'np-by', 'By ' + AUTHOR); body = add(a, 'div', 'np-body'); story(q).forEach(function (t) { add(body, 'p', '', t); });
+        add(a, 'div', 'np-cont', '续见原书 →').setAttribute('data-p', s.i); });
+      var ft = add(p, 'div', 'np-foot'); add(ft, 'b', '', '下期'); for (var j = e + 1; j < eds.length && j <= e + 4; j++) add(ft, 'span', '', hl(list[eds[j][0]]).t.slice(0, 22)).setAttribute('data-e', j);
+      if (e + 1 >= eds.length) add(ft, 'span', '', '本书完 · 回到第 1 期').setAttribute('data-e', 0);
+      return p; }
+    function pan(cls, top, pp) { var g = el('div', 'np-pan ' + cls), f = el('div', 'np-face'); g.style.top = top + 'px'; g.style.height = H / 2 + 'px'; pp.style.top = -top + 'px'; f.appendChild(pp); f.appendChild(el('div', 'np-crease')); g.appendChild(f); if (cls === 'p1') { f.appendChild(el('div', 'np-shade')); g.appendChild(el('div', 'np-back')); } fold.appendChild(g); }
+    function render() { var mw = main.clientWidth, mh = main.clientHeight - 64; W = Math.round(Math.max(240, Math.min(560, mw - 28, (mh - 24) / 1.62))); H = Math.round(W * 0.81) * 2;
+      fold.innerHTML = ''; fold.style.width = W + 'px'; fold.style.height = H + 'px'; fold.style.setProperty('--q', (H / 4) + 'px'); fold.style.setProperty('--u', (W / 100) + 'px');
+      var pp = paper(); pan('p0', 0, pp); var p2 = pp.cloneNode(true); p2.setAttribute('aria-hidden', 'true'); pan('p1', H / 2, p2); hint.style.top = (H / 2 + 22) + 'px'; fold.appendChild(hint);
+      lab.textContent = '第 ' + (e + 1) + ' / ' + eds.length + ' 期'; prev.disabled = e <= 0; next.disabled = e >= eds.length - 1; try { localStorage.setItem(KEY, e); } catch (x) {} }
+    function setOpen(v) { open = v; fold.className = 'np-fold ' + (v ? 'open' : 'closed'); hint.style.opacity = v ? 0 : 1; tog.textContent = v ? '折起' : '展开'; }
+    function goEd(j) { j = (j + eds.length) % eds.length; if (j === e) return; clearTimeout(busy); var swap = function () { e = j; render(); requestAnimationFrame(function () { requestAnimationFrame(function () { setOpen(true); }); }); };
+      if (open && !RM) { setOpen(false); busy = setTimeout(swap, 700); } else swap(); }
+    fold.onclick = function (ev) { if (!open) { setOpen(true); return; } var t = ev.target.closest('[data-p],[data-e]'); if (!t) return; if (t.hasAttribute('data-e')) goEd(+t.getAttribute('data-e')); else go(0, +t.getAttribute('data-p')); };
+    prev.onclick = function () { if (e > 0) goEd(e - 1); }; next.onclick = function () { if (e < eds.length - 1) goEd(e + 1); }; tog.onclick = function () { setOpen(!open); };
+    clip.onclick = function () { var q = eds[e][0]; note('晨报 · ' + hl(list[q]).t, story(q).join('\n').slice(0, 500)); clip.textContent = '✂ 已剪下'; setTimeout(function () { clip.textContent = '✂ 剪下头条'; }, 900); };
+    src.onclick = function () { go(0, list[eds[e][0]].i); };
+    window.__cardKey = function (ev) { if (ev.key === 'ArrowLeft') prev.click(); if (ev.key === 'ArrowRight') next.click(); if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); setOpen(!open); } };
+    var rz = 0, onR = function () { clearTimeout(rz); rz = setTimeout(render, 120); }; addEventListener('resize', onR);
+    window.__bookOff = function () { removeEventListener('resize', onR); clearTimeout(rz); clearTimeout(busy); };
+    render(); window.__news = { n: eds.length, get e() { return e; }, get open() { return open; }, setOpen: setOpen, go: goEd }; }
+
+  var MODES = [['📖 翻书', mPlain], ['🕯 烛光对话', mTalk], ['🌃 霓虹书城', mSpace], ['✨ 概念星图', mStars], ['🚀 穿越阅读', mWarp], ['💫 金句长廊', mGold], ['🏮 名言天灯', mLantern], ['🏆 引用榜', mCite], ['🪐 关联星门', mGate], ['🔮 问书', mAsk], ['📰 晨报', mNews]], cur = -1;
   function go(k, arg) { stopAnim(); window.__cardKey = null; window.__escFirst = null; if (window.__bookOff) { window.__bookOff(); window.__bookOff = null; } main.innerHTML = ''; main.className = ''; main.scrollTop = 0; cur = k; document.querySelectorAll('#tabs button').forEach(function (b, i) { b.className = i === k ? 'on' : ''; }); MODES[k][1](arg); if (arg != null && k === 0) main.scrollTop = 0; }
   addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (window.__escFirst && window.__escFirst()) return; document.getElementById('close').click(); return; } if (window.__cardKey) window.__cardKey(e); });
   document.getElementById('close').onclick = function () { if (EMBED) parent.postMessage({ read2: 1, op: 'close', kept: kept.length }, location.origin); else history.back(); };
