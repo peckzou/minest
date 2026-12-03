@@ -1,0 +1,76 @@
+蒸汽铁道 · 蒸汽火车模型微缩世界 (steam-railway-world/)            2026-12-02
+
+What it is
+  A separate page, /steam-railway-world/, built to the standard of the study clock's
+  miniature world (clock-microworld-2/, which is not touched). A 128 x 80 model-railway
+  layout on a timber fascia, in the manner of the large Lionel O-gauge show layouts:
+  two levels of three-rail track, a town, mountains, working accessories everywhere.
+  Everything is drawn in code; there are no model or image files.
+
+The layout
+  - Main line: a closed loop round the outside (312 long) with the station, a steel
+    truss bridge over the river mouth, a plate-girder bridge and two tunnels.
+  - Hill line: a second closed loop on the upper level (212 long) with a timber trestle,
+    a five-arch stone viaduct, a halt and two tunnels through the peaks.
+  - Land: two snow-capped mountains, a plateau, a river in a gorge, cuttings and
+    embankments made by levelling the land to the track.
+  - Places: Minest Vale station (canopy, clock tower, footbridge, signal box, goods shed,
+    water tower), three villages along streets, church, water mill, stone road bridge,
+    fair (big wheel, carousel, tents), engine shed with a turntable and two spare
+    locomotives, coal mine with a winding wheel, sawmill, farm with a windmill, cows,
+    boats, cars on the valley road, a hot-air balloon, about 4,000 trees and 1,300 rocks.
+  - Trains: a green express with five coaches on the main line, calling at the station;
+    a black goods train (box, log, tank, coal, caboose) on the hill line, calling at the
+    halt. Wheels and side rods turn with the distance travelled, exhaust beats are timed
+    to the wheels, semaphore signals drop as a train comes up.
+
+Using it
+  Drag to look round, wheel or pinch to zoom, arrow keys and +/- too. Views: 全景, 车站,
+  铁桥, 栈桥, 隧道口, 村庄, 集市, 机务段, 煤矿, 跟车, 驾驶室. Controls: 停车/发车, 速度,
+  鸣笛, switch which train the ride views follow, 白天/黄昏/夜晚, sound (off until asked).
+  With reduced motion the trains start stopped. ?view=<id>&light=day|dusk|night&q=low.
+
+Files
+  rail-core.js    the plan: lines, bridges, tunnels, river, roads, land height. No drawing;
+                  also loaded by the tests in node.
+  rail-build.js   land, water, track, tunnel portals, the four bridges, shared helpers.
+  rail-town.js    station, villages, signals, trees, lineside.
+  rail-extras.js  roads, fair, engine shed, mine, sawmill, farm, rocks, cars, balloon.
+  rail-train.js   locomotive, tender, coaches, wagons, how a train moves and stops.
+  scene.js        renderer, light, camera, smoke, sound, the page's controls.
+
+Checks
+  node --test tests/steam-railway-world/*.cjs
+  Preview: node tools/material-world/serve.cjs, then /steam-railway-world/.
+
+Known limits
+  - Looked at only in headless Chrome with software rendering (about 800k triangles in
+    the overview); frame rate on a real phone or GPU has not been measured.
+  - Sound has not been heard by a person.
+  - The spare locomotives in the shed do not drive out; the two lines are not joined by
+    points, so a train cannot change line.
+  - No Lionel product or a particular prize layout is copied: the reference is the
+    general make-up of large show layouts.
+
+2026-12-03 — the exhibition and the full editor
+------------------------------------------------
+- The table is about five times the first one (143 x 90). Nine lines (main, hill, loop with the flyover, north/north2,
+  south/south2 double track, west, show) and nine trains, all described in layout.js. rail-expo.js holds the
+  exhibition models (sidings, roundhouse, display, museum, coaling, signalbox, works, pavilion, hotel, minirail,
+  footbridge, windpump); a new model is R.models[name] = fn plus a row in layout.js.
+- Lever desk: per train throttle, brake, doors (only at a stand), load (freight, at a goods stop), blower, whistle.
+- What the visitor adds is saved under localStorage 'minest.rail.additions.v1' as
+  { places, lines, order, seq }: every item has a numeric id and `order` lists ids, so undo takes the newest of
+  either kind. L.read migrates what was saved before ids (order of 'place' / 'line' strings).
+- A line is either a loop { pts } or a joined line { nodes, thrown }: first and last node carry `on` (the id of the
+  line they sit on, the same one for both). rail-core's joined() builds new track between the two ends and then
+  borrows the base line's samples back to the start (marked `shared`; rail-build lays no second rails there).
+  The line keeps from / fromS / backS / joinS; rail-train's route() moves a train between the base line and the
+  joined line while it is wholly on the shared stretch, by `thrown`. A switch is thrown from the stand beside the
+  track or the chips in the panel, and is saved.
+- Editing (改动已建的): gold handles on models and on the points of added lines. Drag to move; a model can be turned
+  or deleted, a point deleted, a line deleted. A changed line rebuilds the table by reloading the page; the camera
+  and the tool come back from sessionStorage 'minest.rail.editing'.
+- Limits: 200 models, 12 added lines; both ends of a joined line must be on the same line, 30 m apart along it;
+  built-in lines and models cannot be edited. Not tried on a real phone or GPU; touch dragging of handles is
+  untested.

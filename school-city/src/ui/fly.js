@@ -307,6 +307,10 @@ export function createFly(host) {
             if (phase === 'in' || phase === 'flying') api.exit();
             return;
         }
+        if (phase === 'flying' && api.extraKey?.(e)) {
+            e.stopImmediatePropagation();
+            return;
+        }
         if (FLY_KEYS.has(e.code)) {
             e.preventDefault();
             keys.add(e.code);
@@ -363,6 +367,7 @@ export function createFly(host) {
         setPhase('off');
     };
     const api = {
+        extraKey: null,
         button,
         el: layer,
         get active () {

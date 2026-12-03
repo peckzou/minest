@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#f8f5eb"><meta name="description" content="Turn a hand-drawn, register-built miniature of Amsterdam's Reguliersgracht and Keizersgracht. Explore its seasons, bridges and street life."><title>Pocket City</title>
+<html lang="zh-CN"><head><script src="ui/voxel-perf.js?v=71" data-shell="71"></script><script src="ui/voxel-closed.js?v=77" data-world="staubbach" data-closed="77"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#f8f5eb"><meta name="description" content="Turn a hand-drawn, register-built miniature of Amsterdam's Reguliersgracht and Keizersgracht. Explore its seasons, bridges and street life."><title>Pocket City</title>
 <style>
 :root{--paper:#f6f3e9;--panel:#fffcf3;--ink:#263c35;--muted:#626c60;--rule:#cfcfc0;--rust:#ac4931;--green:#36594b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}body{color:var(--ink);font:14px/1.4 var(--sans);background:var(--paper)}button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:0}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--rust);outline-offset:3px}button:disabled{opacity:.35;cursor:default}svg{display:block}button svg,.tool svg,.symbol{width:17px;height:17px;flex:none}button{touch-action:manipulation}a{color:var(--green);text-underline-offset:2px}[hidden]{display:none!important}
@@ -39,7 +39,8 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid #afb5a5;border-
 @media(min-width:761px){.compass{top:72px;right:18px}}
 @media(max-width:760px){.views{max-width:calc(100% - 20px);padding:3px}.vbtn{height:30px;padding:0 10px;font-size:12px}.stage>.tools{top:8px;right:8px}}
 @media(max-height:480px) and (orientation:landscape){.stage>.tools{top:6px;right:8px}.compass{top:auto;bottom:6px}}
-</style><script>if(window.self!==window.top&&!/[?&]framed=1/.test(location.search))document.documentElement.classList.add('in-minest')</script><style>.in-minest .top{padding-left:236px}@media(max-width:760px){.in-minest .top{padding-left:12px;padding-top:54px;height:102px}.in-minest .workspace{height:calc(100% - 102px - 28px)}}</style></head><body>
+</style><script>if(window.self!==window.top&&!/[?&]framed=1/.test(location.search))document.documentElement.classList.add('in-minest')</script><style>.in-minest .top{padding-left:236px}@media(max-width:760px){.in-minest .top{padding-left:12px;padding-top:54px;height:102px}.in-minest .workspace{height:calc(100% - 102px - 28px)}}</style><link rel="stylesheet" href="ui/voxel-shell.css?v=71" data-shell="71">
+</head><body>
 
 
 <header class="top"><div class="identity"><span class="brand-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round"><g stroke="#507968" stroke-width="1.25"><path d="m2.7 28.8 11.5-5.4 12.3 2.7 10.6-4.4 8.2 10.6-12.6 7.2-12.3-2.7-10.2 4Z" fill="#a9ccaa"/><path d="m14.2 23.4 6.2 13.4 12.3 2.7-6.2-13.4Z" fill="#e9ddad"/><path d="m5.5 33.4 10.1-4.1 11.8 2.2 13.8-5.6" stroke="#6a9d95" stroke-width="2.3"/></g><g stroke="#774638" stroke-width="1.25"><path d="m24.8 30.9 8.9-4.8V13.8l-8.9 3.4Z" fill="#c98353"/><path d="m15.2 27.7 9.6 3.2V17.2l-2-.7v-2.3l-2-.7v-2.2l-2.7-.9v2.1l-1.9-.6v2.5l-1-.3Z" fill="#e8ac68"/><path d="m24.8 17.2 8.9-3.4-5.9-5.7-7 3.2 1 2.2 2 .7v2.3Z" fill="#985b49"/><path d="m11.6 32.8 8.9 3.6V17.7l-2.1-.8v-2.6l-2.2-.8v-2.7l-2.8-1.1v2.6l-2-.8v2.8l-1.8-.6v2.8l-1.4-.6v15.6Z" fill="#db7153"/><path d="m20.5 17.7 5.7-3-6-7.7-4 3.8v2.7l2.2.8v2.6Z" fill="#b35545"/><path d="m20.5 36.4 5.7-3.3V14.7l-5.7 3Z" fill="#a65548"/></g><g fill="#fceac8"><path d="m10.4 18.8 2.1.8v3.6l-2.1-.8Zm5 1.9 2.2.9v3.5l-2.2-.8Zm-5 4.4 2.1.8v3.6l-2.1-.8Z"/></g><path d="m15.4 33.9 2.2.8v-6.4l-2.2-.8Z" fill="#41584f"/><path d="m28.4 17 .1 3.3m2.6-4.6v3.2" stroke="#fcdfaa" stroke-width="1.65"/></svg></span><span class="wordmark">Pocket City</span></div><nav class="city-nav" aria-label="Place"><a aria-current="page" id="placeTab" href="#"></a></nav><div class="topnav"><div class="status" id="status"><i></i><span>Simulation live</span></div><button id="notesBtn" aria-label="Field notes" class="button" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-2-5-3-9-2v15c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2v15"/></svg><span>Field notes</span></button></div></header>
@@ -1662,6 +1663,56 @@ function nightCol(c){
 const softNight=m=>SEASON.night&&m?{l:nightCol(m.l),m:nightCol(m.m),d:nightCol(m.d)}:m;
 if(typeof compileInk==='function'){const inkOps=compileInk;compileInk=function(markup){const ops=inkOps(markup);
   if(SEASON.night)for(const op of ops){if(op.fill)op.fill=nightCol(op.fill);if(op.stroke)op.stroke=nightCol(op.stroke)}return ops}}
+/*mn77*/const GOLDC=new Map();
+// an alpine valley, not a sand-coloured board: meadow ground, rich grass, warm paths, a deep glacier-blue stream, warm limestone
+Object.assign(PAL,{ground:'#8aa762',grass:'#6a9c46',walk:'#d2ad7c',pavement:'#d5c09c',road:'#a39689',water:'#3f9cbc',slab:'#b59c7c',sand:'#cdb489'});
+if(typeof ROCK==='object')ROCK.splice(0,ROCK.length,'#c4ad8f','#ad9a83','#d0ba96','#a29180','#baa385');
+if(typeof setGroundColours==='function')setGroundColours();
+const MN_REMAP={'#dccfb6':'#7d9f55','#cdbfa4':'#a48a6c','#a6cf78':'#7ea653'};   // the cut top of the wall: the meadow above the cliff; its sides: rock
+function goldCol(c){
+  if(SEASON.night||typeof c!=='string'||c[0]!=='#')return c;const sn=!!SEASON.snow,key=(sn?'s':'')+c;let o=GOLDC.get(key);if(o)return o;
+  let h=c.slice(1);if(h.length===3||h.length===4)h=h.slice(0,3).split('').map(x=>x+x).join('');if(h.length<6)return c;
+  h=h.slice(0,6).toLowerCase();if(!sn&&MN_REMAP['#'+h])h=MN_REMAP['#'+h].slice(1);
+  const n=parseInt(h,16);let r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;
+  const Y=.299*r+.587*g+.114*b,w=Math.min(1,Math.max(0,(Y-.3)/.55)),S=sn?1.12:1.28;
+  r=Y+(r-Y)*S;g=Y+(g-Y)*S;b=Y+(b-Y)*S;
+  if(sn){r*=.9+.12*w;g*=.94+.07*w;b*=1.08-.04*w}   // snow: blue shade, a faint warm light, white stays white
+  else{r*=.84+.18*w;g*=.9+.09*w;b*=1.1-.17*w}   // shade: cool violet, light: warm afternoon sun
+  const sc=x=>{x=Math.min(1,Math.max(0,x));return x+(x*x*(3-2*x)-x)*(sn?.45:.42)};
+  o='#'+[sc(r),sc(g),sc(b)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');GOLDC.set(key,o);return o;
+}
+if(typeof compileInk==='function'){const inkGold=compileInk;compileInk=function(markup){const ops=inkGold(markup);
+  if(!SEASON.night)for(const op of ops){if(op.fill)op.fill=goldCol(op.fill);if(op.stroke)op.stroke=goldCol(op.stroke)}return ops}}
+function mnAtmos(g,W,H,m){
+  if(SEASON.night)return;
+  g.save();g.globalCompositeOperation='source-atop';
+  const a=g.createLinearGradient(0,0,0,H);   // aerial depth: the far side of the model sits higher in the picture
+  a.addColorStop(0,'rgba(120,156,214,.2)');a.addColorStop(.38,'rgba(170,190,226,.04)');a.addColorStop(.7,'rgba(255,214,160,0)');a.addColorStop(1,'rgba(255,170,100,.06)');
+  g.fillStyle=a;g.fillRect(0,0,W,H);
+  const s=g.createRadialGradient(W*.12,-H*.1,0,W*.12,-H*.1,Math.max(W,H)*.9);   // warm wash from the sun side
+  s.addColorStop(0,'rgba(255,196,120,.2)');s.addColorStop(.5,'rgba(255,190,130,.08)');s.addColorStop(1,'rgba(255,190,130,0)');
+  g.fillStyle=s;g.fillRect(0,0,W,H);
+  const sn=!!SEASON.snow,t0=(m&&m.time)||0;
+  const cs=g.createLinearGradient(W,0,W*.45,H*.25);   // the cliff's cool shadow over the valley floor at its foot
+  cs.addColorStop(0,sn?'rgba(70,100,170,.24)':'rgba(40,50,96,.22)');cs.addColorStop(1,'rgba(40,50,96,0)');
+  g.fillStyle=cs;g.fillRect(0,0,W,H);
+  if(!(typeof PHONE!=='undefined'&&PHONE)){   // drifting cloud shadows: big soft patches that break the meadow (desktop)
+    for(let k=0;k<3;k++){const x=W*((.2+k*.33+t0*.004*(1+k*.3))%1.2-.1),y=H*(.45+.18*Math.sin(k*2.1)),r=Math.max(W,H)*(.22+.06*k);
+      const c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,sn?'rgba(80,110,170,.13)':'rgba(24,44,40,.2)');c.addColorStop(1,'rgba(30,50,40,0)');
+      g.fillStyle=c;g.fillRect(x-r,y-r,2*r,2*r);}
+  }
+  const v=g.createRadialGradient(W*.42,H*.38,Math.min(W,H)*.3,W*.42,H*.38,Math.max(W,H)*.8);   // a soft edge darkening for depth
+  v.addColorStop(0,'rgba(20,24,50,0)');v.addColorStop(1,sn?'rgba(40,60,110,.22)':'rgba(20,24,50,.2)');
+  g.fillStyle=v;g.fillRect(0,0,W,H);
+  if(typeof WALL==='object'){   // spray mist where the fall lands
+    const q0=P(0,100,0),q1=P(0,100,20),u=Math.hypot(q1[0]-q0[0],q1[1]-q0[1]),fl=typeof fallFlow==='function'?fallFlow():1,t=(m&&m.time)||0;
+    for(let k=0;k<5;k++){const z=2+k*4,[x,y]=P((k-2)*4.5*fl,100,z),r=u*(.55+.18*k)*(.7+.3*fl)*(1+.06*Math.sin(t*.8+k));
+      const c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,'rgba(248,252,255,'+(.34-k*.04)+')');c.addColorStop(1,'rgba(248,252,255,0)');
+      g.fillStyle=c;g.fillRect(x-r,y-r,2*r,2*r);}
+  }
+  g.restore();
+}
+
 
 /* ---------- street furniture ---------- */
 const streetFurniture=[];
@@ -2200,6 +2251,7 @@ function renderFrame(m){
     g.save();g.globalCompositeOperation='source-atop';g.fillStyle='rgba(224,207,176,.38)';
     g.fillRect(0,0,vbW,vbH);g.restore();
   }
+  if(typeof mnAtmos==='function')mnAtmos(g,vbW,vbH,m);/*mn77*/
   const north=Dv(...NORTH);
   return {angle:Math.atan2(north[1],north[0])*180/Math.PI+90,scale:20*CAM_K*pixelsPerUnit,bitmap:frameCanvas.transferToImageBitmap ? frameCanvas.transferToImageBitmap() : frameCanvas};
 }
@@ -2247,7 +2299,7 @@ if(subSeason)$('snow').textContent='+ '+subSeason.label.replace(/^\+\s*/,'');
 const tz=CITY.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone;
 const localMonth=Number(new Intl.DateTimeFormat('en',{timeZone:tz,month:'numeric'}).format(new Date()));
 const months=CITY.months&&CITY.months.length===12?CITY.months:Array(12).fill(chipSeasons[0].id);
-let season=months[localMonth-1], ordinary=season, playing=!smallerMotion, time=0, movie=0, view='cine';
+/*mn77*/let season=new URLSearchParams(location.search).get('season')||(months[localMonth-1]==='autumn'?'autumn':'summer'), ordinary=season, playing=!smallerMotion, time=0, movie=0, view='cine';
 const wobble=0, finish='wash';   // one look for every city: the Colour wash finish (richer colour; April 2026-11-20), drawn precisely
 
 /* ---------- cameras and views ---------- */
@@ -2358,13 +2410,13 @@ canvas.onkeydown=e=>{const key=e.key;if(!['+','=','-','Home',' ','ArrowDown','Ar
   else{freeView();goal.yaw+=key==='ArrowRight'?-10:key==='ArrowLeft'?10:0;goal.pitch=Math.max(12,Math.min(74,goal.pitch+(key==='ArrowDown'?5:key==='ArrowUp'?-5:0)));redraw()}
 };
 /* At most two frames are in flight. A stale season or resized bitmap is discarded immediately. */
-const engine=['projection','models','streetFigures','data','landmarks','city','foliage','painter'].map(id=>$(id).textContent).join('\n');
+/*mn76*/let dataText=null;const buildEngine=()=>['projection','models','streetFigures','data','landmarks','city','foliage','painter'].map(id=>id==='data'&&dataText!=null?dataText:$(id).textContent).join('\n');let engine=buildEngine();
 function profileConfig(){return 'self.PHONE_PROFILE='+phone+';self.PAGE_SEARCH="";\n'}
 let extraWorker=null,workers=[],generation=0,seq=0,shown=0,lastKey='',lastRequest=-Infinity,lastTime=0,mainRenderer=null,attemptedFallback=false;
 const screen=canvas.getContext('2d',{alpha:true});
 function display(frame,g){
   if(frame.seq<=shown || g!==generation){frame.bitmap.close?.();return}
-  shown=frame.seq;const img=frame.bitmap;if(extraWorker)setTimeout(()=>extraWorker&&extraWorker(),1500);
+  shown=frame.seq;window.__mnFrame&&window.__mnFrame();const img=frame.bitmap;if(extraWorker)setTimeout(()=>extraWorker&&extraWorker(),1500);
   if(canvas.width!==img.width||canvas.height!==img.height){canvas.width=img.width;canvas.height=img.height}
   screen.clearRect(0,0,canvas.width,canvas.height);screen.drawImage(img,0,0);img.close?.();
   $('loading').hidden=true;$('needle').setAttribute('transform','rotate('+frame.angle+' 34 39)');$('scaleLine').style.width=frame.scale+'px';
@@ -2415,11 +2467,12 @@ function tick(now){
   const key=[revision,playing?time:0,...Object.values(camera).map(v=>v.toFixed(4))].join('|');
   if(key===lastKey)return;const slot=workers.find(s=>!s.busy);if(!slot&&!mainRenderer)return;
   lastRequest=now-lastRequest>=2*interval?now:lastRequest+interval;lastKey=key;
-  const m={width:W,height:H,dpr:Math.min(devicePixelRatio||1,phone?1.6:2),camera:{...camera},frontage:false,entrance:false,time,wobble,finish,season,seq:++seq,generation};
+  const m={width:W,height:H,dpr:window.__mnDpr||Math.min(devicePixelRatio||1,phone?1.5:2),camera:{...camera},frontage:false,entrance:false,time,wobble,finish,season,seq:++seq,generation};
   if(slot){slot.busy=true;slot.worker.postMessage(m)}else{try{const r=mainRenderer(m);display({...r,seq:m.seq},generation)}catch(e){console.error(e);mainRenderer=null;$('loading').textContent='The drawing could not start. Reload to try again.'}}
 }
-selectSeason(season);setPlay(playing);requestAnimationFrame(tick);
+selectSeason(season);setPlay(playing);requestAnimationFrame(tick);window.__mnHook&&window.__mnHook.scene({id:'staubbach',kind:'pocket',stage,canvas,dataText:()=>$('data').textContent,rebuild:text=>{dataText=text;engine=buildEngine();for(const slot of workers)slot.worker.terminate();workers=[];extraWorker=null;mainRenderer=null;attemptedFallback=false;lastKey='';generation++;$('loading').hidden=false;startWorkers();redraw()},view:()=>camera,iso:()=>iso,go:g=>{freeView();goal={...goal,...g};focus=null;markFocus();redraw()},redraw,phone:()=>phone,dpr:()=>Math.min(devicePixelRatio||1,phone?1.5:2),threads:()=>workers.length||1,seasonLabel:()=>{const s=SEASONS.find(x=>x.id===season);return s?s.label:season}});
 
 </script>
+<script src="ui/voxel-shell-lite.js?v=71" data-kind="pocket" data-world="staubbach" data-name="施陶巴赫瀑布" data-title="STAUBBACH 施陶巴赫瀑布" data-shell="71"></script>
 </body></html>
 

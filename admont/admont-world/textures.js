@@ -56,7 +56,7 @@
     const c = canvas(SW, SH); if (!c) return null;
     const x = c.getContext('2d'), r = rng(31);
     const hw = Math.sqrt(3) / 2 * s;            // half hex width
-    const top = '#f3eee4', left = '#9c9c98', right = '#a75a40';
+    const top = '#f3eee6', left = '#8f8b84', right = '#8e4a34';   // Visual v2: deeper Admont red and warm grey
     function rhomb(pts, fill) { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < 4; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fillStyle = fill; x.fill(); }
     // pointy-top hexes; cube seen from above: top rhomb, left rhomb, right rhomb
     for (let row = -1; row <= 4; row++) {

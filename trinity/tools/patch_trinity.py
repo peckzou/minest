@@ -8,7 +8,8 @@ this script only inserts, next to them, the same three things the Alpine integra
      back to the same spot in the hall; going ‹ out of the building does the same. Collected books are kept with the island;
   3. in My World: 「一键阿德蒙特图书馆」 among the one-tap islands — the island becomes the abbey grounds with ONE library piece
      (p.tr = 'library', rooms linked by r.tr = wing id), 🚶 Walk in / 阅览 open the 3D library.
-usage: python3 tools/patch_trinity.py path/to/iPhoneDuo.html path/to/iPhoneDuo66.html"""
+usage: python3 trinity/tools/patch_trinity.py path/to/iPhoneDuo.html path/to/iPhoneDuo66.html   (a page without the Trinity layer: builds it)
+       python3 trinity/tools/patch_trinity.py --all   (every page that has it: sources, CSS, runtime and My World bridge refreshed in place; run again, no change)"""
 import json
 import re
 import sys
@@ -17,8 +18,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TR = HERE.parent                       # trinity/ (trinity.html, trinity-world/)
 SRC = TR / 'trinity-world'
-src_page = Path(sys.argv[1])
-out_page = Path(sys.argv[2])
+sys.path.insert(0, str(HERE.parents[1] / 'tools' / 'voxel-common'))
+import refresh_lib
+
+
+HUD = (Path(__file__).resolve().parents[2] / 'tools/myworld/voxel-shell/interior-hud.js').read_text(encoding='utf-8')   # S7 HUD shared by the interiors
 
 
 def must(s, a, b, n=1):
@@ -212,6 +216,7 @@ MYWORLD = r"""    // 🎓 一键三一学院 (trinity/tools/patch_trinity.py): t
       [['tree', 3, 2], ['tree', PL * 3 - 3, 2], ['tree', 3, NY * 3 - 2], ['tree', PL * 3 - 3, NY * 3 - 2]].forEach(function (t) { if (!K[t[0]]) return; var q = { id: uid(), k: t[0], x: t[1], y: t[2], f: 0, s: 1, it: [], city: 1, tr: 'deco' }; d.pc.push(q); if (!fits(q)) d.pc.pop(); });
       refreshLand();
     }
+    window.trinityBuild = trinityBuild;   // the one-tap list (iPhoneDuo's mega modal) builds the island through window.trinityBuild
     window.__trBind = function () { MinestTrinity.bind({
       key: function () { return V && V.bid; },
       lib: function () { var R = islandD(), p = (R.pc || []).filter(function (q) { return q.tr === 'campus'; })[0];
@@ -287,29 +292,38 @@ def upgrade(t):
 
 
 def srcblocks():
-    srcs = '\n'.join(js(n) for n in SRC_FILES)
+    srcs = HUD + '\n' + '\n'.join(js(n) for n in SRC_FILES)
     return ('<script type="text/plain" id="mn-tr-world">\n' + js('world.js') + '\n</script>\n'
             '<script type="text/plain" id="mn-tr-src">\n' + srcs + '\n</script>\n')
 
 
+RUNTIME = upgrade(RUNTIME)
+MYWORLD = upgrade(MYWORLD)
+
+
+def refresh(s):
+    """A page that already has the Trinity layer: its blocks and bridge are replaced where they are (nothing else changes)."""
+    s = refresh_lib.block(s, 'mn-tr-style', css(), '</head>')
+    for tid, html in (('mn-tr-world', '<script type="text/plain" id="mn-tr-world">\n' + js('world.js') + '\n</script>\n'),
+                      ('mn-tr-src', '<script type="text/plain" id="mn-tr-src">\n' + HUD + '\n' + '\n'.join(js(n) for n in SRC_FILES) + '\n</script>\n')):
+        s = refresh_lib.block(s, tid, html, '</body>')
+    s = refresh_lib.block(s, 'mn-tr-run', RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/')), '</body>')
+    return refresh_lib.span(s, MYWORLD[:MYWORLD.index('\n')], MYWORLD)
+
+
+if sys.argv[1:2] == ['--all']:
+    refresh_lib.run_all(refresh, 'id="mn-tr-run"'); sys.exit(0)
+src_page = Path(sys.argv[1])
+out_page = Path(sys.argv[2])
 page = src_page.read_text(encoding='utf-8')
-if 'mn-tr-run' in page:      # already patched: refresh the engine sources and the host bridge in place (no other change)
-    s = page
-    for tid in ('mn-tr-world', 'mn-tr-src'):
-        a = s.index('<script type="text/plain" id="%s">' % tid); b = s.index('</script>\n', a) + len('</script>\n')
-        s = s[:a] + ('' if tid == 'mn-tr-src' else '') + s[b:]
-    i = s.index('<script id="mn-tr-run">'); s = s[:i] + srcblocks() + s[i:]
-    s = upgrade(s)
-    assert s.count('itemOpen:') == 1 and s.count('window.__trItems = {') == 1, 'bridge anchors not found'
-    out_page.write_text(s, encoding='utf-8')
-    print(out_page.name, 'refreshed', len(s.encode('utf-8')), 'bytes'); sys.exit(0)
+if 'id="mn-tr-run"' in page:      # already patched: refresh in place
+    out_page.write_text(refresh(page), encoding='utf-8'); print(out_page.name, 'refreshed'); sys.exit(0)
 
 EDITS = [(a, upgrade(b)) for a, b in EDITS]
-RUNTIME = upgrade(RUNTIME)
 s = page
 for a, b in EDITS:
     s = must(s, a, b)
-srcs = '\n'.join(js(n) for n in ['textures.js', 'hall.js', 'nevile.js', 'wren.js', 'backs.js', 'scene.js', 'app.js'])
+srcs = HUD + '\n' + '\n'.join(js(n) for n in ['textures.js', 'hall.js', 'nevile.js', 'wren.js', 'backs.js', 'scene.js', 'app.js'])
 SRCTAG = srcblocks()
 RUN = RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/'))
 s = s.replace('</head>', css() + '</head>', 1)

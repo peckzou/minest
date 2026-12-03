@@ -1,0 +1,45 @@
+One-Tap worlds, the Santorini standard: the interior worlds alpchalet, admont, trinity, study (FEAT-004, 20261202)
+
+Audit: node tools/world-standard/audit.cjs --detail   (S5 / S6 can now read n/a, counted as met in the x/8 tally)
+Tests: node --test tests/world-standard/interiors.test.cjs
+Pages: python3 tools/voxel-alps/patch_alps.py --all; python3 admont/tools/patch_admont.py --all; python3 trinity/tools/patch_trinity.py --all;
+       python3 study/tools/patch_study.py --all   (the 9 pages of tools/voxel-common/patch_lib.py FILES; each replaces its blocks where they are,
+       a second run changes nothing; tools/voxel-common/refresh_lib.py holds the shared helpers)
+
+Alpine chalet valley (12 enterable buildings: chalets, inn, chapel, barn, hut)
+- alpine-world/world.js registers them (id a0..a11, key, kind, name, x0..z1, y, floors, door, enter, movable). The box holds the roof eaves,
+  porch, balcony and the inn's / hut's flag pole, y is the foundation slab.
+- The whole-building editor is the one of the engine worlds (tools/myworld/voxel-shell/buildings.js, inert block mn-alp-bld), bound to
+  window.__alpine by the runtime on its own window object. 🏠 建筑 button (top left): move 1 block, rotate 90, delete, restore one,
+  undo / redo (60), reset the scene / restore the edits made before it, nearby list, tap a building to select. Autosave in localStorage
+  minest.world.alpchalet.bld.v1 (replayed on every load; not in the island record, as for the engine worlds).
+- Building ids are stable, so p.alp = '<id>' pieces (Dollhouse -> rooms -> displays -> items) keep working; a deleted building's door stops offering the 🏠 prompt.
+- Order of edits: building moves are applied to the generated valley, the island's block edits (place / break) are replayed over them.
+  A block edit inside a building you then move stays where it was; reset the scene first if that matters.
+- Not moved: the flag cloth meshes (built once at boot); the walk map used for pathing.
+
+Admont (single hall, mesh scene) and Trinity (campus of historic mesh buildings)
+- No house editing (n/a): the buildings are not blocks and do not move. What the user changes is the collection of books.
+- New: undo / redo (60 steps, Ctrl/Cmd+Z, Ctrl+Y or Shift+Ctrl+Z), reset (keeps the old set) and restore, in a bar at the top right
+  (admont.html / trinity.html: #bookbar). Each step is saved like a collect (island record R.adm / R.tr .books).
+- Trinity student side: display slots now also redo, reset all slots, restore (student.js life.redo / reset / restore, panel buttons).
+  trinity/trinity-world/world.js buildings now carry floors / enter / movable: false (the registry).
+- Displays: Trinity renders the user's Items on 3D wall slots (S6 pass). Admont's walls are frescoes with no free slot: its S6 is n/a, the
+  Dollhouse link (rooms, displays, items) is the way to exhibit.
+
+Study
+- Single room (registry of one). The books on the shelves are the things in the room's My World displays (refs), so My World's own display tools
+  and history apply; in 3D "＋ 放一本书" now has 撤销 / 重做 (#bUndo, #bRedo, Ctrl+Z): undo takes the ref out of the display again
+  (bridge H.remove, __stBooks.remove), redo puts it back.
+- Embedded natively now (mn-st-style / -world / -src / -run in the 9 pages, same way iPhoneDuo69 did it). patch_study.py adapted to the current
+  pages (KINDS table of the mega modal, is3d list, one-tap build / open chain, wkOpen). The 一键世界 picker (ui/my-world-controls.js native list)
+  already had 英式藏书室 and now finds MinestStudy.
+
+One-tap build fix
+- The mega modal chain calls alpsBuild / admontBuild / trinityBuild only if window.<name> exists, and they were closure functions, so the one-tap
+  of those worlds fell through to megaBuild. Each bridge now sets window.<name> = <name> (and studyBuild).
+
+Verified in a browser (Playwright headless shell, software GL, iPhoneDuo72.html): Alpine editor round trip through the panel buttons (move,
+undo, redo, delete, reset, restore, autosave key), Admont collection undo / redo / reset / restore, Trinity collection undo.
+Not verified: fps (software GL), the Alpine screenshot (an overlay of the page's own Victorian study was on top), Study undo with a real island
+(needs a board with cards), touch gestures for picking an Alpine building, one-tap through the mega modal UI.

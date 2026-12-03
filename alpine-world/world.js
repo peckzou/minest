@@ -398,7 +398,9 @@
       if (kind === 'inn') { set(dx - 2, y0 + 2, z1 + 1, B.SIGN, 0); bench(x0 + 1, y0, z1 + 2, 0); bench(x1 - 1, y0, z1 + 2, 0); set(x0 + 3, y0, z1 + 2, B.TABLE, C.wood); }
       markOcc(x0 - 2, z0 - 2, x1 + 2, z1 + 3, 1);
       const nm = { chalet: '木屋', inn: '旅馆', chapel: '小教堂', barn: '谷仓', hut: '山屋' }[kind];
-      buildings.push({ id: 'a' + n, kind, x0, z0, x1, z1, y: y0, floors, name, door: [dx, y0, z1] });
+      // the registry (the Santorini standard): the box holds the roof eaves, porch, balcony and a flag pole, so the whole-building editor moves all of it;
+      // y is the foundation slab, door the doorstep cell. movable: tools/myworld/voxel-shell/buildings.js
+      buildings.push({ id: 'a' + n, key: kind, kind, x0: x0 - 1, z0: z0 - 1, x1: x1 + (kind === 'inn' || kind === 'hut' ? 2 : 1), z1: z1 + 2, y: y0 - 1, floors, name, door: [dx, y0, z1], enter: true, rooms: floors, movable: true });
       landmarks.push({ id: 'a' + n, name: (kind === 'chalet' ? name.replace('Chalet ', '') + ' ' + nm : name.split(' · ')[0].replace(/^Gasthaus /, '旅馆 ').replace(/^Kapelle /, '小教堂 ')), en: name, x: dx + 0.5, z: z1 + 2, top: ridge, r: 9 });
     }
     PLAN.forEach((_, n) => chalet(n));

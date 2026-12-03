@@ -93,7 +93,64 @@
   root.HallstattWorld = { W, D, H, P, WATER_Y, DOCK, B, BI, T, create, hash3, mulberry32, SHORE, ZN, ZS };
   if (typeof module !== 'undefined') module.exports = root.HallstattWorld;
 
-  function create(seed) {
+  /* 71 buildings begin */
+function registerBuildings71(world, cfg) {
+  var B = world.B || {}, W = world.W, D = world.D, H = world.H, cells = world.blocks;
+  var raw = [], lms = world.landmarks || [], doors = world.doors || [];
+  (world.buildings || []).forEach(function (b) { raw.push(b); });
+  if (cfg.houses && world.houses) {
+    world.houses.forEach(function (h) { raw.push({ key: 'house', kind: h[4] > 2 ? 'palazzo' : 'house', x0: h[0], z0: h[1], x1: h[0] + h[2] - 1, z1: h[1] + h[3] - 1, y: world.BASE, floors: h[4] }); });
+  }
+  if (cfg.landmarkBoxes) {
+    lms.forEach(function (l) {
+      if (!l || l.hide || !l.name) return;
+      var r = Math.max(2, Math.round((l.r || 8) * 0.5)), cx = Math.floor(l.x), cz = Math.floor(l.z);
+      raw.push({ key: l.id, kind: 'landmark', name: l.name + (l.en ? ' ' + l.en : ''), x0: cx - r, z0: cz - r, x1: cx + r, z1: cz + r, y: world.BASE, floors: 1, fixed: true });
+    });
+  }
+  var kindName = cfg.kindName || {};
+  function isDoorCell(x, y, z) { return x >= 0 && x < W && z >= 0 && z < D && y >= 0 && y < H && cells[x + W * (z + D * y)] === B.DOOR; }
+  function high(b) {   // how many blocks the building stands above its floor
+    var top = 0;
+    for (var z = b.z0; z <= b.z1; z += 1) for (var x = b.x0; x <= b.x1; x += 1) {
+      for (var y = Math.min(H - 1, b.y + 40); y > b.y + top; y--) { if (cells[x + W * (z + D * y)] !== 0) { top = y - b.y; break; } }
+    }
+    return top + 1;
+  }
+  var walk = !!cfg.doorBlocks;   // the world's door blocks are doorways (Venice: walked through), so a door block makes the building enterable
+  function doorOf(b) {   // a registered door at the walls first, else a door block in the walls
+    var best = null;
+    doors.forEach(function (d) {
+      var x = Math.floor(d.x), z = Math.floor(d.z), y = Math.floor(d.y);
+      if (x < b.x0 - 1 || x > b.x1 + 1 || z < b.z0 - 1 || z > b.z1 + 1 || y < b.y - 1 || y > b.y + 3) return;
+      if (!best || y < best[1]) best = [x, y, z];
+    });
+    if (best) return { door: best, real: true };
+    for (var y = b.y; y <= b.y + 2; y++) {
+      for (var x = b.x0; x <= b.x1; x++) { if (isDoorCell(x, y, b.z0)) return { door: [x, y, b.z0], real: walk }; if (isDoorCell(x, y, b.z1)) return { door: [x, y, b.z1], real: walk }; }
+      for (var z = b.z0; z <= b.z1; z++) { if (isDoorCell(b.x0, y, z)) return { door: [b.x0, y, z], real: walk }; if (isDoorCell(b.x1, y, z)) return { door: [b.x1, y, z], real: walk }; }
+    }
+    return { door: null, real: false };
+  }
+  world.buildings = [];   // the record: { id: 'b1', kind, name, x0, z0, x1, z1, y, floors, door: [x, y, z] (or null), enter, rooms, movable }
+  raw.forEach(function (b, n) {
+    var x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), z0 = Math.min(b.z0, b.z1), z1 = Math.max(b.z0, b.z1);
+    var e = { x0: x0, z0: z0, x1: x1, z1: z1, y: b.y == null ? world.BASE : b.y };
+    var fl = b.floors || Math.max(1, Math.min(6, Math.round(high(e) / (cfg.floorH || 5))));
+    var lm = null; lms.forEach(function (l) { if (l && l.id === (b.key || b.id)) lm = l; });
+    var dd = b.fixed && b.kind === 'landmark' ? { door: null, real: false } : doorOf(e), key = b.key || b.id || 'b';
+    var rooms = 0; if (dd.real) { rooms = 0; lms.forEach(function (l) { if (l && l.x >= x0 && l.x <= x1 + 1 && l.z >= z0 && l.z <= z1 + 1) rooms++; }); rooms = Math.max(rooms, fl); }
+    var kd = b.kind || key, mv = !b.fixed && ((cfg.movable || []).indexOf(key) >= 0 || (cfg.movableKinds || []).indexOf(kd) >= 0);
+    world.buildings.push({ id: 'b' + (n + 1), key: key, kind: kd, name: b.name || (lm && lm.name) || (cfg.names && cfg.names[key]) || kindName[kd] || '建筑 ' + (n + 1),
+      x0: x0, z0: z0, x1: x1, z1: z1, y: e.y, floors: fl, door: dd.door, enter: dd.real, rooms: rooms, movable: mv });
+    if (cfg.padZ) { world.buildings[world.buildings.length - 1].z0 -= cfg.padZ; world.buildings[world.buildings.length - 1].z1 += cfg.padZ; }   // a gable roof reaches past the walls
+  });
+  return world;
+}
+  var CFG71 = { movableKinds: ['house'], padZ: 1, kindName: { house: '湖畔木屋', church: '教堂' }, floorH: 4 };
+  function create(seed) { return registerBuildings71(create0(seed), CFG71); }   // world.buildings: b1, b2 ...
+  /* 71 buildings end */
+  function create0(seed) {
     seed = seed == null ? 1846 : seed;
     const rnd = mulberry32(seed);
     const R = (a, b) => a + rnd() * (b - a);
@@ -156,6 +213,21 @@
       const r = hash3(Math.floor(yy / 2), 9, 7);
       return ROCKS[Math.floor(r * ROCKS.length)];
     }
+    // visual v2: mountain palette (cool limestone, dark spruce canopy, dwarf pine / alpine turf)
+    const FOREST = [pal(0.11, 0.24, 0.15), pal(0.13, 0.28, 0.17), pal(0.09, 0.21, 0.13), pal(0.15, 0.31, 0.19), pal(0.12, 0.26, 0.14)];
+    const KRUMM = [pal(0.22, 0.30, 0.18), pal(0.27, 0.34, 0.20), pal(0.19, 0.27, 0.17)];
+    const LIME = [pal(0.31, 0.34, 0.40), pal(0.27, 0.30, 0.36), pal(0.38, 0.41, 0.47), pal(0.23, 0.26, 0.31), pal(0.34, 0.37, 0.43)];
+    const LIME_BAND = pal(0.16, 0.18, 0.21), LIME_MOSS = pal(0.26, 0.30, 0.27);
+    function limestone(x, y, z, sl) {
+      const yy = y + vn(x / 18, z / 18, 7) * 4;
+      if ((Math.floor(yy) % 7) < 1 + (sl > 3 ? 1 : 0)) return LIME_BAND;          // dark cliff band / bedding plane
+      if (y < 60 && hash3(x, y + 3, z) < 0.35) return LIME_MOSS;                    // weathered, mossy low rock
+      return LIME[Math.floor(hash3(Math.floor(yy / 2), 9, 7) * LIME.length)];
+    }
+    function slopeAt(x, z) {
+      const g = (a, b) => hm[zi(clamp(a, 0, W - 1), clamp(b, 0, D - 1))];
+      return Math.max(Math.abs(g(x + 1, z) - g(x - 1, z)), Math.abs(g(x, z + 1) - g(x, z - 1))) * 0.5;
+    }
 
     // ---------- heightmap ----------
     const hm = new Uint8Array(W * D);
@@ -181,6 +253,10 @@
       let hM = P + Math.pow(t, 0.78) * ridge + 10 * fbm(x, z, 26, 4) * t;
       // sharp cliff just behind the houses
       hM += smoothstep(0, 22, inland) * 14;
+      // visual v2: craggy limestone relief (ridged noise) and summits that taper instead of clipping flat at the height limit
+      const rg = 1 - Math.abs(fbm(x + 300, z + 300, 22, 3) * 2 - 1);
+      hM += (rg * rg - 0.4) * 34 * t;
+      if (hM > 96) hM = 96 + 21 * (1 - Math.exp(-(hM - 96) / 21));
       return hM;
     }
 
@@ -223,11 +299,17 @@
           id = B.ROCK; const d = clamp(WATER_Y - y, 0, 6); c = LB[Math.round(d)];
           if (y >= h - 1 && h >= WATER_Y - 1) { id = B.SCREE; c = pick(SCREES); }
         } else if (k === 2) {
-          const snow = y > 78 - vn(x / 20, z / 20, 8) * 10;
-          const treeline = y < 52;
-          if (y >= h - 1 && snow) { id = B.SNOW; c = pick(SNOWS); }
-          else if (y >= h - 1 && treeline && hash3(x, 1, z) < 0.5) { id = B.GRASS; c = pick(PINES); }
-          else { id = B.ROCK; c = strata(x, y, z); if (hash3(x, y, z) < 0.1) { id = B.SCREE; c = pick(SCREES); } }
+          // visual v2: Dachstein look. Dark spruce forest on the lower slopes (canopy blocks, not bare
+          // ground), cool grey limestone with darker strata and cliff bands above, snow only on the summits.
+          const dTop = h - 1 - y, sl = slopeAt(x, z);
+          const treeY = 62 + vn(x / 13, z / 13, 3) * 18 - sl * 1.2;
+          const snowY = 98 - vn(x / 20, z / 20, 8) * 14;
+          const hr = hash3(x, y, z);
+          const sn = vn(x / 6, z / 6, 11);
+          if (dTop === 0 && ((y > snowY && (sl < 2.4 || sn > 0.55)) || (y > snowY - 16 && sl < 1.4 && sn > 0.5))) { id = B.SNOW; c = pick(SNOWS); }
+          else if (dTop <= 2 && y < treeY && sl < 5.5 && hr < 0.94) { id = B.PINE; c = pick(FOREST); }
+          else if (dTop <= 1 && y < treeY + 18 && sl < 3.5 && vn(x / 4, z / 4, 13) > 0.35 + (y - treeY) / 40) { id = B.GRASS; c = pick(KRUMM); }
+          else { id = B.ROCK; c = limestone(x, y, z, sl); if (hr < 0.06) { id = B.SCREE; c = pick(SCREES); } }
         } else {
           // shelf: soil below, a grassy / cobbled top
           if (y >= h - 1) { id = B.GRASS; c = pick(GRASSES); }
@@ -587,7 +669,7 @@
     for (let z = 10; z < D - 10; z++) for (let x = 2; x < W - 2; x++) {
       const i = zi(x, z);
       if (kind[i] !== 2 || occ[i] !== 0) continue;
-      if (hm[i] < P || hm[i] > 54) continue;
+      if (hm[i] < P || hm[i] > 64) continue;
       if (hash3(x, 7, z) < 0.07) tree(x, z, RI(5, 9));
     }
     // a few on the green shelf fringes

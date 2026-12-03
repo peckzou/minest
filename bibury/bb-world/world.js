@@ -122,7 +122,64 @@
   function segD(px, pz, pts) { let b = 1e9; for (let i = 0; i < pts.length - 1; i++) { const ax = pts[i][0], az = pts[i][1], dx = pts[i + 1][0] - ax, dz = pts[i + 1][1] - az, t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(px - ax - dx * t, pz - az - dz * t)); } return b; }
   function inPoly(px, pz, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > pz) !== (b[1] > pz) && px < (b[0] - a[0]) * (pz - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 
-  function create(seed) {
+  /* 71 buildings begin */
+function registerBuildings71(world, cfg) {
+  var B = world.B || {}, W = world.W, D = world.D, H = world.H, cells = world.blocks;
+  var raw = [], lms = world.landmarks || [], doors = world.doors || [];
+  (world.buildings || []).forEach(function (b) { raw.push(b); });
+  if (cfg.houses && world.houses) {
+    world.houses.forEach(function (h) { raw.push({ key: 'house', kind: h[4] > 2 ? 'palazzo' : 'house', x0: h[0], z0: h[1], x1: h[0] + h[2] - 1, z1: h[1] + h[3] - 1, y: world.BASE, floors: h[4] }); });
+  }
+  if (cfg.landmarkBoxes) {
+    lms.forEach(function (l) {
+      if (!l || l.hide || !l.name) return;
+      var r = Math.max(2, Math.round((l.r || 8) * 0.5)), cx = Math.floor(l.x), cz = Math.floor(l.z);
+      raw.push({ key: l.id, kind: 'landmark', name: l.name + (l.en ? ' ' + l.en : ''), x0: cx - r, z0: cz - r, x1: cx + r, z1: cz + r, y: world.BASE, floors: 1, fixed: true });
+    });
+  }
+  var kindName = cfg.kindName || {};
+  function isDoorCell(x, y, z) { return x >= 0 && x < W && z >= 0 && z < D && y >= 0 && y < H && cells[x + W * (z + D * y)] === B.DOOR; }
+  function high(b) {   // how many blocks the building stands above its floor
+    var top = 0;
+    for (var z = b.z0; z <= b.z1; z += 1) for (var x = b.x0; x <= b.x1; x += 1) {
+      for (var y = Math.min(H - 1, b.y + 40); y > b.y + top; y--) { if (cells[x + W * (z + D * y)] !== 0) { top = y - b.y; break; } }
+    }
+    return top + 1;
+  }
+  var walk = !!cfg.doorBlocks;   // the world's door blocks are doorways (Venice: walked through), so a door block makes the building enterable
+  function doorOf(b) {   // a registered door at the walls first, else a door block in the walls
+    var best = null;
+    doors.forEach(function (d) {
+      var x = Math.floor(d.x), z = Math.floor(d.z), y = Math.floor(d.y);
+      if (x < b.x0 - 1 || x > b.x1 + 1 || z < b.z0 - 1 || z > b.z1 + 1 || y < b.y - 1 || y > b.y + 3) return;
+      if (!best || y < best[1]) best = [x, y, z];
+    });
+    if (best) return { door: best, real: true };
+    for (var y = b.y; y <= b.y + 2; y++) {
+      for (var x = b.x0; x <= b.x1; x++) { if (isDoorCell(x, y, b.z0)) return { door: [x, y, b.z0], real: walk }; if (isDoorCell(x, y, b.z1)) return { door: [x, y, b.z1], real: walk }; }
+      for (var z = b.z0; z <= b.z1; z++) { if (isDoorCell(b.x0, y, z)) return { door: [b.x0, y, z], real: walk }; if (isDoorCell(b.x1, y, z)) return { door: [b.x1, y, z], real: walk }; }
+    }
+    return { door: null, real: false };
+  }
+  world.buildings = [];   // the record: { id: 'b1', kind, name, x0, z0, x1, z1, y, floors, door: [x, y, z] (or null), enter, rooms, movable }
+  raw.forEach(function (b, n) {
+    var x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), z0 = Math.min(b.z0, b.z1), z1 = Math.max(b.z0, b.z1);
+    var e = { x0: x0, z0: z0, x1: x1, z1: z1, y: b.y == null ? world.BASE : b.y };
+    var fl = b.floors || Math.max(1, Math.min(6, Math.round(high(e) / (cfg.floorH || 5))));
+    var lm = null; lms.forEach(function (l) { if (l && l.id === (b.key || b.id)) lm = l; });
+    var dd = b.fixed && b.kind === 'landmark' ? { door: null, real: false } : doorOf(e), key = b.key || b.id || 'b';
+    var rooms = 0; if (dd.real) { rooms = 0; lms.forEach(function (l) { if (l && l.x >= x0 && l.x <= x1 + 1 && l.z >= z0 && l.z <= z1 + 1) rooms++; }); rooms = Math.max(rooms, fl); }
+    var kd = b.kind || key, mv = !b.fixed && ((cfg.movable || []).indexOf(key) >= 0 || (cfg.movableKinds || []).indexOf(kd) >= 0);
+    world.buildings.push({ id: 'b' + (n + 1), key: key, kind: kd, name: b.name || (lm && lm.name) || (cfg.names && cfg.names[key]) || kindName[kd] || '建筑 ' + (n + 1),
+      x0: x0, z0: z0, x1: x1, z1: z1, y: e.y, floors: fl, door: dd.door, enter: dd.real, rooms: rooms, movable: mv });
+    if (cfg.padZ) { world.buildings[world.buildings.length - 1].z0 -= cfg.padZ; world.buildings[world.buildings.length - 1].z1 += cfg.padZ; }   // a gable roof reaches past the walls
+  });
+  return world;
+}
+  var CFG71 = { movable: ['hill1', 'hill2', 'hill3', 'road1', 'road2', 'road3'], kindName: { cottage: '排屋小屋', weaver: '织工小屋', kitchen: '厨房小屋', parlour: '起居室小屋', mill: '水磨坊', swan: '天鹅酒馆', church: '教堂' }, floorH: 4 };
+  function create(seed) { return registerBuildings71(create0(seed), CFG71); }   // world.buildings: b1, b2 ...
+  /* 71 buildings end */
+  function create0(seed) {
     seed = seed == null ? 1380 : seed;   // 1380: the wool store that became Arlington Row
     const rnd = mulberry32(seed);
     const RI = (a, b) => Math.floor(a + rnd() * (b - a + 1));
@@ -145,8 +202,8 @@
     function box(x0, y0, z0, x1, y1, z1, id, c) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) set(x, y, z, id, c); }
     function clear(x0, y0, z0, x1, y1, z1) { box(x0, y0, z0, x1, y1, z1, B.AIR, 0); }
     const C = {
-      stone: [pal(0.86, 0.8, 0.69), pal(0.83, 0.78, 0.67), pal(0.89, 0.83, 0.71), pal(0.8, 0.76, 0.66), pal(0.87, 0.82, 0.73)],
-      stoneL: pal(0.95, 0.91, 0.82), stoneD: pal(0.72, 0.67, 0.58), honey: pal(0.96, 0.85, 0.65), honeyL: pal(1.0, 0.92, 0.76), church: pal(0.9, 0.85, 0.74),
+      stone: [pal(0.9, 0.78, 0.58), pal(0.86, 0.75, 0.56), pal(0.92, 0.81, 0.62), pal(0.84, 0.73, 0.55), pal(0.9, 0.8, 0.63)],   // visual v2: honey Cotswold limestone
+      stoneL: pal(0.96, 0.88, 0.72), stoneD: pal(0.74, 0.64, 0.48), honey: pal(0.97, 0.82, 0.56), honeyL: pal(1.0, 0.9, 0.68), church: pal(0.9, 0.8, 0.63),
       roofV: pal(0.74, 0.72, 0.66), flag: pal(0.86, 0.82, 0.74), beam: pal(1.0, 0.96, 0.9),
       oak: pal(0.5, 0.33, 0.19), oakD: pal(0.32, 0.21, 0.12), oakL: pal(0.66, 0.48, 0.3), white: pal(0.97, 0.96, 0.92),
       cream: pal(0.94, 0.88, 0.74), red: pal(0.62, 0.16, 0.16), crimson: pal(0.7, 0.2, 0.22), green: pal(0.4, 0.56, 0.42), blue: pal(0.36, 0.46, 0.66), rose: pal(0.84, 0.62, 0.6),

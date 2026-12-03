@@ -36,7 +36,25 @@ const WORKSHOP_1_BLOB = 'ce3e777cbc17927b447fee72e9b149faa976fbb3';
   { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let run = 0; run < 50; run++) { const said = []; let a = 0; while (a < 1) { const b = Math.min(1, a + rnd() * 0.3); said.push(...T.dockStages(a, b)); a = b; } assert.deepEqual(said, FULL, 'uneven frames'); } }
 
-  /* ---- newSetup / advanceSetup: material → typeface → colour → ready ---- */
+  /* ---- the kit in use: a tool is carried out, works, is carried back; one tool for each station control ---- */
+  assert.deepEqual(T.TOOL_ROLES, ['lever', 'valve', 'sw', 'pack'], 'the four tools are the four station controls');
+  for (const [id, kit] of Object.entries(T.KITS)) for (const name of kit) assert(T.TOOL_ZH[name], `${id}: ${name} has a name to show`);
+  for (const name of T.TOOL_NAMES) assert(T.TOOL_ZH[name], name + ' has a name to show');
+  { const U = T.USE; assert(0 < U.out && U.out < U.work && U.work < 1 && U.secs > 0 && U.strokes >= 1);
+    near(T.usePose(0).travel, 0, 'starts in the tray'); near(T.usePose(1).travel, 0, 'ends in the tray');
+    near(T.usePose((U.out + U.work) / 2).travel, 1, 'at the work');
+    let prev = -1; for (let u = 0; u <= U.out; u += 0.01) { const t = T.usePose(u).travel; assert(t >= prev - 1e-12, 'the way out never goes back'); prev = t; }
+    prev = 2; for (let u = U.work; u <= 1; u += 0.01) { const t = T.usePose(u).travel; assert(t <= prev + 1e-12, 'the way back never goes out again'); prev = t; }
+    for (let u = 0; u <= 1; u += 0.005) { const P = T.usePose(u); assert(P.travel >= 0 && P.travel <= 1 && P.strike >= 0 && P.strike <= 1 && P.work >= 0 && P.work <= 1); if (u < U.out || u >= U.work) assert.equal(P.strike, 0, 'no stroke on the way'); }
+    assert.equal(T.useStrokes(0, 1), U.strokes, 'a whole use lands every stroke'); assert.equal(T.useStrokes(0, U.out), 0); assert.equal(T.useStrokes(U.work, 1), 0); assert.equal(T.useStrokes(0.5, 0.5), 0);
+    for (const steps of [1, 2, 3, 7, 60, 1000]) { let n = 0, a = 0; for (let k = 1; k <= steps; k++) { const b = k === steps ? 1 : k / steps; n += T.useStrokes(a, b); a = b; } assert.equal(n, U.strokes, steps + ' frames: each stroke once'); } }
+
+  /* ---- the commit lever: dragged down through its gate ---- */
+  assert.equal(S.leverPull(0), 0); assert.equal(S.leverPull(-50), 0, 'pushing it up does nothing'); assert.equal(S.leverPull(S.LEVER_DRAG_PX), 1); assert.equal(S.leverPull(9999), 1);
+  near(S.leverPull(S.LEVER_DRAG_PX / 2), 0.5, 'half the drag, half the throw');
+  assert(S.LEVER_COMMIT > 0.3 && S.LEVER_COMMIT < 1, 'a nudge does not commit'); assert(S.LEVER_THROW[1] - S.LEVER_THROW[0] >= 1.5, 'a long throw (it was 0.9 rad)'); assert(S.LEVER_DRAG_PX >= 88, 'a drag a thumb can make on purpose');
+
+
   const s0 = S.newSetup();
   assert.deepEqual(s0, { mode: 'neon', step: 0, material: S.materialsFor('neon')[0].id, font: S.FONT_FACES[0].id, color: null, ready: false });
   assert.notEqual(S.newSetup(), S.newSetup(), 'a new object every time');
@@ -101,9 +119,26 @@ const WORKSHOP_1_BLOB = 'ce3e777cbc17927b447fee72e9b149faa976fbb3';
     assert(new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./${file.replace('.', '\\.')}'`).test(two), `2.0 loads ${name} from ${file}`);
     assert(fs.existsSync(path.join(root, 'type3d', file)), file);
   }
+  // the holo console's steps are done by hand: objects carried under the pointer into the core, the reactor held to charge
+  assert(/installHoloConsole\(\{[^}]*\bcamera\b[^}]*\bdom: renderer\.domElement/.test(two), 'the page hands the holo console its camera and canvas');
+  const holo = read('type3d/holo-console-2.js');
+  assert(/function inject\(/.test(holo) && /carry\.inWell \|\| thrown/.test(holo), 'a choice is locked by carrying or throwing it into the core');
+  assert(!/id: 'confirm' \}/.test(holo), 'no LOCK key: confirm is only sent when an object lands in the core');
+  assert(/gesture\.hold[^;]*charge = Math\.min\(1, charge \+/.test(holo), 'fabrication is ignited by holding the reactor to a full charge');
+  // every craft has its own process on the holo console: its four tools, each a known gesture with a name
+  for (const id of H.HOLO_CRAFTS) { const steps = H.processFor(id); assert.equal(steps.length, 4, id + ' has four process steps'); for (const st of steps) assert(H.HOLO_GESTURES[st.kind] && st.zh && st.zh !== st.tool, id + ': ' + st.tool + ' has a gesture and a name'); }
+  assert.notDeepEqual(H.processFor('neon').map(x => x.zh), H.processFor('carve').map(x => x.zh), 'the steps change with the craft');
+  assert(/WS === 'holo' \? look\.yaw - /.test(two), 'the holo console can be walked all the way round');
   const ws = two.match(/const WORKSPACES = (\{[^}]*\})/); assert(ws, '2.0 names its workspaces');
   assert.deepEqual(Object.keys(new Function('return ' + ws[1])()), ['wood', 'tech', 'holo'], 'three workspaces: wood, tech, holo');
   assert(/URLSearchParams\(location\.search\)\.get\('ws'\)/.test(two), 'the workspace is read from ?ws=');
 
-  console.log('PASS: type workshop 2.0 — docking stages, craft setup, holo ring, 1.0 unchanged');
+  /* ---- touch: drags belong to the page (a browser gesture cancels the pointer after its first move), and controls can be brought to the centre ---- */
+  assert(/canvas#gl\{[^}]*touch-action:none/.test(two), 'the canvas keeps its own touch drags');
+  for (const z of ['setup', 'mode', 'palette', 'tools', 'kit', 'station']) assert(new RegExp(`centreFirst\\('${z}', isTouch\\)`).test(two), 'a first touch on ' + z + ' centres it');
+  const zones = two.match(/const DESK_ZONES = \{([\s\S]*?)\n\};/); assert(zones, 'the zones');
+  for (const z of ['all', 'setup', 'mode', 'palette', 'type', 'tools', 'kit', 'station']) assert(new RegExp(`\\b${z}:\\s*\\{ id: '${z}'`).test(zones[1]), 'zone ' + z);
+  assert(/import \{[^}]*\bTOOL_ROLES\b[^}]*\} from '\.\/toolkits-2\.js'/.test(two) && /function useKitTool\(/.test(two), 'the page puts the kit\'s tools to use');
+
+  console.log('PASS: type workshop 2.0 — docking stages, tools in use, craft setup and lever, holo ring, touch, 1.0 unchanged');
 })().catch(e => { console.error(e); process.exit(1); });

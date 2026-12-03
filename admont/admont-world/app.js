@@ -51,41 +51,110 @@
   }
   window.addEventListener('resize', resize); resize();
 
-  /* ================= lights (bright natural-light interior) ================= */
-  // reflections: a small bright "room" (cream walls, white window strips) baked with PMREM,
-  // so the gilding and the polished floor read as metal and stone instead of flat colour
+  /* ================= lights (Visual v2: low warm morning sun through the east windows) ================= */
+  // reflections: a small "room" baked with PMREM. Visual v2: darker warm walls, a cream vault and hot white window strips,
+  // so the gilding and the polished floor pick up real highlights instead of a flat beige wash.
   (function envMap() {
     const es = new THREE.Scene();
-    const room = new THREE.Mesh(new THREE.BoxGeometry(20, 8, 6), new THREE.MeshBasicMaterial({ color: 0xcfc4ae, side: THREE.BackSide }));
+    const room = new THREE.Mesh(new THREE.BoxGeometry(20, 8, 6), new THREE.MeshBasicMaterial({ color: 0x6e5a40, side: THREE.BackSide }));
     room.position.y = 3; es.add(room);
-    const strip = new THREE.MeshBasicMaterial({ color: 0xffffff }); strip.color.setScalar(2.2);
+    const strip = new THREE.MeshBasicMaterial({ color: 0xfff0d8 }); strip.color.multiplyScalar(5.0);
     for (let i = -4; i <= 4; i++) for (const z of [-2.95, 2.95]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 3), strip); w.position.set(i * 2.2, 4.5, z); w.lookAt(i * 2.2, 4.5, 0); es.add(w); }
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(20, 6), new THREE.MeshBasicMaterial({ color: 0xf6eedc })); top.rotation.x = Math.PI / 2; top.position.y = 6.9; es.add(top);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(20, 6), new THREE.MeshBasicMaterial({ color: 0xd8c8a6 })); top.rotation.x = Math.PI / 2; top.position.y = 6.9; es.add(top);
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(es, 0.02).texture;
     pm.dispose();
   })();
-  const hemi = new THREE.HemisphereLight(0xfff6e2, 0xb9ad96, 0.45);
+  // sky fill is weak and warm-over-brown: the room is lit by the windows, not by an even ambient
+  const hemi = new THREE.HemisphereLight(0xfff0d6, 0x6a5238, 0.12);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.5);
+  // ~4300 K morning sun; same direction as the light shafts in scene.js
+  const sun = new THREE.DirectionalLight(0xffdcae, 4.6);
   sun.position.set(18, 30, 24);
   sun.castShadow = renderer.shadowMap.enabled;
   if (sun.castShadow) {
     sun.shadow.mapSize.set(2048, 2048);
-    const SH = 40;
-    Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 140 });
+    const SH = 32;
+    Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 120 });
     sun.shadow.camera.updateProjectionMatrix();
-    sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   }
   scene.add(sun, sun.target);
-  // soft fill from the window side so the shadows do not go black
-  const fill = new THREE.DirectionalLight(0xeaf0ff, 0.3);
-  fill.position.set(-16, 20, -22);
+  // cool north-sky fill through the opposite windows
+  const fill = new THREE.DirectionalLight(0xc9dcff, 0.45);
+  fill.position.set(-10, 18, -26);
   scene.add(fill);
-  // a gentle warm point light under the dome
-  const domeLight = new THREE.PointLight(0xffe9c0, 0.4, 40, 1.4);
+  // warm bounce under the dome (the sunlit floor lights the vault)
+  const domeLight = new THREE.PointLight(0xffd9a0, 1.1, 30, 1.6);
   domeLight.position.set(0, 9, 0);
   scene.add(domeLight);
+  const bounce = new THREE.HemisphereLight(0x000000, 0xffcf96, 0.08);   // floor -> vault bounce only (sky colour black)
+  scene.add(bounce);
+
+  /* ================= Visual v2: desktop HDR grade pass =================
+   * Scene -> half-float target (MSAA on WebGL2), soft bloom at 1/4 size, then ONE full-screen pass that does
+   * ACES filmic (same fit as three's), white balance, saturation, split toning, contrast, vignette, dither and sRGB.
+   * Phones and ?q=low never build it: they keep the plain renderer path (ACES + sRGB in the renderer). */
+  function makeGrade(renderer, cfg) {
+    const ext = renderer.extensions;
+    if (!renderer.capabilities.isWebGL2 || !ext.has('EXT_color_buffer_float')) return null;
+    const RT = THREE.WebGLMultisampleRenderTarget || THREE.WebGLRenderTarget;
+    const LIN = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    const main = new RT(4, 4, Object.assign({ depthBuffer: true }, LIN)); if (main.samples !== undefined) main.samples = 4;
+    const ba = new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, LIN)), bb = ba.clone();
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene();
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
+    const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const mk = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false });
+    const bright = mk('uniform sampler2D t; uniform float th; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = 0.25 * (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv - vec2(px.x, -px.y)).rgb); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * clamp((l - th) / (l + 0.0001), 0.0, 1.0), 1.0); }',
+      { t: { value: null }, th: { value: cfg.threshold }, px: { value: new THREE.Vector2() } });
+    const blur = mk('uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 s = texture2D(t, vUv).rgb * 0.227;' +
+      ' s += (texture2D(t, vUv + d * 1.3846).rgb + texture2D(t, vUv - d * 1.3846).rgb) * 0.3162; s += (texture2D(t, vUv + d * 3.2308).rgb + texture2D(t, vUv - d * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(s, 1.0); }',
+      { t: { value: null }, d: { value: new THREE.Vector2() } });
+    const comp = mk([
+      'uniform sampler2D t, bl; uniform float exposure, bloom, sat, contrast, vig; uniform vec3 wb, lift, gain; varying vec2 vUv;',
+      'vec3 fit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }',
+      'vec3 aces(vec3 c){ const mat3 I = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));',
+      '  const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327), vec3(-0.53108,1.10813,-0.07276), vec3(-0.07367,-0.00605,1.07602));',
+      '  return clamp(O * fit(I * (c * exposure / 0.6)), 0.0, 1.0); }',
+      'vec3 toS(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)); }',
+      'void main(){',
+      '  vec3 c = texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * bloom;',
+      '  c = toS(aces(c * wb));',
+      '  float L = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+      '  c = mix(vec3(L), c, sat);',
+      '  c = c * gain + lift * (1.0 - c) * (1.0 - L);',
+      '  c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);',
+      '  vec2 q = (vUv - 0.5) * vec2(1.0, 0.82); c *= 1.0 - vig * smoothstep(0.18, 0.62, dot(q, q) * 2.0);',
+      '  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;',
+      '  gl_FragColor = vec4(c, 1.0); }'].join('\n'),
+      { t: { value: null }, bl: { value: null }, exposure: { value: cfg.exposure }, bloom: { value: cfg.bloom }, sat: { value: cfg.sat }, contrast: { value: cfg.contrast },
+        vig: { value: cfg.vig }, wb: { value: new THREE.Vector3().fromArray(cfg.wb) }, lift: { value: new THREE.Vector3().fromArray(cfg.lift) }, gain: { value: new THREE.Vector3().fromArray(cfg.gain) } });
+    const sz = new THREE.Vector2(); let W = 0, H = 0;
+    function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(sc, cam); }
+    renderer.toneMapping = THREE.NoToneMapping;   // ACES is done in comp
+    renderer.info.autoReset = false;
+    return {
+      cfg: comp.uniforms,
+      render(scene, camera) {
+        renderer.info.reset();
+        renderer.getDrawingBufferSize(sz);
+        if (sz.x !== W || sz.y !== H) { W = sz.x; H = sz.y; main.setSize(W, H); ba.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); bb.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); }
+        renderer.setRenderTarget(main); renderer.render(scene, camera);
+        bright.uniforms.t.value = main.texture; bright.uniforms.px.value.set(1.5 / W, 1.5 / H); pass(bright, ba);
+        const w4 = Math.max(1, W >> 2), h4 = Math.max(1, H >> 2);
+        for (const r of [1, 2.5]) {
+          blur.uniforms.t.value = ba.texture; blur.uniforms.d.value.set(r / w4, 0); pass(blur, bb);
+          blur.uniforms.t.value = bb.texture; blur.uniforms.d.value.set(0, r / h4); pass(blur, ba);
+        }
+        comp.uniforms.t.value = main.texture; comp.uniforms.bl.value = ba.texture; pass(comp, null);
+      }
+    };
+  }
+  const grade = (isTouch || qs.get('q') === 'low') ? null : makeGrade(renderer, {
+    exposure: 1.0, bloom: 0.55, threshold: 1.0, sat: 1.08, contrast: 1.07, vig: 0.32,
+    wb: [1.04, 1.0, 0.93], lift: [0.03, 0.018, 0.0], gain: [1.0, 0.985, 0.95]
+  });
 
   /* ================= state ================= */
   let world = null;
@@ -95,6 +164,11 @@
   const player = { pos: new V3(0, 0, 0), vel: new V3(), yaw: 0, pitch: 0, onGround: true, fly: false };
   const joy = { x: 0, y: 0 };
   const touchBtn = { jump: false, down: false };
+  let consoleInput = {};   /* My World 71: the console's Walk in (as in Santorini) */
+  const consoleControls = {
+    input: function (next) { consoleInput = Object.assign({}, next); },
+    stop: function () { consoleInput = {}; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; touchBtn.jump = touchBtn.down = false; player.vel.set(0, 0, 0); }
+  };
 
   /* ================= collision ================= */
   const HW = 0.3, PH = 1.7, EYE = 1.62;
@@ -205,16 +279,18 @@
 
   /* ================= player physics ================= */
   function movePlayer(dt) {
-    const p = player;
-    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
-    const side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+    const p = player, n = consoleInput;
+    p.yaw += ((n.lookLeft ? 1 : 0) - (n.lookRight ? 1 : 0) - (n.lookX || 0)) * dt * 1.6;
+    p.pitch = Math.max(-1.5, Math.min(1.5, p.pitch + ((n.lookUp ? 1 : 0) - (n.lookDown ? 1 : 0) + (n.lookY || 0)) * dt * 1.2));
+    const fwd = (keys.KeyW || keys.ArrowUp || n.forward ? 1 : 0) - (keys.KeyS || keys.ArrowDown || n.back ? 1 : 0) - joy.y + (n.moveY || 0);
+    const side = (keys.KeyD || keys.ArrowRight || n.right ? 1 : 0) - (keys.KeyA || keys.ArrowLeft || n.left ? 1 : 0) + joy.x + (n.moveX || 0);
     let ix = side, iz = -fwd;
     const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
     const wx = cos * ix + sin * iz, wz = -sin * ix + cos * iz;
-    const sprint = !!(keys.ShiftLeft || keys.ShiftRight);
-    const jump = !!(keys.Space || touchBtn.jump);
-    const down = !!(keys.KeyC || touchBtn.down);
+    const sprint = !!(n.fast || keys.ShiftLeft || keys.ShiftRight);
+    const jump = !!(n.up || keys.Space || touchBtn.jump);
+    const down = !!(keys.KeyC || touchBtn.down || n.down);
     const speed = p.fly ? (sprint ? 20 : 9) : (sprint ? 6.2 : 3.8);
     const k = 1 - Math.exp(-14 * dt);
     p.vel.x += (wx * speed - p.vel.x) * k; p.vel.z += (wz * speed - p.vel.z) * k;
@@ -294,12 +370,41 @@
     const hit = ray.intersectObject(built.books.mesh, false)[0];
     return hit && hit.instanceId != null ? hit.instanceId : -1;
   }
+  /* ---- undo / redo / reset / restore of the collection (what the user changes here). 60 steps, kept in memory; every step is saved the same way a
+     collect is (the island record when My World provides it). 重置 empties the shelf and keeps the old set for 恢复. */
+  const HIST = [], FUT = []; let STASH = null;
+  const snapIds = () => Array.from(collected).sort();
+  function setCollection(ids) {
+    const want = new Set(ids);
+    for (const id of Array.from(collected)) if (!want.has(id)) { const i = built.books.index[id]; collected.delete(id); if (i != null) built.books.setCollected(i, false); }
+    for (const id of want) if (!collected.has(id)) { const i = built.books.index[id]; if (i != null) { collected.add(id); built.books.setCollected(i, true); } }
+    saveBooks(); paintBar();
+  }
+  function remember() { HIST.push(snapIds()); if (HIST.length > 60) HIST.shift(); FUT.length = 0; }
+  function undoBooks() { if (!HIST.length) { toast('没有可撤销的操作'); return false; } FUT.push(snapIds()); setCollection(HIST.pop()); toast('↶ 已撤销 · 共 ' + collected.size + ' 本'); return true; }
+  function redoBooks() { if (!FUT.length) { toast('没有可重做的操作'); return false; } HIST.push(snapIds()); setCollection(FUT.pop()); toast('↷ 已重做 · 共 ' + collected.size + ' 本'); return true; }
+  function resetBooks() { if (!collected.size) { toast('书架已经是原始状态'); return false; } STASH = snapIds(); remember(); setCollection([]); toast('⟲ 已重置 · 点「恢复」找回之前的收藏'); return true; }
+  function restoreBooks() { if (!STASH) { toast('没有可恢复的收藏'); return false; } remember(); setCollection(STASH); STASH = null; toast('⤾ 已恢复 · 共 ' + collected.size + ' 本'); return true; }
+  function paintBar() {
+    const set = (id, off) => { const b = $(id); if (b) b.disabled = !!off; };
+    set('bkUndo', !HIST.length); set('bkRedo', !FUT.length); set('bkReset', !collected.size); set('bkRestore', !STASH);
+    const n = $('bkN'); if (n) n.textContent = collected.size + ' 本';
+  }
+  function wireBar() {
+    [['bkUndo', undoBooks], ['bkRedo', redoBooks], ['bkReset', resetBooks], ['bkRestore', restoreBooks]].forEach(([id, fn]) => { const b = $(id); if (b && !b.__bk) { b.__bk = 1; b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }); } });
+    paintBar();
+  }
+  window.addEventListener('keydown', (e) => {
+    if (inField(e) || !(e.ctrlKey || e.metaKey) || !built) return;
+    if (e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redoBooks(); else undoBooks(); } else if (e.code === 'KeyY') { e.preventDefault(); redoBooks(); }
+  });
   function collectBook(i, on) {
     const id = built.books.ids[i];
     if (on == null) on = !collected.has(id);
+    if (on !== collected.has(id)) remember();
     if (on) collected.add(id); else collected.delete(id);
     built.books.setCollected(i, on);
-    saveBooks();
+    saveBooks(); paintBar();
     const m = built.books.meta[i];
     toast(on ? '📕 已收藏 · ' + id + ' · 共 ' + collected.size + ' 本' : '📖 取消收藏 · ' + id);
     if (window.__admBook) window.__admBook({ id, on, case: m.case, wing: m.wing });
@@ -363,7 +468,7 @@
       const cp = camera.position, co = $('coords');
       if (co) co.textContent = 'XYZ ' + cp.x.toFixed(1) + ' ' + cp.y.toFixed(1) + ' ' + cp.z.toFixed(1);
     }
-    renderer.render(scene, camera);
+    if (grade) grade.render(scene, camera); else renderer.render(scene, camera);
   }
 
   /* ================= boot ================= */
@@ -381,14 +486,14 @@
       built = AdmontScene.build(world, THREE, window.AdmontTex, { q: Q, base: window.__admBase || '' });
       scene.add(built.group);
       colliders = built.colliders;
-      loadBooks();
+      loadBooks(); wireBar();
 
       setLoad('整理书架 · 装订 ' + built.books.count + ' 本书…', 0.8); await nextFrame();
       initTour();
 
       // expose the SAME API shape as Alpine's __alpine (+ books and stats)
       window.__admont = {
-        world, player, scene, camera, S, built,
+        controls: consoleControls, world, player, scene, camera, S, built,
         setMode, teleport, markDirty: function () {}, interact, toggleDoor, sitOn,
         books: {
           count: built.books.count,
@@ -396,6 +501,7 @@
           collected: () => Array.from(collected),
           aim: () => { const i = aimBook(); return i >= 0 ? built.books.ids[i] : null; },
           collect: (id, on) => { const i = built.books.index[id]; return i == null ? null : collectBook(i, on); },
+          undo: undoBooks, redo: redoBooks, reset: resetBooks, restore: restoreBooks, canUndo: () => HIST.length, canRedo: () => FUT.length, hasStash: () => !!STASH,
           cases: built.cases.map((c) => ({ id: c.id, wing: c.wing, books: c.books.length }))
         },
         stats: function () {
@@ -410,6 +516,7 @@
         }
       };
 
+      if (window.MinestInteriorHud) MinestInteriorHud.mount(window.__admont, { key: 'adm', root: window.__admRoot || document.body, on: function () { return window.__admOn !== false; } });
       setLoad('完成', 1);
       applyURLCamera();
       setMode(S.mode);

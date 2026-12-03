@@ -84,19 +84,21 @@
     /* ---------- materials ---------- */
     const T = tex || {};
     function std(o) { return new THREE.MeshStandardMaterial(o); }
+    // Visual v2: hand-picked hex colours are sRGB; convert them so ACES + sRGB output does not wash them out
+    const lin = (h) => { const c = new THREE.Color(h); return c.convertSRGBToLinear ? c.convertSRGBToLinear() : c; };
     const tWall = T.stuccoWall && T.stuccoWall();
     const tGold = T.goldTrim && T.goldTrim();
     const tCase = T.woodCase && T.woodCase();
-    const mWall = std({ color: C.wall, map: tWall, roughness: 0.9, envMapIntensity: 0.6 });
-    const mGold = std({ color: C.gold, map: tGold, roughness: 0.28, metalness: 1.0 });
-    const mCase = std({ color: C.caseWhite, map: tCase, roughness: 0.55, envMapIntensity: 0.6 });
-    const mShelf = std({ color: C.shelf, roughness: 0.8 });
-    const mStone = std({ color: C.stone, roughness: 0.35 });
-    const mBronze = std({ color: C.bronze, roughness: 0.5, metalness: 0.7, envMapIntensity: 0.45 });
-    const mDoor = std({ color: C.door, roughness: 0.6 });
+    const mWall = std({ color: lin(C.wall), map: tWall, roughness: 0.88, envMapIntensity: 0.18 });
+    const mGold = std({ color: lin(0xfff0c8), map: tGold, roughness: 0.22, metalness: 1.0, envMapIntensity: 0.95 });
+    const mCase = std({ color: lin(C.caseWhite), map: tCase, roughness: 0.42, envMapIntensity: 0.22 });
+    const mShelf = std({ color: lin(0xb9a582), roughness: 0.8, envMapIntensity: 0.12 });
+    const mStone = std({ color: lin(C.stone), roughness: 0.3, envMapIntensity: 0.3 });
+    const mBronze = std({ color: lin(0x6a4a28), roughness: 0.38, metalness: 0.85, envMapIntensity: 0.5 });
+    const mDoor = std({ color: lin(C.door), roughness: 0.45, envMapIntensity: 0.3 });
     const tFloor = T.marbleFloor && T.marbleFloor();
     if (tFloor && tFloor.userData && tFloor.userData.tile) tFloor.repeat.set(W / tFloor.userData.tile[0], D / tFloor.userData.tile[1]);
-    const mFloor = std({ color: 0xe8e4dc, map: tFloor, roughness: 0.2, metalness: 0.0, envMapIntensity: 0.7 });
+    const mFloor = std({ color: lin(0xf2ece2), map: tFloor, roughness: 0.16, metalness: 0.0, envMapIntensity: 0.45 });
     if (T.load) {
       const b = opts.base || '';
       T.load(tWall, 'white_plaster_diff.jpg', b); T.load(tGold, 'gold_leaf_diff.jpg', b);
@@ -128,7 +130,8 @@
 
     /* ================= floor ================= */
     {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mFloor);
+      const fg = new THREE.PlaneGeometry(W, D); fg.setAttribute('uv2', fg.attributes.uv);   // uv2: contact-shadow map (aoMap)
+      const m = new THREE.Mesh(fg, mFloor);
       m.rotation.x = -Math.PI / 2; m.receiveShadow = true; group.add(m);
     }
 
@@ -179,7 +182,7 @@
       // the end walls are solid boxes: cut nothing, the glass sits on the inner face as a bright panel
       const tg = T.windowGlass && T.windowGlass();
       const mGlass = new THREE.MeshBasicMaterial({ map: tg, color: 0xffffff, fog: false });
-      mGlass.color.setScalar(1.35);
+      mGlass.color.setRGB(3.2, 3.05, 2.8);   // Visual v2: hot daylight, feeds the bloom on desktop
       const glass = new THREE.Mesh(mergeGeoms(glassG), mGlass);
       group.add(glass);
       // the end-window panels must sit just inside the wall
@@ -190,15 +193,16 @@
     {
       const pos = [], col = [];
       function quad(a, b, c, d, ca, cb) { // a,b near the window (bright), c,d at the floor (dim)
-        for (const [p, k] of [[a, ca], [b, ca], [c, cb], [a, ca], [c, cb], [d, cb]]) { pos.push(p.x, p.y, p.z); col.push(k * 1.0, k * 0.93, k * 0.78); }
+        for (const [p, k] of [[a, ca], [b, ca], [c, cb], [a, ca], [c, cb], [d, cb]]) { pos.push(p.x, p.y, p.z); col.push(k * 1.0, k * 0.86, k * 0.62); }
       }
+      const shK = q < 1 ? 0.35 : 1;   // Visual v2: the low / phone path has no grade or shadows, so the stacked shafts would clip to white
       for (const w of windows) {
         if (w.s <= 0) continue;
         const zf = w.z - WALL_T / 2;
         const corners = [[-WIN_W / 2 + 0.2, SILL + 0.2], [WIN_W / 2 - 0.2, SILL + 0.2], [WIN_W / 2 - 0.2, WIN_TOP - 0.2], [-WIN_W / 2 + 0.2, WIN_TOP - 0.2]];
         const top = corners.map(([dx, y]) => new THREE.Vector3(w.x + dx, y, zf));
         const bot = top.map((p) => p.clone().addScaledVector(SUN, -p.y / SUN.y));     // hit the floor
-        for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; quad(top[k], top[k2], bot[k2], bot[k], 0.022, 0.0); }
+        for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; quad(top[k], top[k2], bot[k2], bot[k], 0.07 * shK, 0.006 * shK); }
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -333,7 +337,7 @@
     const frescoMats = [];
     function frescoMat(i) {
       const f = F ? F.make(i, { q: q, base: opts.base }) : null;
-      const m = std({ color: 0xffffff, map: f && f.tex, roughness: 0.92, emissive: 0xffffff, emissiveMap: f && f.tex, emissiveIntensity: 0.32 });
+      const m = std({ color: 0xffffff, map: f && f.tex, roughness: 0.92, emissive: 0xffffff, emissiveMap: f && f.tex, emissiveIntensity: 0.2, envMapIntensity: 0.35 });
       m.shadowSide = THREE.DoubleSide;
       frescoMats.push(m);
       return m;
@@ -363,7 +367,7 @@
       const cg = new THREE.ShapeGeometry(sh, 48); cg.rotateX(Math.PI / 2); cg.translate(0, H, 0);
       add(mWall, cg, null, 2);
       const drum = new THREE.CylinderGeometry(R, R, DRUM, 64, 1, true);
-      const mDrum = std({ color: C.wall, map: tWall, roughness: 0.9, side: THREE.BackSide }); mDrum.shadowSide = THREE.DoubleSide;
+      const mDrum = std({ color: C.wall, map: tWall, roughness: 0.9, side: THREE.BackSide, envMapIntensity: 0.18 }); mDrum.shadowSide = THREE.DoubleSide;
       const dm = new THREE.Mesh(drum, mDrum); dm.position.set(0, H + DRUM / 2, 0); dm.castShadow = true; group.add(dm);
       const ring = new THREE.TorusGeometry(R - 0.02, 0.09, 6, 96); ring.rotateX(Math.PI / 2);
       add(mGold, ring, mat4(0, H + 0.02, 0), 0); add(mGold, ring, mat4(0, H + DRUM, 0), 0);
@@ -463,7 +467,7 @@
     }
     // the entrance door leaves swing; a bright daylight panel stands behind every end door
     const doorLeaves = {};
-    const mDay = new THREE.MeshBasicMaterial({ color: 0xfff8ea, fog: false }); mDay.color.setScalar(1.25);
+    const mDay = new THREE.MeshBasicMaterial({ color: 0xfff8ea, fog: false }); mDay.color.setRGB(2.6, 2.45, 2.2);
     for (const xc of [X0, X1]) {
       const sx = Math.sign(xc);
       const day = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), mDay);
@@ -481,12 +485,38 @@
       if (d) doorLeaves[d.id] = leaves;
     }
 
+    /* ================= Visual v2: contact shading on the floor (aoMap) =================
+     * One small canvas over the whole floor: dark along the bookcase feet, soft pools under the pedestals and benches.
+     * aoMap only dims indirect light (hemisphere + environment), so the sun patches stay bright. */
+    if (typeof document !== 'undefined') {
+      const AW = 1024, AH = 128, cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
+      const x = cv.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, AW, AH);
+      const px = (wx) => (wx - X0) / W * AW, pz = (wz) => (wz - Z0) / D * AH;
+      const edge = (LOW_D + 1.3) / D * AH;
+      for (const top of [true, false]) {
+        const y0 = top ? pz(-IN + LOW_D) : pz(IN - LOW_D), y1 = top ? y0 + edge : y0 - edge;
+        const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(0.25, 'rgba(0,0,0,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g; x.fillRect(0, Math.min(y0, y1) - (top ? AH : 0), AW, Math.abs(y1 - y0) + AH);
+      }
+      for (const xe of [X0, X1]) {
+        const x0 = px(xe + (xe < 0 ? LOW_D : -LOW_D)), x1 = x0 + (xe < 0 ? 1 : -1) * (1.6 / W * AW);
+        const g = x.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g; x.fillRect(Math.min(x0, x1) - (xe < 0 ? AW : 0), 0, Math.abs(x1 - x0) + AW, AH);
+      }
+      const blob = (wx, wz, r, a) => { const cx = px(wx), cz = pz(wz), rx = r / W * AW, rz = r / D * AH; x.save(); x.translate(cx, cz); x.scale(1, rz / rx); const g = x.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(0.55, 'rgba(0,0,0,' + a * 0.6 + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 7); x.fill(); x.restore(); };
+      for (const sc of sculptures) if (!sc.relief) blob(sc.x, sc.z, sc.group ? 2.0 : 1.05, 0.7);
+      for (const st of world.seats) blob(st.x, st.z, 1.4, 0.45);
+      const at = new THREE.CanvasTexture(cv); at.flipY = true;
+      mFloor.aoMap = at; mFloor.aoMapIntensity = 1.0; mFloor.needsUpdate = true;
+    }
+
     flush();
 
     /* ================= the book instances ================= */
     const nBooks = books.ids.length;
     const tSpine = T.bookSpine && T.bookSpine();
-    const mBooks = std({ color: 0xffffff, map: tSpine, roughness: 0.75 });
+    const mBooks = std({ color: 0xffffff, map: tSpine, roughness: 0.62, envMapIntensity: 0.2 });
     const bookMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mBooks, nBooks);
     bookMesh.castShadow = true; bookMesh.receiveShadow = true;
     const base = new Float32Array(nBooks * 3);
@@ -494,7 +524,7 @@
       const col = new THREE.Color();
       for (let i = 0; i < nBooks; i++) {
         bookMesh.setMatrixAt(i, mat4(books.pos[i * 3], books.pos[i * 3 + 1], books.pos[i * 3 + 2], books.rotY[i], books.scale[i * 3], books.scale[i * 3 + 1], books.scale[i * 3 + 2]));
-        col.setHex(books.color[i]); bookMesh.setColorAt(i, col);
+        col.setHex(books.color[i]); if (col.convertSRGBToLinear) col.convertSRGBToLinear(); bookMesh.setColorAt(i, col);
         base[i * 3] = col.r; base[i * 3 + 1] = col.g; base[i * 3 + 2] = col.b;
       }
       bookMesh.instanceMatrix.needsUpdate = true;

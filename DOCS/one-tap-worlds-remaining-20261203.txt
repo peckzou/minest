@@ -1,0 +1,30 @@
+Remaining One-Tap worlds, headless smoke (hobbiton, staubbach, downton, alpchalet, admont, trinity, study), 2026-12-03
+
+Run: SMOKE_WORLDS=hobbiton,staubbach,downton,alpchalet,admont,trinity,study node --test tests/world-standard/smoke.test.cjs
+(headless Chrome via playwright-core, software GL, each world opened from the 一键世界 picker; SMOKE=0 skips). Frame times on software GL
+(47 to 294 ms here) are NOT representative of a phone.
+
+Per world (buildings = registry size; heap = JS heap after the run)
+- hobbiton: 15 buildings, 15 enterable, 12 editable (3 landmarks: inn, mill, and a hole that touches another). Entered Bag End through enter()
+  (the player stands inside). Move, undo, redo pass; the move is autosaved and is back after a reload. Tour starts and stops. Heap 244 MB.
+- staubbach: 11 buildings, 11 enterable, 9 editable. Entered 木屋 1 through enter(). Move, undo, redo pass; autosave survives a reload. Tour ok. Heap 324 MB.
+- downton: 1 building (Highclere Castle), enterable, a landmark: the editor refuses to move it and says so. Walked through the opened door and was inside.
+  Tour ok. No edit / autosave check: there is nothing to edit.
+- alpchalet (12 buildings), admont (3), trinity (6): single halls. Opens from the picker, the HUD is mounted, the console's Walk in moves the player.
+- study: registry is empty (one room). HUD, Walk in, and add book + undo + redo (the room's only edit) pass.
+
+What the smoke does not cover
+- alpchalet / admont / trinity / study: no enter-a-building, no building move (there is no house to move), no tour or autosave reload, and no
+  look at the HUD on a real phone. The Alpine chalet's own editor (mn-alp-bld) is not driven.
+- Hobbiton and Staubbach "entered" is enter() placing the player; the walk through the door is checked for Downton only.
+- Staubbach redraws its picture a moment after an edit (350 ms debounce); the smoke reads the registry, not the pixels.
+
+Defects found and fixed by this run
+1. Hobbiton: bld.enter() on a fixed hole (not movable) threw "Cannot read properties of undefined (reading '0')" because enterBlocks only treated
+   a movable hole (u.snap) as a hole. It now checks u.ci (tools/myworld/voxel-shell/closed.js, enterBlocks).
+2. Staubbach: after a move the registry (list, door, HUD map, the display slots) kept the old footprint, because the flat apply did not call
+   c.sync() like the other kinds. apply now syncs at once; the drawing follows after the debounce.
+ui/voxel-closed.js is regenerated with tools/myworld/patch_closed_worlds.py.
+
+Test change: tests/world-standard/smoke.test.cjs lists the seven worlds; top-level pages are found by frame URL /<id>.html, the engine worlds by
+their globals (MinestAlps, MinestAdmont, MinestTrinity, MinestStudy), and single halls use a separate, shorter check.

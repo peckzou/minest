@@ -249,10 +249,10 @@
     const _m4 = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _v = new T.Vector3(), _s = new T.Vector3(1, 1, 1);
 
     /* ---------------- far landscape: the wolds ---------------- */
-    const far = buildFar(world, T); scene.add(far.group); made.meshes += far.n;
+    const far = buildLand(world, T, LAND, opts); scene.add(far.group); made.meshes += far.n;   // visual v2
 
     function update(dt, time, cam, night) {
-      if (flames) { const f = 0.85 + Math.sin(time * 13.1) * 0.06 + Math.sin(time * 7.3) * 0.05; flameM.color.setRGB(1, 0.8 * f, 0.45 * f); }
+      if (flames) { const f = 0.85 + Math.sin(time * 13.1) * 0.06 + Math.sin(time * 7.3) * 0.05; flameM.color.setRGB(1, 0.8 * f, 0.45 * f).convertSRGBToLinear(); }
       far.group.position.set(0, 0, 0);
       if (fishM) { FISH.forEach((f, i) => { const a = f.ph + time * f.sp, x = f.x + Math.cos(a) * f.rx, z = f.z + Math.sin(a) * f.rz; _e.set(0, Math.atan2(-Math.sin(a) * f.rx, Math.cos(a) * f.rz), 0); _q.setFromEuler(_e); _m4.compose(_v.set(x, f.y + Math.sin(time * 2 + i) * 0.05, z), _q, _s); fishM.setMatrixAt(i, _m4); }); fishM.instanceMatrix.needsUpdate = true; }
     }
@@ -367,25 +367,208 @@
     x.fillStyle = '#f6d36a'; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * 90, cy + Math.sin(a) * 90); x.lineTo(cx + Math.cos(a + 0.3) * 40, cy + Math.sin(a + 0.3) * 40); x.fill(); }
   }
 
-  /* ================= the far landscape ================= */
-  function buildFar(world, T) {
-    const group = new T.Group(); group.name = 'bb-far'; let n = 0;
-    const r = rng(1380), cx = world.W / 2, cz = world.D / 2;
-    const pos = [], col = [];
-    const cGrass = [0.52, 0.68, 0.34], cWood = [0.30, 0.44, 0.24], cTop = [0.60, 0.72, 0.40];
-    function down(px, pz, base, top, rad, sides) {   // a rounded chalk down: a low dome of 4 rings, woods on the lower flanks, pale grass on the crest
-      const rings = [[1, 0], [0.78, 0.42], [0.5, 0.78], [0.22, 0.96]].map(([fr, fy]) => { const out = []; for (let i = 0; i < sides; i++) { const a = i / sides * Math.PI * 2, rr = rad * fr * (0.9 + 0.2 * Math.sin(a * 3 + px)); out.push([px + Math.cos(a) * rr, base + (top - base) * fy, pz + Math.sin(a) * rr]); } return out; });
-      const apex = [px, top, pz];
-      const shade = (y) => { const t = (y - base) / (top - base); return t < 0.3 && r() < 0.7 ? cWood : t > 0.8 ? cTop : cGrass; };
-      const tri = (a, b, c) => { const s = shade((a[1] + b[1] + c[1]) / 3), k = 0.9 + r() * 0.1; [a, b, c].forEach((p) => { pos.push(p[0], p[1], p[2]); col.push(s[0] * k, s[1] * k, s[2] * k); }); };
-      for (let q = 0; q < rings.length - 1; q++) { const A = rings[q], Bq = rings[q + 1]; for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; tri(A[i], Bq[i], Bq[j]); tri(A[i], Bq[j], A[j]); } }   // counter-clockwise seen from outside
-      const L = rings[rings.length - 1]; for (let i = 0; i < sides; i++) tri(L[i], apex, L[(i + 1) % sides]);
+  /* visual v2: the Cotswold wolds round Bibury — the Coln valley opening out to long, rolling limestone hills; a patchwork of pasture,
+   * golden wheat and pale stubble with dry-stone walls and hedges, beech woods on the slopes, honey-stone hamlets (Ablington, Coln St Aldwyns). */
+  const LAND = {
+    name: 'bb-far', seed: 1380, R: 2600, blend: 150, riverLen: 900, maxCell: 150,
+    hills(x, z, d, N) { const a = N.smooth(120, 1600, d); return 40 + (12 + 58 * a) * N.fbm(x * 0.0013 + 3.1, z * 0.0013 + 7.7, 4) + 7 * N.fbm(x * 0.006, z * 0.006, 3) - 2; },
+    wood(x, z, h, sl, N) { return N.fbm(x * 0.0024 + 11, z * 0.0024 + 5, 3) + sl * 0.5 > 0.64; },
+    ground(x, z, h, sl, N) {
+      if (h < N.WY + 0.2) return [64, 84, 70];
+      const n = N.fbm(x * 0.01, z * 0.01, 3), w = this.wood(x, z, h, sl, N);
+      if (w) return [44 + n * 16, 64 + n * 18, 34 + n * 8];
+      return [106 + n * 26 + sl * 30, 134 + n * 22, 62 + n * 12];
+    },
+    fields: { size: 58, rot: 0.42, aspect: 1.45, wall: 0.45, wallCol: [196, 178, 140], hedge: [52, 72, 36], stripes: 0.55,
+      kinds: [[0.26, [112, 142, 62]], [0.2, [98, 130, 54]], [0.16, [128, 154, 70]], [0.13, [182, 160, 86]], [0.08, [164, 142, 78]], [0.06, [170, 160, 116]], [0.05, [118, 98, 70]], [0.06, [88, 118, 50]]] },
+    canopy: [[46, 70, 34], [56, 82, 40], [40, 60, 30], [66, 88, 44]],
+    trees: [
+      { geo: 'blob1', share: 0.75, size: [3.2, 6.5], tall: 0.9, hedge: 0.35, cols: [[54, 84, 38], [66, 96, 44], [46, 74, 34], [80, 104, 50]], ok: (x, z, h, sl, N, wood) => wood || N.hsh(Math.floor(x * 3), Math.floor(z * 3)) < 0.015 },
+      { geo: 'blob1', share: 0.25, size: [2.4, 4.2], tall: 1.1, hedge: 0.95, cols: [[60, 86, 40], [72, 98, 46]], ok: (x, z, h, sl, N, wood) => !wood }
+    ],
+    treeR: 1300,
+    hamlets: [[-560, 420, 14, 70], [780, -460, 16, 80], [1050, 640, 9, 50], [-950, -720, 11, 60], [260, 1150, 10, 55], [-1300, 200, 8, 45]],
+    walls: [[214, 182, 122], [222, 192, 136], [202, 170, 114], [228, 202, 150]],
+    roofs: [[118, 110, 96], [104, 98, 88], [132, 122, 104]]
+  };
+
+  /* ================= the far landscape (visual v2) =================
+   * One continuous terrain round the map instead of a flat floor and a ring of low-poly hills: the ground outside starts at the
+   * map's own edge heights (rivers that leave the map run on in a channel), then rolls out into the country of the world (cfg.hills).
+   * One painted texture (base colour from height and slope, then fields, hedges, walls, woods and hamlets; denser near the map by a
+   * warped mapping), low-poly trees and houses as instanced meshes. Colours are written in sRGB; the app linearises the scene. */
+  function buildLand(world, T, cfg, opts) {
+    opts = opts || {};
+    const group = new T.Group(); group.name = cfg.name; let n = 0;
+    const W = world.W, D = world.D, hm = world.hm, WY = world.WATER_Y;
+    const small = !!(opts.isTouch || opts.low), R = cfg.R || 2600, cx = W / 2, cz = D / 2, SEED = cfg.seed || 7;
+    const r = rng(SEED);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const hsh = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(SEED, 1013904223); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const vn = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z); let fx = x - xi, fz = z - zi; fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz); const a = hsh(xi, zi), b = hsh(xi + 1, zi), c = hsh(xi, zi + 1), d = hsh(xi + 1, zi + 1); return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz; };
+    const fbm = (x, z, o) => { let s = 0, a = 0.5, t = 0; for (let i = 0; i < (o || 4); i++) { s += a * vn(x, z); t += a; x = x * 2.03 + 17.1; z = z * 2.03 + 3.7; a *= 0.5; } return s / t; };
+    const N = { vn, fbm, smooth, hsh, clamp, WY, W, D, cx, cz };
+    // the map's edge: ground height and water along the border (a few samples along it, wider further out)
+    const edgeH = (x, z) => hm[clamp(Math.floor(x), 0, W - 1) + W * clamp(Math.floor(z), 0, D - 1)];
+    function edge(x, z, d) {
+      const qx = clamp(x, 0, W), qz = clamp(z, 0, D), tx = (qx === x) ? 1 : 0, tz = (qz === z) ? 1 : 0, s = Math.min(9, 0.6 + d * 0.04);
+      let sum = 0, mx = -1e9, wet = 0;
+      for (let i = -2; i <= 2; i++) {
+        const sx = qx + tx * i * s, sz = qz + tz * i * s;
+        const h = Math.max(edgeH(sx - 0.5, sz - 0.5), edgeH(sx + 0.5, sz - 0.5), edgeH(sx - 0.5, sz + 0.5), edgeH(sx + 0.5, sz + 0.5));
+        sum += h; if (i === 0) mx = h; if (edgeH(sx, sz) < WY) wet += 0.2;
+      }
+      return { h: d < 3 ? mx : sum / 5, wet };
     }
-    // the downs of north Hampshire all round (Beacon Hill, Siddown, Watership Down side): low rounded hills, no snow
-    for (let i = 0; i < 64; i++) { const a = r() * Math.PI * 2, d = 420 + r() * 760; down(cx + Math.cos(a) * d, cz + Math.sin(a) * d, 34, 48 + r() * 30, Math.min(280 + r() * 260, d - 260), 14); }   // the Cotswold wolds: long, low, rounded   // the foot of each down stays outside the park
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-    const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })); group.add(m); n++;
-    return { group, n };
+    const BL = cfg.blend || 140, RL = cfg.riverLen || 700;
+    function height(x, z) {
+      const qx = clamp(x, 0, W), qz = clamp(z, 0, D), d = Math.hypot(x - qx, z - qz);
+      const e = edge(x, z, d), hills = cfg.hills(x, z, d, N);
+      let h = e.h + (hills - e.h) * smooth(0, BL, d);
+      if (e.wet > 0) { const m = clamp(e.wet * 1.6, 0, 1) * (1 - smooth(RL * 0.6, RL, d)); h += (Math.min(h, WY - 1.3) - h) * m; }
+      if (cfg.lakes) for (const L of cfg.lakes) { const q = Math.hypot((x - L[0]) / L[2], (z - L[1]) / L[3]); if (q < 1.25) h += (Math.min(h, WY - 3) - h) * (1 - smooth(0.85, 1.25, q)); }
+      return h;
+    }
+    // texture mapping: separable warp, three times denser at the map than at the rim
+    const K = 2, g = (s) => s * (1 + K) / (1 + K * Math.abs(s)), gi = (u) => u / (1 + K - K * Math.abs(u));
+    const U = (x) => (g(clamp((x - cx) / R, -1, 1)) + 1) / 2, V = (z) => (g(clamp((z - cz) / R, -1, 1)) + 1) / 2;
+    const UX = (u) => cx + gi(u * 2 - 1) * R, VZ = (v) => cz + gi(v * 2 - 1) * R;
+
+    /* ---- the terrain mesh: grid lines on the map's edges, fine near the map, growing outwards ---- */
+    function lines(lo, hi, fine) {
+      const a = []; for (let v = lo; v < hi - 1e-6; v += fine) a.push(v); a.push(hi);
+      const L = [], Rr = []; let s = fine, v = lo; while (v > lo - R) { s = Math.min(s * 1.12, cfg.maxCell || 150); v -= s; L.push(Math.max(v, cx - R)); if (v <= cx - R) break; }
+      s = fine; v = hi; while (v < hi + R) { s = Math.min(s * 1.12, cfg.maxCell || 150); v += s; Rr.push(Math.min(v, cx + R)); if (v >= cx + R) break; }
+      return L.reverse().concat(a, Rr);
+    }
+    const fine = small ? 4 : 2, XS = lines(0, W, fine), ZS = lines(0, D, fine);
+    const nx = XS.length, nz = ZS.length, HT = new Float32Array(nx * nz);
+    const pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = XS[i], z = ZS[j], k = i + nx * j, inside = x > 0 && x < W && z > 0 && z < D;
+      const h = inside ? (hm[clamp(Math.floor(x), 0, W - 1) + W * clamp(Math.floor(z), 0, D - 1)] - 3) : height(x, z);
+      HT[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z; uv[k * 2] = U(x); uv[k * 2 + 1] = 1 - V(z);
+    }
+    const idx = [];
+    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      if (XS[i] >= 0 && XS[i + 1] <= W && ZS[j] >= 0 && ZS[j + 1] <= D) continue;   // under the map: no ground
+      const a = i + nx * j, b = a + 1, c = a + nx, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+    const tg = new T.BufferGeometry();
+    tg.setAttribute('position', new T.BufferAttribute(pos, 3)); tg.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    tg.setIndex(idx); tg.computeVertexNormals(); tg.computeBoundingSphere();
+
+    /* ---- the painted ground ---- */
+    const TS = small ? 1024 : 2048, cv = document.createElement('canvas'); cv.width = cv.height = TS;
+    const x2 = cv.getContext('2d');
+    const P = (x, z) => [U(x) * TS, V(z) * TS];
+    {   // base colour from height, slope and noise (a coarse image, smoothed up)
+      const BS = small ? 192 : 320, bc = document.createElement('canvas'); bc.width = bc.height = BS;
+      const bx = bc.getContext('2d'), img = bx.createImageData(BS, BS);
+      for (let j = 0; j < BS; j++) for (let i = 0; i < BS; i++) {
+        const x = UX((i + 0.5) / BS), z = VZ((j + 0.5) / BS), h = height(x, z), e = 3;
+        const sl = Math.hypot(height(x + e, z) - h, height(x, z + e) - h) / e;
+        const c = cfg.ground(x, z, h, sl, N), o = (i + BS * j) * 4;
+        img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+      }
+      bx.putImageData(img, 0, 0); x2.imageSmoothingEnabled = true; x2.drawImage(bc, 0, 0, TS, TS);
+    }
+    const rgb = (c, k) => 'rgb(' + Math.round(c[0] * k) + ',' + Math.round(c[1] * k) + ',' + Math.round(c[2] * k) + ')';
+    const isWood = (x, z, h, sl) => cfg.wood ? cfg.wood(x, z, h, sl, N) : false;
+    const farmable = (x, z) => { const h = height(x, z), sl = Math.abs(height(x + 6, z) - h) / 6 + Math.abs(height(x, z + 6) - h) / 6; return h > WY + 0.6 && sl < (cfg.farmSlope || 0.3) && !isWood(x, z, h, sl) && (!cfg.farm || cfg.farm(x, z, h, sl, N)); };
+    const hedgeLines = [];
+    if (cfg.fields) {   // the patchwork: a jittered, slightly turned grid of fields with hedges or dry-stone walls between
+      const F = cfg.fields, cs = F.size, rot = F.rot || 0.3, co = Math.cos(rot), si = Math.sin(rot), M = Math.ceil(R * 1.45 / cs);
+      const corner = (i, j) => { const ju = (hsh(i * 3 + 1, j * 7 + 2) - 0.5) * cs * 0.55, jv = (hsh(i * 5 + 3, j * 11 + 9) - 0.5) * cs * 0.55, u = i * cs + ju, v = j * cs * (F.aspect || 1.35) + jv; return [cx + u * co - v * si, cz + u * si + v * co]; };
+      for (let j = -M; j < M; j++) for (let i = -M; i < M; i++) {
+        const q = [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)];
+        const mx = (q[0][0] + q[2][0]) / 2, mz = (q[0][1] + q[2][1]) / 2;
+        if (Math.abs(mx - cx) > R || Math.abs(mz - cz) > R) continue;
+        if (mx > -cs * 0.3 && mx < W + cs * 0.3 && mz > -cs * 0.3 && mz < D + cs * 0.3) continue;
+        if (!farmable(mx, mz)) continue;
+        const pr = hsh(i + 911, j + 377); let acc = 0, col = F.kinds[0][1];
+        for (const kk of F.kinds) { acc += kk[0]; if (pr < acc) { col = kk[1]; break; } }
+        const k = 0.92 + hsh(i + 5, j + 51) * 0.16;
+        x2.fillStyle = rgb(col, k); x2.beginPath(); q.forEach((p, n) => { const s = P(p[0], p[1]); if (n) x2.lineTo(s[0], s[1]); else x2.moveTo(s[0], s[1]); }); x2.closePath(); x2.fill();
+        if (F.stripes && hsh(i + 71, j + 13) < F.stripes) {   // tramlines / mowing stripes
+          x2.strokeStyle = rgb(col, k * 0.88); x2.lineWidth = Math.max(1, TS / 2048);
+          for (let t = 0.15; t < 1; t += 0.17) { const a = [q[0][0] + (q[3][0] - q[0][0]) * t, q[0][1] + (q[3][1] - q[0][1]) * t], b = [q[1][0] + (q[2][0] - q[1][0]) * t, q[1][1] + (q[2][1] - q[1][1]) * t]; const sa = P(a[0], a[1]), sb = P(b[0], b[1]); x2.beginPath(); x2.moveTo(sa[0], sa[1]); x2.lineTo(sb[0], sb[1]); x2.stroke(); }
+        }
+        hedgeLines.push([q[0], q[1]], [q[1], q[2]]); if (!farmable(mx - cs * co, mz - cs * si)) hedgeLines.push([q[3], q[0]]); if (!farmable(mx + cs * si, mz - cs * co)) hedgeLines.push([q[2], q[3]]);
+      }
+      hedgeLines.forEach((L, n) => {
+        const wall = F.wall && hsh(n, 7) < F.wall, a = P(L[0][0], L[0][1]), b = P(L[1][0], L[1][1]);
+        x2.strokeStyle = rgb(wall ? F.wallCol : F.hedge, 0.9 + hsh(n, 3) * 0.2); x2.lineWidth = Math.max(1, (wall ? 1.2 : 2.2) * TS / 2048 * (1.6 - Math.min(1, Math.hypot(L[0][0] - cx, L[0][1] - cz) / R)));
+        x2.beginPath(); x2.moveTo(a[0], a[1]); x2.lineTo(b[0], b[1]); x2.stroke();
+      });
+    }
+    if (cfg.wood) {   // canopies: many small dabs where the woods are
+      const dab = small ? 6000 : 16000;
+      for (let i = 0; i < dab; i++) {
+        const u = r(), v = r(), x = UX(u), z = VZ(v); if (x > -4 && x < W + 4 && z > -4 && z < D + 4) continue;
+        const h = height(x, z); if (h < WY + 0.5 || !isWood(x, z, h, 0) || !isWood(x + 25, z, h, 0) || !isWood(x - 25, z, h, 0)) continue;
+        const c = cfg.canopy[Math.floor(r() * cfg.canopy.length)], s = P(x, z), rad = Math.max(1, (3 + r() * 4) * TS / 2048 * (1 + K * (1 - Math.min(1, Math.hypot(x - cx, z - cz) / R))) * 0.6);
+        x2.fillStyle = rgb(c, 0.8 + r() * 0.35); x2.beginPath(); x2.arc(s[0], s[1], rad, 0, 7); x2.fill();
+      }
+    }
+    /* ---- trees (instanced): in the woods, along hedges, a few in the open ---- */
+    const dummy = new T.Object3D(), col = new T.Color();
+    const kinds = cfg.trees || [];
+    const TN = Math.round((opts.low ? 500 : opts.isTouch ? 800 : 2800) * (cfg.treeMul || 1));
+    kinds.forEach((kd) => {
+      const geo = kd.geo === 'cone' ? new T.ConeGeometry(1, 2.8, 6, 1) : new T.IcosahedronGeometry(1, kd.geo === 'blob1' && !small ? 1 : 0);
+      if (kd.geo === 'cone') geo.translate(0, 1.2, 0); else geo.scale(1, kd.tall || 0.85, 1);
+      const cnt = Math.round(TN * kd.share), mesh = new T.InstancedMesh(geo, new T.MeshLambertMaterial({ color: 0xffffff }), cnt);
+      let k = 0, tries = 0;
+      while (k < cnt && tries++ < cnt * 40) {
+        let x, z;
+        if (hedgeLines.length && r() < (kd.hedge || 0)) { const L = hedgeLines[Math.floor(r() * hedgeLines.length)], t = r(); x = L[0][0] + (L[1][0] - L[0][0]) * t; z = L[0][1] + (L[1][1] - L[0][1]) * t; }
+        else { const a = r() * Math.PI * 2, dd = 8 + Math.pow(r(), 1.6) * (cfg.treeR || 1200); const qx = clamp(cx + Math.cos(a) * (dd + W / 2), -1e9, 1e9); x = qx; z = cz + Math.sin(a) * (dd + D / 2); }
+        if (x > -3 && x < W + 3 && z > -3 && z < D + 3) continue;
+        const h = height(x, z); if (h < WY + 0.6) continue;
+        const sl = Math.abs(height(x + 4, z) - h) / 4;
+        if (!kd.ok(x, z, h, sl, N, isWood(x, z, h, sl))) continue;
+        const s = kd.size[0] + r() * (kd.size[1] - kd.size[0]);
+        dummy.position.set(x, h + (kd.geo === 'cone' ? -0.3 : s * 0.55), z); dummy.rotation.set(0, r() * 6.28, 0); dummy.scale.set(s, s * (0.9 + r() * 0.3), s); dummy.updateMatrix();
+        { const sp = P(x, z), rad = Math.max(1, s * 0.8 * TS / (2 * R) * (1 + K) / Math.pow(1 + K * Math.min(1, Math.hypot(x - cx, z - cz) / R), 2)); x2.fillStyle = 'rgba(20,32,14,0.45)'; x2.beginPath(); x2.arc(sp[0], sp[1], rad, 0, 7); x2.fill(); }   // contact shade under the tree
+        mesh.setMatrixAt(k, dummy.matrix); col.setRGB(...kd.cols[Math.floor(r() * kd.cols.length)].map((v) => v / 255 * (0.85 + r() * 0.25))); mesh.setColorAt(k, col); k++;
+      }
+      mesh.count = k; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.frustumCulled = false; mesh.name = cfg.name + '-trees'; group.add(mesh); n++;
+    });
+
+    if (cfg.paint) cfg.paint(x2, P, N, height, r);
+    const tex = new T.CanvasTexture(cv); tex.anisotropy = small ? 2 : 8;
+    const groundMat = new T.MeshLambertMaterial({ map: tex });
+    const ground = new T.Mesh(tg, groundMat); ground.receiveShadow = true; ground.name = cfg.name + '-ground'; group.add(ground); n++;
+
+    /* ---- hamlets (instanced walls and roofs) ---- */
+    if (cfg.hamlets && cfg.hamlets.length) {
+      const list = [];
+      cfg.hamlets.forEach((hm0) => {
+        const [hx, hz, cnt, spread] = hm0, m = Math.round(cnt * (small ? 0.6 : 1));
+        for (let i = 0, t = 0; i < m && t < m * 30; t++) {
+          const a = r() * 6.28, dd = Math.sqrt(r()) * spread, x = cx + hx + Math.cos(a) * dd, z = cz + hz + Math.sin(a) * dd;
+          const h = height(x, z); if (h < WY + 0.8) continue;
+          const sl = Math.abs(height(x + 5, z) - h) / 5; if (sl > 0.35) continue;
+          list.push([x, h, z, r() < 0.5 ? 0 : Math.PI / 2, 5 + r() * 4, 4 + r() * 2.5, 8 + r() * 8]); i++;
+        }
+      });
+      const wallG = new T.BoxGeometry(1, 1, 1); wallG.translate(0, 0.5, 0);
+      const roofG = new T.CylinderGeometry(1, 1, 1, 3, 1); roofG.rotateX(Math.PI / 2); roofG.rotateZ(Math.PI); roofG.translate(0, 0.5, 0);   // a gable prism along z: base 1.73 wide at y 0, ridge at y 1.5
+      const wm = new T.InstancedMesh(wallG, new T.MeshLambertMaterial({ color: 0xffffff }), list.length), rm = new T.InstancedMesh(roofG, new T.MeshLambertMaterial({ color: 0xffffff }), list.length);
+      list.forEach((b, i) => {
+        const [x, h, z, ry, w, ht, L] = b;
+        dummy.position.set(x, h - 0.6, z); dummy.rotation.set(0, ry, 0); dummy.scale.set(w, ht + 0.6, L); dummy.updateMatrix(); wm.setMatrixAt(i, dummy.matrix);
+        col.setRGB(...cfg.walls[Math.floor(r() * cfg.walls.length)].map((v) => v / 255 * (0.9 + r() * 0.15))); wm.setColorAt(i, col);
+        dummy.position.set(x, h + ht, z); dummy.scale.set(w / 1.6, w * 0.42, L * 1.04); dummy.updateMatrix(); rm.setMatrixAt(i, dummy.matrix);
+        col.setRGB(...cfg.roofs[Math.floor(r() * cfg.roofs.length)].map((v) => v / 255 * (0.9 + r() * 0.15))); rm.setColorAt(i, col);
+      });
+      [wm, rm].forEach((m) => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.name = cfg.name + '-houses'; group.add(m); n++; });
+    }
+    return { group, n, height, tris: idx.length / 3 };
   }
 
   root.BBProps = { build };

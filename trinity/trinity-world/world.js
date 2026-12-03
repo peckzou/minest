@@ -34,7 +34,10 @@
     ];
     return {
       COURT_X, COURT_Z, DEPTH, IX, IZ,
-      places, buildings: places,
+      places,
+      // the registry (the Santorini standard): the same places with their floors, a door and whether you can walk in (My World: p.tr / r.tr = id).
+      // They are historic mesh buildings, not blocks: they do not move, so the editing the user does here is the display slots and the collection.
+      buildings: places.map((p) => ({ id: p.id, kind: p.kind, name: p.name, x0: p.x0, z0: p.z0, x1: p.x1, z1: p.z1, y: 0, floors: p.id === 'wren' ? 2 : 1, door: p.door, enter: true, interior: p.interior, movable: false })),
       // the Great Hall: 100 x 40 x 50 ft = 30.5 x 12.2 x 15.2 m (documented). Its long axis runs along z
       // (court side = the east wall, where the screens passage and gallery are); High Table and the dais are at the
       // north end (-z), under the portrait of Elizabeth I. The door from the court is in the east wall.

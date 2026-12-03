@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;background:#071016;color:var(--ink);overflow:hidden;
   font:500 11px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .film{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 85% 75% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%)}
 .hud{position:fixed;color:var(--dim);pointer-events:none}
 .hud.i{pointer-events:auto}
@@ -378,6 +378,8 @@ body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{di
   #ctl{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 30px)}#msw{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 26px)}#viewBtn{top:0}}
 body.hud-off #wsSwitch{display:none!important}
 #flow{left:auto;right:max(12px,env(safe-area-inset-right));justify-content:flex-end;align-items:flex-end;padding:0;max-width:calc(100vw - 24px)}
+/* inside Minest the system Dock stands at the bottom right: the flow keys keep clear of it (2026-12-02) */
+html.in-minest #flow{right:max(76px,calc(env(safe-area-inset-right) + 64px));max-width:calc(100vw - 88px)}
 #flow[data-phase=type]{max-width:calc(100vw - 118px)}#flow[data-phase=gallery]{max-width:calc(100vw - 160px);flex-wrap:nowrap}#flow[data-phase=gallery] .walk{min-width:0}
 @media (max-width:560px){#flow button,#flow button.wide{min-width:0}}
 #flow[data-phase=gallery] button.wide{flex:none;min-width:84px}#flow[data-phase=gallery] .walk{flex:0 1 auto}
@@ -439,7 +441,7 @@ import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { strokeGlyph, strokeAdvance, STROKE_CHARS } from './strokefont.js';
 import { installGallery as installGalleryWood } from './gallery-bay.js';
 import { installGallery as installGalleryTech } from './gallery-bay-2.js';
-import { installToolkits } from './toolkits-2.js';        // the tool wall: a set of tools for each craft (2026-12-01)     // the display bay and the gallery door (2026-11-30)
+import { installToolkits, KITS, TOOL_ZH, TOOL_ROLES } from './toolkits-2.js';        // the tool wall: a set of tools for each craft (2026-12-01)     // the display bay and the gallery door (2026-11-30)
 import { createWorkshopSfx } from './diorama-sfx.js';
 import { installDioramaMachines, RIG_SPECS, rigKindForMode } from './diorama-machines.js';
 import { installCardWorkshop, normalizeCardSpec, getCardStyle, getCardCarrier } from './card-workshop.js';
@@ -2446,6 +2448,7 @@ let ls, memOnly = false;
 try { ls = window.localStorage; ls.setItem('__mtw', '1'); ls.removeItem('__mtw'); } catch (e) { ls = memoryStorage(); memOnly = true; }
 const Store = createStore(makeLocalBackend(ls));
 const embedded = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
+if (embedded) document.documentElement.classList.add('in-minest');
 const Bridge = {
   embedded,
   close() {
@@ -3147,10 +3150,10 @@ const station = (() => {
     g, ctl, clip, clipC, clipTex, plateText, knobs: [...stationHits, ...picks.map(p => p[1])],
     knobWorld(k, out) { return ctl[k].knob.getWorldPosition(out); },
     update(dt) {
-      const L = ctl.lever; L.a += ((flow.ctl.lever ? 1 : 0) - L.a) * (1 - Math.exp(-dt * 14)); L.arm.rotation.x = -0.7 + 1.4 * L.a;
+      const L = ctl.lever; L.a += ((flow.ctl.lever ? 1 : 0) - L.a) * (1 - Math.exp(-dt * 14)); L.arm.rotation.x = -0.95 + 1.9 * L.a;
       const W = ctl.valve; if (flow.ctl.valve) W.wheel.rotation.y += dt * 2.2 * (W.a < 1 ? 3 : 0.25); W.a = Math.min(1, W.a + dt * (flow.ctl.valve ? 1.5 : -3)); W.a = Math.max(0, W.a);
-      const SW = ctl.sw; SW.a += ((flow.ctl.sw ? 1 : 0) - SW.a) * (1 - Math.exp(-dt * 20)); SW.arm.rotation.x = -0.55 + 1.1 * SW.a;
-      const PK = ctl.pack; PK.kick *= Math.exp(-dt * 4); PK.arm.rotation.x = -0.7 + 1.4 * Math.min(1, PK.kick * 1.6);
+      const SW = ctl.sw; SW.a += ((flow.ctl.sw ? 1 : 0) - SW.a) * (1 - Math.exp(-dt * 20)); SW.arm.rotation.x = -0.8 + 1.6 * SW.a;
+      const PK = ctl.pack; PK.kick *= Math.exp(-dt * 4); PK.arm.rotation.x = -0.95 + 1.9 * Math.min(1, PK.kick * 1.6);
       const lit = (o, on, c) => o.lamp.material.emissive.setHex(on ? c : 0x000000);
       lit(L, flow.ctl.lever, 0xff4a1c); lit(W, flow.ctl.valve, 0x55c8ff); lit(SW, flow.ctl.sw, 0xffd257);
       lit(PK, flow.phase === 'work' && packReady(), 0x48ff7a);
@@ -3478,10 +3481,15 @@ const deskPalette = (() => {
 
   // Enlarged Touch-First Artisan Palette (`0.90m × 0.54m`, cleanly separated at x = 2.16, tilted 27.5° toward camera!)
   mesh(B(0.74, 0.024, 0.42), M.iron, root, 0, 0.012, 0);
+  // 2.0 (12-03): the palette sits on a swivel stand, so a drag turns it and brings any well to the front
+  const tilt = new THREE.Group();
+  tilt.position.set(0, 0.2, 0.02);
+  tilt.rotation.x = 0.48;
+  root.add(tilt);
+  mesh(C(0.035, 0.2, 16), M.brass, root, 0, 0.1, 0.02); mesh(C(0.11, 0.022, 28), M.brass, root, 0, 0.03, 0.02); mesh(C(0.16, 0.02, 28), M.iron, tilt, 0, -0.012, 0);
   const board = new THREE.Group();
-  board.position.set(0, 0.095, 0.02);
-  board.rotation.x = 0.48;
-  root.add(board);
+  tilt.add(board);
+  let spin = 0, spinV = 0;
 
   // Sculpted Kidney-Contoured Walnut & Brass Artisan Palette (1.42x larger!)
   const pShape = new THREE.Shape();
@@ -3522,6 +3530,8 @@ const deskPalette = (() => {
 
   // 8 Large Glossy Domed Pigment Bowls (`Ø 11.6cm`, spacious `4 cols × 2 rows` staggered grid for effortless finger taps!)
   const pickables = [mixHit];
+  const bodyHit = mesh(C(0.52, 0.02, 28), new THREE.MeshBasicMaterial({ visible: false }), board, 0, 0.016, 0);
+  bodyHit.userData.paletteBody = true;
   const wells = [];
   PALETTE_SWATCHES.forEach((sw, i) => {
     const col = i % 4, row = Math.floor(i / 4);
@@ -3592,14 +3602,21 @@ const deskPalette = (() => {
   }
 
   root.traverse(o => { o.userData.noNav = true; });
+  const wellPicks = pickables.slice(); pickables.push(bodyHit);
 
   return {
     root,
     wells,
     pickables,
+    wellPicks,
     selectWell,
     clearSelection,
+    get spin() { return spin; },
+    spinBy(a) { spin += a; spinV = 0; },
+    fling(v) { spinV = clamp(v, -9, 9); },
     update(dt, time) {
+      if (spinV) { spin += spinV * dt; spinV *= Math.exp(-dt * 2.6); if (Math.abs(spinV) < 0.02) spinV = 0; }
+      board.rotation.y += (spin - board.rotation.y) * (reduce ? 1 : 1 - Math.exp(-dt * 22));
       if (selRing.visible) {
         selRing.position.x += (ringTargetX - selRing.position.x) * (1 - Math.exp(-dt * 18));
         selRing.position.z += (ringTargetZ - selRing.position.z) * (1 - Math.exp(-dt * 18));
@@ -3741,7 +3758,7 @@ async function handOver() {
 }
 function beginWork() { flow.phase = 'work'; hero.sheet.visible = false; listSheet(); nextWord(); }
 function nextWord() {
-  for (const k in flow.ctl) flow.ctl[k] = false;
+  for (const k in flow.ctl) flow.ctl[k] = false; toolkits.release(0);
   const e = targetEntry();
   if (!e) { finishShift(); return; }
   if (!cur.buf.length) { if (cur.mode !== ui.mode) { cur.dispose(); cur = newCur(); } for (const c of normWord(e.text)) cur.buf.push(c); }
@@ -3756,7 +3773,8 @@ function pullPack() {
 }
 function finishShift() {
   if (cur.buf.length && !cur.allSettled()) { /* half-made word stays on the platform */ }
-  cur.gate = null; for (const k in flow.ctl) flow.ctl[k] = false;
+  cur.gate = null; for (const k in flow.ctl) flow.ctl[k] = false; toolkits.release(0);
+  if (ui.deskZone === 'station' || ui.deskZone === 'kit') setDeskZone('all');
   flow.phase = 'back'; hero.goTo(0, 1.01, 0, true); renderFlow(); renderLine(); renderTarget();
 }
 function setCtl(k, on) {
@@ -3764,8 +3782,8 @@ function setCtl(k, on) {
   const wasFin = stationGate.finish();
   if (sfx) sfx.playSwitchClick();
   if (on && diorama) diorama.triggerWorkPulse(0.7);
-  if (k === 'pack') { if (on) { if (!pullPack()) notice(packReady() ? '' : 'Not finished yet — work the lever and the switches'); } return; }
-  flow.ctl[k] = !!on; renderFlow();
+  if (k === 'pack') { if (on) { if (!pullPack()) notice(packReady() ? '' : 'Not finished yet — work the lever and the switches'); else kitToolAt('pack', true); } return; }
+  flow.ctl[k] = !!on; renderFlow(); kitToolAt(k, !!on);
   if (!wasFin && stationGate.finish()) {
     rig.pulse(PLAT.x);
     if (sfx && sfx.playCraftFinish) sfx.playCraftFinish(cur.mode);
@@ -3774,6 +3792,29 @@ function setCtl(k, on) {
   if (k !== 'lever') setTimeout(() => hero.letGo(0), 400); else if (!on) hero.letGo(1);
 }
 const toggleCtl = k => setCtl(k, !flow.ctl[k]);
+/* 2.0: the tool of the kit on the cart that belongs to a control goes to it and works there (the lever's stays while it is held) */
+const _kt = new THREE.Vector3();
+function kitToolAt(k, on) {
+  const i = TOOL_ROLES.indexOf(k); if (i < 0 || typeof toolkits === 'undefined' || !toolkits.dock || !toolkits.dock.locked) return;
+  if (k === 'lever' && !on) { toolkits.release(i); return; }
+  if (k !== 'lever' && k !== 'pack' && !on) return;
+  station.knobWorld(k, _kt); _kt.y += 0.1; _kt.z += 0.05; toolkits.use(i, _kt, { hold: k === 'lever' });
+}
+/** a tap on a tool of the kit on the cart: at the station it works its control; at the typewriter it is taken up and shown */
+function useKitTool(i) {
+  const d = toolkits.dock; if (!d || !d.locked) { notice('工具套件正在装上工具车，稍等'); return false; }
+  const k = TOOL_ROLES[i], name = TOOL_ZH[KITS[d.id][i]] || KITS[d.id][i], spec = CTRL[d.id] || CTRL.neon, job = k === 'pack' ? '装箱' : CTRL_ZH[spec[k][0]] || spec[k][0];
+  if (flow.phase === 'work') {
+    if (k === 'lever') setCtl('lever', !flow.ctl.lever); else if (k === 'pack') setCtl('pack', true); else toggleCtl(k);
+    if (k !== 'pack' || flow.packing) notice(`${name} ·「${job}」${k === 'lever' ? (flow.ctl.lever ? '（再点一次放下）' : ' 已放下') : ''}`);
+    return true;
+  }
+  _kt.copy(toolkits.cart); _kt.y += 0.36; _kt.x += 0.06; _kt.z += 0.1; toolkits.use(i, _kt, { inspect: true });
+  if (sfx && sfx.enabled) sfx.playSubAssemblyPop(i);
+  const st = craftSetup && craftSetup.state, next = flow.phase !== 'type' ? '' : st && !st.ready ? ` · 先完成第 ${st.step + 1} 步准备` : flow.order.length || flow.draft || (currentList() && targetEntry()) ? ' · 交出清单后点它开工' : ' · 先在打字机上打出要做的词';
+  notice(`${name} · 制作时用它「${job}」${next}`);
+  return true;
+}
 function setAuto(on) { flow.auto = !!on; flow.autoT = 0; renderFlow(); savePrefs(); }
 
 /** AUTO: the typist works the station alone, at a human pace */
@@ -3984,8 +4025,16 @@ function sitDown() {
   const p = hero.root.position, way = navPath(p.x, p.z, 0, 1.45) || [];     // back round the benches (and out by the door) to the chair
   startPath([...way, home]); return true;
 }
+const touches = new Map(); let pinch = null, palDrag = null;
 canvas.addEventListener('pointermove', e => {
-  if (craftSetup && craftSetup.dragging) { craftSetup.pointerMove(e.clientX); return; }
+  if (touches.has(e.pointerId)) { const t = touches.get(e.pointerId); t.x = e.clientX; t.y = e.clientY; }
+  if (pinch && touches.size === 2) { const [a, b] = [...touches.values()]; look.zoom = clamp(pinch.zoom * pinch.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1), WS === 'holo' ? 0.26 : 0.4, 1.5); return; }
+  if (craftSetup && craftSetup.dragging) { craftSetup.pointerMove(e.clientX, e.clientY); return; }
+  if (palDrag) {
+    if (!palDrag.moved && Math.hypot(e.clientX - palDrag.x0, e.clientY - palDrag.y0) < 9) return;
+    const now = performance.now(), dx = e.clientX - palDrag.lx, a = dx * 0.011; palDrag.moved = true;
+    palDrag.v = lerp(palDrag.v, a / Math.max(0.008, (now - palDrag.t) / 1000), 0.5); palDrag.t = now; palDrag.lx = e.clientX; deskPalette.spinBy(a); return;
+  }
   if (cardWorkshop && cardWorkshop.bench3D && cardWorkshop.bench3D.isDragging) {
     cardWorkshop.bench3D.moveDrag(e.clientX);
     return;
@@ -3997,6 +4046,8 @@ canvas.addEventListener('pointermove', e => {
       if (cardWorkshop && cardWorkshop.bench3D) extraPicks.push(...cardWorkshop.bench3D.pickables);
       if (cardPreview && cardPreview.pickables) extraPicks.push(...cardPreview.pickables);
       const overKit = ray.intersectObjects(toolkits.pickables, false)[0]; toolkits.hover(overKit ? overKit.object.userData.kit : null); if (overKit) extraPicks.push(...toolkits.pickables);
+      const overTool = toolkits.dock && toolkits.dock.locked ? ray.intersectObjects(toolkits.toolPickables, false)[0] : null; toolkits.hoverTool(overTool && overTool.object.userData.kitTool >= 0 ? overTool.object.userData.kitTool : -1); if (overTool) extraPicks.push(...toolkits.toolPickables);
+      if (craftSetup) extraPicks.push(...craftSetup.pickables); if (flow.phase === 'work') extraPicks.push(...station.knobs);
       const over3D = ray.intersectObjects([...modeConsole.pickables, ...deskPalette.pickables, ...extraPicks], false)[0];
       canvas.style.cursor = over3D ? 'pointer' : '';
     }
@@ -4004,9 +4055,10 @@ canvas.addEventListener('pointermove', e => {
   }
   const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.drag && Math.hypot(dx, dy) < 9) return;
   if (!down.drag) { down.drag = true; down.lx = e.clientX; down.ly = e.clientY; return; }
-  look.yaw = clamp(look.yaw - (e.clientX - down.lx) * 0.006, -1.25, 1.25); look.pitch = clamp(look.pitch + (e.clientY - down.ly) * 0.004, -0.5, 0.7); down.lx = e.clientX; down.ly = e.clientY;
+  { const yawMax = DESK_ZONES[ui.deskZone].look ? 2.2 : 1.25; look.yaw = WS === 'holo' ? look.yaw - (e.clientX - down.lx) * 0.006 : clamp(look.yaw - (e.clientX - down.lx) * 0.006, -yawMax, yawMax); }      // the holo console is walked all the way round
+  look.pitch = clamp(look.pitch + (e.clientY - down.ly) * 0.004, -0.5, 0.7); down.lx = e.clientX; down.ly = e.clientY;
 });
-canvas.addEventListener('wheel', e => { e.preventDefault(); look.zoom = clamp(look.zoom * Math.exp(e.deltaY * 0.0012), 0.45, 1.5); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); look.zoom = clamp(look.zoom * Math.exp(e.deltaY * 0.0012), WS === 'holo' ? 0.26 : 0.45, 1.5); }, { passive: false });
 canvas.addEventListener('dblclick', () => { look.yaw = 0; look.pitch = 0; look.zoom = 1; });
 const _projV = new THREE.Vector3();
 /** Screen-space magnetic touch assist: if a finger tap lands within `maxPx` CSS pixels of an interactive 3D control, snap cleanly to it! */
@@ -4033,6 +4085,8 @@ function rayOrTouchHit(objects, clientX, clientY, isTouch, maxPx = 42) {
 }
 
 canvas.addEventListener('pointerdown', e => {
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: look.zoom }; down = null; palDrag = null; if (craftSetup && craftSetup.dragging) craftSetup.pointerUp(true); return; }      // two fingers: pinch to come closer
   down = { x: e.clientX, y: e.clientY };
   const isTouch = e.pointerType === 'touch' || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -4080,16 +4134,22 @@ canvas.addEventListener('pointerdown', e => {
   }
   // 2.0: physical pre-production line: drag material/type samples, pull its lever
   { const csHit = craftSetup && rayOrTouchHit(craftSetup.pickables, e.clientX, e.clientY, isTouch, 38);
-    if (csHit && craftSetup.pointerDown(csHit.object, e.clientX)) { down = null; return; } }
+    if (csHit && centreFirst('setup', isTouch)) return;
+    if (csHit && craftSetup.pointerDown(csHit.object, e.clientX, e.clientY)) { down = null; return; } }
   // 2.0: the holographic live card/effect console
   { const hcHit = holoConsole && WS === 'holo' && rayOrTouchHit(holoConsole.pickables, e.clientX, e.clientY, isTouch, 34);
     if (hcHit) { down = null; holoConsole.select(hcHit.object); return; } }
   // 2.0: the tool wall — tap a tray to take that craft's tools
   { const tkHit = typeof toolkits !== 'undefined' && rayOrTouchHit(toolkits.pickables, e.clientX, e.clientY, isTouch, 30);
-    if (tkHit) { down = null; chooseKit(tkHit.object.userData.kit); return; } }
+    if (tkHit) { if (centreFirst('tools', isTouch)) return; down = null; chooseKit(tkHit.object.userData.kit); return; } }
+  // 2.0: the kit on the cart — tap a tool to use it (tap the tray to bring the cart to the centre)
+  { const ktHit = typeof toolkits !== 'undefined' && toolkits.dock && rayOrTouchHit(toolkits.toolPickables, e.clientX, e.clientY, isTouch, 30);
+    if (ktHit) { if (centreFirst('kit', isTouch)) return; down = null; const i = ktHit.object.userData.kitTool;
+      if (i >= 0) useKitTool(i); else { setDeskZone('kit'); notice(toolkits.dock.locked ? '工具车 · 点一件工具即可使用' : '工具套件正在装上工具车，稍等'); } return; } }
   // 3. 3D 6-Mode Geneva Console + 4 Wide Sub-Option Piano Keys
   const mcHit = rayOrTouchHit(modeConsole.pickables, e.clientX, e.clientY, isTouch, 44);
   if (mcHit) {
+    if (centreFirst('mode', isTouch)) return;
     down = null;
     if (mcHit.object.userData.subGasKey) {
       const gk = mcHit.object.userData.subGasKey;
@@ -4102,22 +4162,45 @@ canvas.addEventListener('pointerdown', e => {
   }
   // 4. 3D 8-Well Artisan Color Palette
   const palHit = rayOrTouchHit(deskPalette.pickables, e.clientX, e.clientY, isTouch, 44);
-  if (palHit) {
-    down = null;
-    if (palHit.object.userData.paletteReset) applyPaletteColor(null);
-    else if (palHit.object.userData.paletteHex) applyPaletteColor(palHit.object.userData.paletteHex, palHit.object.userData.paletteZh);
+  if (palHit) {      // a tap takes a colour; a drag turns the palette on its stand
+    if (centreFirst('palette', isTouch)) return;
+    down = null; palDrag = { x0: e.clientX, y0: e.clientY, lx: e.clientX, moved: false, isTouch, t: performance.now(), v: 0 };
     return;
   }
-  if (flow.phase === 'work') { const h0 = rayOrTouchHit(station.knobs, e.clientX, e.clientY, isTouch, 44); if (h0) { const k = h0.object.userData.ctl; down = null;
+  if (flow.phase === 'work') { const h0 = rayOrTouchHit(station.knobs, e.clientX, e.clientY, isTouch, 44); if (h0) { const k = nearestCtl(e.clientX, e.clientY, h0.object.userData.ctl); if (centreFirst('station', isTouch)) return; down = null;
     if (k === 'lever') { setCtl('lever', true); flow.heldBy = 'pick'; } else if (k === 'pack') setCtl('pack', true); else toggleCtl(k); return; } }
   if (flow.phase === 'type' && ray.intersectObject(tw.group, true)[0]) { down = null; setKeys(!ui.keys); }   // the typewriter: its keyboard comes up (again: goes away)
   else if (flow.phase === 'gallery' && flow.roam && ray.intersectObject(tw.group, true)[0]) { down = null; sitDown(); }      // …or, when the typist is up and about, he comes back and sits
 });
-addEventListener('pointerup', () => {
+addEventListener('pointerup', e => {
   if (cardWorkshop && cardWorkshop.bench3D && cardWorkshop.bench3D.isDragging) {
     cardWorkshop.bench3D.endDrag();
   }
+  if (palDrag) {
+    const d = palDrag; palDrag = null;
+    if (d.moved) deskPalette.fling(d.v);
+    else {      // a tap: the well under the finger (or the nearest one)
+      ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+      const hit = rayOrTouchHit(deskPalette.wellPicks, e.clientX, e.clientY, d.isTouch, 46);      // a mouse must be on the well itself
+      if (hit && hit.object.userData.paletteReset) applyPaletteColor(null);
+      else if (hit && hit.object.userData.paletteHex) applyPaletteColor(hit.object.userData.paletteHex, hit.object.userData.paletteZh);
+    }
+  }
 });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (t === 'pointercancel') palDrag = null; });
+/* seen from the side the controls' hit boxes overlap on screen: the control meant is the one whose knob or base is nearest the pointer */
+function nearestCtl(x, y, fallback) {
+  let best = fallback, bd = 70;
+  for (const k of ['lever', 'valve', 'sw', 'pack']) { const c = station.ctl[k];
+    for (const o of [c.knob, c.lamp]) { o.getWorldPosition(_projV).project(camera); const d = Math.hypot(x - (_projV.x * 0.5 + 0.5) * innerWidth, y - (-_projV.y * 0.5 + 0.5) * innerHeight); if (d < bd) { bd = d; best = k; } } }
+  return best;
+}
+/** touch: the first tap on a control that is not in the centre of the view brings it there; the next one works it */
+function centreFirst(zone, isTouch) {
+  const z = DESK_ZONES[zone]; if (!isTouch || !z || ui.deskZone === zone || WS === 'holo') return false;
+  if (flow.phase !== 'type' && !(flow.phase === 'work' && z.work)) return false;
+  down = null; setDeskZone(zone); notice(`已居中「${z.label}」· 再点即可操作 · 拖动空白处旋转，双指缩放`); return true;
+}
 canvas.addEventListener('pointerup', e => {
   if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved > 8) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -4180,14 +4263,24 @@ const DESK_ZONES = {
   all:     { id: 'all',     label: '全景总览' },
   setup:   { id: 'setup',   label: '制作步骤',   look: V(3.72, 1.02, 1.62), eye: V(3.72, 1.86, 3.05), wide: 1.9 },
   mode:    { id: 'mode',    label: '模式总控台', look: V(0.96, TOP_Y + 0.12, 0.44),  eye: V(1.16, TOP_Y + 0.96, 1.62) },
-  palette: { id: 'palette', label: '调色盘',     look: V(2.08, TOP_Y + 0.10, 0.64),  eye: V(2.32, TOP_Y + 0.88, 1.68) },
+  palette: { id: 'palette', label: '调色盘',     look: V(2.12, TOP_Y + 0.2, 0.68),  eye: V(2.36, TOP_Y + 1.04, 1.76) },
   type:    { id: 'type',    label: '打字台',     look: V(0.04, TOP_Y + 0.16, -0.06), eye: V(0.86, TOP_Y + 0.74, 0.98) },
   tools:   { id: 'tools',   label: '工具墙',     look: V(-4.82, 1.5, -1.3), eye: V(-4.3, 1.8, 2.5), wide: 1.5 },
+  kit:     { id: 'kit',     label: '工具车',     look: V(-2.45, 1.02, 1.5), eye: V(-2.08, 1.72, 2.62), workEye: V(-3.0, 1.76, 2.5), work: true },      // 2.0 (12-03): the kit in use, and the station's four controls
+  station: { id: 'station', label: '制作台',     look: V(STATION.x, STATION.y + 0.1, STATION.z), eye: V(STATION.x + 0.9, STATION.y + 1.08, STATION.z + 0.6), work: true, bar: false }      // from his right, over the panel: he stands in front of it,
 };
+/* a ring of light opens where the view settles */
+const zoneRing = mesh(new THREE.RingGeometry(0.2, 0.225, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.3, 1.9), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide }), scene);
+zoneRing.visible = false; zoneRing.renderOrder = 9; let zoneRingT = 9;
+function zoneRingUpdate(dt) {
+  if (zoneRingT > 1) { zoneRing.visible = false; return; } zoneRingT += dt / 0.8; const e = 1 - Math.pow(1 - clamp01(zoneRingT), 3);
+  zoneRing.visible = true; zoneRing.scale.setScalar(0.5 + 2.1 * e); zoneRing.material.opacity = 0.85 * (1 - clamp01(zoneRingT)) * clamp01(zoneRingT * 8);
+}
 function setDeskZone(zId) {
   if (!DESK_ZONES[zId]) zId = 'all';
-  ui.deskZone = zId;
+  const changed = ui.deskZone !== zId; ui.deskZone = zId;
   look.yaw = 0; look.pitch = 0; look.zoom = 1;
+  if (changed && DESK_ZONES[zId].look && !reduce) { zoneRing.position.copy(DESK_ZONES[zId].look); zoneRingT = 0; if (sfx && sfx.enabled && sfx.playSwitchClick) sfx.playSwitchClick(); }
   if (ui.view !== 'third') setView('third');
   const bar = $('deskFocus');
   if (bar) {
@@ -4202,6 +4295,7 @@ function setDeskZone(zId) {
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', '操作台分区镜头聚焦');
   for (const z of Object.values(DESK_ZONES)) {
+    if (z.bar === false) continue;
     const b = document.createElement('button');
     b.type = 'button';
     b.tabIndex = -1;
@@ -4249,6 +4343,7 @@ function updateLights(dt) {
 const _sf = new THREE.Vector3();
 const cam = { blend: 1, focus: V(0, 0.98, -0.45), raw: V(), fp: V(), fpT: V(), tp: V(), tpT: V(), look: V() };
 const look = { yaw: 0, pitch: 0, zoom: 1 };     // how far the view has been turned by hand
+const lookS = { yaw: 0, pitch: 0, zoom: 1 };    // …and where the eye has got to on its way there
 function workFocus(out) {
   if (diorama && diorama.isTransitioning) return out.set(PLAT.x, PLAT.y + 0.34, RAIL_Z);
   if (grip.owner === 'job') return out.set(grip.x, grip.y - 0.12, RAIL_Z);
@@ -4276,25 +4371,24 @@ function updateCamera(dt, time) {
     Math.min(3.15, cam.tpT.y + lerp(1.36, 1.16, trW) * Math.min(k, 1.42)),
     Math.min(5.25, cam.tpT.z + lerp(2.62, 2.38, trW) * lerp(k, k * 0.88, portrait))
   );
-  // Smooth Touchscreen Console Zone Camera Focus (`选材与裁切` / `模式总控台` / `调色盘` / `打字台`)
+  /* a zone brought to the centre (the bar, or a tap on one of its controls): the eye glides there, and from zone to zone, without a jump */
   const dzSpec = DESK_ZONES[ui.deskZone];
-  const wantZone = dzSpec && dzSpec.look && !away && flow.phase === 'type' ? (trans ? 0.35 : 1) : 0;
-  cam.zw = clamp((cam.zw || 0) + (wantZone - (cam.zw || 0)) * (1 - Math.exp(-dt * 7.5)), 0, 1);
-  if (cam.zw > 0.002 && dzSpec && dzSpec.look) {
-    const zw = sm(cam.zw);
+  const zoneOk = dzSpec && dzSpec.look && !away && (flow.phase === 'type' || (flow.phase === 'work' && dzSpec.work));
+  { const to = zoneOk ? (trans ? 0.35 : 1) : 0, st = dt / (reduce ? 0.01 : 0.62); cam.zw = (cam.zw || 0) + clamp(to - (cam.zw || 0), -st, st); }
+  if (zoneOk) {
     const pk = portrait > 0 ? 1 + portrait * (dzSpec.wide || 0.55) : 1;
-    cam.tpT.lerp(dzSpec.look, zw);
-    _sf.set(
-      dzSpec.eye.x,
-      Math.min(dzSpec.wide ? 3.6 : 3.05, lerp(dzSpec.look.y, dzSpec.eye.y, pk * 0.96)),
-      Math.min(dzSpec.wide ? 6.4 : 4.85, dzSpec.look.z + (dzSpec.eye.z - dzSpec.look.z) * pk)
-    );
-    cam.tp.lerp(_sf, zw);
+    const zEye = flow.phase === 'work' && dzSpec.workEye || dzSpec.eye;      // at work the typist stands by the cart: the eye goes round him
+    _sf.set(zEye.x, Math.min(dzSpec.wide ? 3.6 : 3.05, lerp(dzSpec.look.y, zEye.y, pk * 0.96)), Math.min(dzSpec.wide ? 6.4 : 4.85, dzSpec.look.z + (zEye.z - dzSpec.look.z) * pk));
+    if (!cam.zL) { cam.zL = dzSpec.look.clone(); cam.zE = _sf.clone(); }
+    if (cam.zw < 0.03 || reduce) { cam.zL.copy(dzSpec.look); cam.zE.copy(_sf); }
+    else { const a = 1 - Math.exp(-dt * 5.2); cam.zL.lerp(dzSpec.look, a); cam.zE.lerp(_sf, a); }
   }
+  zoneRingUpdate(dt);
   if (flow.phase !== 'type' && !away) {   // at the station: a front view with the typist, the controls and the platform all in frame
     cam.wk = Math.min(1, (cam.wk || 0) + dt / 1.2);
   } else cam.wk = Math.max(0, (cam.wk || 0) - dt / 1.2);
   if (cam.wk > 0) { const w = sm(cam.wk); _sf.set(-0.42, 1.04, -0.08); cam.tpT.lerp(_sf, w); _sf.set(-0.42 + 1.45 * lerp(k, 0.65, portrait), Math.min(3.18, 1.04 + 1.68 * Math.min(k, 1.35)), Math.min(5.55, -0.08 + 3.25 * k)); cam.tp.lerp(_sf, w); }
+  if (cam.zw > 0.002 && cam.zL) { const zw = sm(cam.zw); cam.tpT.lerp(cam.zL, zw); cam.tp.lerp(cam.zE, zw); cam.tp.y += Math.sin(Math.PI * cam.zw) * 0.16 * (zoneOk ? 1 : 0.4); }      // a slight rise on the way in
   /* at the display bay: a view of its own, from the room's side of it — the display, the door behind it and the end of the shelf */
   cam.gb = clamp((cam.gb || 0) + (focusObj && focusObj.userData.galleryCam ? dt : -dt) / 1.1, 0, 1);
   if (cam.gb > 0) { const w = sm(cam.gb), G = gallery.view(Math.min(k, 1.7)); cam.tpT.lerp(G.look, w); cam.tp.lerp(G.eye, w); }
@@ -4307,15 +4401,17 @@ function updateCamera(dt, time) {
     _sf.set(clamp(hp.x + lerp(0.5, 1.1, hz), (hallNow ? HALL.x0 : ROOM.x0) + 0.5, (hallNow ? HALL.x1 : ROOM.x1) - 0.5), Math.min(hallNow ? 3.55 : 3.22, lerp(2.35, 3.1, hz) + 0.4 * (k - 1)), Math.min(hp.z + lerp(3.1, 3.6, hz) * kk, hallNow ? HALL.z1 - 0.3 : 4.6)); cam.tp.lerp(_sf, w);
     const ry = hero.root.rotation.y; _sf.set(cam.fp.x - Math.sin(ry) * 2, cam.fp.y - 0.35, cam.fp.z - Math.cos(ry) * 2); cam.fpT.lerp(_sf, w); }     // first person: the way he faces
   /* looking round (a drag, the wheel): the third-person eye turns about what it looks at and comes closer; in first person the gaze turns */
-  if (look.yaw || look.pitch || look.zoom !== 1) {
-    _sf.subVectors(cam.tp, cam.tpT); const len = _sf.length() || 1, a = Math.atan2(_sf.x, _sf.z) + look.yaw, el = clamp(Math.asin(clamp(_sf.y / len, -1, 1)) + look.pitch, 0.06, 1.3), d = len * look.zoom;
+  { const a = reduce ? 1 : 1 - Math.exp(-dt * 13); lookS.yaw += (look.yaw - lookS.yaw) * a; lookS.pitch += (look.pitch - lookS.pitch) * a; lookS.zoom += (look.zoom - lookS.zoom) * a;
+    if (Math.abs(lookS.yaw) < 1e-4 && !look.yaw) lookS.yaw = 0; if (Math.abs(lookS.pitch) < 1e-4 && !look.pitch) lookS.pitch = 0; if (Math.abs(lookS.zoom - 1) < 1e-4 && look.zoom === 1) lookS.zoom = 1; }
+  if (lookS.yaw || lookS.pitch || lookS.zoom !== 1) {
+    _sf.subVectors(cam.tp, cam.tpT); const len = _sf.length() || 1, a = Math.atan2(_sf.x, _sf.z) + lookS.yaw, el = clamp(Math.asin(clamp(_sf.y / len, -1, 1)) + lookS.pitch, 0.06, 1.3), d = len * lookS.zoom;
     const cz = cam.tpT.z + Math.cos(a) * Math.cos(el) * d;
     cam.tp.set(clamp(cam.tpT.x + Math.sin(a) * Math.cos(el) * d, hallNow ? HALL.x0 + 0.4 : ROOM.x0 + 0.3, hallNow ? HALL.x1 - 0.4 : 1e3), Math.min(hallNow ? 3.65 : 3.25, cam.tpT.y + Math.sin(el) * d), hallNow ? clamp(cz, HALL.z0 + 0.4, HALL.z1 - 0.4) : clamp(cz, -1.05, 5.65));     // never through a wall or ceiling
-    cam.fpT.x -= look.yaw * 1.6; cam.fpT.y -= look.pitch * 1.2;
+    cam.fpT.x -= lookS.yaw * 1.6; cam.fpT.y -= lookS.pitch * 1.2;
   }
   camera.position.lerpVectors(cam.fp, cam.tp, b); cam.look.lerpVectors(cam.fpT, cam.tpT, b); camera.lookAt(cam.look);
   if (WS === 'holo') {      // the holo console has the whole frame: the eye orbits its core
-    const d = (portrait > 0 ? 6.6 + portrait * 6.5 : 6.3) * look.zoom, el = clamp(0.2 + look.pitch, 0.04, 1.2), a = look.yaw;
+    const d = (portrait > 0 ? 6.6 + portrait * 6.5 : 6.3) * lookS.zoom, el = clamp(0.2 + lookS.pitch, 0.04, 1.2), a = lookS.yaw;
     cam.look.set(HOLO.x, HOLO.y + 0.12, HOLO.z); camera.position.set(HOLO.x + Math.sin(a) * Math.cos(el) * d, cam.look.y + Math.sin(el) * d, HOLO.z + Math.cos(a) * Math.cos(el) * d); camera.lookAt(cam.look);
   }
   const tpFov = portrait > 0 ? lerp(48, 63, clamp(portrait / 0.54, 0, 1)) : 48;
@@ -4640,6 +4736,9 @@ const toolkits = installToolkits({ THREE, scene, M, glassMat, std, canvasTex, me
     else if (name === 'tool') sfx.playSubAssemblyPop(i);
     else if (name === 'clamp') sfx.playFoldRetract();
     else if (name === 'lock') sfx.playToolheadLock();
+    else if (name === 'toolout') sfx.playLatchUnlock();
+    else if (name === 'stroke') sfx.playSubAssemblyPop(i);
+    else if (name === 'toolback') sfx.playSwitchClick();
   } });
 craftSetup = installCraftSetup({ THREE, scene, M, std, canvasTex, mesh, B, C, V, sm, reduce, mode: () => ui.mode,
   onAdvance(st) { if (sfx && sfx.enabled) st.ready ? sfx.playToolheadLock() : sfx.playSubAssemblyPop(st.step); if (!cur.buf.length) { cur.dispose(); cur = newCur(); } if (st.step === 2) setDeskZone('palette'); if (st.ready) { notice('准备完成 · 现在可以把清单交给制造机器'); setDeskZone('all'); } renderFlow(); },
@@ -4684,7 +4783,7 @@ function* holoPackJob(S, item) {
   S.dispose(); if (byId(item.id) === item && item.pack !== 'boxed') { item.pack = 'boxed'; persist(item); }
   inFlight.delete(item.id); syncShelf(); renderInv(); renderLists();
 }
-holoConsole = installHoloConsole({ THREE, scene, M, std, canvasTex, mesh, B, C, reduce, at: HOLO,
+holoConsole = installHoloConsole({ THREE, scene, camera, dom: renderer.domElement, M, std, canvasTex, mesh, B, C, reduce, at: HOLO,
   getState: () => ({ mode: ui.mode, word: holoWord(), setup: craftSetup.state, materialZh: getCraftMaterial(ui.mode, craftSetup.state.material).zh, fontZh: getFontFace(craftSetup.state.font).zh,
     colorHex: craftSetup.state.color || (craftSetup.state.step === 2 ? HOLO_COLORS[holoWork.color] : ''), fab: holoWork.fab, progress: holoProgress() }),
   onAction: holoAction,
@@ -4695,7 +4794,7 @@ westworldPrint = !TECH ? null : installWestworldPrintRoom({ THREE, scene, M, std
 function chooseKit(id) {
   if (!MODES[id]) return false;
   if (cur.buf.length || flow.phase === 'work') { notice('先完成台上的这个词，再换工具'); return false; }
-  if (ui.mode === id) { notice(`${MODES[id].label} 的工具已在工具车上`); return true; }
+  if (ui.mode === id) { setDeskZone('kit'); notice(`${MODES[id].label} 的工具已在工具车上 · 点一件工具即可使用`); return true; }
   setMode(id); if (craftSetup) craftSetup.begin(id); setDeskZone('setup'); renderFlow(); notice(`已取下 ${MODES[id].label} 工具套件 · 第一步：拖动选材质`); return true;
 }     // the craft in hand: the word on the platform keeps its own
 /* 2.0 · the stand-up key and the walking stick (bottom left): the typist no longer needs a tap on a free piece of floor to get up */
@@ -4768,7 +4867,8 @@ async function init() {
 cam.blend = ui.view === 'third' ? 1 : 0;
 window.__workshop = {
   navMap() { navBuild(); let o = ''; for (let j = 0; j < NAV.nz; j++) { for (let i = 0; i < NAV.nx; i++) o += NAV.grid[j * NAV.nx + i] ? '#' : '.'; o += '\n'; } return o; }, navPath,
-  quality, setQuality, workspace: WS, setWorkspace, holoAction, chooseKit, toolkits, holoConsole, westworldPrint, craftSetup, diorama, sfx, cardWorkshop, modeConsole, deskPalette, applyPaletteColor, setDeskZone, setMode, openPanel,
+  quality, setQuality, workspace: WS, setWorkspace, holoAction, chooseKit, useKitTool, station, zones: DESK_ZONES, get deskZone() { return ui.deskZone; },
+  screenAt(o) { o.getWorldPosition(_projV).project(camera); return { x: Math.round((_projV.x * 0.5 + 0.5) * innerWidth), y: Math.round((-_projV.y * 0.5 + 0.5) * innerHeight) }; }, toolkits, holoConsole, westworldPrint, craftSetup, diorama, sfx, cardWorkshop, modeConsole, deskPalette, applyPaletteColor, setDeskZone, setMode, openPanel,
   gallery, setHints, setHud, get hud() { return { hints: ui.hints, shown: ui.hud }; }, walkTo, sitDown, look, get heroAt() { return [+hero.root.position.x.toFixed(2), +hero.root.position.z.toFixed(2)]; },
   type: s => { let any = false; for (const c of String(s)) any = keyType(c) || any; return any; }, backspace: keyBack, enter: keyReturn, build: { type, backspace, enter }, flow: { get phase() { return flow.phase; }, get ctl() { return { ...flow.ctl }; }, handOver, setCtl, toggleCtl, pullPack, setAuto, get packReady() { return packReady(); } }, setView, selectList, useSampleList, takeOut, putBack, recall, display: displayItem, verifyCloud, remove: removeItem, setGas, store: Store,
   get letters() { return cur.tubes.map(L => ({ ch: L.ch, state: L.state, p: +(L.p ?? (L.u && L.u.uGrow.value) ?? 0).toFixed(2), t: +L.t.toFixed(2), dur: L.formDur, boost: +(L.boost || 0).toFixed(2), lum: +(L.lum || 0).toFixed(3) })); },

@@ -184,3 +184,17 @@ html.mvs-proxy #oia-console-toggle { width:44px; height:44px; background:#494949
 #run-card .rc-back ul { margin:0; padding-left:18px; color:#9fb0c8; font-size:13px; line-height:1.6; }
 #run-card footer { display:flex; gap:8px; justify-content:center; margin-top:10px; }
 #run-card footer button { padding:10px 16px; border-radius:12px; border:1px solid rgba(255,255,255,.25); background:rgba(15,23,42,.92); color:#fff; font:700 13px system-ui; }
+
+/* 71 · the building standard: the 建筑 tool and the 🚪 prompt */
+#oia-bld-pane[hidden] { display:none !important; }
+#oia-bld-pane h3 { margin:0 0 4px; font-size:15px; }
+#oia-bld-pane p { margin:0 0 8px; color:#9aa8bb; font-size:12px; }
+#oia-bld-pane .camera-actions { margin-bottom:8px; }
+#oia-bld-pane button:disabled { opacity:.4; }
+#oia-bld-pane #oia-bld-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:6px; margin-bottom:8px; }
+#oia-bld-pane #oia-bld-list button { text-align:left; padding:6px 8px; font-size:12px; }
+#oia-bld-pane #oia-bld-list button.on { outline:2px solid #ffd34d; }
+#oia-root #oia-door-prompt { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:999990; padding:10px 16px; border-radius:16px; border:1px solid rgba(255,255,255,.3); background:rgba(15,23,42,.92); color:#fff; font:700 14px system-ui; box-shadow:0 6px 20px rgba(0,0,0,.5); max-width:86vw; }
+#oia-root #oia-door-prompt[hidden] { display:none !important; }
+html.mvs-pocket #title { display:none; }   /* Pocket City has its own header */
+html.mvs-proxy #oia-root #oia-console nav button[hidden], html.mvs-proxy #oia-root #oia-console [hidden] { display:none !important; }
