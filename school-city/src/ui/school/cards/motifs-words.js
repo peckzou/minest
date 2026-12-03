@@ -14,7 +14,7 @@ const times = (count, a, b, most = 0.9)=>{
 };
 const chip = (w, h, label, fill, size = 8)=>box(-w / 2, -h / 2, w, h, fill, Math.min(6, h / 2), 1.2) + txt(0, size * 0.36, label, fit(label, w - 5, size));
 const chip2 = (w, h, label, fill, size = 7.5)=>{
-    const f = fitWrap(label, w - 6, h, size);
+    const f = fitWrap(label, w - 6, h, size, 5.6, 4);
     return box(-w / 2, -h / 2, w, h, fill, Math.min(6, h / 2), 1.2) + lines(0, 0, f.lines, f.size);
 };
 function shuffle(a, r) {
@@ -43,7 +43,18 @@ const dragSort = (p, x)=>{
                 4 + zh * Math.floor(i / cols)
             ];
         const head = 15;
-        const ch = (lab)=>textWidth(lab) * 7.5 <= zw - 17 ? 12 : textWidth(lab) * 6.4 <= (zw - 17) * 2 ? 17 : 21;
+        const ch = (lab)=>{
+            if (textWidth(lab) * 7.5 <= zw - 17) return 12;
+            for (const n of [
+                2,
+                3,
+                4
+            ]){
+                const ls = wrap(lab, zw - 17, 6.4, n);
+                if (!ls.some((l)=>l.endsWith('…'))) return n * 6.4 * 1.1 + 4.5;
+            }
+            return 4 * 6.4 * 1.1 + 4.5;
+        };
         const room = Array.from({
             length: nz
         }, ()=>zh - head - 8);
@@ -455,7 +466,13 @@ const cycleOrder = (p, x)=>{
             ]
         ], T)}</circle>`;
         body += ic ? `<text x="${ax}" y="${ay + 4}" font-size="13" text-anchor="middle">${ic}</text>` : txt(ax, ay + 3, cut(p.stages[i], 24, 8), 8);
-        body += txt(ax, ay > cy + R * 0.7 ? ay - 18 : ay + 24, cut(p.stages[i], 44, 8), 8);
+        const ly = ay < cy - R * 0.7 ? ay - 18.5 : ay > cy + R * 0.7 ? ay - 20 : ay + 21;
+        const f = fitWrap(p.stages[i], 46, 10, 8, 6, 1);
+        const lw = textWidth(f.lines[0]) * f.size + 6;
+        const lx = Math.max(lw / 2 + 1, Math.min(159 - lw / 2, ax));
+        body += `<g transform="translate(${lx} ${ly})">${box(-lw / 2, -5.5, lw, 11, WHITE, 5.5, 0, '', {
+            opacity: 0.85
+        })}${lines(0, 0, f.lines, f.size)}</g>`;
     }
     body += turn([
         [
