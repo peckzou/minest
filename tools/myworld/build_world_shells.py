@@ -33,7 +33,7 @@ REGISTRY = {   # world.js, registry settings (JS object literal): which building
     'downton': ('downton/da-world/world.js', "{ movable: [], floorH: 6 }"),
     'neuschwanstein': ('neuschwanstein/ns-world/world.js', "{ movable: [], floorH: 6 }"),
     'hallstatt': ('hallstatt/hallstatt-world/world.js', "{ movableKinds: ['house'], padZ: 1, kindName: { house: '湖畔木屋', church: '教堂' }, floorH: 4 }"),
-    'venice': ('venice-world/world.js', "{ houses: true, landmarkBoxes: true, movableKinds: ['house', 'palazzo'], kindName: { house: '威尼斯民居', palazzo: '宫殿式住宅' }, floorH: 5 }"),
+    'venice': ('venice-world/world.js', "{ houses: true, landmarkBoxes: true, movableKinds: ['house', 'palazzo'], kindName: { house: '威尼斯民居', palazzo: '宫殿式住宅' }, floorH: 5, doorBlocks: true }"),
 }
 PROXY = [  # page, kind, id, name, title — worlds on their own engines (proxy.js)
     ('hobbiton.html', 'hobbiton', 'hobbiton', '霍比屯', 'HOBBITON 霍比屯'),

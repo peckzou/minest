@@ -26,6 +26,7 @@ function registerBuildings71(world, cfg) {
     }
     return top + 1;
   }
+  var walk = !!cfg.doorBlocks;   // the world's door blocks are doorways (Venice: walked through), so a door block makes the building enterable
   function doorOf(b) {   // a registered door at the walls first, else a door block in the walls
     var best = null;
     doors.forEach(function (d) {
@@ -35,8 +36,8 @@ function registerBuildings71(world, cfg) {
     });
     if (best) return { door: best, real: true };
     for (var y = b.y; y <= b.y + 2; y++) {
-      for (var x = b.x0; x <= b.x1; x++) { if (isDoorCell(x, y, b.z0)) return { door: [x, y, b.z0], real: false }; if (isDoorCell(x, y, b.z1)) return { door: [x, y, b.z1], real: false }; }
-      for (var z = b.z0; z <= b.z1; z++) { if (isDoorCell(b.x0, y, z)) return { door: [b.x0, y, z], real: false }; if (isDoorCell(b.x1, y, z)) return { door: [b.x1, y, z], real: false }; }
+      for (var x = b.x0; x <= b.x1; x++) { if (isDoorCell(x, y, b.z0)) return { door: [x, y, b.z0], real: walk }; if (isDoorCell(x, y, b.z1)) return { door: [x, y, b.z1], real: walk }; }
+      for (var z = b.z0; z <= b.z1; z++) { if (isDoorCell(b.x0, y, z)) return { door: [b.x0, y, z], real: walk }; if (isDoorCell(b.x1, y, z)) return { door: [b.x1, y, z], real: walk }; }
     }
     return { door: null, real: false };
   }

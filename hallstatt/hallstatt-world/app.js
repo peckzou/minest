@@ -1260,7 +1260,7 @@
     try {
       setLoad('正在堆叠阿尔卑斯群峰…', 0.04); await nextFrame();
       world = VW.create(1846);
-      window.__hallstatt = window.__voxel = { controls: consoleControls, world, player, scene, camera, S, setMode, teleport, markDirty };
+      window.__hallstatt = window.__voxel = { controls: consoleControls, world, player, scene, camera, S, setMode, teleport, markDirty, interact: () => tryInteract(true) };   // interact: the console's 开门互动 (R here; its KeyE fallback would cycle the held block)
       setLoad('烘焙像素贴图…', 0.16); await nextFrame();
       const atlas = new THREE.CanvasTexture(HallstattTex.buildCanvas());
       atlas.magFilter = THREE.NearestFilter; atlas.minFilter = THREE.NearestFilter; atlas.generateMipmaps = false;

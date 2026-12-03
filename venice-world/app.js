@@ -814,7 +814,7 @@
   const HW = 0.3, PH = 1.8;
   function blocked(px, py, pz) {
     const x0 = Math.floor(px - HW), x1 = Math.floor(px + HW), y0 = Math.floor(py), y1 = Math.floor(py + PH - 0.001), z0 = Math.floor(pz - HW), z1 = Math.floor(pz + HW);
-    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (solidAt(x, y, z)) return true;
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (solidAt(x, y, z) && world.blocks[x + world.W * (z + world.D * y)] !== B.DOOR) return true;   // a door block is a doorway: walk through it into the house
     return false;
   }
   function movePlayer(dt) {

@@ -131,6 +131,7 @@ function registerBuildings71(world, cfg) {
     }
     return top + 1;
   }
+  var walk = !!cfg.doorBlocks;   // the world's door blocks are doorways (Venice: walked through), so a door block makes the building enterable
   function doorOf(b) {   // a registered door at the walls first, else a door block in the walls
     var best = null;
     doors.forEach(function (d) {
@@ -140,8 +141,8 @@ function registerBuildings71(world, cfg) {
     });
     if (best) return { door: best, real: true };
     for (var y = b.y; y <= b.y + 2; y++) {
-      for (var x = b.x0; x <= b.x1; x++) { if (isDoorCell(x, y, b.z0)) return { door: [x, y, b.z0], real: false }; if (isDoorCell(x, y, b.z1)) return { door: [x, y, b.z1], real: false }; }
-      for (var z = b.z0; z <= b.z1; z++) { if (isDoorCell(b.x0, y, z)) return { door: [b.x0, y, z], real: false }; if (isDoorCell(b.x1, y, z)) return { door: [b.x1, y, z], real: false }; }
+      for (var x = b.x0; x <= b.x1; x++) { if (isDoorCell(x, y, b.z0)) return { door: [x, y, b.z0], real: walk }; if (isDoorCell(x, y, b.z1)) return { door: [x, y, b.z1], real: walk }; }
+      for (var z = b.z0; z <= b.z1; z++) { if (isDoorCell(b.x0, y, z)) return { door: [b.x0, y, z], real: walk }; if (isDoorCell(b.x1, y, z)) return { door: [b.x1, y, z], real: walk }; }
     }
     return { door: null, real: false };
   }
@@ -160,7 +161,7 @@ function registerBuildings71(world, cfg) {
   });
   return world;
 }
-  var CFG71 = { houses: true, landmarkBoxes: true, movableKinds: ['house', 'palazzo'], kindName: { house: '威尼斯民居', palazzo: '宫殿式住宅' }, floorH: 5 };
+  var CFG71 = { houses: true, landmarkBoxes: true, movableKinds: ['house', 'palazzo'], kindName: { house: '威尼斯民居', palazzo: '宫殿式住宅' }, floorH: 5, doorBlocks: true };
   function create(seed) { return registerBuildings71(create0(seed), CFG71); }   // world.buildings: b1, b2 ...
   /* 71 buildings end */
   function create0(seed) {
@@ -327,6 +328,10 @@ function registerBuildings71(world, cfg) {
       const top = BASE + floors * 5;
       const ph = RI(0, 3), ph2 = RI(0, 1);
       fillBox(x0, BASE, z0, x1, top - 1, z1, B.PLASTER, wallCol);
+      if (w >= 3 && d >= 3) {   // the ground floor is a room (wood floor, 4 high) behind the door blocks of the facade, so the house can be entered
+        fillBox(x0 + 1, BASE + 1, z0 + 1, x1 - 1, BASE + 4, z1 - 1, 0, 0);
+        fillBox(x0 + 1, BASE, z0 + 1, x1 - 1, BASE, z1 - 1, B.WOOD, pal(0.62, 0.46, 0.30));
+      }
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
         const onEdge = x === x0 || x === x1 || z === z0 || z === z1;
         if (!onEdge) continue;

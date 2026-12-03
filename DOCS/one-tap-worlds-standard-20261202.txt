@@ -262,3 +262,52 @@ Remaining gaps, honestly.
 
 7. Update 20261202 (closed bundles): lauterbrunnen and giethoorn are now 7/8 (S1 stays FAIL) through a hook patched into their bundles:
    see DOCS/one-tap-worlds-closed-20261202.txt, tools/myworld/patch_closed_worlds.py, tests/world-standard/closed.test.cjs.
+
+8. Runtime verification of the six worlds (task-six-worlds-santorini-standard FEAT-004, 20261202)
+
+Smoke test: tests/world-standard/smoke.test.cjs (part of node --test tests/world-standard/*.cjs, about 15 minutes on software GL).
+  Skipped when playwright-core (PLAYWRIGHT=, a local install, or the global @playwright/mcp copy) or Chrome is not found; SMOKE=0 skips it,
+  SMOKE_WORLDS=bibury,venice runs only those. Chrome args --use-gl=angle --no-sandbox --crash-dumps-dir=<temp HOME>; served by tools/visual-engine/serve.cjs.
+  For each world, in iPhoneDuo.html: open Santorini, ≡ console, 一键世界 picker, press the world's button (as a person does), then
+    enter a building: engine worlds: stand before the door, the 🚪 prompt must name the building, 开门互动 (the engine's interact) must open the door,
+      then Walk in forward until the player stands inside the building's box; closed bundles: the registry's enter(id), then the player is inside the box;
+    edit: move the building one block, the record is in localStorage (minest.world.<id>.bld.v1), undo gives the old place, redo the new one;
+    tour: MinestWorldTour.start() is accepted, then stopped;
+    heap (performance.memory) and frame time over a few frames;
+    reload the page, open the world again from the picker: the moved building is where it was left (autosave), then reset.
+  Santorini: the first entry of the series and of the picker is still Santorini (global MinestOia), MinestOia.open and __oiaBind are unchanged.
+
+Defects the smoke found, fixed here
+  - Hallstatt: 开门互动 did nothing. The console sends KeyE when the engine has no interact(); in Hallstatt KeyE cycles the held block (its door key is R).
+    hallstatt/hallstatt-world/app.js now gives window.__voxel interact (tryInteract(true)), the same as Bibury and Neuschwanstein.
+  - Venice: no building could be entered (0 of 214). Houses were solid boxes (fillBox) and the door blocks of the facade were solid.
+    venice-world/world.js: the ground floor of every house of 3x3 or more is a room (wood floor, 4 high); venice-world/app.js: the player's collision
+    lets a door block through (a doorway); the registry option doorBlocks (tools/myworld/voxel-shell/registry.js, set for venice in
+    build_world_shells.py) makes a building with a door block in its walls enterable. Now 130 enterable. The generator draws no extra random numbers,
+    so the layout, the ids b1.. and saved edits stay the same. Pages regenerated (build_world_shells.py, patch_world_series.py, patch_venice.py, patch_hallstatt.py).
+
+Before / after (this task: start of task-six-worlds-santorini-standard -> now; node tools/world-standard/audit.cjs, static)
+  world            before                                      after
+  bibury           6/8 (S6 FAIL, S8 part)                      PASS x8                                  8/8
+  hallstatt        6/8 (S6 FAIL, S8 FAIL)                      PASS x8                                  8/8
+  venice           6/8 (S6 FAIL, S8 FAIL)                      PASS x8                                  8/8
+  neuschwanstein   6/8 (S6 FAIL, S8 part)                      PASS x8                                  8/8
+  giethoorn        2/8 (S2, S8)                                FAIL PASS PASS PASS PASS PASS PASS PASS  7/8 (S1: closed bundle, stays an iframe)
+  lauterbrunnen    2/8 (S2, S8)                                FAIL PASS PASS PASS PASS PASS PASS PASS  7/8 (S1: closed bundle, stays an iframe)
+
+Per-world report (headless Chrome, software GL; frame times are NOT representative of a phone or a GPU, they show only that frames are drawn)
+  world           buildings  enterable  editable  entered (how)                                   edit+undo/redo  autosave reload  tour  heap MB  frame ms
+  bibury          19         19         6         织工小屋 · 10 号 (door opened, walked in)        ok              ok               ok    220      257
+  hallstatt       36         36         35        基督新教教堂 (door opened, walked in)            ok              ok               ok    217      238
+  venice          214        130        206       威尼斯民居 (doorway, walked in)                  ok              ok               ok    220      284
+  neuschwanstein  4          1          0         宫殿主楼 Palas (door opened, walked in)          landmarks only  n/a              ok    240      376
+  giethoorn       10         10         10        驼峰高低脊芦苇农舍 (bundle enter)                ok              ok               ok    242      246
+  lauterbrunnen   95         2          95        劳特布龙嫩礼拜堂 (bundle enter)                  ok              ok               ok    338      299
+  All six load offline. No page error from the shell (MinestWorld*, MinestClosed, MinestVoxelNative, __mnHook).
+
+Not done / limits
+  - Neuschwanstein: the castle's four parts (Palas, Knights' House, Bower, Gatehouse) are registered as landmarks; the editor refuses to move them
+    ("是地标") because they are one castle on a terrace. Registering Hohenschwangau as a movable building was tried: every one-block move is refused
+    (the hill and the forest around it are steeper than the editor's 3-block rule), so it was left out.
+  - Venice: only the ground floor of a house is a room; upper floors stay solid. Landmark buildings are not enterable.
+  - Not checked: a real phone, touch input, the 陈列 board cards in the smoke (covered by the node tests), the tour's camera path end to end.
