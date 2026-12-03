@@ -33,12 +33,88 @@
   const camera = new THREE.PerspectiveCamera(68, 1, 0.04, 60); camera.rotation.order = 'YXZ'; scene.add(camera);
   function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   window.addEventListener('resize', resize); resize();
-  scene.add(new THREE.HemisphereLight(0xffe9cc, 0x3b2a1c, 0.7));
-  const sun = new THREE.DirectionalLight(0xdbe6ff, 1.0);   // daylight through the north window
+  /* Visual v2: a moody room. Little ambient, a cool north-sky key through the window, warm lamps carry the rest
+     (scene.js). A baked "dark panelled room with lamps and one bright window" gives brass, leather and wax real reflections. */
+  (function envMap() {
+    const es = new THREE.Scene();
+    const room = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 6.4), new THREE.MeshBasicMaterial({ color: 0x24170e, side: THREE.BackSide })); room.position.y = 2; es.add(room);
+    const win = new THREE.MeshBasicMaterial({ color: 0xcfe0ff }); win.color.multiplyScalar(6);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.0), win); w.position.set(0, 2, -3.15); es.add(w);
+    const lamp = new THREE.MeshBasicMaterial({ color: 0xffc27a }); lamp.color.multiplyScalar(5);
+    for (const [x, y, z] of [[0, 3.1, 0], [-3.2, 1.6, 2.7], [-0.6, 1.2, -1.8]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), lamp); b.position.set(x, y, z); es.add(b); }
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.03).texture; pm.dispose();
+  })();
+  scene.add(new THREE.HemisphereLight(0xffe0b8, 0x2a1a10, 0.2));
+  const sun = new THREE.DirectionalLight(0xc6d6ff, 2.6);   // cool north-sky daylight through the north window
   sun.position.set(-1.5, 5.2, -8); sun.target.position.set(0, 0.5, -0.5);
   sun.castShadow = renderer.shadowMap.enabled;
   if (sun.castShadow) { sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 1, far: 20 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; }
   scene.add(sun, sun.target);
+  /* ================= Visual v2: desktop HDR grade pass =================
+   * Scene -> half-float target (MSAA on WebGL2), soft bloom at 1/4 size, then ONE full-screen pass that does
+   * ACES filmic (same fit as three's), white balance, saturation, split toning, contrast, vignette, dither and sRGB.
+   * Phones and ?q=low never build it: they keep the plain renderer path (ACES + sRGB in the renderer). */
+  function makeGrade(renderer, cfg) {
+    const ext = renderer.extensions;
+    if (!renderer.capabilities.isWebGL2 || !ext.has('EXT_color_buffer_float')) return null;
+    const RT = THREE.WebGLMultisampleRenderTarget || THREE.WebGLRenderTarget;
+    const LIN = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    const main = new RT(4, 4, Object.assign({ depthBuffer: true }, LIN)); if (main.samples !== undefined) main.samples = 4;
+    const ba = new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, LIN)), bb = ba.clone();
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene();
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
+    const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const mk = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false });
+    const bright = mk('uniform sampler2D t; uniform float th; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = 0.25 * (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv - vec2(px.x, -px.y)).rgb); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * clamp((l - th) / (l + 0.0001), 0.0, 1.0), 1.0); }',
+      { t: { value: null }, th: { value: cfg.threshold }, px: { value: new THREE.Vector2() } });
+    const blur = mk('uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 s = texture2D(t, vUv).rgb * 0.227;' +
+      ' s += (texture2D(t, vUv + d * 1.3846).rgb + texture2D(t, vUv - d * 1.3846).rgb) * 0.3162; s += (texture2D(t, vUv + d * 3.2308).rgb + texture2D(t, vUv - d * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(s, 1.0); }',
+      { t: { value: null }, d: { value: new THREE.Vector2() } });
+    const comp = mk([
+      'uniform sampler2D t, bl; uniform float exposure, bloom, sat, contrast, vig; uniform vec3 wb, lift, gain; varying vec2 vUv;',
+      'vec3 fit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }',
+      'vec3 aces(vec3 c){ const mat3 I = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));',
+      '  const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327), vec3(-0.53108,1.10813,-0.07276), vec3(-0.07367,-0.00605,1.07602));',
+      '  return clamp(O * fit(I * (c * exposure / 0.6)), 0.0, 1.0); }',
+      'vec3 toS(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)); }',
+      'void main(){',
+      '  vec3 c = texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * bloom;',
+      '  c = toS(aces(c * wb));',
+      '  float L = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+      '  c = mix(vec3(L), c, sat);',
+      '  c = c * gain + lift * (1.0 - c) * (1.0 - L);',
+      '  c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);',
+      '  vec2 q = (vUv - 0.5) * vec2(1.0, 0.82); c *= 1.0 - vig * smoothstep(0.18, 0.62, dot(q, q) * 2.0);',
+      '  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;',
+      '  gl_FragColor = vec4(c, 1.0); }'].join('\n'),
+      { t: { value: null }, bl: { value: null }, exposure: { value: cfg.exposure }, bloom: { value: cfg.bloom }, sat: { value: cfg.sat }, contrast: { value: cfg.contrast },
+        vig: { value: cfg.vig }, wb: { value: new THREE.Vector3().fromArray(cfg.wb) }, lift: { value: new THREE.Vector3().fromArray(cfg.lift) }, gain: { value: new THREE.Vector3().fromArray(cfg.gain) } });
+    const sz = new THREE.Vector2(); let W = 0, H = 0;
+    function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(sc, cam); }
+    renderer.toneMapping = THREE.NoToneMapping;   // ACES is done in comp
+    renderer.info.autoReset = false;
+    return {
+      cfg: comp.uniforms,
+      render(scene, camera) {
+        renderer.info.reset();
+        renderer.getDrawingBufferSize(sz);
+        if (sz.x !== W || sz.y !== H) { W = sz.x; H = sz.y; main.setSize(W, H); ba.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); bb.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); }
+        renderer.setRenderTarget(main); renderer.render(scene, camera);
+        bright.uniforms.t.value = main.texture; bright.uniforms.px.value.set(1.5 / W, 1.5 / H); pass(bright, ba);
+        const w4 = Math.max(1, W >> 2), h4 = Math.max(1, H >> 2);
+        for (const r of [1, 2.5]) {
+          blur.uniforms.t.value = ba.texture; blur.uniforms.d.value.set(r / w4, 0); pass(blur, bb);
+          blur.uniforms.t.value = bb.texture; blur.uniforms.d.value.set(0, r / h4); pass(blur, ba);
+        }
+        comp.uniforms.t.value = main.texture; comp.uniforms.bl.value = ba.texture; pass(comp, null);
+      }
+    };
+  }
+  const grade = (isTouch || qs.get('q') === 'low') ? null : makeGrade(renderer, {
+    exposure: 1.3, bloom: 0.7, threshold: 0.9, sat: 0.96, contrast: 1.1, vig: 0.5,
+    wb: [1.05, 1.0, 0.9], lift: [0.03, 0.016, 0.004], gain: [1.0, 0.98, 0.93]
+  });
+  if (!grade) renderer.toneMappingExposure = 1.45;   // the low path has no bloom; lift it so the lamplit room still reads
 
   /* ================= state ================= */
   let world = null, built = null, colliders = [];
@@ -363,7 +439,7 @@
     updateCamera(dt); if (built && built.update) built.update(dt);
     S.hudT -= dt;
     if (S.hudT <= 0) { S.hudT = 0.2; const cp = camera.position, co = $('coords'); if (co) co.textContent = 'XYZ ' + cp.x.toFixed(1) + ' ' + cp.y.toFixed(1) + ' ' + cp.z.toFixed(1); const id = (S.mode !== 'tour') ? aimBook() : null; const am = $('aim'); if (am) { const m = id && built.books.meta(id); am.textContent = m ? '📕 ' + m.title + (m.author ? ' · ' + m.author : '') : ''; } }
-    renderer.render(scene, camera);
+    if (grade) grade.render(scene, camera); else renderer.render(scene, camera);
   }
 
   /* ================= boot ================= */

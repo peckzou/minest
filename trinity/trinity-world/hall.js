@@ -68,13 +68,13 @@
     const cx = hall.x, z0 = hall.z0, z1 = hall.z1, W = hall.W, Hh = hall.H, EAVE = hall.EAVE;
     const xw = cx - W / 2, xe = cx + W / 2;           // west / east inner faces
     const T = tex || {};
-    const std = (o) => new THREE.MeshStandardMaterial(o);
+    const std = (o) => { const m = new THREE.MeshStandardMaterial(o); if (m.color.convertSRGBToLinear) { if (typeof o.color === 'number') m.color.convertSRGBToLinear(); if (typeof o.emissive === 'number') m.emissive.convertSRGBToLinear(); } return m; };   // Visual v2: hex colours are sRGB
     const tStone = T.stone && T.stone(), tSlab = T.slab && T.slab();
     const mPlaster = std({ color: 0xece3cf, roughness: 0.95 });
-    const mFloor = std({ color: 0x6e5134, roughness: 0.6 });                      // oak board floor
+    const mFloor = std({ color: 0x7a5636, roughness: 0.38, envMapIntensity: 0.6 });  // oak board floor (Visual v2: waxed)
     const mDais = std({ color: 0x4e3a24, roughness: 0.6 });
-    const mOak = std({ color: 0x5a3e24, roughness: 0.5 });
-    const mOakD = std({ color: 0x432d19, roughness: 0.55 });
+    const mOak = std({ color: 0x6a4628, roughness: 0.45, envMapIntensity: 0.5 });
+    const mOakD = std({ color: 0x48301a, roughness: 0.5, envMapIntensity: 0.4 });
     const mGold = std({ color: 0xcaa43a, roughness: 0.35, metalness: 0.9 });
     const mStone = std({ color: 0xffffff, map: tStone, roughness: 0.9 });
     const mLinen = std({ color: 0xf1ead6, roughness: 0.9 });
@@ -123,7 +123,7 @@
       x.strokeStyle = '#d9d2bf'; x.lineWidth = 2; x.beginPath(); x.moveTo(32, 0); x.lineTo(32, 96); x.stroke(); for (const y of [32, 64]) { x.beginPath(); x.moveTo(0, y); x.lineTo(64, y); x.stroke(); }
       const t = new THREE.CanvasTexture(c); if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding; return t;
     })();
-    const mPane = std({ color: 0xffffff, map: paneMap, roughness: 0.2, metalness: 0.3, emissive: 0x222c38, emissiveMap: paneMap, emissiveIntensity: 0.5 });
+    const mPane = std({ color: 0xffffff, map: paneMap, roughness: 0.2, metalness: 0.3, emissive: 0xe4ecf6, emissiveMap: paneMap, emissiveIntensity: 1.8 });   // Visual v2: daylight glass
     const clerW = 1.5, clerH = 2.6, clerY = 5.6;
     const nc = 6;
     for (const [xf, nx] of [[xw, 1], [xe, -1]]) {
@@ -218,6 +218,20 @@
       const z = daisZ1 + 1.5 + i * 4.0;
       portrait(PORTRAITS[k++] || PORTRAITS[1], k, xw + 0.2, 4.9, z, Math.PI / 2, 1.3, 1.9); if (k >= PORTRAITS.length) k = 1;
       portrait(PORTRAITS[k++] || PORTRAITS[1], k, xe - 0.2, 4.9, z, -Math.PI / 2, 1.3, 1.9); if (k >= PORTRAITS.length) k = 1;
+    }
+
+    /* ---- Visual v2: brass table lamps with glowing silk shades down the long tables and on High Table (no extra lights:
+     *      the shades are emissive and bloom on desktop; two warm point lights in scene.js carry the pool of light) ---- */
+    {
+      const mShade = new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: new THREE.Color(0xffb35c).convertSRGBToLinear(), emissiveIntensity: 2.6, roughness: 0.8, side: THREE.DoubleSide });
+      const shades = [], stems = [];
+      const lamp = (x, y, z) => {
+        const st = new THREE.CylinderGeometry(0.018, 0.06, 0.42, 8); st.translate(x, y + 0.21, z); stems.push(st);
+        const sh = new THREE.CylinderGeometry(0.09, 0.16, 0.16, 12, 1, true); sh.translate(x, y + 0.46, z); shades.push(sh);
+      };
+      for (const x of [cx - 3.0, cx + 3.0]) for (let z = bodyZ0 + 1.2; z < bodyZ1 - 0.8; z += 2.6) lamp(x, 0.815, z);
+      for (const dx of [-1.0, 0, 1.0]) lamp(cx + dx * 0.4, 0.815 + daisH, z0 + 1.7 + dx * 0.9);
+      add(mGold, mergeGeoms(stems)); add(mShade, mergeGeoms(shades));
     }
 
     flush();

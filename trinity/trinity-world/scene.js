@@ -71,11 +71,11 @@
 
     /* ---------- materials ---------- */
     const T = tex || {};
-    const std = (o) => new THREE.MeshStandardMaterial(o);
+    const std = (o) => { const m = new THREE.MeshStandardMaterial(o); if (m.color.convertSRGBToLinear) { if (typeof o.color === 'number') m.color.convertSRGBToLinear(); if (typeof o.emissive === 'number') m.emissive.convertSRGBToLinear(); } return m; };   // Visual v2: hex colours are sRGB
     const tStone = T.stone && T.stone(), tGrass = T.grass && T.grass(), tSlab = T.slab && T.slab(), tSlate = T.slate && T.slate(), tRoad = T.road && T.road();
     const mStone = std({ color: 0xffffff, map: tStone, roughness: 0.92, envMapIntensity: 0.35 });
     const mRoof = std({ color: 0xffffff, map: tSlate, roughness: 0.75, envMapIntensity: 0.4 });
-    const mGrass = std({ color: 0xffffff, map: tGrass, roughness: 1.0, envMapIntensity: 0.2 });
+    const mGrass = std({ color: 0xd2d6b4, map: tGrass, roughness: 1.0, envMapIntensity: 0.2 });   // Visual v2: a warmer, less acid lawn
     const mSlab = std({ color: 0xffffff, map: tSlab, roughness: 0.9, envMapIntensity: 0.3 });
     const mRoad = std({ color: 0xffffff, map: tRoad, roughness: 0.95, envMapIntensity: 0.15 });
     const mGround = std({ color: 0x8c9a7a, roughness: 1.0, envMapIntensity: 0.1 });
@@ -300,9 +300,9 @@
     if (hallBuilt) {
       group.add(hallBuilt.group); for (const c of hallBuilt.colliders) colliders.push(c);
       // a soft warm fill inside the enclosed hall so the panelling and portraits read in daytime
-      const f1 = new THREE.PointLight(0xfff0d8, 0.5, 34, 1.6); f1.position.set(hall.x, 6, hall.z0 + 6); group.add(f1);
-      const f2 = new THREE.PointLight(0xfff0d8, 0.45, 34, 1.6); f2.position.set(hall.x, 6, hall.z1 - 8); group.add(f2);
-      const fh = new THREE.HemisphereLight(0xffe9c8, 0x3a2c1e, 0.35); fh.position.set(hall.x, 8, (hall.z0 + hall.z1) / 2); group.add(fh);
+      // Visual v2: lamplight, not daylight: two warm low pools over the tables (the old global HemisphereLight is gone; app.js grades per room)
+      const f1 = new THREE.PointLight(0xffb870, 1.5, 22, 1.5); f1.position.set(hall.x, 3.2, hall.z0 + 7); group.add(f1);
+      const f2 = new THREE.PointLight(0xffb870, 1.3, 22, 1.5); f2.position.set(hall.x, 3.2, hall.z1 - 12); group.add(f2);
     }
 
     /* ================= fountain (octagonal conduit) ================= */
@@ -376,7 +376,7 @@
       books.mesh = wrenB.books; books.count = wrenB.bookCount; books.ids = wrenB.bookIds; books.meta = wrenB.bookMeta.map((m) => Object.assign({ case: 'Wren', wing: 'Wren' }, m));
       books.ids.forEach((id, i) => { books.index[id] = i; });
       const tmp = new THREE.Color();
-      books.setCollected = (i, on) => { const m = books.mesh; if (!m.instanceColor) return; m.setColorAt(i, on ? tmp.setHex(0xe0b040) : tmp.setHex(wrenB.bookPalette[i])); m.instanceColor.needsUpdate = true; };
+      books.setCollected = (i, on) => { const m = books.mesh; if (!m.instanceColor) return; m.setColorAt(i, (on ? tmp.setHex(0xe0b040) : tmp.setHex(wrenB.bookPalette[i])).convertSRGBToLinear()); m.instanceColor.needsUpdate = true; };
     }
     return { group, colliders, books, life: lifeBuilt && lifeBuilt.life, cases: [], sculptures: [], windows: wins.length, frescoes: 0, doorLeaves: {}, update() {}, merlons: merlons.length };
   }

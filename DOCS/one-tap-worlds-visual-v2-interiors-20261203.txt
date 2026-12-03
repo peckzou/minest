@@ -1,0 +1,58 @@
+One-Tap worlds, Visual v2: the interiors (Admont, Trinity, the English study) - 2026-12-03
+Branch visual-v2/interiors. Sources only; no generated pages committed.
+
+Shared (each world's app.js)
+- makeGrade(): a small self-contained HDR pass, desktop only. Scene -> HalfFloat target (MSAA on WebGL2), bloom at
+  1/4 size (4-tap bright pass + 2 separable blur iterations), then one full-screen pass: ACES, white balance, saturation,
+  lift/gain, contrast, vignette, dither, sRGB. renderer.toneMapping is NoToneMapping only while the pass is in use.
+  Built only when !isTouch, q != low, WebGL2 + EXT_color_buffer_float; otherwise the old renderer path (ACES + sRGB
+  output) runs unchanged. Render call: `if (grade) grade.render(scene, camera); else renderer.render(scene, camera);`
+- A PMREM env map baked once from a small procedural room (bright windows / lamps on a dark or stone shell) for cheap
+  reflections on gilt, brass, marble, polished wood.
+- Hand-picked hex colours converted sRGB -> linear (Admont lin(), Trinity std() wrapper, book instance colours) so
+  they no longer wash out under ACES.
+
+Admont
+- Light: hemi 0.45 -> 0.12, sun 0xffdcae 4.6 (warm low morning key), cool fill, dome PointLight 1.1, floor->vault bounce
+  hemi 0.08; envMapIntensity lowered so the hall is not a flat beige wash.
+- Glass and day panels emissive above 1 (bloom on desktop). Light shafts 0.022 -> 0.07 / 0.006 at the floor; on the
+  low / phone path scaled x0.35 (no grade there, the stacked shafts clipped to white).
+- Floor aoMap canvas: contact darkening along the bookcase feet, blobs under sculptures and seats.
+- Gilt 0xfff0c8 roughness 0.22. Frescoes repainted (cloud undersides, warmer sky, glaze, dark rim). Floor tiles deeper.
+
+Trinity
+- Removed the global HemisphereLights in wren.js and hall.js (they flattened every room). Per-room grade
+  (ROOM out / wren / hall: hemi colours and strength, exposure, white balance, lift, saturation, sun multiplier) blended
+  by roomAt(camera) in updateRoom().
+- Camera-following gradient sky dome with sun disc/halo; sun offset (34,22,5) so it runs between the Wren presses;
+  in the Wren the sun is x2.4 and the fill 0.16 so the window light reads.
+- Wren: long walls rebuilt as sill strip + head strip + piers between the 13 openings per side (same single collider
+  per wall); outer skin and window surround slabs do not cast. Marble repeat fixed (diamonds were stretched), grain,
+  veins, grout. Cornice: two gilt strips instead of one slab across the room. Oak presses darker and glossier.
+- Great Hall: lamplight point lights 0xffb870 (1.5 / 1.3) low over the tables, emissive brass table lamps (no extra lights).
+- Lawn 0xd2d6b4 (less acid), outdoor exposure 0.88.
+
+Study
+- hemi 0.7 -> 0.2, cool north sun 0xc6d6ff 2.6, dark env with a bright window and lamp spheres.
+- Grade: exposure 1.3, bloom 0.7 (threshold 0.9), vignette 0.5. Low path: toneMappingExposure 1.45.
+- Glossier wood and leather, brass metalness 1.0, lamp shades emissive 2.2, bulbs x6, window x2.6.
+- Lamps re-balanced: chandelier 0.75, desk lamp 1.7, reading lamp 1.6 (warm pools).
+- Window light shaft: three nested additive shells so the edges fall off softly (one mesh).
+
+Perf (draw calls / rendered tris, measured in headless Chrome)
+                 before            after desktop        after ?q=low
+  admont         30 / 272k         52 / 541k (shadows)  30 / 272k
+  trinity        155 / 115k        207 / 198k (shadows) 159 / 118k
+  study          25 / 54k          49 / 66k (shadows)   26 / 54k
+  Desktop extra = shadow pass + the grade's 6 full-screen passes. Phone / low path: +0 / +4 / +1 draw calls.
+
+Checks: node tools/world-standard/audit.cjs --check exit 0 (admont/trinity/study 8/8);
+SMOKE=0 node --test tests/world-standard/*.cjs 165 pass, 0 fail, 1 skip; build_world_shells.py and
+patch_{admont,trinity,study}.py --all ran clean (pages reverted); interior-hud.js mounted and drew on all three worlds,
+desktop and ?q=low, no page errors.
+
+Screenshots: .kiro/artifacts/visual-v2/{admont-hall,admont-rotunda,admont-wall,trinity-court,trinity-wren,trinity-hall,
+study-room,study-corner,study-desk}-{before,after}.png and {admont-hall,trinity-court,study-room}-low.png.
+
+Not done: the Wren sun pools on the marble are visible but soft (the presses reach the window sills, so most of the
+light lands in the bays). Wren walls are still bright cream; a stronger grade there would darken the oak too.
