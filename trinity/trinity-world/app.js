@@ -66,7 +66,7 @@
   })();
   const hemi = new THREE.HemisphereLight(0xc4d8f2, 0x7c7a52, 0.55);   // sky over a grass court
   scene.add(hemi);
-  const SUN_OFF = new THREE.Vector3(34, 22, 5);   // ~32 deg high, from the east over Trinity Street: it also runs between the Wren presses
+  const SUN_OFF = new THREE.Vector3(32, 28, -14);   // ~39 deg high, from the east-south-east over Trinity Street; Visual v2 r2: the slant sends diagonal window pools down the Wren walk
   const sun = new THREE.DirectionalLight(0xffd7a4, 3.0);
   sun.position.set(18, 30, 24);
   sun.castShadow = renderer.shadowMap.enabled;
@@ -167,12 +167,12 @@
   });
   // per-room light: outdoors / Wren Library / Great Hall. Hemisphere, exposure and grade ease toward the room you stand in.
   const ROOM = {
-    out: { hs: 0xc4d8f2, hg: 0x7c7a52, hi: 0.5, ex: 0.88, su: 1.0, wb: [1.03, 1.0, 0.95], lift: [0.0, 0.01, 0.025], sat: 1.06 },
-    wren: { hs: 0xf0e6d2, hg: 0x5a4632, hi: 0.16, ex: 1.05, su: 2.4, wb: [1.02, 1.0, 0.96], lift: [0.02, 0.012, 0.0], sat: 1.04 },
-    hall: { hs: 0xffd9a8, hg: 0x2e2014, hi: 0.16, ex: 1.25, su: 1.0, wb: [1.08, 1.0, 0.86], lift: [0.035, 0.018, 0.0], sat: 1.08 }
+    out: { hs: 0xc4d8f2, hg: 0x7c7a52, hi: 0.42, fi: 0.3, ex: 0.82, su: 1.05, wb: [1.04, 1.0, 0.93], lift: [0.0, 0.012, 0.03], sat: 1.0 },
+    wren: { hs: 0xf0e6d2, hg: 0x5a4632, hi: 0.07, fi: 0.04, ex: 0.92, su: 3.8, wb: [1.02, 1.0, 0.96], lift: [0.02, 0.012, 0.0], sat: 1.04 },
+    hall: { hs: 0xffd9a8, hg: 0x2e2014, hi: 0.16, fi: 0.35, ex: 1.25, su: 1.0, wb: [1.08, 1.0, 0.86], lift: [0.035, 0.018, 0.0], sat: 1.08 }
   };
-  const _hs = new THREE.Color(), _hg = new THREE.Color();
-  const room = { hi: 0.5, ex: 0.88, su: 1.0, sat: 1.06, wb: [1.03, 1.0, 0.95], lift: [0.0, 0.01, 0.025] };
+  const _hs = new THREE.Color(), _hg = new THREE.Color(), _fwd = new THREE.Vector3();
+  const room = { hi: 0.5, fi: 0.35, ex: 0.88, su: 1.0, sat: 1.06, wb: [1.03, 1.0, 0.95], lift: [0.0, 0.01, 0.025] };
   function roomAt(p) {
     if (!world) return 'out';
     const L = world.wren, H = world.hall;
@@ -182,9 +182,9 @@
   }
   function updateRoom(dt, snap) {
     const R = ROOM[roomAt(camera.position)], k = snap ? 1 : 1 - Math.exp(-dt * 3);
-    room.hi += (R.hi - room.hi) * k; room.ex += (R.ex - room.ex) * k; room.sat += (R.sat - room.sat) * k; room.su += (R.su - room.su) * k;
+    room.hi += (R.hi - room.hi) * k; room.fi += (R.fi - room.fi) * k; room.ex += (R.ex - room.ex) * k; room.sat += (R.sat - room.sat) * k; room.su += (R.su - room.su) * k;
     for (let i = 0; i < 3; i++) { room.wb[i] += (R.wb[i] - room.wb[i]) * k; room.lift[i] += (R.lift[i] - room.lift[i]) * k; }
-    hemi.intensity = room.hi; sun.intensity = 3.0 * room.su;   // Visual v2: in the Wren the sun is pushed so the pools through the side windows read against the dimmer fill
+    hemi.intensity = room.hi; fill.intensity = room.fi; sun.intensity = 3.0 * room.su;   // Visual v2: in the Wren the sun is pushed so the pools through the side windows read against the dimmer fill
      hemi.color.lerp(_hs.setHex(R.hs), k); hemi.groundColor.lerp(_hg.setHex(R.hg), k);
     if (grade) { const u = grade.cfg; u.exposure.value = room.ex; u.sat.value = room.sat; u.wb.value.fromArray(room.wb); u.lift.value.fromArray(room.lift); }
     else renderer.toneMappingExposure = 0.9 * room.ex;
@@ -521,10 +521,16 @@
     updateCamera(dt);
     if (built && built.update) built.update(dt);
     if (life && life.ui) life.ui.update(dt);
-    sun.target.position.set(camera.position.x, 0, camera.position.z);
-    sun.position.copy(camera.position).setY(0).add(SUN_OFF);
+    // Visual v2 r2: inside the Wren the shadow box shrinks to the room and runs ahead of the view, so the window pools are crisp
+    const inWren = sun.castShadow && roomAt(camera.position) === 'wren', SHW = inWren ? 24 : 70;
+    if (sun.castShadow && sun.shadow.camera.right !== SHW) { const c = sun.shadow.camera; c.left = c.bottom = -SHW; c.right = c.top = SHW; c.updateProjectionMatrix(); }
+    camera.getWorldDirection(_fwd); _fwd.y = 0; if (_fwd.lengthSq() > 1e-6) _fwd.normalize();
+    sun.target.position.set(camera.position.x, inWren ? world.wren.floorY : 0, camera.position.z); if (inWren) sun.target.position.addScaledVector(_fwd, 12);
+    sun.position.copy(sun.target.position).add(SUN_OFF);
     sun.target.updateMatrixWorld();
     sky.position.copy(camera.position);
+    // Visual v2 r2: the Wren books (~14k instances, double-faced presses + wall shelves) are drawn only near the library
+    if (built && built.books && built.books.mesh) { const L = world.wren, cp = camera.position; built.books.mesh.visible = cp.y > L.floorY - 3 && Math.abs(cp.x - L.x) < L.W / 2 + 2 && cp.z > L.z0 - 9 && cp.z < L.z1 + 2; }
     updateRoom(dt);
     S.hudT -= dt;
     if (S.hudT <= 0) {
@@ -547,8 +553,9 @@
 
       setLoad('浇筑大理石地板与白金墙…', 0.3); await nextFrame();
       setLoad('砌筑大庭院 · 大门 · 礼拜堂 · 大礼堂…', 0.45); await nextFrame();
-      built = TrinityScene.build(world, THREE, window.TrinityTex, { q: Q, base: window.__trBase || '' });
+      built = TrinityScene.build(world, THREE, window.TrinityTex, { q: Q, base: window.__trBase || '', sunOff: SUN_OFF.toArray() });
       scene.add(built.group);
+      { const sh = built.group.getObjectByName('wrenShafts'); if (sh) sh.visible = !!grade; }   // Visual v2 r2: Wren light shafts, desktop grade path only
       colliders = built.colliders;
       loadBooks(); wireBar();
       life = built.life || null;

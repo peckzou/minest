@@ -70,11 +70,26 @@
     const T = tex || {};
     const std = (o) => { const m = new THREE.MeshStandardMaterial(o); if (m.color.convertSRGBToLinear) { if (typeof o.color === 'number') m.color.convertSRGBToLinear(); if (typeof o.emissive === 'number') m.emissive.convertSRGBToLinear(); } return m; };   // Visual v2: hex colours are sRGB
     const tStone = T.stone && T.stone(), tSlab = T.slab && T.slab();
-    const mPlaster = std({ color: 0xece3cf, roughness: 0.95 });
-    const mFloor = std({ color: 0x7a5636, roughness: 0.38, envMapIntensity: 0.6 });  // oak board floor (Visual v2: waxed)
+    // Visual v2 r2: warm limewash that falls off into the roof; oak with grain; boards with joints (the flat floor showed one big specular blob)
+    const mPlaster = std({ color: 0xd9c9aa, roughness: 0.95, envMapIntensity: 0.3 });
+    mPlaster.onBeforeCompile = (sh) => {
+      sh.uniforms.hTop = { value: EAVE + 0.3 };
+      sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+      sh.fragmentShader = 'uniform float hTop; varying float vWY;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.rgb *= mix(1.0, 0.45, smoothstep(0.45, 1.0, vWY / hTop));');
+    };
+    mPlaster.customProgramCacheKey = () => 'hallPlaster';
+    const grain = (base, rep, boards) => { if (typeof document === 'undefined') return null;
+      const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 128, 256);
+      let r = 7; const rn = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+      for (let i = 0; i < 120; i++) { x.fillStyle = 'rgba(' + (rn() < 0.65 ? '40,22,10,' : '200,150,96,') + (0.06 + rn() * 0.16) + ')'; x.fillRect(rn() * 128, 0, 0.5 + rn() * 2, 256); }
+      if (boards) { for (let b = 0; b < 4; b++) { x.fillStyle = 'rgba(0,0,0,' + (0.05 + rn() * 0.12) + ')'; x.fillRect(b * 32, 0, 32, 256); x.fillStyle = 'rgba(20,10,4,0.75)'; x.fillRect(b * 32, 0, 1.5, 256); x.fillRect(b * 32, (rn() * 256) | 0, 32, 1.5); } }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.anisotropy = 8; if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding; return t; };
+    const mFloor = std({ color: 0xffffff, map: grain('#6e4a2c', [W / 0.8, (z1 - z0) / 4], true), roughness: 0.55, envMapIntensity: 0.25 });  // oak board floor
     const mDais = std({ color: 0x4e3a24, roughness: 0.6 });
-    const mOak = std({ color: 0x6a4628, roughness: 0.45, envMapIntensity: 0.5 });
-    const mOakD = std({ color: 0x48301a, roughness: 0.5, envMapIntensity: 0.4 });
+    const tOak = grain('#c08a56', [1, 1], false);
+    const mOak = std({ color: 0x7a5232, map: tOak, roughness: 0.5, envMapIntensity: 0.3 });
+    const mOakD = std({ color: 0x5a3a20, map: tOak, roughness: 0.55, envMapIntensity: 0.25 });
     const mGold = std({ color: 0xcaa43a, roughness: 0.35, metalness: 0.9 });
     const mStone = std({ color: 0xffffff, map: tStone, roughness: 0.9 });
     const mLinen = std({ color: 0xf1ead6, roughness: 0.9 });
