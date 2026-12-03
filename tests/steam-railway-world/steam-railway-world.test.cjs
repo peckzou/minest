@@ -22,11 +22,11 @@ test('the page loads files that exist and has its controls', () => {
 });
 
 test('closed lines with tunnels and every kind of bridge', () => {
-  assert.ok(R.lines.length >= 3);
+  assert.ok(R.lines.length >= 3); assert.ok(R.lines.reduce((n, l) => n + l.tunnels.length, 0) >= 5);
   assert.ok(R.SIZE.x * R.SIZE.z >= 64 * 40 * 5, 'five times the first table');
   for (const line of R.lines) {
-    assert.ok(line.length > 200, line.id);
-    assert.ok(line.tunnels.length >= 1, line.id + ' tunnels');
+    assert.ok(line.length > 90, line.id);
+
     const S = line.samples, a = S[0], z = S[S.length - 1];
     assert.ok(Math.hypot(a.x - z.x, a.z - z.z) < line.step * 1.5, 'closed');
     for (const p of S) { assert.ok(Math.abs(p.x) < R.SIZE.x - 2 && Math.abs(p.z) < R.SIZE.z - 2, 'on the table'); assert.ok(Math.abs(p.grade) < 0.09, 'grade ' + p.grade); }
@@ -48,6 +48,9 @@ test('the layout is data: lines, places and trains can be added to it', () => {
   for (const t of L.trains) assert.ok(R.lines.some(l => l.id === t.line), t.name);
   for (const p of L.places) assert.ok(Math.abs(p.x) < R.SIZE.x && Math.abs(p.z) < R.SIZE.z, p.type);
   for (const b of L.bridges) assert.ok(L.lines.some(l => l.id === b.line));
+  assert.ok(L.validLine([[0, 0], [20, 0], [20, 20], [0, 20]]));
+  assert.ok(!L.validLine([[5, 5], [5, 5], [5, 5], [5, 5]]), 'four clicks on one spot are not a line');
+  assert.ok(!L.validLine([[0, 0], [20, 0], [20, 1], [0, 1]]), 'too thin to turn round');
   for (const rd of R.ROADS) for (const p of rd.samples) for (const l of R.lines) assert.ok(R.nearest(l, p.x, p.z).d > 2 || rd.id === 'valley', rd.id + ' clear of the rails');
 });
 

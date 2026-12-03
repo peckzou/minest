@@ -215,13 +215,15 @@
     if (R.lines.some(l => R.nearest(l, x, z).d < r + 1.2)) return '离铁轨太近';
     if (R.reserved(x, z, 0.5)) return '这里已经有建筑';
     const p = { type, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, rot: rot === undefined ? Math.round(Math.random() * 62) / 10 : rot, r };
-    LAY.additions.places.push(p); R.RESERVED.push([p.x, p.z, r]); town.extras.place(p); return LAY.save() ? true : '已放下，但这个浏览器不让保存';
+    LAY.additions.places.push(p); LAY.additions.order.push('place'); R.RESERVED.push([p.x, p.z, r]); town.extras.place(p); return LAY.save() ? true : '已放下，但这个浏览器不让保存';
   }
   function addLine(pts) {
     if (!Array.isArray(pts) || pts.length < 4) return '至少要四个点才能连成环线';
+    pts = pts.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+    if (!LAY.validLine(pts)) return '点太挤了：相邻两点至少隔 3 米，整条线至少 8 米见方';
     if (pts.some(p => Math.abs(p[0]) > R.SIZE.x - 4 || Math.abs(p[1]) > R.SIZE.z - 4)) return '有的点太靠边';
     if (LAY.additions.lines.length >= 6) return '最多自建六条线';
-    LAY.additions.lines.push({ pts: pts.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) }); return LAY.save() ? true : '这个浏览器不让保存，新线留不下来';
+    LAY.additions.lines.push({ pts }); LAY.additions.order.push('line'); return LAY.save() ? true : '这个浏览器不让保存，新线留不下来';
   }
   function landPoint(e) { const b = canvas.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObject(land.land)[0]; return hit ? hit.point : null; }
   let downAt = null;
@@ -235,8 +237,8 @@
   document.querySelectorAll('#models button').forEach(b => b.addEventListener('click', () => { setTool(tool === b.dataset.model ? null : b.dataset.model); hint.textContent = tool ? '点沙盘上的空地放下「' + b.textContent + '」。' : '选一个模型，再点沙盘上的空地放下去。'; }));
   $('#lay').addEventListener('click', () => { if (tool === 'lay') { setTool(null); hint.textContent = '已取消铺轨。'; return; } setTool('lay'); laying = []; hint.textContent = '沿着想要的线路依次点几个点（至少四个），再点「连成环线」。山会自动开隧道，过河自动架桥。'; });
   $('#lay-done').addEventListener('click', () => { const r = addLine(laying || []); if (r === true) location.reload(); else hint.textContent = r + '。'; });
-  $('#undo').addEventListener('click', () => { const a = LAY.additions; if (!a.places.length && !a.lines.length) { hint.textContent = '还没有扩建过。'; return; } if (a.places.length) a.places.pop(); else a.lines.pop(); LAY.save(); location.reload(); });
-  $('#clear').addEventListener('click', () => { const a = LAY.additions; if (!a.places.length && !a.lines.length) { hint.textContent = '还没有扩建过。'; return; } a.places = []; a.lines = []; LAY.save(); location.reload(); });
+  $('#undo').addEventListener('click', () => { const a = LAY.additions; if (!a.places.length && !a.lines.length) { hint.textContent = '还没有扩建过。'; return; } let k = a.order.pop(); if (k === 'line' ? !a.lines.length : k === 'place' ? !a.places.length : true) k = a.lines.length && !a.places.length ? 'line' : 'place'; (k === 'line' ? a.lines : a.places).pop(); LAY.save(); location.reload(); });
+  $('#clear').addEventListener('click', () => { const a = LAY.additions; if (!a.places.length && !a.lines.length) { hint.textContent = '还没有扩建过。'; return; } a.places = []; a.lines = []; a.order = []; LAY.save(); location.reload(); });
   window.SteamRailWorld = { layout: LAY, models: R.models, registerModel: (name, fn) => { R.models[name] = fn; }, addModel, addLine, trains, control: (i, what, on) => Tr.control(trains[i], what, on), selectTrain };
   $('#light').addEventListener('click', () => setMood(order[(order.indexOf(mood) + 1) % 3]));
   $('#sound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) { ensureAudio(); if (audio && audio.state === 'suspended') audio.resume(); } $('#sound').textContent = soundOn ? '关闭声音' : '开启声音'; $('#sound').setAttribute('aria-pressed', String(soundOn)); });
