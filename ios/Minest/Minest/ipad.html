@@ -135921,6 +135921,7 @@ function svgSet(g, list) {   // redraw only what changed: a part with the same m
       place: function () { toast('这一件在 Spatial Home 或圣托里尼里摆放'); }, stash: function () {},
       onClose: function () { setTimeout(draw, 0); }
     };
+    window.MinestWorldPack = { open: function () { return packOpen(); }, isOpen: function () { return packIsOpen(); } };   // the Dock's 🎒
     function packOpen() {
       var BP = window.MinestBackpack; if (!BP || !BP.open) { toast('🎒 背包还没准备好'); return; }
       if (packIsOpen()) { BP.close(); return draw(); }

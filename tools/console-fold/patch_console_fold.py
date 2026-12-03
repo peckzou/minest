@@ -127,9 +127,25 @@ EDITS = [
 ]
 
 
+# the Dock's 🎒 in My World (tools/system-bar/system-bar.js, 2026-12-02) opens the same Backpack, with this island as its host
+PACK_OLD = "    function packOpen() {\n"
+PACK_NEW = ("    window.MinestWorldPack = { open: function () { return packOpen(); }, isOpen: function () { return packIsOpen(); } };   // the Dock's 🎒\n"
+            "    function packOpen() {\n")
+
+
+def expose(path, s):
+    if 'window.MinestWorldPack' in s or s.count(PACK_OLD) != 1:
+        return s
+    s = s.replace(PACK_OLD, PACK_NEW)
+    path.write_text(s, encoding='utf-8')
+    print(path.name, 'Backpack opener exposed for the Dock')
+    return s
+
+
 def patch(path):
     s = path.read_text(encoding='utf-8')
     if MARK in s:
+        expose(path, s)
         print(path.name, 'already patched'); return True
     bad = [(i, s.count(old)) for i, (old, _) in enumerate(EDITS) if s.count(old) != 1]
     if bad:
@@ -137,6 +153,7 @@ def patch(path):
     for old, new in EDITS:
         s = s.replace(old, new)
     path.write_text(s, encoding='utf-8')
+    expose(path, s)
     print(path.name, 'patched'); return True
 
 
