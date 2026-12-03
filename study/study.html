@@ -36,6 +36,9 @@
   #card.reading .x { font-size:17px; line-height:1.7; } #card .r { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
   button.b { background:#4a2e1b; color:var(--ink); border:1px solid var(--brass); border-radius:6px; padding:7px 12px; font:700 13px ui-serif,Georgia,"Songti SC",serif; cursor:pointer; pointer-events:auto; }
   #bAdd { position:absolute; right:14px; top:calc(12px + env(safe-area-inset-top)); pointer-events:auto; }
+  #bUndo, #bRedo { position:absolute; top:calc(54px + env(safe-area-inset-top)); pointer-events:auto; }
+  #bUndo { right:92px; } #bRedo { right:14px; }
+  #bUndo:disabled, #bRedo:disabled { opacity:.4; cursor:default; }
   #addp { position:fixed; left:50%; top:30%; transform:translateX(-50%); width:min(360px,90vw); padding:14px; z-index:30; display:none; pointer-events:auto; user-select:text; }
   #addp.show { display:block; } #addp input { width:100%; margin:6px 0; padding:8px; font:15px ui-serif,Georgia,"Songti SC",serif; background:#f2e6c9; color:#2a1a10; border:1px solid var(--brass); border-radius:4px; user-select:text; }
   #touch { display:none; } body.touch #touch { display:block; }
@@ -56,6 +59,7 @@
 <div id="hud">
   <div id="title" class="mc"><b>The Study</b><span id="modeLabel">导览模式</span><div id="coords"></div></div>
   <button id="bAdd" class="b" type="button">＋ 放一本书</button>
+  <button id="bUndo" class="b" type="button">↶ 撤销</button><button id="bRedo" class="b" type="button">↷ 重做</button>
   <div id="crosshair"></div><div id="aim" class="mc"></div>
   <div id="lockHint" class="panel mc">点击画面开始 · Esc 退出鼠标控制</div>
   <div id="toast" class="panel mc"></div>

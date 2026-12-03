@@ -294,12 +294,41 @@
     const hit = ray.intersectObject(built.books.mesh, false)[0];
     return hit && hit.instanceId != null ? hit.instanceId : -1;
   }
+  /* ---- undo / redo / reset / restore of the collection (what the user changes here). 60 steps, kept in memory; every step is saved the same way a
+     collect is (the island record when My World provides it). 重置 empties the shelf and keeps the old set for 恢复. */
+  const HIST = [], FUT = []; let STASH = null;
+  const snapIds = () => Array.from(collected).sort();
+  function setCollection(ids) {
+    const want = new Set(ids);
+    for (const id of Array.from(collected)) if (!want.has(id)) { const i = built.books.index[id]; collected.delete(id); if (i != null) built.books.setCollected(i, false); }
+    for (const id of want) if (!collected.has(id)) { const i = built.books.index[id]; if (i != null) { collected.add(id); built.books.setCollected(i, true); } }
+    saveBooks(); paintBar();
+  }
+  function remember() { HIST.push(snapIds()); if (HIST.length > 60) HIST.shift(); FUT.length = 0; }
+  function undoBooks() { if (!HIST.length) { toast('没有可撤销的操作'); return false; } FUT.push(snapIds()); setCollection(HIST.pop()); toast('↶ 已撤销 · 共 ' + collected.size + ' 本'); return true; }
+  function redoBooks() { if (!FUT.length) { toast('没有可重做的操作'); return false; } HIST.push(snapIds()); setCollection(FUT.pop()); toast('↷ 已重做 · 共 ' + collected.size + ' 本'); return true; }
+  function resetBooks() { if (!collected.size) { toast('书架已经是原始状态'); return false; } STASH = snapIds(); remember(); setCollection([]); toast('⟲ 已重置 · 点「恢复」找回之前的收藏'); return true; }
+  function restoreBooks() { if (!STASH) { toast('没有可恢复的收藏'); return false; } remember(); setCollection(STASH); STASH = null; toast('⤾ 已恢复 · 共 ' + collected.size + ' 本'); return true; }
+  function paintBar() {
+    const set = (id, off) => { const b = $(id); if (b) b.disabled = !!off; };
+    set('bkUndo', !HIST.length); set('bkRedo', !FUT.length); set('bkReset', !collected.size); set('bkRestore', !STASH);
+    const n = $('bkN'); if (n) n.textContent = collected.size + ' 本';
+  }
+  function wireBar() {
+    [['bkUndo', undoBooks], ['bkRedo', redoBooks], ['bkReset', resetBooks], ['bkRestore', restoreBooks]].forEach(([id, fn]) => { const b = $(id); if (b && !b.__bk) { b.__bk = 1; b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }); } });
+    paintBar();
+  }
+  window.addEventListener('keydown', (e) => {
+    if (inField(e) || !(e.ctrlKey || e.metaKey) || !built) return;
+    if (e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redoBooks(); else undoBooks(); } else if (e.code === 'KeyY') { e.preventDefault(); redoBooks(); }
+  });
   function collectBook(i, on) {
     const id = built.books.ids[i];
     if (on == null) on = !collected.has(id);
+    if (on !== collected.has(id)) remember();
     if (on) collected.add(id); else collected.delete(id);
     built.books.setCollected(i, on);
-    saveBooks();
+    saveBooks(); paintBar();
     const m = built.books.meta[i];
     toast(on ? '📕 已收藏 · ' + id + ' · 共 ' + collected.size + ' 本' : '📖 取消收藏 · ' + id);
     if (window.__admBook) window.__admBook({ id, on, case: m.case, wing: m.wing });
@@ -381,7 +410,7 @@
       built = AdmontScene.build(world, THREE, window.AdmontTex, { q: Q, base: window.__admBase || '' });
       scene.add(built.group);
       colliders = built.colliders;
-      loadBooks();
+      loadBooks(); wireBar();
 
       setLoad('整理书架 · 装订 ' + built.books.count + ' 本书…', 0.8); await nextFrame();
       initTour();
@@ -396,6 +425,7 @@
           collected: () => Array.from(collected),
           aim: () => { const i = aimBook(); return i >= 0 ? built.books.ids[i] : null; },
           collect: (id, on) => { const i = built.books.index[id]; return i == null ? null : collectBook(i, on); },
+          undo: undoBooks, redo: redoBooks, reset: resetBooks, restore: restoreBooks, canUndo: () => HIST.length, canRedo: () => FUT.length, hasStash: () => !!STASH,
           cases: built.cases.map((c) => ({ id: c.id, wing: c.wing, books: c.books.length }))
         },
         stats: function () {

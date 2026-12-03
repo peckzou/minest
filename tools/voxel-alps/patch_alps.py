@@ -8,7 +8,9 @@ are: this script only inserts, next to them, the same three things the Oia integ
      onto the doorstep; going ‹ out of the building does the same;
   3. in My World: 「一键阿尔卑斯木屋」 among the one-tap islands — the island becomes the valley (its terrain, a piece for each
      building, linked by p.alp, so rooms, displays and things stay with that building), 🚶 Walk in / 阅览 open the 3D valley.
-usage: python3 tools/patch_alps.py path/to/iPhoneDuo.html path/to/iPhoneDuo64.html"""
+usage: python3 tools/voxel-alps/patch_alps.py path/to/iPhoneDuo.html path/to/iPhoneDuo64.html   (a page without the Alps layer: builds it)
+       python3 tools/voxel-alps/patch_alps.py --all                                            (every page that has it: refreshes the engine sources, the
+       building editor, the runtime and the My World bridge in place; safe to run again, the second run changes nothing)"""
 import json
 import re
 import sys
@@ -17,8 +19,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ALP = next(p for p in [HERE.parent, HERE.parents[1]] if (p / 'alpine-world').is_dir())   # the folder with alpine.html and alpine-world/
 SRC = ALP / 'alpine-world'
-src_page = Path(sys.argv[1])
-out_page = Path(sys.argv[2])
+ROOT = HERE.parents[1]
+PAGES = ['iPhone53.8241.html', 'iphone.html', 'index.html', 'ipad.html', 'iPhoneDuo.html', 'iPhoneDuo72.html',
+         'ios/Minest/Minest/iphone.html', 'ios/Minest/Minest/iphone18.0.html', 'ios/Minest/Minest/ipad.html']   # the pages of tools/voxel-common/patch_lib.py FILES
+
 
 
 def must(s, a, b, n=1):
@@ -79,6 +83,16 @@ def css():
 #alp-root #alp-choose button small { display:block; font:600 11.5px/1.3 system-ui; opacity:.8; }
 #alp-root #alp-choose button.go { background:#3f8f3f; border-color:#9fe39f #2a5e2a #2a5e2a #9fe39f; }
 #alp-root #alp-choose button.x { display:inline-block; width:auto; padding:6px 10px; background:#444; }
+#alp-root #alp-bldbtn { left:calc(12px + env(safe-area-inset-left)); top:calc(56px + env(safe-area-inset-top)); }
+#alp-root #alp-bldbtn[hidden], #alp-root #alp-bldpane[hidden] { display:none; }
+#alp-root #alp-bldpane { left:calc(12px + env(safe-area-inset-left)); top:calc(100px + env(safe-area-inset-top)); width:min(320px,92vw); max-height:56vh; overflow:auto; cursor:default; font:600 13px/1.4 system-ui,sans-serif; }
+#alp-root #alp-bldpane h3 { margin:0 0 6px; font:900 15px/1.2 ui-monospace,monospace; }
+#alp-root #alp-bldpane p { margin:4px 0; }
+#alp-root #alp-bldpane .camera-actions { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+#alp-root #alp-bldpane button { padding:7px 9px; font:800 12.5px/1.2 system-ui,sans-serif; color:#fff; background:#2b3a55; border:2px solid; border-color:#5b6f96 #18233a #18233a #5b6f96; cursor:pointer; }
+#alp-root #alp-bldpane button:disabled { opacity:.4; cursor:default; }
+#alp-root #alp-bldpane .o71-places { display:flex; flex-wrap:wrap; gap:5px; }
+#alp-root #alp-bldpane .o71-places button.on { background:#3f8f3f; }
 .mn-alp-pill { position:fixed; z-index:2147483300; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:6px; align-items:center; background:rgba(18,24,36,.92); color:#fff; border:2px solid #3f8f3f; border-radius:999px; padding:6px 8px 6px 14px; font:700 13px system-ui,sans-serif; box-shadow:0 6px 20px #0007; }
 .mn-alp-pill[hidden] { display:none; }
 .mn-alp-pill span { max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -96,7 +110,8 @@ def markup():
     b = re.sub(r'\bid="([^"]+)"', r'id="alp-\1"', b)
     b = re.sub(r'\bfor="([^"]+)"', r'for="alp-\1"', b)
     return ('<button type="button" id="alp-back" class="alp-x">‹ My World</button><button type="button" id="alp-enter" class="alp-x" hidden></button>'
-            '<div id="alp-choose" class="alp-x" hidden></div>' + b.strip())
+            '<div id="alp-choose" class="alp-x" hidden></div>'
+            '<button type="button" id="alp-bldbtn" class="alp-x" hidden>🏠 建筑</button><div id="alp-bldpane" class="alp-x" hidden></div>' + b.strip())
 
 
 RUNTIME = r"""<script id="mn-alp-run">
@@ -106,7 +121,7 @@ RUNTIME = r"""<script id="mn-alp-run">
    At a building's door 🏠 asks: 剖面 Dollhouse (My World's building: rooms, Smart Room, then Room → Display → Item) or 🚪 进屋. */
 (function () {
   if (window.MinestAlps) return;
-  var root = null, started = false, amb = null, wxOff = null, H = null, near = null, enterBtn = null, choose = null, owner = null, applied = null, orig = {}, pendingAt = null, LINK = null, pill = null;
+  var root = null, started = false, amb = null, wxOff = null, H = null, near = null, enterBtn = null, choose = null, owner = null, applied = null, orig = {}, pendingAt = null, LINK = null, pill = null, BLD = null, bbtn = null, bpane = null;
   window.__alpOn = false; window.__alpEmbed = true;
   window.__alpL = function (t, type, fn, o) { t.addEventListener(type, function (e) { if (window.__alpOn) return fn.call(this, e); }, o); };
   function run(id) { var t = document.getElementById(id), s = document.createElement('script'); s.textContent = t ? t.textContent : ''; document.body.appendChild(s); }
@@ -123,10 +138,23 @@ RUNTIME = r"""<script id="mn-alp-run">
   function bName(b) { return (H && H.label && H.label(b.id)) || b.name || '木屋'; }
   setInterval(function () {   // the door you are standing at
     if (!window.__alpOn || !enterBtn) return; var sa = window.__alpine; if (!sa || !sa.player) return; var p = sa.player.pos, best = null, bd = 2.8;
-    (sa.world.buildings || []).forEach(function (b) { var d = Math.hypot(p.x - (b.door[0] + 0.5), p.z - (b.door[2] + 0.5)); if (d < bd && Math.abs(p.y - b.y) < 3) { bd = d; best = b; } });
+    (sa.world.buildings || []).forEach(function (b) { if (b.gone || !b.door) return; var d = Math.hypot(p.x - (b.door[0] + 0.5), p.z - (b.door[2] + 0.5)); if (d < bd && Math.abs(p.y - b.y) < 3) { bd = d; best = b; } });
     if (best !== near && choose) choose.hidden = true;
     near = best; var show = !!(best && sa.S.mode !== 'tour' && H); enterBtn.hidden = !show || !choose.hidden; if (show) { var t = '🏠 ' + bName(best); if (enterBtn.textContent !== t) enterBtn.textContent = t; }
   }, 250);
+  /* the whole-building editor (tools/myworld/voxel-shell/buildings.js, the one the engine worlds use): move, rotate, delete, restore on world.buildings,
+     undo / redo (60), reset the scene / restore the edits made before it, autosave in localStorage minest.world.alpchalet.bld.v1. It runs on its own
+     small window object (nothing leaks into My World's globals); the panel is the 🏠 建筑 button. */
+  function bindBld() {
+    if (BLD) return; var sa = window.__alpine, t = document.getElementById('mn-alp-bld'); if (!t || !sa || !sa.world || !sa.world.buildings) return;
+    var f = { THREE: window.THREE, __bldManual: true, parent: null }; try { f.localStorage = window.localStorage; } catch (e) {} f.window = f;
+    try { new Function('window', t.textContent)(f); } catch (e) { return; }
+    BLD = f.MinestWorldBld; if (!BLD) return;
+    BLD.bind({ world: sa.world, player: sa.player, scene: sa.scene, camera: sa.camera, markDirty: sa.markDirty, canvas: document.getElementById('alp-gl') }, 'alpchalet'); BLD.wire();
+    bbtn = root.querySelector('#alp-bldbtn'); bpane = root.querySelector('#alp-bldpane'); BLD.mount(bpane);
+    bbtn.hidden = false; bbtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); var on = bpane.hidden; bpane.hidden = !on; BLD.pickOn = on; if (!on) BLD.select(null); else { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (x) {} BLD.mount(bpane); } });
+    setInterval(function () { if (window.__alpOn && bpane && !bpane.hidden) BLD.mount(bpane); }, 700);   // keeps the nearby list current
+  }
   function openChooser() {
     var b = near, sa = window.__alpine; if (!b || !sa) return; var n = H && H.counts ? H.counts(b.id) : null, d = sa.world.doors.filter(function (q) { return q.x === b.door[0] && q.z === b.door[2]; })[0];
     choose.innerHTML = '<b class="t">🏠 ' + esc(bName(b)) + '</b><div class="n">' + (n && n.rooms ? n.rooms + ' 个房间 · ' + n.displays + ' 个展位 · ' + n.items + ' 件展品' : '还没有房间 · 第一次进去会按它的用途推荐房间') + '</div>' +
@@ -159,7 +187,7 @@ RUNTIME = r"""<script id="mn-alp-run">
     });
     ['pointerdown', 'touchstart', 'wheel', 'click', 'mousedown'].forEach(function (t) { root.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
     world(); run('mn-alp-src');
-    var tries = 0; (function ready() { var w = window.__alpine; if (w && w.S && w.player && document.getElementById('alp-loading').classList.contains('done')) { var d = new Date(); w.S.time = d.getHours() + d.getMinutes() / 60; placeAt(); return; } if (++tries < 400) setTimeout(ready, 150); })();
+    var tries = 0; (function ready() { var w = window.__alpine; if (w && w.S && w.player && document.getElementById('alp-loading').classList.contains('done')) { var d = new Date(); w.S.time = d.getHours() + d.getMinutes() / 60; bindBld(); placeAt(); return; } if (++tries < 400) setTimeout(ready, 150); })();
   }
   function open(opts) {
     if (!window.THREE) { if (window.toast) toast('3D is still loading — try again in a moment'); return; }
@@ -171,7 +199,7 @@ RUNTIME = r"""<script id="mn-alp-run">
     sound(true);
   }
   function close() {
-    if (!root) return; window.__alpOn = false; root.hidden = true; document.documentElement.classList.remove('mn-alp-on'); sound(false); if (enterBtn) enterBtn.hidden = true; if (choose) choose.hidden = true;
+    if (!root) return; window.__alpOn = false; root.hidden = true; document.documentElement.classList.remove('mn-alp-on'); sound(false); if (enterBtn) enterBtn.hidden = true; if (choose) choose.hidden = true; if (bpane) bpane.hidden = true; if (BLD) { BLD.pickOn = false; BLD.select(null); }
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
   }
   // ---- back from My World's building onto its doorstep in the valley
@@ -204,7 +232,7 @@ RUNTIME = r"""<script id="mn-alp-run">
     else if (LINK.reached && !document.querySelector('.mn-walk') && Date.now() - LINK.t > 1500) return back();
     drawPill();
   }, 500);
-  window.MinestAlps = { open: open, close: close, world: world, bind: function (h) { H = h; }, isOpen: function () { return !!(root && !root.hidden && window.__alpOn); },
+  window.MinestAlps = { open: open, buildings: function () { return BLD; }, close: close, world: world, bind: function (h) { H = h; }, isOpen: function () { return !!(root && !root.hidden && window.__alpOn); },
     linked: function (l) { LINK = l ? { bid: l.bid, at: l.at, name: l.name, t: Date.now(), reached: false } : null; drawPill(); }, link: function () { return LINK && { bid: LINK.bid, name: LINK.name }; }, back: back };
   var MARKUP = __MARKUP__;
 })();
@@ -235,6 +263,7 @@ MYWORLD = r"""    // 🏔 一键阿尔卑斯木屋 (tools/voxel-alps/patch_alps.
       });
       refreshLand();
     }
+    window.alpsBuild = alpsBuild;   // the one-tap list (iPhoneDuo's mega modal) builds the island through window.alpsBuild
     window.__alpsBind = function () { MinestAlps.bind({   // the valley and this island: its block edits, its buildings' names and contents, going into one
       key: function () { return V && V.bid; },
       edits: function () { var R = V && (V.root || V.d); return (R && R.alp && R.alp.edits) || []; },
@@ -285,14 +314,65 @@ EDITS = [
      MYWORLD + "    // ---------------------------------------------------------------- one-tap landscapes: terrain (world_terrain.js) + pieces"),
 ]
 
+def bld_src():
+    t = (ROOT / 'tools/myworld/voxel-shell/buildings.js').read_text(encoding='utf-8')
+    assert '</script' not in t.lower()
+    return t
+
+
+def block(s, bid, html, anchor):
+    """Replace the block with this id where it is, else insert it before the anchor (last occurrence)."""
+    m = re.search(r'<(script|style)[^>]*id="%s"[^>]*>.*?</\1>\n' % re.escape(bid), s, flags=re.S)
+    if m:
+        return s[:m.start()] + html + s[m.end():]
+    i = s.rindex(anchor)
+    return s[:i] + html + s[i:]
+
+
+MW_BEGIN = '    // 🏔 一键阿尔卑斯木屋 (tools/voxel-alps/patch_alps.py)'
+MW_END = '\n    }); };\n'   # the last line of MYWORLD (other layers, the vw-link one, follow it)
+
+
+def refresh(s):
+    """A page that already has the Alps layer: its blocks and bridge are replaced where they are (nothing else changes)."""
+    srcs = '\n'.join(js(n) for n in ['textures.js', 'mesher.js', 'app.js'])
+    s = block(s, 'mn-alp-style', css(), '</head>')
+    s = block(s, 'mn-alp-world', '<script type="text/plain" id="mn-alp-world">\n' + js('world.js') + '\n</script>\n', '</body>')
+    s = block(s, 'mn-alp-src', '<script type="text/plain" id="mn-alp-src">\n' + srcs + '\n</script>\n', '</body>')
+    s = block(s, 'mn-alp-bld', '<script type="text/plain" id="mn-alp-bld">\n' + bld_src() + '\n</script>\n', '</body>')
+    run = RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/'))
+    s = block(s, 'mn-alp-run', run, '</body>')
+    a = s.index(MW_BEGIN); b = s.index(MW_END, a) + len(MW_END)
+    return s[:a] + MYWORLD + s[b:]
+
+
+if sys.argv[1:2] == ['--all']:
+    for f in PAGES:
+        p = ROOT / f
+        if not p.exists():
+            print('skip (absent)', f); continue
+        t = p.read_text(encoding='utf-8')
+        if 'id="mn-alp-run"' not in t:
+            print('skip (no Alps layer)', f); continue
+        n = refresh(t)
+        if n != t:
+            p.write_text(n, encoding='utf-8')
+        print('refreshed' if n != t else 'unchanged', f)
+    sys.exit(0)
+
+src_page = Path(sys.argv[1])
+out_page = Path(sys.argv[2])
+
 page = src_page.read_text(encoding='utf-8')
-assert 'mn-alp-run' not in page, 'already patched'
+if 'id="mn-alp-run"' in page:      # already patched: refresh in place
+    out_page.write_text(refresh(page), encoding='utf-8'); print(out_page.name, 'refreshed'); sys.exit(0)
 s = page
 for a, b in EDITS:
     s = must(s, a, b)
 srcs = '\n'.join(js(n) for n in ['textures.js', 'mesher.js', 'app.js'])
 SRCTAG = ('<script type="text/plain" id="mn-alp-world">\n' + js('world.js') + '\n</script>\n'
-          '<script type="text/plain" id="mn-alp-src">\n' + srcs + '\n</script>\n')
+          '<script type="text/plain" id="mn-alp-src">\n' + srcs + '\n</script>\n'
+          '<script type="text/plain" id="mn-alp-bld">\n' + bld_src() + '\n</script>\n')
 RUN = RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/'))
 s = s.replace('</head>', css() + '</head>', 1)
 i = s.rindex('</body>')

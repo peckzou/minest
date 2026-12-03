@@ -8,7 +8,8 @@ this script only inserts, next to them, the same three things the Alpine integra
      back to the same spot in the hall; going ‹ out of the building does the same. Collected books are kept with the island;
   3. in My World: 「一键阿德蒙特图书馆」 among the one-tap islands — the island becomes the abbey grounds with ONE library piece
      (p.adm = 'library', rooms linked by r.adm = wing id), 🚶 Walk in / 阅览 open the 3D library.
-usage: python3 tools/patch_admont.py path/to/iPhoneDuo.html path/to/iPhoneDuo65.html"""
+usage: python3 admont/tools/patch_admont.py path/to/iPhoneDuo.html path/to/iPhoneDuo65.html   (a page without the Admont layer: builds it)
+       python3 admont/tools/patch_admont.py --all   (every page that has it: sources, CSS, runtime and My World bridge refreshed in place; run again, no change)"""
 import json
 import re
 import sys
@@ -17,8 +18,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ADM = HERE.parent                      # admont/ (admont.html, admont-world/)
 SRC = ADM / 'admont-world'
-src_page = Path(sys.argv[1])
-out_page = Path(sys.argv[2])
+sys.path.insert(0, str(HERE.parents[1] / 'tools' / 'voxel-common'))
+import refresh_lib
 
 
 def must(s, a, b, n=1):
@@ -211,6 +212,7 @@ MYWORLD = r"""    // 📚 一键阿德蒙特图书馆 (admont/tools/patch_admont
       [['tree', 3, 2], ['tree', PL * 3 - 3, 2], ['tree', 3, NY * 3 - 2], ['tree', PL * 3 - 3, NY * 3 - 2]].forEach(function (t) { if (!K[t[0]]) return; var q = { id: uid(), k: t[0], x: t[1], y: t[2], f: 0, s: 1, it: [], city: 1, adm: 'deco' }; d.pc.push(q); if (!fits(q)) d.pc.pop(); });
       refreshLand();
     }
+    window.admontBuild = admontBuild;   // the one-tap list (iPhoneDuo's mega modal) builds the island through window.admontBuild
     window.__admBind = function () { MinestAdmont.bind({
       key: function () { return V && V.bid; },
       lib: function () { var R = islandD(), p = (R.pc || []).filter(function (q) { return q.adm === 'library'; })[0];
@@ -261,8 +263,24 @@ EDITS = [
      MYWORLD + "    // ---------------------------------------------------------------- one-tap landscapes: terrain (world_terrain.js) + pieces"),
 ]
 
+def refresh(s):
+    """A page that already has the Admont layer: its blocks and bridge are replaced where they are (nothing else changes)."""
+    srcs = '\n'.join(js(n) for n in ['textures.js', 'frescoes.js', 'scene.js', 'app.js'])
+    s = refresh_lib.block(s, 'mn-adm-style', css(), '</head>')
+    s = refresh_lib.block(s, 'mn-adm-world', '<script type="text/plain" id="mn-adm-world">\n' + js('world.js') + '\n</script>\n', '</body>')
+    s = refresh_lib.block(s, 'mn-adm-src', '<script type="text/plain" id="mn-adm-src">\n' + srcs + '\n</script>\n', '</body>')
+    s = refresh_lib.block(s, 'mn-adm-run', RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/')), '</body>')
+    return refresh_lib.span(s, MYWORLD[:MYWORLD.index('\n')], MYWORLD)
+
+
+if sys.argv[1:2] == ['--all']:
+    refresh_lib.run_all(refresh, 'id="mn-adm-run"'); sys.exit(0)
+src_page = Path(sys.argv[1])
+out_page = Path(sys.argv[2])
+
 page = src_page.read_text(encoding='utf-8')
-assert 'mn-adm-run' not in page, 'already patched'
+if 'id="mn-adm-run"' in page:      # already patched: refresh in place
+    out_page.write_text(refresh(page), encoding='utf-8'); print(out_page.name, 'refreshed'); sys.exit(0)
 s = page
 for a, b in EDITS:
     s = must(s, a, b)

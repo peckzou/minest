@@ -8,7 +8,8 @@ this script only inserts, next to them, the same three things the Trinity integr
      'listId/cardId', read live from the board, nothing copied): add them with My World's own tools (Smart Display, drag from
      the Box) or with 「＋ 放一本书」 in 3D, which lists the board's cards. 🚶 Walk in on the island or in the study room opens
      the 3D study; a book's 「打开原卡片」 opens the card in My World; 🏠 opens the house's Dollhouse.
-usage: python3 tools/patch_study.py path/to/iPhoneDuo68.html path/to/iPhoneDuo69.html"""
+usage: python3 study/tools/patch_study.py path/to/page.html path/to/out.html   (embeds the study, or refreshes it where the page has it)
+       python3 study/tools/patch_study.py --all   (every page of tools/voxel-common/patch_lib.py FILES; run again, no change)"""
 import json
 import re
 import sys
@@ -17,8 +18,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ST = HERE.parent                       # study/ (study.html, study-world/)
 SRC = ST / 'study-world'
-src_page = Path(sys.argv[1])
-out_page = Path(sys.argv[2])
+sys.path.insert(0, str(HERE.parents[1] / 'tools' / 'voxel-common'))
+import refresh_lib
 
 
 def must(s, a, b, n=1):
@@ -96,7 +97,8 @@ RUNTIME = r"""<script id="mn-st-run">
     load: function () { return H && H.books ? H.books() : []; },
     save: function () { /* the shelves are My World's displays: nothing to save here */ },
     choices: function () { return H && H.choices ? H.choices() : []; },
-    add: function (ref) { if (H && H.add) H.add(ref); }
+    add: function (ref) { if (H && H.add) H.add(ref); },
+    remove: function (ref) { if (H && H.remove) H.remove(ref); }   // takes a thing out of the study room's displays again (undo of 「＋ 放一本书」)
   };
   window.__stBook = function (ev) { if (ev && ev.action === 'open' && ev.meta && ev.meta.ref && H && H.open) { spot = at(); H.open(ev.meta.ref, spot); } };
   function run(id) { var t = document.getElementById(id), s = document.createElement('script'); s.textContent = t ? t.textContent : ''; document.body.appendChild(s); }
@@ -173,6 +175,7 @@ MYWORLD = r"""    // 📚 一键英式藏书室 (study/tools/patch_study.py): th
       [['tree', 2, 2], ['tree', PL * 3 - 2, 2], ['tree', 2, NY * 3 - 2], ['tree', PL * 3 - 2, NY * 3 - 2]].forEach(function (t) { if (!K[t[0]]) return; var q = { id: uid(), k: t[0], x: t[1], y: t[2], f: 0, s: 1, it: [], city: 1, st: 'deco' }; d.pc.push(q); if (!fits(q)) d.pc.pop(); });
       refreshLand();
     }
+    window.studyBuild = studyBuild;   // the one-tap list (iPhoneDuo's mega modal) builds the island through window.studyBuild
     window.__stInRoom = function () {   // you are in the study room (its 🚶 Walk in opens the 3D study)
       if (!V || !V.at || !V.at.room) return false; var R = V.root || V.d, b = (R.pc || []).filter(function (q) { return q.id === V.at.pc; })[0], r = b && (b.rooms || []).filter(function (x) { return x.id === V.at.room; })[0]; return !!(r && r.st === 'study'); };
     window.__stBind = function () { MinestStudy.bind({
@@ -198,6 +201,7 @@ MYWORLD = r"""    // 📚 一键英式藏书室 (study/tools/patch_study.py): th
       choices: function () { if (!V) return []; try { index(); } catch (e) {} var have = {}, out = []; this.books().forEach(function (b) { have[b.ref] = 1; });
         Object.keys(IX).forEach(function (ref) { if (have[ref] || /^v\//.test(ref)) return; var t = IX[ref]; out.push({ ref: ref, title: t.s.title || t.s.titleZh || '?', list: (t.k && t.k.title) || '' }); }); return out; },
       add: function (ref) { if (!V || !ref) return; var q = this.shelf(true); if (!q) return; if ((q.it || []).indexOf(ref) < 0) (q.it = q.it || []).push(ref); save(); },
+      remove: function (ref) { if (!V || !ref) return; var r = this.room(); ((r.d && r.d.pc) || []).forEach(function (q) { var k = (q.it || []).indexOf(ref); if (k >= 0) q.it.splice(k, 1); }); save(); },
       open: function (ref, at) {   // 打开原卡片: My World's own display view of that thing, in the study room; the pill brings you back
         if (!V) return; var p = this.house(), r = this.room(), q = ((r.d && r.d.pc) || []).filter(function (x) { return (x.it || []).indexOf(ref) >= 0; })[0];
         MinestStudy.close(); editOn(); enterRoom(p.id, r.id); MinestStudy.linked({ at: at, name: p.label }); if (q) setTimeout(function () { openPiece(q.id, ref); }, 120);
@@ -209,40 +213,56 @@ MYWORLD = r"""    // 📚 一键英式藏书室 (study/tools/patch_study.py): th
     }); };
 """
 
-EDITS = [
-    ("['venice', 'venice', '一键变水城', '威尼斯 · Grand Canal, Rialto, gondolas · 3D']];",
-     "['study', 'books', '一键英式藏书室', '英式古典私人藏书室 · 深色书架 · 书桌 · 滑动木梯 · 能坐下读书'], ['venice', 'venice', '一键变水城', '威尼斯 · Grand Canal, Rialto, gondolas · 3D']];"),
+EDITS = [   # the pages as they are now (the Alps, Admont and Trinity layers are in; the one-tap list is the KINDS table of the mega modal)
+    ("['trinity', 'trinity', '一键剑桥三一学院', '剑桥三一学院 · 大庭院 · 大礼堂 · 雷恩图书馆']\n      ];",
+     "['trinity', 'trinity', '一键剑桥三一学院', '剑桥三一学院 · 大庭院 · 大礼堂 · 雷恩图书馆'],\n        ['study', 'books', '一键英式藏书室', '英式古典私人藏书室 · 深色书架 · 书桌 · 滑动木梯 · 能坐下读书']\n      ];"),
     ("        (sc === 'trinity' && window.MinestTrinity ? '<button type=\"button\" class=\"sm\" data-wftrinity><i>' +",
      "        (sc === 'study' && window.MinestStudy ? '<button type=\"button\" class=\"sm\" data-wfstudy><i>' + px('books') + '</i><b>进入 3D 藏书室</b></button>' : '') +\n"
      "        (sc === 'trinity' && window.MinestTrinity ? '<button type=\"button\" class=\"sm\" data-wftrinity><i>' +"),
     (" || mk === 'trinity';", " || mk === 'trinity' || mk === 'study';"),
-    ("else if (mk === 'trinity') trinityBuild(sd); else if (scape)", "else if (mk === 'trinity') trinityBuild(sd); else if (mk === 'study') studyBuild(sd); else if (scape)"),
-    ("mk === 'trinity' ? '🎓 三一学院 · Trinity' : '🏙 City')", "mk === 'trinity' ? '🎓 三一学院 · Trinity' : mk === 'study' ? '📚 英式藏书室 · The Study' : '🏙 City')"),
-    ("          if (mk === 'santorini' && window.MinestOia) setTimeout(MinestOia.open, 700);",
-     "          if (mk === 'santorini' && window.MinestOia) setTimeout(MinestOia.open, 700);\n          if (mk === 'study' && window.MinestStudy && v !== 'again') setTimeout(MinestStudy.open, 700);   // then straight into the 3D study"),
-    ("      if (g.hasAttribute('data-wfoia') && window.MinestOia) { hap(); return MinestOia.open(); }",
-     "      if (g.hasAttribute('data-wfoia') && window.MinestOia) { hap(); return MinestOia.open(); }\n      if (g.hasAttribute('data-wfstudy') && window.MinestStudy) { hap(); return MinestStudy.open(); }   // 📚 the study, in My World"),
+    ("            else if (mk === 'trinity' && window.trinityBuild) trinityBuild(sd);\n",
+     "            else if (mk === 'trinity' && window.trinityBuild) trinityBuild(sd);\n            else if (mk === 'study') studyBuild(sd);\n"),
+    ("            else if (mk === 'trinity' && window.MinestTrinity) setTimeout(MinestTrinity.open, 600);\n",
+     "            else if (mk === 'trinity' && window.MinestTrinity) setTimeout(MinestTrinity.open, 600);\n            else if (mk === 'study' && window.MinestStudy) setTimeout(MinestStudy.open, 600);   // then straight into the 3D study\n"),
+    ("      if (g.hasAttribute('data-wftrinity') && window.MinestTrinity) { hap(); return MinestTrinity.open(); }",
+     "      if (g.hasAttribute('data-wftrinity') && window.MinestTrinity) { hap(); return MinestTrinity.open(); }\n      if (g.hasAttribute('data-wfstudy') && window.MinestStudy) { hap(); return MinestStudy.open(); }   // 📚 the study, in My World"),
     ("  function wkOpen() {\n",
      "  function wkOpen() {\n    if (window.MinestStudy && V && V.d && ((V.d.terr && V.d.terr.scape === 'study' && !(V.at && V.at.room)) || (window.__stInRoom && window.__stInRoom()))) { if (typeof WKVIEW !== 'undefined') WKVIEW = false; document.documentElement.classList.remove('mn-wview'); return MinestStudy.open(); }   /* 📚 the private library */\n"),
     ("    // ---------------------------------------------------------------- one-tap landscapes: terrain (world_terrain.js) + pieces",
      MYWORLD + "    // ---------------------------------------------------------------- one-tap landscapes: terrain (world_terrain.js) + pieces"),
 ]
 
+
+def refresh(s):
+    """A page that already has the Study layer: its blocks and bridge are replaced where they are (nothing else changes)."""
+    srcs = '\n'.join(js(n) for n in ['textures.js', 'scene.js', 'app.js'])
+    s = refresh_lib.block(s, 'mn-st-style', css(), '</head>')
+    s = refresh_lib.block(s, 'mn-st-world', '<script type="text/plain" id="mn-st-world">\n' + js('world.js') + '\n</script>\n', '</body>')
+    s = refresh_lib.block(s, 'mn-st-src', '<script type="text/plain" id="mn-st-src">\n' + srcs + '\n</script>\n', '</body>')
+    s = refresh_lib.block(s, 'mn-st-run', RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/')), '</body>')
+    return refresh_lib.span(s, MYWORLD[:MYWORLD.index('\n')], MYWORLD)
+
+
+def embed(s):
+    """A page without the Study layer: the edits above, then the blocks (inserted before </head> / </body>)."""
+    for a, b in EDITS:
+        s = must(s, a, b)
+    return refresh(s)
+
+
+def run_page(t):
+    return refresh(t) if 'id="mn-st-run"' in t else embed(t)
+
+
+if sys.argv[1:2] == ['--all']:   # every page of tools/voxel-common/patch_lib.py FILES: embeds the study, or refreshes it where it is
+    refresh_lib.run_all(lambda t: run_page(t), 'id="mn-oia-run"'); sys.exit(0)
+src_page = Path(sys.argv[1])
+out_page = Path(sys.argv[2])
 page = src_page.read_text(encoding='utf-8')
-assert 'mn-st-run' not in page, 'already patched'
-s = page
-for a, b in EDITS:
-    s = must(s, a, b)
-srcs = '\n'.join(js(n) for n in ['textures.js', 'scene.js', 'app.js'])
-SRCTAG = ('<script type="text/plain" id="mn-st-world">\n' + js('world.js') + '\n</script>\n'
-          '<script type="text/plain" id="mn-st-src">\n' + srcs + '\n</script>\n')
-RUN = RUNTIME.replace('__MARKUP__', json.dumps(markup()).replace('</', '<\\/'))
-s = s.replace('</head>', css() + '</head>', 1)
-i = s.rindex('</body>')
-s = s[:i] + SRCTAG + RUN + s[i:]
+s = run_page(page)
 out_page.write_text(s, encoding='utf-8')
-# only insertions: every other world's runtime is still there exactly once
+# only insertions or block replacements: every other world's runtime is still there exactly once
 for mark in ['mn-oia-run', 'mn-alp-run', 'mn-adm-run', 'mn-tr-run']:
     assert s.count(mark) == page.count(mark), mark
-assert s.count('function santoriniBuild') == 1 and len(s) > len(page)
+assert s.count('function santoriniBuild') == 1
 print(out_page.name, len(s.encode('utf-8')), 'bytes')

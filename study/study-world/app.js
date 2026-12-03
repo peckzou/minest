@@ -80,10 +80,28 @@
     return demoBooks();
   }
   function saveBooks(list) { try { if (window.__stBooks && window.__stBooks.save) window.__stBooks.save(list); else localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* blocked */ } }
+  /* undo / redo of what you shelve here (60 steps, in memory). In My World a placement is a ref put into the study room's bookshelf display (window.__stBooks.add /
+     remove, so undo takes it out of that display again); stand-alone it is the saved list, restored as it was. */
+  const HIST = [], FUT = [];
+  const hosted = () => !!(window.__stBooks && window.__stBooks.add);
+  function pushStep(step) { HIST.push(step); if (HIST.length > 60) HIST.shift(); FUT.length = 0; paintHist(); }
+  function refresh() { if (S.held) { built.books.take(S.held, false); S.held = null; hideCard(); } built.books.set(loadBooks()); }
   function addBook(title, author) {
-    const list = loadBooks().slice(); list.unshift({ id: 'own-' + Date.now().toString(36), title: String(title).slice(0, 60), author: String(author || '').slice(0, 40), text: '' });
-    saveBooks(list); built.books.set(list); toast('📚 已放上书架：' + title);
+    const before = loadBooks().slice(), list = before.slice(); list.unshift({ id: 'own-' + Date.now().toString(36), title: String(title).slice(0, 60), author: String(author || '').slice(0, 40), text: '' });
+    saveBooks(list); built.books.set(list); pushStep({ list: list, before: before }); toast('📚 已放上书架：' + title);
   }
+  function shelve(ref, title) { window.__stBooks.add(ref); built.books.set(loadBooks()); pushStep({ ref: ref, title: title }); toast('📚 已放上书架：' + title); }
+  function undoBooks() {
+    const st = HIST.pop(); if (!st) { toast('没有可撤销的操作'); return false; }
+    if (st.ref) { if (window.__stBooks.remove) window.__stBooks.remove(st.ref); } else { saveBooks(st.before); }
+    FUT.push(st); refresh(); paintHist(); toast('↶ 已撤销'); return true;
+  }
+  function redoBooks() {
+    const st = FUT.pop(); if (!st) { toast('没有可重做的操作'); return false; }
+    if (st.ref) window.__stBooks.add(st.ref); else saveBooks(st.list);
+    HIST.push(st); refresh(); paintHist(); toast('↷ 已重做'); return true;
+  }
+  function paintHist() { const u = $('bUndo'), r = $('bRedo'); if (u) u.disabled = !HIST.length; if (r) r.disabled = !FUT.length; }
 
   /* ================= collision ================= */
   function ladderBox(z) { const L = world.ladder; return { min: { x: L.baseX - 0.08, y: 0, z: z - L.half - 0.05 }, max: { x: L.topX, y: 2.7, z: z + L.half + 0.05 } }; }
@@ -285,7 +303,7 @@
     const go = () => { const t = p.querySelector('input:not([data-q])'), a = p.querySelectorAll('input:not([data-q])')[1]; if (!t || !t.value.trim()) return; addBook(t.value.trim(), a ? a.value.trim() : ''); t.value = ''; if (a) a.value = ''; p.classList.remove('show'); };
     p.addEventListener('click', (e) => {
       e.stopPropagation(); const r = e.target.closest('[data-ref]');
-      if (r && window.__stBooks && window.__stBooks.add) { const ref = r.getAttribute('data-ref'); window.__stBooks.add(ref); built.books.set(loadBooks()); toast('📚 已放上书架：' + r.textContent.replace(/^📕 /, '').split('\n')[0]); r.remove(); return; }
+      if (r && hosted()) { shelve(r.getAttribute('data-ref'), r.textContent.replace(/^📕 /, '').split('\n')[0]); r.remove(); return; }
       const c = e.target.closest('[data-c]'); if (!c) return;
       if (c.getAttribute('data-c') === 'add') go(); else p.classList.remove('show');
     });
@@ -293,6 +311,8 @@
     p.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.hasAttribute('data-q')) go(); e.stopPropagation(); });
   })();
   const bAdd = $('bAdd'); if (bAdd) bAdd.addEventListener('click', toggleAdd);
+  const bUndo = $('bUndo'), bRedo = $('bRedo'); if (bUndo) bUndo.addEventListener('click', (e) => { e.stopPropagation(); undoBooks(); }); if (bRedo) bRedo.addEventListener('click', (e) => { e.stopPropagation(); redoBooks(); }); paintHist();
+  window.addEventListener('keydown', (e) => { if (inField(e) || !(e.ctrlKey || e.metaKey) || !built) return; if (e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redoBooks(); else undoBooks(); } else if (e.code === 'KeyY') { e.preventDefault(); redoBooks(); } });
 
   function interact() {
     if (S.climb) { const id = aimBook(); if (id) { takeOrBack(id); return true; } stopClimb(); return true; }
@@ -351,7 +371,7 @@
       built = StudyScene.build(world, THREE, window.StudyTex, { books: loadBooks() });
       scene.add(built.group); colliders = built.colliders; initTour();
       window.__study = {
-        world, player, scene, camera, S, built, setMode, teleport, interact, sitOn, toggleGrab, toggleRead, addBook,
+        world, player, scene, camera, S, built, setMode, teleport, interact, sitOn, toggleGrab, toggleRead, addBook, undo: undoBooks, redo: redoBooks, canUndo: () => HIST.length, canRedo: () => FUT.length,
         take: (id) => { takeBook(id); return id; }, putBack, aim: aimBook,
         reload: () => { if (S.held) { built.books.take(S.held, false); S.held = null; hideCard(); } built.books.set(loadBooks()); },
         stats: function () {

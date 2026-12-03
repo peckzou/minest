@@ -36,8 +36,10 @@
       { id: 'desk', label: '书桌椅', x: 0, y: 0, z: -2.62, yaw: Math.PI, eye: 1.18, read: { x: 0, y: 0.84, z: -1.78 } },
       { id: 'arm', label: '皮扶手椅', x: -2.55, y: 0, z: 1.95, yaw: -Math.PI / 2 + 0.55, eye: 1.05, read: null }
     ];
+    // the registry (the Santorini standard): one room, so one entry. It does not move; what the user changes here is the books on its shelves.
+    const buildings = [{ id: 'study', kind: 'study', name: '英式藏书室 The Study', x0: X0, z0: Z0, x1: X1, z1: Z1, y: 0, floors: 1, door: [0, 0, Z1], enter: true, movable: false }];
     return {
-      X0, X1, Z0, Z1, H, SH, win, door, units, ladder, desk, seats,
+      X0, X1, Z0, Z1, H, SH, win, door, units, ladder, desk, seats, buildings,
       spawn: { x: 0.2, y: 0, z: 2.35, yaw: 0 },
       tour: { dur: 70,
         cam: [[0.3, 1.65, 2.7], [-1.4, 1.7, 1.2], [-2.6, 1.7, -0.2], [-1.0, 1.6, -0.9], [1.2, 1.7, 0.2], [2.0, 1.7, 1.8]],
