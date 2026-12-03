@@ -98,8 +98,8 @@ Hallstatt mountains pass (2026-12-03, follow-up)
   height/colour DataTexture also mirrors the village slope. Touch/low
   skips the march.
   Uniforms follow time of day via v2RidgeTick() from updateSky.
-- Perf: the ridge is still 1 mesh and the mist is 1 mesh (draw calls
-  unchanged vs the old ring within +1). Desktop shots: wide 1284 draws /
+- Perf: the ridge is 1 mesh and the mist is 1 mesh (before-pass draw
+  counts were not recorded for this pass). Desktop shots: wide 1284 draws /
   1.58M tris, shore 1320 / 1.45M, lake 1142 / 1.25M.
 - Shots: hallstatt-{wide,shore,lake}-after.png, hallstatt-wide-after-low.png
   (re-shot).
