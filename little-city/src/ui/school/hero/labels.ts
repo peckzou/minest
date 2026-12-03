@@ -44,6 +44,10 @@ const WORDS = {
   locate: { zh: '定位', en: 'Show on map' },
   hiddenNook: { zh: '一个隐藏的角落', en: 'A hidden nook' },
   hello: { zh: '你好！', en: 'Hi!' },
+  bag: { zh: '学习者背包', en: "Learner's backpack" },
+  tabCards: { zh: '技能卡', en: 'Skill cards' },
+  tabGear: { zh: '装备与掌握', en: 'Gear & mastery' },
+  tabPlaces: { zh: '探索发现', en: 'Discoveries' },
 } as const satisfies Record<string, Label>;
 export type Word = keyof typeof WORDS;
 export const word = (k: Word): string => WORDS[k][heroLang()];

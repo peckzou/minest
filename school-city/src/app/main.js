@@ -18,11 +18,13 @@ import { dressDue, onlyStartingTrees } from '../ui/growth.js';
 import { isPhone } from '../ui/dom.js';
 import { createInterface } from '../ui/interface.js';
 import { mountSchoolPanel } from '../ui/school/school-panel.js';
+import { mountQuestUi } from '../ui/school/journey/quest-ui.js';
 import { createHero } from '../ui/school/hero/hero.js';
 import { mountHeroPanel } from '../ui/school/hero/hero-panel.js';
 import { learnerOfProgress, readProgress, setBonusXpSource } from '../ui/school/progress.js';
 import { placesXp, readPlaces } from '../school/places.js';
 import { decodeTown, encodeTown, isTall, loadTown } from '../world/save.js';
+import { SIZE_X } from '../core/grid.js';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics.js';
 import { setLifeLow } from '../life/quality.js';
 import { createAutosave } from './autosave.js';
@@ -358,8 +360,31 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 const opening = view.getCamera();
+function landView(c) {
+    const h = game.terrain.height;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for(let i = 0; i < h.length; i++){
+        if (h[i] === 0) continue;
+        const x = i % SIZE_X, z = i / SIZE_X | 0;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (z < z0) z0 = z;
+        if (z > z1) z1 = z;
+    }
+    if (x0 === Infinity) return c;
+    const fits = 64 * SIZE_X / 84 * (1.6 / c.zoom), across = Math.max(x1 - x0, z1 - z0) + 1;
+    return {
+        ...c,
+        zoom: across > fits ? c.zoom * fits / across : c.zoom,
+        target: [
+            (x0 + x1 + 1) / 2,
+            c.target[1],
+            (z0 + z1 + 1) / 2
+        ]
+    };
+}
 function homeCamera() {
-    const c = opening;
+    const c = landView(opening);
     const home = window.innerWidth < window.innerHeight ? {
         ...c,
         zoom: Math.max(0.7, c.zoom * Math.min(1, window.innerWidth / window.innerHeight * 1.05))
@@ -558,10 +583,50 @@ const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, pla
         x,
         y,
         z
-    ], 5));
+    ], 5), {
+    journey: ()=>schools.journey(),
+    learned: (id)=>schools.progress()[id]?.done === true,
+    play: (s, k)=>(heroPanel.close(), schools.play(s, k)),
+    take: (s, k)=>(heroPanel.close(), quest ? quest.navigate(s, k) : schools.open(s.id)),
+    system: (id)=>(heroPanel.close(), schools.showCompass(id))
+});
 hero.onTap = ()=>heroPanel.open();
-hero.onDiscover = ()=>heroPanel.refresh(true);
+hero.onDiscover = (found)=>{
+    heroPanel.refresh(true);
+    schoolPanel?.found(found.map((p)=>p.id));
+};
 const schools = schoolPanel;
+const quest = consoleMode ? null : mountQuestUi({
+    host: ui.el,
+    view,
+    hero,
+    lang: ()=>currentLang() === 'zh' ? 'zh' : 'en',
+    store: storage(),
+    journey: ()=>schools.journey(),
+    saveJourney: ()=>schools.saveJourney(),
+    learned: (id)=>schools.progress()[id]?.done === true,
+    play: (s, k)=>schools.play(s, k),
+    covered: ()=>schools.isOpen || heroPanel.isOpen,
+    locateOn: (x, y, z)=>ui.glideTo([
+            x,
+            y,
+            z
+        ], 5),
+    fly: {
+        active: ()=>ui.fly.active,
+        enter: ()=>ui.fly.enter(),
+        exit: ()=>ui.fly.exit({
+                instant: true
+            }),
+        key: (fn)=>ui.fly.extraKey = fn
+    },
+    openSchool: (s)=>schools.open(s.id),
+    showGrowth: ()=>schools.showGrowth()
+});
+schools.story.extra = (k)=>quest?.transferFor(k) ?? null;
+schools.story.changed = ()=>quest?.refresh();
+schools.story.navigate = (s, k)=>quest?.navigate(s, k);
+schools.story.card = (k)=>(schools.close(), heroPanel.openCard(k.id));
 if (consoleMode) {
     decorNow = connectConsole({
         ui,
@@ -572,6 +637,8 @@ if (consoleMode) {
         chooseLanguage,
         look: asked?.look ?? {},
         decor: asked?.decor,
+        hero,
+        places: placesFound,
         air: {
             wind: (x, z)=>signals.wind(x, z),
             night: ()=>signals.time.isNight
@@ -730,6 +797,7 @@ function frame(now) {
     mischief.flush();
     mischief.holdEdits = false;
     hero.frame(real);
+    quest?.frame();
     ui?.beforeRender();
     if (view.pending() > 0) busyFrames = Math.max(busyFrames, 1);
     render();

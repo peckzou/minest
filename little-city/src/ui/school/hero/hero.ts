@@ -110,6 +110,8 @@ export interface Hero {
   goTo(x: number, z: number, study?: { x: number; z: number }): boolean;
   /** Walks to a school and studies there. False if it has no building in this town. */
   goToSchool(s: School): boolean;
+  /** minest (City mode): stands the figure on the walkable spot nearest a map point at once, where the player put it. */
+  placeAt(x: number, z: number): boolean;
   follow: boolean;
   /** The height of the nearest walkable spot of the map point, in levels (for the camera). 0 before the town is known. */
   groundAt(x: number, z: number): number;
@@ -124,6 +126,8 @@ export interface Hero {
   readonly state: HeroState;
   /** A pose of the camera for tests: where the figure is on screen. */
   screenPoint(): [number, number];
+  /** minest: the player's character (src/school/character.ts): redraws the figure in its colours; the name goes on its tag. */
+  setCharacter(c: Pick<Look, 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'dress' | 'hat' | 'hatColor'> & { name: string }): void;
   dispose(): void;
 }
 
@@ -236,6 +240,7 @@ export function createHero(deps: HeroDeps): Hero {
   let placeClock = 0;
   let onDiscoverCb: ((found: readonly Place[]) => void) | null = null;
   let levelNow = 1;
+  let heroName = '';
   const budget = (): Budget => effectBudget(deps.reducedMotion(), lifeLow(), phoneSized());
 
   // ---- building the figure ----
@@ -956,7 +961,7 @@ export function createHero(deps: HeroDeps): Hero {
         const p = screenPoint();
         const r = canvas.getBoundingClientRect();
         const inside = p[0] > 0 && p[1] > 0 && p[0] < r.width && p[1] < r.height && !ui.fly.active;
-        fx.tag(inside ? p : null, `🧒 ${word('level')} ${levelNow}`);
+        fx.tag(inside ? p : null, `🧒 ${heroName ? heroName + ' · ' : ''}${word('level')} ${levelNow}`);
       }
       // The place is remembered a moment after the figure stops.
       if (mode !== 'walk' && !saved) {
@@ -1026,6 +1031,32 @@ export function createHero(deps: HeroDeps): Hero {
       return { mode, x: px, y: py, z: pz, speed, sequence: seq !== null };
     },
     screenPoint,
+    setCharacter(c) {
+      heroName = c.name;
+      const { name: _name, ...look } = c;
+      Object.assign(LOOK, look);
+      if (!handles) return;
+      // The figure is drawn again in the new colours; its matrices are set on the next frame.
+      for (const h of handles) h.release();
+      book?.release();
+      spawnFigure();
+      if (!shown) for (const h of handles ?? []) h.setVisible(false);
+      poseKey = -1;
+    },
+    placeAt(x, z) {
+      if (!placed || ui.fly.active || nodes === 0) return false;
+      stand();
+      warp = null;
+      studyAt = null;
+      studying = 0;
+      mode = 'idle';
+      place(x, z);
+      startJump(0.7);
+      saved = false;
+      lastSave = 0;
+      camLast = null;
+      return true;
+    },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown, { capture: true });
       canvas.removeEventListener('pointerup', onUp, { capture: true });

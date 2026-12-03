@@ -26,6 +26,7 @@
     views: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/>',
     sit: '<path d="M7 3v10h10M7 13v8M17 13v8M17 9V3"/>',
     view: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    type: '<path d="M4 20l4-1 10.5-10.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M13.5 7.5l3 3M4 20h16"/>',
     world: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/><path d="M18.5 3.2v3.4M16.8 4.9h3.4"/>',
     set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.9 10H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
   };
@@ -322,6 +323,26 @@
   var dockAll = key('mn-ctx-key mn-ctx-dock', 'Dock · 全部入口', svg('<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>'),
     function () { var on = !R.classList.contains('mn-ctx-apps'); R.classList.toggle('mn-ctx-apps', on); dockAll.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   dockAll.classList.remove('mn-sys-key'); dockAll.dataset.ctx = 'room'; dockAll.setAttribute('aria-pressed', 'false'); roomKeys.push(dockAll);
+  /* My World's own keys (2026-12-02, the user: the Type Workshop was too deep, and a Backpack): in the Dock while My World
+     is the screen, and still there when the tools are folded away (||). 🖋 opens the Type Workshop straight away (no
+     walk to the Santorini house and its typewriter); 🎒 opens the Magical Backpack with the island as its host, as the
+     My World console's own Backpack key does (tools/console-fold: window.MinestWorldPack); in Santorini, its backpack. */
+  function worldPack() {
+    var P = window.MinestWorldPack, B = window.MinestBackpack;
+    try { if (B && B.isOpen && B.isOpen()) { B.close(); return; } } catch (e) {}
+    try { var W = window.MinestOia; if (W && W.isOpen && W.isOpen() && B && B.openInWorld) { B.openInWorld(); return; } } catch (e) {}
+    if (P && P.open) { P.open(); return; }
+    var k = document.querySelector('aside.wf [data-wfpack]'); if (k) { k.click(); return; }
+    if (B && B.openInWorld) B.openInWorld();
+  }
+  var WORLD = [
+    ['type', '文字工坊 · Type Workshop', ICON.type, function () { var T = window.MinestTypeWorkshop; if (T && T.open) T.open({ from: 'dock' }); }],
+    ['wpack', '背包 · Backpack', ICON.pack, worldPack]
+  ];
+  WORLD.forEach(function (q) {
+    var b = key('mn-ctx-key mn-ctx-' + q[0], q[1], svg(q[2]), q[3]);
+    b.classList.remove('mn-sys-key'); b.dataset.ctx = 'world'; roomKeys.push(b);
+  });
   /* the study's sliding board: each panel up or down — the EC–6 board, blackboard 1, blackboard 2 (Victorian Study only) */
   var slideKeys = [['布告栏 · 上下推拉', '<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M8 13h8M8 16h5M12 2v5M9.5 4.5 12 2l2.5 2.5"/>'],
     ['黑板 1 · 上下推拉', '<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M12 2v5M9.5 4.5 12 2l2.5 2.5M11 12v5"/>'],

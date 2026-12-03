@@ -360,7 +360,7 @@
   function setFocus(on) { if (A.focus === on) return; A.focus = on; if (!on) A.override = false; audioApply(true); }
 
   /* ---------- Scenic Workspace: an existing Minest page in a window in front of the scene ---------- */
-  var PAGES = { workshop: { zh: '文字工坊', en: 'Type Workshop', url: '../type3d/workshop.html' }, type3d: { zh: '3D Type 立体打字', en: '3D Type', url: '../type3d/index.html' } };
+  var PAGES = { workshop: { zh: '文字工坊', en: 'Type Workshop', url: '../type3d/workshop.html' }, workshop2: { zh: '文字工坊 2.0', en: 'Type Workshop 2.0', url: '../type3d/workshop-2.html' }, type3d: { zh: '3D Type 立体打字', en: '3D Type', url: '../type3d/index.html' } };
   var WS = { page: null, hidden: false, lastKey: 0 };
   function renderWork() {
     $('wsPages').innerHTML = Object.keys(PAGES).map(function (k) { return '<button type="button" data-p="' + k + '" class="' + (WS.page === k ? 'on' : '') + '">' + PAGES[k].zh + '</button>'; }).join('');

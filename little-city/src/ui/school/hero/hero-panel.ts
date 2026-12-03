@@ -1,6 +1,7 @@
-// The learner's sheet of the School City (minest): a button next to the Schools button, and a card with the character's
-// portrait wearing its gear, its level and XP, the equipped slots, the skill radar (the eight P21 stats), mastery bars for
-// every strand and the set bonuses. Two toggles sit beside the button: camera follow, and tap-the-ground-to-walk.
+// The learner's backpack of the School City (minest): a button next to the Schools button, and a leather bag (after the
+// Philosophers' Island's) with the character on the left (portrait in its gear, level and XP, the skill radar of the eight
+// P21 stats) and three pockets on the right: the skill cards (../cards/card-shelf.ts), the gear with set bonuses and
+// mastery bars for every strand, and the Discoveries. Two toggles sit beside the button: camera follow, and tap-the-ground-to-walk.
 // Everything on the sheet is worked out from the progress record (src/school/gear.ts); nothing is stored here.
 
 import { STRANDS, domainInfo, strandInfo, type Domain } from '@/school/framework';
@@ -8,9 +9,10 @@ import { RARITY_INFO, SLOTS, SLOT_INFO, STAT_NAMES, earnableStats, type Learner,
 import { radarAxis, radarPoints } from '@/school/hero-logic';
 import { PLACES } from '@/school/places';
 import { el } from '../../dom';
+import { cardShelf, type Shelf, type ShelfDeps } from '../cards/card-shelf';
 import { accentOf, tierOf } from './gear-art';
 import type { Hero } from './hero';
-import { say, word } from './labels';
+import { heroLang, say, word } from './labels';
 import './hero.css';
 
 export interface HeroPanel {
@@ -19,15 +21,21 @@ export interface HeroPanel {
   readonly isOpen: boolean;
   /** The learner changed: the level on the button, and the sheet if it is open. `bump` plays the button's pop. */
   refresh(bump?: boolean): void;
+  /** Opens the backpack on one skill's card (a result screen's "see the card"). */
+  openCard(skillId: string): void;
   dispose(): void;
 }
+
+/** What the card pocket needs from the town; without it the backpack has no card pocket. */
+export type HeroCards = Omit<ShelfDeps, 'lang' | 'host'>;
+type Pocket = 'cards' | 'gear' | 'places';
 
 const DOMAIN_COLOR: Readonly<Record<Domain, string>> = {
   math: '#6d8ccf', ela: '#e56b58', science: '#7cbf9b', social: '#eaa65c', tech: '#9a92b8', arts: '#f4a3bf', life: '#88c26b',
 };
 const SVG = 'http://www.w3.org/2000/svg';
 
-export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero, learner: () => Learner, found: ReadonlySet<string> = new Set(), locateOn?: (x: number, y: number, z: number) => void): HeroPanel {
+export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero, learner: () => Learner, found: ReadonlySet<string> = new Set(), locateOn?: (x: number, y: number, z: number) => void, cards?: HeroCards): HeroPanel {
   const lvBadge = el('span', { class: 'lc-hero-lv', text: '1' });
   const button = el('button', {
     class: 'lc-btn lc-hero-btn',
@@ -66,12 +74,21 @@ export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero,
   const poll = setInterval(sync, 400);
 
   // ---- the sheet ----
-  const body = el('div', { class: 'lc-hero-scroll', attrs: { 'data-ui': 'hero-body' } });
-  const closeBtn = el('button', { class: 'lc-btn lc-school-x', text: word('close'), attrs: { type: 'button', 'data-hero': 'close' }, on: { click: () => api.close() } });
-  const sheet = el('div', { class: 'lc-pop lc-hero-sheet', attrs: { role: 'dialog', 'aria-modal': 'true' } }, [
-    el('div', { class: 'lc-hero-head' }, [el('h2', { text: `🧒 ${word('heroTitle')}` }), closeBtn]),
-    body,
+  let pocket: Pocket = cards ? 'cards' : 'gear';
+  const side = el('div', { class: 'lc-bag-side', attrs: { 'data-ui': 'hero-side' } });
+  const body = el('div', { class: 'lc-hero-scroll lc-bag-pocket', attrs: { 'data-ui': 'hero-body' } });
+  const tabs = el('div', { class: 'lc-bag-tabs', attrs: { role: 'tablist' } });
+  const closeBtn = el('button', { class: 'lc-bag-x', text: '×', attrs: { type: 'button', 'data-hero': 'close', 'aria-label': word('close'), title: word('close') }, on: { click: () => api.close() } });
+  const sheet = el('div', { class: 'lc-hero-sheet lc-bag', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': word('bag') } }, [
+    el('div', { class: 'lc-bag-flap' }, [
+      el('span', { class: 'lc-bag-buckle', attrs: { 'aria-hidden': 'true' } }),
+      el('h2', { class: 'lc-bag-title', text: `🎒 ${word('bag')}` }),
+      closeBtn,
+    ]),
+    el('div', { class: 'lc-bag-inside' }, [side, el('div', { class: 'lc-bag-main' }, [tabs, body])]),
   ]);
+  let shelf: Shelf | null = null;
+  const shelfOf = (): Shelf => (shelf ??= cardShelf({ ...cards!, lang: heroLang(), host }));
   const back = el('div', { class: 'lc-hero-back', attrs: { hidden: '', 'data-ui': 'hero' } }, [sheet]);
   back.addEventListener('pointerdown', (e) => {
     if (e.target === back) api.close();
@@ -156,39 +173,48 @@ export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero,
     const withSkills = l.mastery.filter((m) => m.total > 0);
     const overall = withSkills.length ? Math.round(withSkills.reduce((n, m) => n + m.score, 0) / withSkills.length) : 0;
     const bare = STRANDS.filter((s) => !withSkills.some((m) => m.strand === s.id));
-    body.replaceChildren(
-      el('div', { class: 'lc-hero-top' }, [
-        portrait,
-        el('div', { class: 'lc-hero-info' }, [
-          el('div', { class: 'lc-hero-level', attrs: { 'data-ui': 'hero-level' } }, [el('span', { text: word('level') }), el('b', { text: String(lv.level) })]),
-          el('div', { class: 'lc-hero-xp' }, [el('i', { attrs: { style: `width:${(lv.into / lv.need) * 100}%` } })]),
-          el('div', { class: 'lc-hero-sub', text: `${lv.into} / ${lv.need} ${word('xp')} · ${lv.xp} ${word('xp')}` }),
-          el('div', { class: 'lc-hero-sub', text: `${l.owned.length} ${word('owned')} · ${word('total')} ${overall}` }),
-          el('h3', { class: 'lc-hero-h', text: word('sets') }),
-          ...(l.bonuses.length
-            ? l.bonuses.map((b) => el('p', { class: 'lc-hero-set', text: `★ ${say(b.name)}  +${b.amount} ${say(STAT_NAMES[b.stat])}` }))
-            : [el('p', { class: 'lc-hero-set', text: word('noSets') })]),
-        ]),
+    // the character: always on the left
+    side.replaceChildren(
+      el('div', { class: 'lc-bag-name', text: `🧒 ${word('heroTitle')}` }),
+      portrait,
+      el('div', { class: 'lc-hero-info' }, [
+        el('div', { class: 'lc-hero-level', attrs: { 'data-ui': 'hero-level' } }, [el('span', { text: word('level') }), el('b', { text: String(lv.level) })]),
+        el('div', { class: 'lc-hero-xp' }, [el('i', { attrs: { style: `width:${(lv.into / lv.need) * 100}%` } })]),
+        el('div', { class: 'lc-hero-sub', text: `${lv.into} / ${lv.need} ${word('xp')} · ${lv.xp} ${word('xp')}` }),
+        el('div', { class: 'lc-hero-sub', text: `${l.owned.length} ${word('owned')} · ${word('total')} ${overall}` }),
       ]),
+      el('div', { class: 'lc-bag-radar' }, [el('h3', { class: 'lc-hero-h', text: word('stats') }), radar(l)]),
+    );
+    // the pockets
+    const tab = (id: Pocket, icon: string, name: string): HTMLElement =>
+      el('button', { class: 'lc-bag-tab', attrs: { type: 'button', role: 'tab', 'aria-selected': String(pocket === id), 'data-pocket': id }, on: { click: () => { pocket = id; render(); body.scrollTop = 0; } } }, [el('i', { text: icon }), el('span', { text: name })]);
+    tabs.replaceChildren(...(cards ? [tab('cards', '🃏', word('tabCards'))] : []), tab('gear', '🛡️', word('tabGear')), tab('places', '🗺️', word('tabPlaces')));
+    body.setAttribute('data-pocket', pocket);
+    if (pocket === 'cards' && cards) {
+      const sh = shelfOf();
+      sh.refresh();
+      body.replaceChildren(sh.el);
+    } else if (pocket === 'places') body.replaceChildren(discoveries());
+    else body.replaceChildren(
       el('h3', { class: 'lc-hero-h', text: word('slots') }),
       el('div', { class: 'lc-hero-slots' }, slots),
-      el('div', { class: 'lc-hero-cols' }, [
-        el('div', {}, [el('h3', { class: 'lc-hero-h', text: word('stats') }), radar(l)]),
-        el('div', {}, [
-          el('h3', { class: 'lc-hero-h', text: word('mastery') }),
-          el('div', { class: 'lc-hero-bars', attrs: { 'data-ui': 'hero-mastery' } }, withSkills.flatMap((m) => {
-            const info = strandInfo(m.strand);
-            const color = DOMAIN_COLOR[info.domain];
-            return [
-              el('span', { text: `${domainInfo(info.domain).icon} ${say(info)}`, title: `${say(domainInfo(info.domain))} · ${m.learned}/${m.total}` }),
-              bar(m.score, color),
-              el('span', { class: 'lc-hero-num', text: String(m.score) }),
-            ];
-          })),
-          ...(bare.length ? [el('p', { class: 'lc-hero-sub', text: bare.map((s) => say(s)).join(' · ') + ' - ' + word('noSkills') })] : []),
-        ]),
+      el('h3', { class: 'lc-hero-h', text: word('sets') }),
+      ...(l.bonuses.length
+        ? l.bonuses.map((b) => el('p', { class: 'lc-hero-set', text: `★ ${say(b.name)}  +${b.amount} ${say(STAT_NAMES[b.stat])}` }))
+        : [el('p', { class: 'lc-hero-set', text: word('noSets') })]),
+      el('div', {}, [
+        el('h3', { class: 'lc-hero-h', text: word('mastery') }),
+        el('div', { class: 'lc-hero-bars', attrs: { 'data-ui': 'hero-mastery' } }, withSkills.flatMap((m) => {
+          const info = strandInfo(m.strand);
+          const color = DOMAIN_COLOR[info.domain];
+          return [
+            el('span', { text: `${domainInfo(info.domain).icon} ${say(info)}`, title: `${say(domainInfo(info.domain))} · ${m.learned}/${m.total}` }),
+            bar(m.score, color),
+            el('span', { class: 'lc-hero-num', text: String(m.score) }),
+          ];
+        })),
+        ...(bare.length ? [el('p', { class: 'lc-hero-sub', text: bare.map((s) => say(s)).join(' · ') + ' - ' + word('noSkills') })] : []),
       ]),
-      discoveries(),
     );
     startPortrait(l);
   }
@@ -221,7 +247,14 @@ export function mountHeroPanel(pill: HTMLElement, host: HTMLElement, hero: Hero,
       back.removeAttribute('hidden');
       sync();
     },
+    openCard(skillId) {
+      if (!cards) return api.open();
+      pocket = 'cards';
+      api.open();
+      shelfOf().open(skillId);
+    },
     close() {
+      shelf?.close();
       stopLoop?.();
       stopLoop = null;
       back.setAttribute('hidden', '');

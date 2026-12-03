@@ -39,6 +39,17 @@
 
 ## Local preview
 - Use a static server that handles many parallel requests (for example a small Node server). `python3 -m http.server` drops connections when a page loads many scripts at once, which shows up as a page that never finishes opening.
+# 更新日志 (changelog) — every release
+
+- Every release to main updates the changelog in the same commit: bump the page lines whose big pages changed
+  (`python3 tools/versions/release.py bump desktop|mobile|iPad|iPhoneDuo`), then add the release, the day's
+  items, the modules' items, platform coverage, what is still pending and screenshots to
+  `DOCS/changelog/changelog.json`, and run `python3 tools/changelog/build.py`. The full steps and the writing
+  style are in `DOCS/changelog/README.md`. `tests/changelog` (part of `node tools/release/check.mjs`) fails when
+  `tools/versions/versions.json` has a version the changelog has no release for, or `DOCS/changelog/index.html`
+  is not regenerated. Claude Code republishes the page to the artifact in `changelog.json`; other agents leave
+  a note that it needs republishing.
+
 # Working in this repo
 
 - The app is a set of very large single-file pages (`iphone.html`, `index.html`, `ipad.html`, `iPhoneDuo.html`, 20 MB each).
@@ -68,6 +79,9 @@
   preview with `node tools/material-world/serve.cjs` (port 3988; `/material-world/`, `/magic-platform/`, `/magic-stairs/`, `/magic-hall/`, `/magic-potions/`).
   `.glb` models at once, which `python3 -m http.server` drops. Brand houses are in `material-world/mw/houses.js`
   (merged meshes, local frame: front faces -z). Regenerate the built models with `node tools/material-world/build_models.cjs`.
+- 我的物质世界博览会 2.0 (`material-world-2/`, the Marble look of withmarble.com): a separate page that reads 1.0's `mw/data.js` and `models/`
+  and never changes them; `node --test tests/material-world-2/*.cjs`; same preview server, `/material-world-2/`. Notes: `DOCS/material-world-2-20261202.txt`.
+- 蒸汽铁道 (`steam-railway-world/`, a model-railway layout page): `node --test tests/steam-railway-world/*.cjs`; same preview server, `/steam-railway-world/`. Notes: `DOCS/steam-railway-world-20261202.txt`.
 - 空军一号总统办公区 (`air-force-one/`): `node --test tests/air-force-one/*.cjs`; preview with the same server, `/air-force-one/`.
 - Commit messages with an apostrophe: write the message to a file and `git commit -F` (the `$(cat <<'EOF')` form breaks in this shell).
 - Interface language (中文 / English / follow the system, one setting `minest.lang` for every page and module):

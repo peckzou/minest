@@ -12,6 +12,18 @@ import { BUILDING, NATIVE } from '@/minest/buildings';
 import { t } from '@/i18n';
 import { original } from '@/minest/original';
 import { createDecor, ROOM_BASE, SCALES, type Decor } from '@/minest/decor';
+import { doubleTheLand, ringOfLand, smartTerrain } from '@/minest/landscape';
+import type { Hero } from '@/ui/school/hero/hero';
+import { PLACES } from '@/school/places';
+
+/** My World's terrain brushes as the town's land tools: which tool, the height a stroke goes to (null: where it begins), how wide. */
+const TERRAIN_BRUSH: Record<string, { item: 'raise' | 'dig' | 'level'; to: number | null; width: number }> = {
+  raise: { item: 'raise', to: null, width: 2 },
+  lower: { item: 'dig', to: null, width: 2 },
+  river: { item: 'level', to: 0, width: 1 },
+  lake: { item: 'level', to: 0, width: 3 },
+  erase: { item: 'level', to: null, width: 3 },
+};
 import { modelOf, type Model, type ModelInfo } from '@/minest/models';
 import { motionOf } from '@/minest/motions';
 import { celebrate } from '@/life/feedback/celebrate';
@@ -34,6 +46,9 @@ export interface ConsoleHost {
   look: Readonly<Record<string, string>>;
   decor: unknown;
   air: { wind(x: number, z: number): { dirX: number; dirZ: number; strength: number }; night(): boolean };
+  /** The School City's learner, the little person who walks the town (src/ui/school/hero), and the Places found so far. */
+  hero?: Hero;
+  places?: ReadonlySet<string>;
 }
 
 export const SKY = {
@@ -86,7 +101,7 @@ export function buildingAt(shape: ShapePlan, cell: CellKey): { cells: CellKey[];
   };
 }
 
-export function connectConsole({ ui, game, view, schools, flush, chooseLanguage, sky, look, decor: kept, air }: ConsoleHost): { decor: Decor } {
+export function connectConsole({ ui, game, view, schools, flush, chooseLanguage, sky, look, decor: kept, air, hero, places }: ConsoleHost): { decor: Decor } {
   ui.el.classList.add(original ? 'lc-console-original' : 'lc-console');
   const items = new Set<string>(DRAWER_IDS.flatMap((d) => drawerItems(d).map((i) => i.id)));
   const catalogue = consoleBuildings();
@@ -195,9 +210,22 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
           },
     );
   };
+  /** 🚶 Walk (below): exploring, and the building it is walking into. */
+  let walking = false;
+  let walkInto: { b: NonNullable<ReturnType<typeof buildingAt>>; since: number } | null = null;
   const tell = (): void => {
     const s = ui.tray.state;
+    // Something was picked up to build with: the little person stops exploring.
+    if (walking && !s.idle) setWalking(false);
+    if (terrainTool && (s.idle || s.item !== TERRAIN_BRUSH[terrainTool]?.item)) {
+      terrainTool = null;
+      ui.keys.levelTo(null);
+    }
     const state = {
+      terrain: terrainTool,
+      walking: hero ? walking : null,
+      follow: hero ? hero.follow : false,
+      places: places ? [places.size, PLACES.length] : null,
       lang: currentLang(),
       drawer: s.drawer,
       item: s.item,
@@ -224,7 +252,44 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
   };
   let entering = false;
   let stamping: string | null = null;
+  // ── 🚶 Walk (minest, 2026-12-02): the little person explores the town. A tap on the ground walks it there (its own
+  // tap, the tray's hands put down); a tap on a building walks it to the door and, there, in: the room opens (City mode's
+  // rooms: what is on display). Places it passes are found (src/school/places.ts). The camera follows it.
+  const setWalking = (on: boolean): void => {
+    if (!hero) return;
+    walking = on;
+    walkInto = null;
+    if (on) {
+      entering = false;
+      stamping = setting = null;
+      hero.walkMode = true;
+      hero.follow = true;
+      ui.keys.onUse((pick) => {
+        const b = pick?.hit === 'block' ? buildingAt(game.shape, pick.cell) : null;
+        walkInto = null;
+        if (!b) {
+          // The ground: to the walkable spot nearest where it was tapped (the figure's own tap needs to land on a path).
+          if (pick && hero.state.mode !== 'walk') hero.goTo(pick.point[0], pick.point[2]);
+          return;
+        }
+        if (hero.goTo(keyX(b.cell) + 0.5, keyZ(b.cell) + 0.5)) walkInto = { b, since: performance.now() };
+      });
+    } else {
+      ui.keys.onUse(null);
+      hero.walkMode = false;
+    }
+  };
+  setInterval(() => {
+    // At the door (it stopped walking, near the building): in it goes.
+    if (!hero || !walkInto || performance.now() - walkInto.since < 400) return;
+    if (hero.state.mode === 'walk') return;
+    const { b } = walkInto;
+    walkInto = null;
+    if (Math.hypot(hero.state.x - keyX(b.cell) - 0.5, hero.state.z - keyZ(b.cell) - 0.5) > Math.max(4, Math.sqrt(b.columns) + 3)) return;
+    sendConsole('building', b);
+  }, 250);
   const setEntering = (on: boolean): void => {
+    if (on && walking) setWalking(false);
     entering = on;
     stamping = setting = null;
     ui.keys.onUse(
@@ -248,6 +313,7 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
     );
   };
   const setStamping = (id: string | null): void => {
+    if (id !== null && walking) setWalking(false);
     entering = false;
     setting = null;
     stamping = id;
@@ -268,6 +334,8 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
     else if (what in SKY && (SKY[what as keyof typeof SKY] as readonly unknown[]).includes(value)) sky.hold(what as keyof typeof SKY, value as string);
   };
   if (!original) for (const [what, value] of Object.entries(look)) paint(what, value);
+  /** The ⛰ Terrain brush held (My World's names), the seed Smart terrain last used, and the town it made (Another landscape undoes it first). */
+  let terrainTool: string | null = null, landSeed = 1, smartWorld: unknown = null;
   const acts: Record<string, (a: ConsoleAct) => void> = {
     select: (a) => {
       if (typeof a.item === 'string' && items.has(a.item)) ui.tray.select(a.item as ItemId);
@@ -311,8 +379,61 @@ export function connectConsole({ ui, game, view, schools, flush, chooseLanguage,
     schools: () => (schools.isOpen ? schools.close() : schools.open()),
     lang: (a) => chooseLanguage(a.lang === 'zh' ? 'zh' : 'en'),
     flush: () => flush(),
+    hero: (a) => {
+      if (!hero) return;
+      if (a.what === 'walk') setWalking(a.on !== false);
+      else if (a.what === 'follow') hero.follow = !hero.follow;
+      else if (a.what === 'here') {
+        // The little person is put down in the middle of the picture.
+        const c = view.getCamera();
+        if (!hero.placeAt(c.target[0], c.target[2])) sendConsole('nowalk');
+      } else if (a.what === 'find') {
+        // Where it is: the camera glides to it.
+        const s = hero.state;
+        ui.glideTo([s.x, s.y + 0.5, s.z], 5);
+        hero.follow = true;
+      }
+    },
+    // My World's ⛰ Terrain keys (src/minest/landscape.ts): a brush, or one press that shapes the land.
+    terrain: (a) => {
+      const brush = TERRAIN_BRUSH[String(a.tool)];
+      if (brush) {
+        ui.tray.select(brush.item);
+        ui.keys.levelTo(brush.to);
+        terrainTool = String(a.tool);
+        for (let i = 0, n = ui.keys.length(); n !== null && n !== brush.width && i < 12; i++, n = ui.keys.length()) ui.keys.changeLength(n < brush.width ? 1 : -1);
+        return;
+      }
+      const op = String(a.what);
+      if (op === 'off') {
+        terrainTool = null;
+        ui.keys.levelTo(null);
+        ui.tray.setIdle(true);
+        return;
+      }
+      if (op === 'again' && smartWorld === game.world) ui.keys.undo();
+      if (op === 'smart' || op === 'again') landSeed = op === 'again' ? landSeed + 1 : (Date.now() % 100000) | 0;
+      const plan = op === 'ring' ? ringOfLand(game.world, game.terrain) : op === 'double' ? doubleTheLand(game.world, game.terrain) : op === 'smart' || op === 'again' ? smartTerrain(game.world, game.terrain, landSeed) : null;
+      if (!plan) return;
+      if (plan.edits.length === 0 || !ui.keys.stamp(plan.edits)) return sendConsole('noland', { why: op === 'ring' || op === 'double' ? 'edge' : 'free' });
+      smartWorld = op === 'smart' || op === 'again' ? game.world : null;
+      sendConsole('landed', { op });
+    },
   };
+  if (hero) {
+    const was = hero.onState;
+    hero.onState = () => {
+      was?.();
+      tell();
+    };
+    const found = hero.onDiscover;
+    hero.onDiscover = (f) => {
+      found?.(f);
+      tell();
+    };
+  }
   onConsoleAct((a) => {
+    if (walking && (a.act === 'decor' || a.act === 'stamp' || (a.act === 'terrain' && a.tool !== undefined))) setWalking(false);
     if (Object.prototype.hasOwnProperty.call(acts, a.act)) acts[a.act]!(a);
     tell();
   });

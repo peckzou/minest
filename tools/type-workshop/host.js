@@ -1,5 +1,5 @@
 /* Minest · Magic Type Workshop — the host side (tools/type-workshop/patch_type_workshop.py puts it in the pages).
-   · The workshop itself is a page of its own (type3d/workshop.html) shown full screen in an iframe over Minest.
+   · The workshop itself is a page of its own (type3d/workshop-2.html since 2026-12-02; 1.0 workshop.html kept) shown full screen in an iframe over Minest.
    · It asks Minest for its data over postMessage ({mtw:1, id, op, args} → {mtw:1, id, ok, result|error}):
        lists / createList → Minest's teacher word lists (MinestTeachingSets: column id = Source List ID, card id = Source Entry ID)
        items / saveItem / removeItem → one MinestKnowledge key per item, 'mtw:item:<id>' (My World's synced per-key store;
@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.MinestTypeWorkshop) return;
-  var SITE = 'https://minest-app.vercel.app/', PAGE = 'type3d/workshop.html', VERSION = '0.1.0';
+  var SITE = 'https://minest-app.vercel.app/', PAGE = 'type3d/workshop-2.html', VERSION = '0.2.0';
   var KN = function () { return window.MinestKnowledge || null; };
   var ov = null, frame = null, from = null;
 

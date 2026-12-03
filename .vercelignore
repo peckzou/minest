@@ -160,3 +160,6 @@ tools/knowledge/*
 tools/knowledge/frameworks/*
 !tools/knowledge/frameworks/philosophy.json
 !tools/knowledge/frameworks/psychology.json
+
+# the changelog page (published as a claude.ai artifact, not on the website)
+DOCS/changelog/
