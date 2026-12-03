@@ -497,7 +497,7 @@ export function installHoloConsole(ctx) {
     const st = read(), s = st.setup || {}, step = s.ready ? 3 : s.step || 0, motion = reduce ? 0 : 1, portrait = typeof innerWidth !== 'undefined' && innerWidth < innerHeight;
     bootT += dt; doneT += dt; state.selectedCraft = st.mode || state.selectedCraft;
     let p = clamp(st.progress || 0, 0, 1);
-    const now = typeof performance !== 'undefined' ? performance.now() : 0, hdt = Math.max(dt, Math.min(0.25, lastNow ? (now - lastNow) / 1000 : 0)); lastNow = now;      // a hold is timed by the clock, not by how fast frames arrive
+    const now = typeof performance !== 'undefined' ? performance.now() : 0, hdt = now && lastNow ? clamp((now - Math.max(lastNow, gesture ? gesture.t0 : 0)) / 1000, 0, 0.25) : dt; lastNow = now;      // a hold is timed by the clock, not by how fast frames arrive, and only from the moment it was pressed
     const steps = processFor(st.mode), NP = steps.length, sig = st.mode + '|' + st.word; if (!s.ready || sig !== proc.sig) { proc.i = 0; proc.k = 0; proc.sig = sig; }
     const inProc = !!s.ready && !st.fab && proc.i < NP, procDone = !!s.ready && proc.i >= NP; act = Math.max(0, act - dt * 3);
     if (inProc && gesture && gesture.procHold) procAdd(hdt / 1.3);
