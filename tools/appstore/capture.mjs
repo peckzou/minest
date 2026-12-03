@@ -81,8 +81,8 @@ async function open(lang) {
   return { ctx, pg, errors };
 }
 
-const shot = async (pg, file, jpeg) => {
-  await pg.screenshot({ path: file, type: jpeg ? 'jpeg' : 'png', quality: jpeg ? 70 : undefined, animations: 'allow', scale: 'device' });
+const shot = async (pg, file, jpeg, q = 70) => {
+  await pg.screenshot({ path: file, type: jpeg ? 'jpeg' : 'png', quality: jpeg ? q : undefined, animations: 'allow', scale: 'device' });
 };
 
 if (has('survey')) {
@@ -120,7 +120,7 @@ if (has('survey')) {
       let note = '';
       try { note = (await prepare(pg, lang)) + ' | '; note += (await sc.go(pg, lang)) || ''; } catch (e) { note = 'FAILED ' + String(e.message || e).slice(0, 300); }
       await pg.waitForTimeout(sc.settle || 1500);
-      await shot(pg, path.join(dir, sc.id + (SCALE < 2 ? '.jpg' : '.png')), SCALE < 2);
+      await shot(pg, path.join(dir, sc.id + '.jpg'), true, SCALE < 2 ? 70 : 94);
       const top = await pg.evaluate(() => [].filter.call(document.querySelectorAll('body *'), e => { const st = getComputedStyle(e); if (st.position !== 'fixed' || st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) return false; const r = e.getBoundingClientRect(); return r.width * r.height > 402 * 874 * 0.5; }).slice(-6).map(e => (e.id || '') + '.' + String(e.className).slice(0, 50) + ' z' + getComputedStyle(e).zIndex));
       const missing = await pg.evaluate(() => { try { return (window.MinestLang && MinestLang.missing && MinestLang.missing()) || []; } catch (e) { return []; } });
       log.push({ lang, scene: sc.id, note: note.slice(0, 4000), top, errors: errors.slice(0, 6), untranslated: [].concat(missing).slice(0, 30) });

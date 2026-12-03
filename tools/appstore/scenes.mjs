@@ -34,14 +34,11 @@ const tapText = (pg, text) => pg.evaluate(t => {
 }, text);
 
 export const SCENES = [
-  { id: 'board', go: async () => '' },
-  { id: 'u-home', settle: 9000, go: pg => call(pg, () => { MinestUniverse.open({ path: [{ t: 'home' }] }); }) },
-  { id: 'u-island', settle: 9000, go: async pg => { await call(pg, () => { MinestUniverse.open({ path: [{ t: 'home' }] }); }); await pg.waitForTimeout(7000); const a = await tapText(pg, 'School City'); await pg.waitForTimeout(1500); const b = await tapText(pg, 'School City'); return a + ' / ' + b + ' / ' + (await call(pg, () => document.querySelector('[data-world]') ? [].map.call(document.querySelectorAll('[data-world]'), e => e.getAttribute('data-world')).join(',') : 'no data-world')); } },
-  { id: 'u-world', settle: 9000, go: pg => call(pg, b => { MinestUniverse.go([{ t: 'home' }, { t: 'world', bid: b }]); return MinestUniverse.path && JSON.stringify(MinestUniverse.path()); }, BID) },
-  { id: 'kanban', settle: 4000, go: pg => dockApp(pg, 'iPhone and the desktop') },
-  { id: 'arcade', go: pg => dockApp(pg, '^Study Arcade') },
-  { id: 'rings', go: pg => dockApp(pg, '^Activity Rings') },
-  { id: 'pet', go: pg => dockApp(pg, '^Pet Raising') },
-  { id: 'ai', go: pg => dockApp(pg, 'AI board builder') },
-  { id: 'cards', go: pg => dockApp(pg, '^Dynamic cards') }
+  { id: '1-islands', settle: 9000, go: pg => call(pg, () => { MinestUniverse.open({ path: [{ t: 'home' }] }); }) },
+  { id: '2-world', settle: 9000, go: pg => call(pg, b => { MinestUniverse.open({ path: [{ t: 'home' }] }); setTimeout(() => MinestUniverse.go([{ t: 'home' }, { t: 'world', bid: b }]), 1500); }, BID) },
+  { id: '3-cards', go: pg => dockApp(pg, '^Dynamic cards') },
+  { id: '4-board', settle: 3000, go: async (pg, lang) => tapText(pg, lang === 'zh' ? '今天' : 'Today') },
+  { id: '5-arcade', go: pg => dockApp(pg, '^Study Arcade') },
+  { id: '6-rings', go: pg => dockApp(pg, '^Activity Rings') },
+  { id: '7-pet', go: pg => dockApp(pg, '^Pet Raising') }
 ];
