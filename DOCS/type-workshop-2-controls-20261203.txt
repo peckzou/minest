@@ -1,0 +1,16 @@
+Type Workshop 2.0 — room switch and controls (2026-12-03)
+
+Page: type3d/workshop-2.html only. type3d/workshop.html (1.0) is unchanged.
+
+What changed
+- The three-room switch (#wsSwitch: 木质 / 高科技 / 全息) is a plate of its own with the label 工坊风格 and a
+  colour dot per room: centred at the top on a wide screen, a full-width row under the top bar on a phone.
+- #flow (HAND OVER, START, AUTO, the station keys, SIT DOWN) sits bottom right.
+- #walkPad, bottom left: 起身走动 (standUp) gets the typist out of the chair without a tap on free floor;
+  once roaming it is replaced by a stick (#stick) that walks him in the direction seen on screen through the
+  existing walkTo / navPath. Tapping the floor still works. Hidden in the 全息 room and outside type / roam.
+
+Checks
+- node tests/type-workshop/workshop-2.test.cjs
+- Headless Chrome (SwiftShader), 390x844 and desktop: stand up, stick right/down/left/up moves +x/+z/-x/-z,
+  SIT DOWN returns to the chair. No Duo, no real device.
