@@ -1,16 +1,19 @@
 // The App Store scenes: what each screenshot shows and how the page is brought there. capture.mjs runs them.
 // Each go(page, lang) leaves the page on its scene and may return a note for the log.
+import { DEMO_BOARDS } from './demo.mjs';
 const BID = 'board-demo-finals';
 export async function prepare(pg, lang) {
   // a clean screen: no toasts or save notes over the picture. The light-effects layer is hidden: with no effect on
   // it is empty, but WebKit on the Linux test machine paints it as static (on a phone it is clear).
   await pg.addStyleTag({ content: '.mn-toast,.glass-toast,#mn-save-warn,.fbfx-layer{display:none!important}' }).catch(() => {});
-  return pg.evaluate(([b, lang]) => {
+  return pg.evaluate(([b, lang, ids]) => {
     const out = [];
     try { window.MinestAI.selectBoard(b); out.push('board'); } catch (e) { out.push('board ' + e.message); }
     try { window.MinestKnowledge.set('uv:profile', { name: lang === 'zh' ? '小满' : 'Mia' }); out.push('name'); } catch (e) { out.push('name ' + e.message); }
+    // each demo board an island on the sky, as "Make it an island" does
+    try { ids.forEach(id => { if (!window.MinestKnowledge.get('lom:world:' + id)) window.MinestKnowledge.set('lom:world:' + id, { created: Date.now(), templates: {}, from: 'board' }, true); }); out.push('islands ' + window.MinestKnowledge.keys('lom:world:').length); } catch (e) { out.push('islands ' + e.message); }
     return out.join(' ');
-  }, [BID, lang]).then(async r => { await pg.waitForTimeout(1200); return r; });
+  }, [BID, lang, DEMO_BOARDS]).then(async r => { await pg.waitForTimeout(1200); return r; });
 }
 
 // a Dock app by its label (the first press may only select it, as a person's would)

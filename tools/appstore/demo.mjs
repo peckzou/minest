@@ -53,9 +53,14 @@ function boards(lang) {
   ];
 }
 
+// the demo boards, each also an island on My World's sky (scenes.mjs registers them)
+export const DEMO_BOARDS = ['board-demo-finals', 'board-demo-japanese', 'board-demo-life'];
+
 export function demoStorage(lang) {
   return {
     focusboard_boards_v7_2: JSON.stringify(boards(lang)),
-    focusboard_active_id_v7_2: 'board-demo-finals'
+    focusboard_active_id_v7_2: 'board-demo-finals',
+    // the board view with its labels and checklist progress (Pure, the default, hides them)
+    'minest.kanban.view.v1': 'original'
   };
 }

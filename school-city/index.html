@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
 <script id="mn-lang-src" src="../minest-lang.js" data-mn-wide></script>
-<script id="mn-lang-bridge">(function () { var L = window.MinestLang, K = 'little-city.lang'; if (!L) return; function sync() { try { localStorage.setItem(K, L.lang()); } catch (e) {} } sync(); if (L.on) L.on(sync); document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-ui="school-lang"]'); if (b) L.set(/^zh/.test(b.getAttribute('lang') || '') ? 'zh' : 'en'); }, true); })();</script>
+<script id="mn-lang-bridge">(function () { var L = window.MinestLang, K = 'little-city.lang'; if (!L) return; function get() { try { return localStorage.getItem(K) || ''; } catch (e) { return ''; } } function put(v) { try { localStorage.setItem(K, v); } catch (e) {} } var mine = get(); if (!mine || /^(zh|en)$/.test(mine)) put(L.lang()); var seen = get(); if (L.on) L.on(function (l) { put(l); seen = l; }); addEventListener('pagehide', function () { var v = get(); if (v !== seen && /^(zh|en)$/.test(v)) L.set(v); }); document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-ui="school-lang"]'); if (b) L.set(/^zh/.test(b.getAttribute('lang') || '') ? 'zh' : 'en'); }, true); })();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#f2ede3" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
