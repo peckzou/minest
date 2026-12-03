@@ -361,6 +361,37 @@ body.hud-off #hudKeys .b{opacity:.55}body.hud-off #hudKeys .b:hover{opacity:1}
 body.ws-wood{--ink:#f1e7d8;--dim:rgba(241,231,216,.52);--faint:rgba(241,231,216,.16);--g:#ff5a2a;--panel:rgba(18,12,8,.76);--warn:#ffb36b}
 #holoKeys{display:none}body.ws-holo #holoKeys{display:inline-block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tkbh,0px) + max(46px,env(safe-area-inset-bottom) + 40px));z-index:6;white-space:nowrap}
 body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{display:none!important}
+/* ───────────── 2.0 · 2026-12-03: the room switch is a labelled plate of its own; hand over / AUTO sit bottom right; the typist has a stand-up key and a walking stick ───────────── */
+#wsSwitch{position:fixed;z-index:8;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));align-items:center;gap:4px;padding:4px 5px 4px 12px;border:1.5px solid color-mix(in srgb,var(--g) 60%,transparent);
+  background:rgba(12,9,7,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 22px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--g) 22%,transparent);pointer-events:auto}
+#wsSwitch::before{content:'工坊风格';font:700 11px/1 "PingFang SC",system-ui,sans-serif;letter-spacing:.12em;color:var(--ink);opacity:.72;margin-right:6px;white-space:nowrap}
+#wsSwitch button{min-height:36px;padding:0 15px 0 12px;gap:7px;font-size:13.5px;color:var(--ink);opacity:.82}
+#wsSwitch button::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
+#wsSwitch button[data-ws=wood]{--c:#e8963c}#wsSwitch button[data-ws=tech]{--c:#39d0ff}#wsSwitch button[data-ws=holo]{--c:#b78bff}
+#wsSwitch button.on{opacity:1;box-shadow:0 0 14px color-mix(in srgb,var(--g) 55%,transparent)}#wsSwitch button.on::before{background:#06131a;box-shadow:none}
+@media (pointer:coarse){#wsSwitch button{min-height:40px;padding:0 15px 0 12px}}
+@media (min-width:1041px){#msw{top:calc(max(14px,env(safe-area-inset-top)) + 50px)}}
+@media (max-width:1040px) and (min-width:561px){#wsSwitch{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 10px);left:max(16px,env(safe-area-inset-left));transform:none}
+  #ctl{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 62px)}}
+@media (max-width:560px){#wsSwitch{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh) + 8px);left:8px;right:8px;transform:none;justify-content:space-between;padding-left:10px}
+  #wsSwitch button{flex:1 1 auto;justify-content:center;padding:0 6px}#badge{display:none}
+  #ctl{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 30px)}#msw{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 26px)}#viewBtn{top:0}}
+body.hud-off #wsSwitch{display:none!important}
+#flow{left:auto;right:max(12px,env(safe-area-inset-right));justify-content:flex-end;align-items:flex-end;padding:0;max-width:calc(100vw - 24px)}
+#flow[data-phase=type],#flow[data-phase=gallery]{max-width:calc(100vw - 118px)}
+#walkPad{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));bottom:calc(max(126px,calc(env(safe-area-inset-bottom) + 102px)) + var(--tkbh,0px));pointer-events:none}
+#walkPad[hidden],#walkPad [hidden]{display:none!important}
+#standBtn{pointer-events:auto;box-sizing:border-box;width:84px;height:92px;border-radius:13px;border:1.5px solid #b89154;background:linear-gradient(#3a2618,#1c120b);color:#f3e6cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  font:700 12px/1 "PingFang SC",system-ui,sans-serif;letter-spacing:.06em;box-shadow:0 3px 0 #4a3216,0 6px 14px rgba(0,0,0,.4);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .1s ease}
+#standBtn:active{transform:translateY(2px) scale(.97)}#standBtn:focus-visible{outline:2px solid #ffb36b;outline-offset:2px}
+#stick{pointer-events:auto;position:relative;width:124px;height:124px;border-radius:50%;border:1.5px solid rgba(184,145,84,.8);background:radial-gradient(circle,rgba(58,38,24,.55),rgba(18,12,8,.8));box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#stick::before{content:'';position:absolute;inset:10px;border-radius:50%;border:1px dashed rgba(243,230,204,.25)}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#d9b06a,#7a5424);box-shadow:0 3px 8px rgba(0,0,0,.55),inset 0 0 0 1.5px #f3e6cc55;transform:translate(var(--x,0px),var(--y,0px))}
+#stick:not(.held) i{transition:transform .14s ease-out}
+@media (hover:none){#standBtn{height:84px}}
+@media (max-height:640px){#walkPad{bottom:calc(max(100px,calc(env(safe-area-inset-bottom) + 84px)) + var(--tkbh,0px))}#standBtn{height:70px;width:72px;gap:4px}#stick{width:100px;height:100px}}
+@media (max-width:560px){body.panel-open #walkPad{display:none}}
+@media (prefers-reduced-motion:reduce){#standBtn,#stick i{transition:none}}
 </style>
 </head>
 <body>
@@ -384,6 +415,7 @@ body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{di
 <div class="hud" id="note"></div>
 <div id="tkb" hidden aria-label="Typewriter keyboard"></div>
 <div class="hud" id="flow"></div>
+<div class="hud" id="walkPad" hidden><button id="standBtn" type="button" tabindex="-1" aria-label="起身走动"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.2" r="2" fill="currentColor" stroke="none"/><path d="M12.5 8.5l-3 2.2-1 3.3M12.5 8.5l1 5 3.5 2.5 1 4M12.5 8.5l3.5 2.5 2.5.3M13 13.5l-2.5 3.5-3 3.5"/></svg>起身走动</button><div id="stick" role="application" aria-label="走动摇杆" hidden><i></i></div></div>
 <div class="hud" id="err"></div>
 <input id="kb" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Type here">
 
@@ -3784,9 +3816,9 @@ function renderFlow() {
     const lbl = k => ctlZh(k);
     hud = btn('lever', lbl('lever'), flow.ctl.lever, 'hold', 'lever') + btn('valve', lbl('valve'), flow.ctl.valve, '', 'valve') + btn('sw', lbl('sw'), flow.ctl.sw, '', 'toggle')
       + btn('pack', '装箱', false, packReady() ? 'ready' : '', 'pack') + btn('auto', 'AUTO', flow.auto, '', 'auto') + btn('stop', 'BACK', false, '', 'key');
-  } else if (P === 'gallery' && flow.roam) hud = `<span class="walk tip">Tap the floor to walk · drag to look round</span>` + btn('home', 'SIT DOWN', false, 'wide', 'key');
+  } else if (P === 'gallery' && flow.roam) hud = `<span class="walk tip">拖动左下摇杆或点地面走动 · 拖动画面环顾</span>` + btn('home', 'SIT DOWN', false, 'wide', 'key');
   else hud = `<span class="walk">${P === 'walk' ? 'Taking the list to the station…' : P === 'gallery' ? flow.awayText || 'At the display bay…' : 'Back to the typewriter…'}</span>`;
-  el.innerHTML = hud; el.dataset.phase = P; $('tgt').hidden = P !== 'type' && P !== 'work';
+  el.innerHTML = hud; el.dataset.phase = P; syncWalkPad(); $('tgt').hidden = P !== 'type' && P !== 'work';
   $('hint').textContent = P === 'type' && craftSetup && !craftSetup.state.ready ? ['第 1 步 · 拖动样块选材质，拉下黄铜杆确认', '第 2 步 · 拖动样块选字体，拉下黄铜杆确认', '第 3 步 · 在调色盘上取一个颜色'][craftSetup.state.step] : P === 'type' ? 'Tap the typewriter to type · Return after each word · Return on an empty line hands the list over'
     : P === 'work' ? workHint() : P === '__' ? 'Hold the lever · turn the valve · flip the switch · pull PACK  (Space · 1 · 2 · Enter)' : '';
   $('hint').classList.toggle('off', P === 'work' && flow.auto);
@@ -3941,7 +3973,7 @@ function startPath(points) { path = points; const p = hero.root.position, n = pa
 function walkTo(x, z) {
   if (!(flow.phase === 'type' || (flow.phase === 'gallery' && flow.roam))) return false;
   const p = hero.root.position, way = navPath(p.x, p.z, x, z); if (!way) return false;
-  if (flow.phase === 'type') { if (!flowAway('Walking · tap the typewriter to sit down again')) { notice('Hand the list over, or clear the line, before walking off'); return false; } flow.roam = true; }
+  if (flow.phase === 'type') { if (!flowAway('Walking · tap the typewriter to sit down again')) { notice('先交出清单或清空这一行，再起身走动'); return false; } flow.roam = true; }
   startPath(way); renderFlow(); return true;
 }
 function sitDown() {
@@ -4664,6 +4696,34 @@ function chooseKit(id) {
   if (ui.mode === id) { notice(`${MODES[id].label} 的工具已在工具车上`); return true; }
   setMode(id); if (craftSetup) craftSetup.begin(id); setDeskZone('setup'); renderFlow(); notice(`已取下 ${MODES[id].label} 工具套件 · 第一步：拖动选材质`); return true;
 }     // the craft in hand: the word on the platform keeps its own
+/* 2.0 · the stand-up key and the walking stick (bottom left): the typist no longer needs a tap on a free piece of floor to get up */
+function syncWalkPad() {
+  const pad = $('walkPad'); if (!pad) return; const roam = flow.phase === 'gallery' && !!flow.roam;
+  pad.hidden = WS === 'holo' || !(flow.phase === 'type' || roam); $('standBtn').hidden = roam; $('stick').hidden = !roam;
+}
+function standUp() {
+  if (flow.phase === 'gallery' && flow.roam) return true;
+  if (flow.phase !== 'type') return false;
+  if (flow.draft || flow.order.length || flow.packing) { notice('先交出清单或清空这一行，再起身走动'); return false; }
+  const ok = walkTo(1.1, 2.5) || walkTo(-1.1, 2.5) || walkTo(0, 2.9);
+  if (ok) notice('已起身 · 拖动摇杆走动，点「SIT DOWN」坐回打字机');
+  return ok;
+}
+$('standBtn').addEventListener('click', e => { e.currentTarget.blur(); standUp(); });
+{
+  const st = $('stick'), R = 36; let id = null, vx = 0, vy = 0, timer = 0;
+  const step = () => { if (Math.hypot(vx, vy) < 0.25 || !(flow.phase === 'gallery' && flow.roam)) return;
+    const p = hero.root.position; let fx = cam.look.x - camera.position.x, fz = cam.look.z - camera.position.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    const dx = -fz * vx + fx * -vy, dz = fx * vx + fz * -vy;      // as seen on the screen, like the arrow keys
+    walkTo(p.x + dx * 1.1, p.z + dz * 1.1) || walkTo(p.x + dx * 0.5, p.z + dz * 0.5); };
+  const move = e => { const r = st.getBoundingClientRect(); let x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; const l = Math.hypot(x, y); if (l > R) { x *= R / l; y *= R / l; }
+    vx = x / R; vy = y / R; st.style.setProperty('--x', x + 'px'); st.style.setProperty('--y', y + 'px'); };
+  const end = () => { id = null; vx = vy = 0; clearInterval(timer); st.classList.remove('held'); st.style.setProperty('--x', '0px'); st.style.setProperty('--y', '0px'); };
+  st.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { st.setPointerCapture(id); } catch (err) { /* synthetic pointer */ } st.classList.add('held'); move(e); step(); clearInterval(timer); timer = setInterval(step, 220); });
+  st.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, e => { if (e.pointerId === id) end(); });
+}
+syncWalkPad();
 for (const b of $('wsSwitch').children) { b.classList.toggle('on', b.dataset.ws === WS); b.setAttribute('aria-pressed', String(b.dataset.ws === WS)); b.title = WORKSPACES[b.dataset.ws]; b.addEventListener('click', () => setWorkspace(b.dataset.ws)); }
 $('tabGal').addEventListener('click', e => { e.currentTarget.blur(); openPanel('gal'); });
 $('hintKey').addEventListener('click', e => { e.currentTarget.blur(); setHints(!ui.hints); });
