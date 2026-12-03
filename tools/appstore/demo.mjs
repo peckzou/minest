@@ -61,6 +61,8 @@ export function demoStorage(lang) {
     focusboard_boards_v7_2: JSON.stringify(boards(lang)),
     focusboard_active_id_v7_2: 'board-demo-finals',
     // the board view with its labels and checklist progress (Pure, the default, hides them)
-    'minest.kanban.view.v1': 'original'
+    'minest.kanban.view.v1': 'original',
+    // My World's sky with every island, the demo boards too ("Show all islands"; by default only the built-in ones)
+    'minest.bi.all': '1'
   };
 }
