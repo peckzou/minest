@@ -9,8 +9,8 @@
     { dir: [0, 0, -1], corners: [{ p: [1, 0, 0], uv: [0, 0] }, { p: [0, 0, 0], uv: [1, 0] }, { p: [1, 1, 0], uv: [0, 1] }, { p: [0, 1, 0], uv: [1, 1] }] },
     { dir: [0, 0, 1], corners: [{ p: [0, 0, 1], uv: [0, 0] }, { p: [1, 0, 1], uv: [1, 0] }, { p: [0, 1, 1], uv: [0, 1] }, { p: [1, 1, 1], uv: [1, 1] }] }
   ];
-  const SHADE = [0.9, 0.9, 0.7, 1.0, 0.84, 0.84];
-  const AO = [0.52, 0.72, 0.87, 1.0];
+  const SHADE = [0.953, 0.953, 0.877, 1.0, 0.929, 0.929];   // visual v2: sRGB-space values, decoded in the shader
+  const AO = [0.63, 0.79, 0.903, 1.0];
   const TS = 16, COLS = 8, ROWS = 4;
 
   function Attr() { return { pos: [], nor: [], uv: [], col: [], idx: [], n: 0 }; }
@@ -71,13 +71,14 @@
             }
             const base = A.n;
             const shade = SHADE[f] * jb;
+            const hj = id === world.B.GLASS ? 0 : (hash3(x + 31, y - 7, z + 13) - 0.5) * (0.05 + info.jit * 0.5);   // visual v2: warm / cool per-block tint
             for (let c = 0; c < 4; c++) {
               const cr = face.corners[c];
               A.pos.push(x + cr.p[0], y + cr.p[1], z + cr.p[2]);
               A.nor.push(d[0] * 127, d[1] * 127, d[2] * 127);
               A.uv.push(Math.round((u0 + du * (eps + cr.uv[0] * (1 - 2 * eps))) * 65535), Math.round((v0 + dv * (eps + cr.uv[1] * (1 - 2 * eps))) * 65535));
               const k = shade * AO[ao[c]];
-              A.col.push(Math.min(255, Math.round(pc[0] * k * 255)), Math.min(255, Math.round(pc[1] * k * 255)), Math.min(255, Math.round(pc[2] * k * 255)));
+              A.col.push(Math.min(255, Math.round(pc[0] * k * (1 + hj) * 255)), Math.min(255, Math.round(pc[1] * k * 255)), Math.min(255, Math.round(pc[2] * k * (1 - hj) * 255)));
             }
             if (ao[0] + ao[3] > ao[1] + ao[2]) A.idx.push(base, base + 1, base + 3, base, base + 3, base + 2);
             else A.idx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);

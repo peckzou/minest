@@ -1,0 +1,77 @@
+One-Tap worlds visual v2, group engines-a (2026-12-03)
+=====================================================
+
+Worlds: Santorini/Oia (tools/voxel-oia/src), Alpine chalet (alpine-world),
+Venice (venice-world), Hallstatt (hallstatt/hallstatt-world).
+Files changed: app.js + mesher.js of each of the four engines (8 files).
+The four app.js files are near-identical, so one shared "visual v2" block is
+inserted into each, configured per world by a V2W object.
+
+Colour pipeline
+- renderer.outputEncoding = sRGBEncoding. Hand-picked hex colours are converted
+  sRGB->linear once per material (v2Mat, WeakSet guard, re-scan every 2 s for
+  late materials). Vertex colours are linearised in the shader (pow 2.2).
+  Block atlas texture.encoding = sRGBEncoding.
+- Desktop: scene renders into a half-float target (MSAA x4 on WebGL2), then a
+  small self-contained post pass: bright pass (thr 2.4) -> 1/4 + 1/8 res blur
+  -> bloom, ACES filmic, saturation (1.10-1.14), vignette, dither.
+  At dusk/night the bloom threshold drops toward 0.9 and the strength rises
+  x1.9 so windows and lamps glow.
+- Touch and ?q=low: no post pass, renderer ACES tone mapping instead, 3-octave
+  sky. ?post=0 disables the post pass on desktop.
+- Sky/fog/cloud palette keys go through an inverse-ACES fit (v2Inv / v2inv) so
+  they display as authored instead of washing out.
+
+Sky and atmosphere
+- New sky ShaderMaterial: art-directed gradient, sun disc + halo, fbm clouds
+  (replaces the sun sprite and the flat cloud mesh, which are hidden).
+  Horizon blends toward the zenith colour away from the sun (fogBlue).
+- Fog: sun-side warm haze + height mist (Venice [0.0012, 5, 0.16],
+  Hallstatt [0.0022, 18, 0.22]). Fog density: Santorini 0.0028 -> 0.002,
+  Venice 0.0036 -> 0.0024.
+- Alpine and Hallstatt get a fogged peak ring on the horizon (v2Ridge, r 270 /
+  330). Alpine: far floor replaced by a meadow ShapeGeometry with a hole over
+  the map; the Bergsee water plane no longer follows the camera (it was hidden
+  under the y=18 meadow).
+
+Light and shadows
+- Time-of-day light keys (v2Light) for sun colour/intensity, hemisphere sky
+  and ground colour, with a per-world ground bounce colour. Moon opposite the
+  sun at night. Hemi x1.15.
+- Shadow bias -0.0004 / normalBias 0.045, PCF soft.
+- Mesher: SHADE [0.953,0.953,0.877,1,0.929,0.929], stronger AO
+  [0.63,0.79,0.903,1], per-block warm/cool hash tint (not on glass).
+
+Water (all four)
+- Gerstner-style multi-octave normals (more octaves on desktop), Schlick
+  fresnel, sky reflection colour from the sky palette, sun glint, depth from
+  world.topH vs WATER_Y in a DataTexture: shallow -> deep tint
+  (k = 1 - exp(-0.55 * depth)), shore foam, alpha 0.66..0.97.
+- Wave amplitude: Santorini 1.0, Alpine 0.55, Venice 0.7, Hallstatt 0.6.
+
+Night
+- Window emissive is HDR (2.6, 1.55, 0.62). Lamp intensity 1.7 -> 3.2.
+  All lamp halos are drawn in one additive Points call (v2LampGlow).
+
+Perf (wide view, desktop / q=low, draws and tris; before -> after)
+- Santorini: 1484/870k -> 1472/847k ; low 670/461k -> 698/438k
+- Alpine:     550/1101k -> 590/1079k ; low 248/597k -> 276/575k
+- Venice:    2405/1450k -> 2392/1426k ; low 1872/753k -> 1904/729k
+- Hallstatt: 1316/1372k -> 1292/1349k ; low 738/781k -> 666/758k
+  Desktop includes the post passes. Low adds roughly 30 draws (sky, lamp
+  points, ridge/meadow); NPC and bird counts make these numbers vary a little
+  from run to run.
+
+Screenshots: /projects/sandbox/.kiro/artifacts/visual-v2/
+  santorini-{wide,domes,sunset}, alpchalet-{wide,square,lake},
+  venice-{wide,canal,night}, hallstatt-{wide,shore,lake}
+  each -before.png / -after.png, plus <world>-wide-after-low.png.
+
+Checks
+- node tools/world-standard/audit.cjs --check: exit 0 (four worlds 8/8).
+- SMOKE=0 node --test tests/world-standard/*.cjs: 165 pass, 0 fail, 1 skipped.
+- build_world_shells.py, patch_venice.py, patch_hallstatt.py,
+  patch_alps.py --all: run OK (regenerated pages reverted).
+- tools/voxel-oia/patch_oia.py fails on an iPhone53.8241.html wkOpen anchor
+  assert. It fails the same way on the unmodified HEAD, so it is not caused
+  by this change.
