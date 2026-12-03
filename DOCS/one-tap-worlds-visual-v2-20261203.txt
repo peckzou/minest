@@ -1,0 +1,35 @@
+One-Tap worlds · visual v2 (2026-12-03)
+
+Goal: a visible jump in picture quality for every One-Tap world upgraded on 12-02 and 12-03.
+Before/after sheets (same camera, same time of day, headless Chrome with software GL): DOCS/visual-v2-20261203/*.jpg
+
+Per-group notes (what changed, values, perf):
+- Santorini, Alpine chalet, Venice, Hallstatt: DOCS/one-tap-worlds-visual-v2-engines-a-20261203.txt
+- Bibury, Neuschwanstein, Downton: DOCS/one-tap-worlds-visual-v2-engines-b-20261203.txt
+- Admont, Trinity, Study: DOCS/one-tap-worlds-visual-v2-interiors-20261203.txt
+- Giethoorn, Lauterbrunnen, Hobbiton, Staubbach: DOCS/one-tap-worlds-visual-v2-closed-20261203.txt
+
+Shared direction
+- Engine worlds (r128): sRGB output + ACES, colours converted to linear, shader sky with sun disc/halo and clouds,
+  height/sun-tinted fog, time-of-day light keys (golden hour first), stronger voxel AO, fresnel water with glint and foam.
+  Desktop only: small HDR post pass (bloom, grade, vignette); phones and ?q=low get renderer ACES only; ?post=0 turns it off.
+- Bibury / Neuschwanstein / Downton: the flat green low-poly surround is replaced by real landscape (buildLand in props.js).
+- Hallstatt: layered shaded mountain ring, forest/limestone/snow zoning on the main peak, lake mist and mountain reflection.
+- Interiors: lighting redesign per room, baked env map, desktop grade pass; Trinity's Wren Library rebuilt with clerestory
+  windows above the cases, open bookcases, window-grid sun pools.
+- Closed bundles: runtime look (tools/myworld/voxel-shell/closed-look.js, ?look=0 for the old look), Staubbach engine text /*mn77*/.
+
+Regenerating pages (from the repo root)
+  python3 tools/voxel-oia/patch_oia.py        (stops on its iPhone53.8241 wkOpen assert, as on the base branch;
+                                               refresh_lib in the other scripts still carries the Oia source into the pages)
+  python3 tools/voxel-alps/patch_alps.py --all; python3 admont/tools/patch_admont.py --all
+  python3 trinity/tools/patch_trinity.py --all; python3 study/tools/patch_study.py --all
+  python3 tools/myworld/build_world_shells.py; python3 tools/myworld/patch_closed_worlds.py; python3 tools/i18n/patch_i18n.py
+patch_closed_worlds.py now keeps a single voxel-perf tag (build_world_shells.py used to add a second one to hobbiton.html).
+
+Checks: node tools/world-standard/audit.cjs --check; SMOKE=0 node --test tests/world-standard/*.cjs; browser smoke
+node --test tests/world-standard/smoke.test.cjs.
+
+Not checked: real phones / touch. Frame times from software GL say nothing about devices.
+Known weaker spots: Hobbiton ground shot is a moderate change; Staubbach stays a flat 2D diorama; Giethoorn and Hobbiton
+looks depend on minified bundle internals; Trinity Wren on the phone path draws about 247k triangles (was 118k).
