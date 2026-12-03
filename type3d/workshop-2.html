@@ -4181,7 +4181,7 @@ addEventListener('pointerup', e => {
     if (d.moved) deskPalette.fling(d.v);
     else {      // a tap: the well under the finger (or the nearest one)
       ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-      const hit = rayOrTouchHit(deskPalette.wellPicks, e.clientX, e.clientY, true, 46);
+      const hit = rayOrTouchHit(deskPalette.wellPicks, e.clientX, e.clientY, d.isTouch, 46);      // a mouse must be on the well itself
       if (hit && hit.object.userData.paletteReset) applyPaletteColor(null);
       else if (hit && hit.object.userData.paletteHex) applyPaletteColor(hit.object.userData.paletteHex, hit.object.userData.paletteZh);
     }
