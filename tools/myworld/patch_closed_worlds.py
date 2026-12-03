@@ -70,15 +70,22 @@ INLINE = [
 NIGHT_WRAP = 'if(SEASON.night)for(const op of ops){if(op.fill)op.fill=nightCol(op.fill);if(op.stroke)op.stroke=nightCol(op.stroke)}return ops}}'
 ST_LOOK = r"""
 /*mn77*/const GOLDC=new Map();
+// an alpine valley, not a sand-coloured board: meadow ground, rich grass, warm paths, a deep glacier-blue stream, warm limestone
+Object.assign(PAL,{ground:'#8aa762',grass:'#6a9c46',walk:'#d2ad7c',pavement:'#d5c09c',road:'#a39689',water:'#3f9cbc',slab:'#b59c7c',sand:'#cdb489'});
+if(typeof ROCK==='object')ROCK.splice(0,ROCK.length,'#c4ad8f','#ad9a83','#d0ba96','#a29180','#baa385');
+if(typeof setGroundColours==='function')setGroundColours();
+const MN_REMAP={'#dccfb6':'#7d9f55','#cdbfa4':'#a48a6c','#a6cf78':'#7ea653'};   // the cut top of the wall: the meadow above the cliff; its sides: rock
 function goldCol(c){
-  if(SEASON.night||typeof c!=='string'||c[0]!=='#')return c;let o=GOLDC.get(c);if(o)return o;
+  if(SEASON.night||typeof c!=='string'||c[0]!=='#')return c;const sn=!!SEASON.snow,key=(sn?'s':'')+c;let o=GOLDC.get(key);if(o)return o;
   let h=c.slice(1);if(h.length===3||h.length===4)h=h.slice(0,3).split('').map(x=>x+x).join('');if(h.length<6)return c;
-  const n=parseInt(h.slice(0,6),16);let r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;
-  const Y=.299*r+.587*g+.114*b,w=Math.min(1,Math.max(0,(Y-.3)/.55)),S=1.2;
+  h=h.slice(0,6).toLowerCase();if(!sn&&MN_REMAP['#'+h])h=MN_REMAP['#'+h].slice(1);
+  const n=parseInt(h,16);let r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;
+  const Y=.299*r+.587*g+.114*b,w=Math.min(1,Math.max(0,(Y-.3)/.55)),S=sn?1.12:1.28;
   r=Y+(r-Y)*S;g=Y+(g-Y)*S;b=Y+(b-Y)*S;
-  r*=.84+.17*w;g*=.9+.09*w;b*=1.1-.15*w;   // shade: cool violet, light: warm afternoon sun
-  const sc=x=>{x=Math.min(1,Math.max(0,x));return x+(x*x*(3-2*x)-x)*.3};
-  o='#'+[sc(r),sc(g),sc(b)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');GOLDC.set(c,o);return o;
+  if(sn){r*=.9+.12*w;g*=.94+.07*w;b*=1.08-.04*w}   // snow: blue shade, a faint warm light, white stays white
+  else{r*=.84+.18*w;g*=.9+.09*w;b*=1.1-.17*w}   // shade: cool violet, light: warm afternoon sun
+  const sc=x=>{x=Math.min(1,Math.max(0,x));return x+(x*x*(3-2*x)-x)*(sn?.45:.42)};
+  o='#'+[sc(r),sc(g),sc(b)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');GOLDC.set(key,o);return o;
 }
 if(typeof compileInk==='function'){const inkGold=compileInk;compileInk=function(markup){const ops=inkGold(markup);
   if(!SEASON.night)for(const op of ops){if(op.fill)op.fill=goldCol(op.fill);if(op.stroke)op.stroke=goldCol(op.stroke)}return ops}}
@@ -86,11 +93,23 @@ function mnAtmos(g,W,H,m){
   if(SEASON.night)return;
   g.save();g.globalCompositeOperation='source-atop';
   const a=g.createLinearGradient(0,0,0,H);   // aerial depth: the far side of the model sits higher in the picture
-  a.addColorStop(0,'rgba(150,178,222,.34)');a.addColorStop(.42,'rgba(190,200,226,.08)');a.addColorStop(.7,'rgba(255,214,160,0)');a.addColorStop(1,'rgba(255,170,100,.06)');
+  a.addColorStop(0,'rgba(120,156,214,.2)');a.addColorStop(.38,'rgba(170,190,226,.04)');a.addColorStop(.7,'rgba(255,214,160,0)');a.addColorStop(1,'rgba(255,170,100,.06)');
   g.fillStyle=a;g.fillRect(0,0,W,H);
   const s=g.createRadialGradient(W*.12,-H*.1,0,W*.12,-H*.1,Math.max(W,H)*.9);   // warm wash from the sun side
   s.addColorStop(0,'rgba(255,196,120,.2)');s.addColorStop(.5,'rgba(255,190,130,.08)');s.addColorStop(1,'rgba(255,190,130,0)');
   g.fillStyle=s;g.fillRect(0,0,W,H);
+  const sn=!!SEASON.snow,t0=(m&&m.time)||0;
+  const cs=g.createLinearGradient(W,0,W*.45,H*.25);   // the cliff's cool shadow over the valley floor at its foot
+  cs.addColorStop(0,sn?'rgba(70,100,170,.24)':'rgba(40,50,96,.22)');cs.addColorStop(1,'rgba(40,50,96,0)');
+  g.fillStyle=cs;g.fillRect(0,0,W,H);
+  if(!(typeof PHONE!=='undefined'&&PHONE)){   // drifting cloud shadows: big soft patches that break the meadow (desktop)
+    for(let k=0;k<3;k++){const x=W*((.2+k*.33+t0*.004*(1+k*.3))%1.2-.1),y=H*(.45+.18*Math.sin(k*2.1)),r=Math.max(W,H)*(.22+.06*k);
+      const c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,sn?'rgba(80,110,170,.13)':'rgba(24,44,40,.2)');c.addColorStop(1,'rgba(30,50,40,0)');
+      g.fillStyle=c;g.fillRect(x-r,y-r,2*r,2*r);}
+  }
+  const v=g.createRadialGradient(W*.42,H*.38,Math.min(W,H)*.3,W*.42,H*.38,Math.max(W,H)*.8);   // a soft edge darkening for depth
+  v.addColorStop(0,'rgba(20,24,50,0)');v.addColorStop(1,sn?'rgba(40,60,110,.22)':'rgba(20,24,50,.2)');
+  g.fillStyle=v;g.fillRect(0,0,W,H);
   if(typeof WALL==='object'){   // spray mist where the fall lands
     const q0=P(0,100,0),q1=P(0,100,20),u=Math.hypot(q1[0]-q0[0],q1[1]-q0[1]),fl=typeof fallFlow==='function'?fallFlow():1,t=(m&&m.time)||0;
     for(let k=0;k<5;k++){const z=2+k*4,[x,y]=P((k-2)*4.5*fl,100,z),r=u*(.55+.18*k)*(.7+.3*fl)*(1+.06*Math.sin(t*.8+k));
@@ -101,7 +120,10 @@ function mnAtmos(g,W,H,m){
 }
 """
 ST_ATMOS = '  const north=Dv(...NORTH);'
+# 77 · the first impression is a green summer (golden autumn in the autumn months), not the month's snow; ?season=<id> picks one
+ST_FIRST = "let season=months[localMonth-1], ordinary=season,"
 INLINE[1][1].extend([
+    (ST_FIRST, "/*mn77*/let season=new URLSearchParams(location.search).get('season')||(months[localMonth-1]==='autumn'?'autumn':'summer'), ordinary=season,"),
     (NIGHT_WRAP, NIGHT_WRAP + ST_LOOK),
     (ST_ATMOS, "  if(typeof mnAtmos==='function')mnAtmos(g,vbW,vbH,m);/*mn77*/\n" + ST_ATMOS),
 ])
@@ -163,6 +185,8 @@ def patch_inline():
         s = p.read_text(encoding='utf-8')
         wid = 'hobbiton' if 'hobbiton' in rel else 'staubbach'
         done = False
+        if wid == 'staubbach' and ST_LOOK not in s:   # an earlier version of the look: take it out, the edit below puts the current one in
+            s = re.sub(r'\n/\*mn77\*/const GOLDC=new Map\(\);[\s\S]*?\n  g\.restore\(\);\n\}\n', '', s)
         for anchor, new in edits:
             if new in s:
                 continue

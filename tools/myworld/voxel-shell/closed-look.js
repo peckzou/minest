@@ -96,12 +96,13 @@
   // aerial perspective: fog turns toward the sun haze when looking toward the sun; U = { uMnSunV, uMnSunFog } shared uniforms
   function fogPatchFn(U) {
     var f = function (sh) {
-      sh.uniforms.uMnSunV = U.uMnSunV; sh.uniforms.uMnSunFog = U.uMnSunFog; sh.uniforms.uMnFogLift = U.uMnFogLift;
+      sh.uniforms.uMnSunV = U.uMnSunV; sh.uniforms.uMnSunFog = U.uMnSunFog; sh.uniforms.uMnFogLift = U.uMnFogLift; sh.uniforms.uMnFogStart = U.uMnFogStart || { value: 0 };
       sh.vertexShader = 'varying vec3 vMnV;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n  vMnV = mvPosition.xyz;');
-      sh.fragmentShader = 'varying vec3 vMnV;\nuniform vec3 uMnSunV;\nuniform vec3 uMnSunFog;\nuniform float uMnFogLift;\n' + sh.fragmentShader.replace('#include <fog_fragment>', [
+      sh.fragmentShader = 'varying vec3 vMnV;\nuniform vec3 uMnSunV;\nuniform vec3 uMnSunFog;\nuniform float uMnFogLift;\nuniform float uMnFogStart;\n' + sh.fragmentShader.replace('#include <fog_fragment>', [
         '#ifdef USE_FOG',
         '  #ifdef FOG_EXP2',
-        '    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
+        '    float mnD = max( vFogDepth - uMnFogStart, 0.0 );',
+        '    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * mnD * mnD );',
         '  #else',
         '    float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
         '  #endif',
@@ -158,22 +159,62 @@
 
   /* ---------------------------------------------------------------- Giethoorn: golden morning on the canals */
   var GIET = {
-    morning: { sun: norm3([-.75, .42, .3]), key: 0xffc283, keyI: 3.4, hemiS: 0xa8bde0, hemiG: 0x6a5a2e, hemiI: .62, rimI: .22, fog: 0xe8cca4, fogD: .0042, sunFog: 0xffcf8a, lift: .7, exp: 1.1, env: .5,
-      sky: { zen: [58, 104, 168], mid: [132, 168, 206], hor: [242, 214, 176], glow: [255, 196, 120], below: [196, 186, 150], band: .75, halo: .5, disc: 2.2, cloud: .46, cloudLit: [255, 238, 214], cloudShade: [176, 164, 172] },
-      grade: { sx: 14, sy: 30, warm: 'rgba(255,170,90,.55)', cool: 'rgba(40,60,110,.35)', vig: 'rgba(18,14,30,.42)' } },
-    sunset: { sun: norm3([-.9, .12, -.3]), key: 0xff9e5a, keyI: 2.8, hemiS: 0xb89ab8, hemiG: 0x3e2e22, hemiI: .5, rimI: .3, fog: 0xe8a77c, fogD: .0045, sunFog: 0xffa860, lift: .9, exp: 1.04, env: .45,
+    morning: { sun: norm3([-.75, .42, .3]), key: 0xffbd78, keyI: 3.7, hemiS: 0x9fbbe6, hemiG: 0x6a5e2c, hemiI: .6, rimI: .3, fog: 0xc8d2dc, fogD: .0032, fogStart: 80, sunFog: 0xf6d09a, lift: .35, exp: 1.12, env: .55,
+      sky: { zen: [40, 92, 170], mid: [112, 156, 212], hor: [204, 214, 224], glow: [255, 200, 130], below: [150, 160, 150], band: .55, halo: .45, disc: 2.2, cloud: .44, cloudLit: [255, 244, 228], cloudShade: [150, 158, 182] },
+      grade: { sx: 14, sy: 30, warm: 'rgba(255,170,85,.42)', cool: 'rgba(30,60,110,.28)', vig: 'rgba(18,14,30,.4)' } },
+    sunset: { sun: norm3([-.9, .12, -.3]), key: 0xff9e5a, keyI: 2.8, hemiS: 0xb89ab8, hemiG: 0x3e2e22, hemiI: .5, rimI: .3, fog: 0xd4a48a, fogD: .0028, fogStart: 50, sunFog: 0xffa860, lift: .6, exp: 1.04, env: .45,
       sky: { zen: [44, 52, 110], mid: [170, 112, 140], hor: [255, 170, 110], glow: [255, 150, 80], below: [120, 90, 90], band: 1, halo: .7, disc: 2.6, cloud: .5, cloudLit: [255, 196, 150], cloudShade: [120, 90, 120] },
       grade: { sx: 8, sy: 42, warm: 'rgba(255,130,60,.6)', cool: 'rgba(50,30,90,.4)', vig: 'rgba(25,10,30,.5)' } },
-    night: { sun: norm3([-.4, .55, -.5]), key: 0x7d9fe8, keyI: .55, hemiS: 0x3a4d80, hemiG: 0x10141c, hemiI: .45, rimI: .2, fog: 0x1b2440, fogD: .0036, sunFog: 0x3a4f8a, lift: .2, exp: 1.0, env: .25,
+    night: { sun: norm3([-.4, .55, -.5]), key: 0x7d9fe8, keyI: .55, hemiS: 0x3a4d80, hemiG: 0x10141c, hemiI: .45, rimI: .2, fog: 0x1b2440, fogD: .003, fogStart: 30, sunFog: 0x3a4f8a, lift: .2, exp: 1.0, env: .25,
       sky: { zen: [8, 12, 30], mid: [20, 30, 62], hor: [44, 58, 96], glow: [170, 190, 240], below: [16, 20, 30], band: .2, halo: .25, disc: 1.4, cloud: .3, cloudLit: [70, 82, 120], cloudShade: [30, 36, 60], stars: 1 },
       grade: { sx: 70, sy: 20, warm: 'rgba(120,150,255,.25)', cool: 'rgba(10,20,60,.45)', vig: 'rgba(0,0,10,.55)' } }
   };
+  // the bundle's clouds: white Lambert boxes, opacity .88, high over the village
+  function isCloudSlab(x) {
+    var m = x.material; if (!m || !m.isMeshLambertMaterial || !m.transparent || Math.abs(m.opacity - .88) > .02 || m.map) return false;
+    var g = x.geometry; if (!g) return false; if (!g.boundingSphere) g.computeBoundingSphere();
+    x.updateWorldMatrix(true, false); var e = x.matrixWorld.elements, c = g.boundingSphere.center;
+    return e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13] > 24;
+  }
+  // Giethoorn's reed thatch: the roof texture's materials (and instance colours) are muddy dark brown; lift them to warm straw / reed brown,
+  // each house a little lighter or darker (hash of its colour), the eaves row stays darker
+  function strawOf(r, g, b, k) {
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2, d = mx - mn, Sat = d / (1 - Math.abs(2 * L - 1) || 1), h = 0;
+    if (d > 1e-4) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
+    if (h < 14 || h > 52 || Sat > .5 || L < .1 || L > .62) return null;   // only the browns (not the red tiles, the orange ridges, the whites)
+    var L2 = Math.min(.62, .2 + L * .9 + k), S2 = Math.min(.42, Sat * 1.0 + .11), H2 = 36 + (h - 30) * .4;
+    var q = L2 < .5 ? L2 * (1 + S2) : L2 + S2 - L2 * S2, pp = 2 * L2 - q, f = function (t) { t = (t + 1) % 1; return t < 1 / 6 ? pp + (q - pp) * 6 * t : t < .5 ? q : t < 2 / 3 ? pp + (q - pp) * (2 / 3 - t) * 6 : pp; };
+    return [f(H2 / 360 + 1 / 3), f(H2 / 360), f(H2 / 360 - 1 / 3)];
+  }
+  function regradeThatch(S, Col) {
+    var roofTex = null, n = 0, tmp = new Col(), seen = new Set();
+    S.traverse(function (x) { var m = x.material; if (!roofTex && m && !Array.isArray(m) && m.map && m.color && m.color.getHex() === 0x5c4933 && Math.abs(m.roughness - .98) < .005) roofTex = m.map; });
+    if (!roofTex) return 0;
+    var jit = function (hex) { return (((hex * 2654435761) >>> 0) % 1000) / 1000 * .1 - .05; };
+    S.traverse(function (x) {
+      var m = x.material; if (!m || Array.isArray(m) || m.map !== roofTex) return;
+      if (x.isInstancedMesh && x.instanceColor && !x.__mnThatch) {
+        x.__mnThatch = 1; var a = x.instanceColor.array;
+        for (var i = 0; i < a.length; i += 3) {   // instance colours are linear: grade in sRGB
+          tmp.setRGB(a[i], a[i + 1], a[i + 2]); var hx = tmp.getHex(), r = ((hx >> 16) & 255) / 255, g = ((hx >> 8) & 255) / 255, b = (hx & 255) / 255;
+          var o = strawOf(r, g, b, jit(i / 3 | 0) * 1.4); if (!o) continue;
+          tmp.setRGB(o[0], o[1], o[2], 'srgb'); a[i] = tmp.r; a[i + 1] = tmp.g; a[i + 2] = tmp.b; n++;
+        }
+        x.instanceColor.needsUpdate = true;
+      } else if (!x.isInstancedMesh && !seen.has(m) && m.color) {
+        seen.add(m); var hx2 = m.color.getHex(), o2 = strawOf(((hx2 >> 16) & 255) / 255, ((hx2 >> 8) & 255) / 255, (hx2 & 255) / 255, hx2 === 0x5c4933 ? -.12 : jit(hx2));
+        if (o2) { m.color.setRGB(o2[0], o2[1], o2[2], 'srgb'); n++; }
+      }
+    });
+    return n;
+  }
   function lookGiethoorn(c, o) {
     var L = o.look || {}, S = o.scene, R = o.renderer, cam = o.camera, V = cam.position.constructor, Col = S.fog.color.constructor;
     var key = L.sun, hemi = L.hemi, rim = L.rim; if (!key || !hemi) return null;
-    var U = { uMnSunV: { value: new V(0, 0, -1) }, uMnSunFog: { value: new Col(0xffd49a) }, uMnFogLift: { value: .6 } }, fn = fogPatchFn(U);
+    var U = { uMnSunV: { value: new V(0, 0, -1) }, uMnSunFog: { value: new Col(0xffd49a) }, uMnFogLift: { value: .6 }, uMnFogStart: { value: 0 } }, fn = fogPatchFn(U);
     var patched = patchMaterials(S, fn);
     setTimeout(function () { patched += patchMaterials(S, fn); }, 4000);
+    var thatch = c.id === 'giethoorn' ? regradeThatch(S, Col) : 0;
     var skies = {}, cur = null, wd = new V(), tgt = new V(), saved = { k: new Col(), h: new Col(), hg: new Col(), f: new Col(), ki: 0, hi: 0, ri: 0, fd: 0, bg: null, env: null, exp: 1 };
     if (key.shadow && key.shadow.camera && !isTouch) {   // a tighter, sharper shadow that follows the view (desktop: the bundle turns shadows on there)
       var sc = key.shadow.camera; sc.left = -62; sc.right = 62; sc.top = 62; sc.bottom = -62; sc.far = 320; sc.updateProjectionMatrix();
@@ -181,7 +222,11 @@
       key.shadow.radius = 3;
     }
     var points = []; S.traverse(function (x) { if (x.isPoints && x.material) points.push(x); });
-    var snowOff = function () { if (c.id === 'giethoorn') S.children.forEach(function (p) { if (p.isPoints) p.visible = false; }); };   // the bundle's alpine snowfall (made for Hallstatt) in a Dutch summer village; it is added after the hook
+    var snowOff = function () {   // the bundle's alpine snowfall (made for Hallstatt) and its block cloud slabs (the painted sky has the clouds)
+      if (c.id !== 'giethoorn') return;
+      S.children.forEach(function (p) { if (p.isPoints) p.visible = false; });
+      S.traverse(function (x) { if (x.isMesh && x.visible && isCloudSlab(x)) x.visible = false; });
+    };   // the bundle's alpine snowfall (made for Hallstatt) in a Dutch summer village; it is added after the hook
     var gr = grade(R.domElement, Object.assign({ filter: 'saturate(1.08) contrast(1.05)' }, GIET.morning.grade)), lastMode = '', frames = 0;
         wrapRender(R, S, function (camera) {
       var mode = c.id === 'giethoorn' && L.mode ? L.mode() : '', P = GIET[mode];
@@ -197,7 +242,7 @@
       var t = o.controls && o.controls.target ? o.controls.target : (camera.getWorldDirection(wd), tgt.copy(camera.position).addScaledVector(wd, 30));
       key.position.set(t.x + P.sun[0] * 160, t.y + P.sun[1] * 160, t.z + P.sun[2] * 160);
       if (key.target) { key.target.position.set(t.x, t.y, t.z); key.target.updateMatrixWorld(); }
-      U.uMnSunV.value.set(P.sun[0], P.sun[1], P.sun[2]).transformDirection(camera.matrixWorldInverse); U.uMnSunFog.value.setHex(P.sunFog); U.uMnFogLift.value = P.lift;
+      U.uMnSunV.value.set(P.sun[0], P.sun[1], P.sun[2]).transformDirection(camera.matrixWorldInverse); U.uMnSunFog.value.setHex(P.sunFog); U.uMnFogLift.value = P.lift; U.uMnFogStart.value = P.fogStart || 0;
       if (mode !== lastMode) { lastMode = mode; if (gr) gr.set(P.grade); }
       return true;
     }, function (st) {
@@ -205,7 +250,7 @@
       key.color.copy(saved.k); key.intensity = saved.ki; hemi.color.copy(saved.h); hemi.groundColor.copy(saved.hg); hemi.intensity = saved.hi; if (rim) rim.intensity = saved.ri;
       S.fog.color.copy(saved.f); S.fog.density = saved.fd; S.background = saved.bg; S.environment = saved.env; R.toneMappingExposure = saved.exp;
     });
-    return { patched: function () { return patched; }, modes: Object.keys(GIET) };
+    return { patched: function () { return patched; }, thatch: thatch, modes: Object.keys(GIET) };
   }
 
   /* ---------------------------------------------------------------- Lauterbrunnen: the palettes of its own day cycle, re-art-directed */
@@ -291,18 +336,18 @@
 
   /* ---------------------------------------------------------------- Hobbiton: unlit block chunks get a low warm sun */
   var HOB = {
-    sun: norm3([-.80, .30, -.36]), exp: 1.05,
-    sky: { zen: [62, 112, 178], mid: [138, 178, 218], hor: [246, 222, 182], glow: [255, 200, 128], below: [170, 190, 120], band: .8, halo: .5, disc: 2.4, cloud: .44, cloudLit: [255, 240, 218], cloudShade: [170, 168, 182] },
-    fog: 0xe6cfa8, near: 28, far: 150, sunFog: 0xffc27a,
-    key: [1.42, 1.10, .74], shade: [.52, .62, .90],
-    grade: { sx: 12, sy: 22, warm: 'rgba(255,170,85,.6)', cool: 'rgba(40,70,120,.34)', vig: 'rgba(18,14,30,.5)' }
+    sun: norm3([-.72, .46, -.52]), exp: 1.0,
+    sky: { zen: [52, 104, 176], mid: [128, 170, 214], hor: [214, 214, 206], glow: [255, 204, 140], below: [150, 170, 130], band: .6, halo: .45, disc: 2.4, cloud: .42, cloudLit: [255, 244, 228], cloudShade: [160, 166, 188] },
+    fog: 0xb8c6cc, near: 40, far: 230, sunFog: 0xf0cc96,
+    key: [1.38, 1.12, .80], shade: [.46, .56, .78],
+    grade: { sx: 12, sy: 22, warm: 'rgba(255,170,85,.42)', cool: 'rgba(30,60,110,.3)', vig: 'rgba(18,14,30,.46)' }
   };
   function lookHobbiton(c, o) {
     var S = o.scene, R = o.renderer, cam = o.camera, L = o.look || {}, V = cam.position.constructor, Col = S.fog.color.constructor, ch = L.chunks;
     if (!ch || !ch.matOpaque) return null;
     if (L.sunDir) L.sunDir.set(HOB.sun[0], HOB.sun[1], HOB.sun[2]);
     if (L.sun) L.sun.visible = false;   // the flat sun square: the painted sky has the disc
-    if (L.clouds && L.clouds.material) { L.clouds.material.color && L.clouds.material.color.setRGB(1, .9, .8); L.clouds.material.opacity = .5; }
+    if (L.clouds) L.clouds.visible = false;   // the pixel cloud sheet: the painted sky has soft clouds
     var sky = skyTexture(S, Object.assign({ sun: HOB.sun }, HOB.sky)); if (sky) S.background = sky;
     S.fog.color.setHex(HOB.fog); if (S.fog.near != null) { S.fog.near = HOB.near; S.fog.far = HOB.far; }
     R.toneMapping = 4; R.toneMappingExposure = HOB.exp;
@@ -328,9 +373,21 @@
         ] : [
           'vec3 mnN = normalize(cross(dFdx(vMnW), dFdy(vMnW)));',
           'float mnL = dot(mnN, uMnSun);',
-          'float mnG = smoothstep(0.02, 0.18, outgoingLight.g - max(outgoingLight.r, outgoingLight.b));',   // lime grass -> deep Shire green
-          'outgoingLight *= mix(vec3(1.0), vec3(0.70, 0.86, 0.66), mnG);',
-          'outgoingLight *= mix(uMnShade, uMnKey, smoothstep(-0.15, 0.6, mnL));'
+          'float mnLt = smoothstep(-0.1, 0.75, mnL);',
+          'vec3 mnC = outgoingLight;',
+          'float mnY = dot(mnC, vec3(0.2126, 0.7152, 0.0722));',
+          // lime grass and leaves -> Shire greens: same brightness detail, new hue; yellow-green where the sun hits, blue-green in shade,
+          // big soft patches of variation over the hills, the darkest greens (hedges, leaves) deeper still
+          'float mnG = smoothstep(0.03, 0.16, mnC.g - max(mnC.r, mnC.b));',
+          'vec2 mnP = vMnW.xz * 0.045;',
+          'float mnNz = 0.5 + 0.28 * sin(mnP.x * 1.3 + sin(mnP.y * 0.9) * 1.7) + 0.22 * sin(mnP.y * 1.7 - mnP.x * 0.6 + 1.3);',
+          'vec3 mnTint = mix(vec3(0.22, 1.25, 0.45), vec3(0.98, 1.14, 0.0), clamp(mnLt * 0.75 + (mnNz - 0.5) * 1.0, 0.0, 1.0));',
+          'float mnDeep = mix(0.5, 0.68, smoothstep(0.08, 0.3, mnY));',
+          'mnC = mix(mnC, mnY * mnDeep * mnTint, mnG);',
+          // warm earth: the browns (paths, dirt, wood) a little redder and less grey
+          'float mnB = (1.0 - mnG) * step(mnC.b, mnC.g) * step(mnC.g, mnC.r) * smoothstep(0.03, 0.12, mnC.r - mnC.b);',
+          'mnC *= mix(vec3(1.0), vec3(1.06, 0.98, 0.86), mnB);',
+          'outgoingLight = mnC * mix(uMnShade, uMnKey, mnLt);'
         ];
         sh.fragmentShader = 'varying vec3 vMnW;\nuniform vec3 uMnSun;\nuniform vec3 uMnKey;\nuniform vec3 uMnShade;\nuniform float uMnT;\nuniform vec3 uMnSkyH;\nuniform vec3 uMnSkyZ;\n'
           + sh.fragmentShader.replace('#include <opaque_fragment>', body.join('\n') + '\n#include <opaque_fragment>');
@@ -340,7 +397,7 @@
     ch.matOpaque.onBeforeCompile = fo; ch.matOpaque.needsUpdate = true; ch.matOpaque.__mnLook = 1;
     if (ch.matWater) { ch.matWater.onBeforeCompile = fw; ch.matWater.needsUpdate = true; ch.matWater.__mnLook = 1; }
     var patched = 2 + patchMaterials(S, fo, function (m) { return !m.transparent; });   // doors, the mill wheel, signs: the same light
-    var t0 = Date.now(), gr = grade(R.domElement, Object.assign({ filter: 'saturate(1.06) contrast(1.04)' }, HOB.grade));
+    var t0 = Date.now(), gr = grade(R.domElement, Object.assign({ filter: 'saturate(1.02) contrast(1.07)' }, HOB.grade));
     wrapRender(R, S, function (camera) {
       U.uMnSunV.value.set(HOB.sun[0], HOB.sun[1], HOB.sun[2]).transformDirection(camera.matrixWorldInverse);
       U.uMnT.value = (Date.now() - t0) / 1000;
@@ -352,8 +409,8 @@
   /* ---------------------------------------------------------------- Staubbach: the diorama gets an alpine sky behind it (its colour grade,
      depth haze and fall mist are in the engine text, see patch_closed_worlds.py ST_LOOK) */
   var STAU = {
-    sky: 'radial-gradient(ellipse 60% 55% at 12% 4%, rgba(255,214,150,.85), rgba(255,214,150,0) 70%),'
-      + 'linear-gradient(180deg, #4f79b0 0%, #86a8d0 30%, #c9d3e2 58%, #f1dcc0 82%, #e9c9a6 100%)',
+    sky: 'radial-gradient(ellipse 40% 38% at 9% 2%, rgba(255,236,190,.85), rgba(255,214,150,.25) 45%, rgba(255,214,150,0) 72%),'
+      + 'linear-gradient(180deg, #1f4c8e 0%, #3769ad 26%, #6f9ccf 50%, #b9c9d8 72%, #ecd0a4 90%, #e6b483 100%)',
     shade: 'radial-gradient(ellipse 90% 70% at 55% 105%, rgba(70,60,90,.28), rgba(70,60,90,0) 70%)'
   };
   function lookStaubbach(c, o) {
