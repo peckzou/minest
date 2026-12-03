@@ -23,3 +23,18 @@ Lauterbrunnen 17861 calls / 1.82M tris unchanged. Hobbiton wide 80 -> 81, ground
 Staubbach is 2D: a few extra gradient fills per frame.
 
 Screenshots: .kiro/artifacts/visual-v2/<world>-<view>-{before,after}.png and <world>-wide-qlow-after.png.
+
+Round 2 (fix pass)
+Giethoorn: fog gets a start offset (new uMnFogStart uniform, fog uses max(depth - start, 0)). Morning fog is now a clear blue-grey 0xc8d2dc,
+density .0032, start 80, so the cream wall is gone; warmth moved to key 0xffbd78 x3.7 and the grade. Sky zen/mid/hor [40,92,170]/[112,156,212]/[204,214,224].
+The bundle's flat cloud slabs (white transparent Lambert, opacity .88, centre y > 24) are hidden; painted sky clouds stay.
+Thatch texture (found via the 0x5c4933 / roughness .98 material) is HSL-remapped to straw/reed brown with per-house jitter. Canals now reflect the blue sky.
+Hobbiton: green pixels are hue-remapped by luminance in the shader (sunlit/noise patches yellow-green, shade blue-green, overall deeper);
+earth tinted warmer (1.06,.98,.86). Low warm sun [-.72,.46,-.52], key [1.38,1.12,.80], shade [.46,.56,.78]. Pixel clouds hidden.
+Fog light blue-grey 0xb8c6cc 40..230 for mild far-hill depth. CSS filter saturate(1.02) contrast(1.07).
+Staubbach: default season is summer (autumn in Sep-Nov); ?season=<id> overrides. PAL/ROCK recoloured (meadow #6a9c46, ground #8aa762,
+warm rock #c4ad8f..), snow-aware grade (winter keeps snow but gets contrast), deep blue-to-warm CSS sky with sun glow,
+cliff shadow gradient, cloud shadows (desktop only, skipped when PHONE) and a vignette. patch_closed_worlds.py strips an old GOLDC block
+so it is never duplicated; the script stays idempotent and keeps one voxel-perf tag.
+Extra shot: staubbach-wide-winter-after.png. Audit --check exit 0 (own-world first column FAIL is pre-existing on the base commit).
+SMOKE=0 world-standard tests: 166 tests, 165 pass, 0 fail.
