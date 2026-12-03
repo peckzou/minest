@@ -378,7 +378,7 @@ body.ws-holo #hint,body.ws-holo #tgt,body.ws-holo #flow,body.ws-holo #viewBtn{di
   #ctl{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 30px)}#msw{top:calc(max(14px,env(safe-area-inset-top)) + var(--ctlh)*2 + 26px)}#viewBtn{top:0}}
 body.hud-off #wsSwitch{display:none!important}
 #flow{left:auto;right:max(12px,env(safe-area-inset-right));justify-content:flex-end;align-items:flex-end;padding:0;max-width:calc(100vw - 24px)}
-#flow[data-phase=type],#flow[data-phase=gallery]{max-width:calc(100vw - 118px)}
+#flow[data-phase=type]{max-width:calc(100vw - 118px)}#flow[data-phase=gallery]{max-width:calc(100vw - 160px);flex-wrap:nowrap}#flow[data-phase=gallery] .walk{min-width:0}
 @media (max-width:560px){#flow button,#flow button.wide{min-width:0}}
 #walkPad{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));bottom:calc(max(126px,calc(env(safe-area-inset-bottom) + 102px)) + var(--tkbh,0px));pointer-events:none}
 #walkPad[hidden],#walkPad [hidden]{display:none!important}
