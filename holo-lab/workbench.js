@@ -167,7 +167,7 @@
   // ---------------------------------------------------------------- path between two stars
   function graph() {
     var adj = {}; function link(a, b, l, back) { (adj[a] = adj[a] || []).push({ to: b, l: l }); (adj[b] = adj[b] || []).push({ to: a, l: back }); }
-    S.edges.forEach(function (e) { var L = e[2] === 2 ? ['属于 belongs to', '包含 contains'] : e[2] ? ['相同标签/词 shared tag', '相同标签/词 shared tag'] : ['在 in', '包含 contains']; link(e[0], e[1], L[0], L[1]); });
+    S.edges.forEach(function (e) { var L = e[2] === 2 ? ['属于 belongs to', '包含 contains'] : e[2] === 3 ? ['关联 linked', '关联 linked'] : e[2] ? ['相同标签/词 shared tag', '相同标签/词 shared tag'] : ['在 in', '包含 contains']; link(e[0], e[1], L[0], L[1]); });
     rels().forEach(function (r) { var R = RELBY[r.type] || { label: r.type, inverse: r.type }; link(idxOfRef(r.from), idxOfRef(r.to), R.label, R.inverse); });
     return adj;
   }

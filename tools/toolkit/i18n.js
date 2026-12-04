@@ -132,6 +132,7 @@
     [/^No clear cues — please choose a place yourself$/, function () { return '没有明确线索——请你自己选择位置'; }],
     [/^Phrased as a cause-and-effect claim \((.+)\) — the topic words become a related place$/, function (m) { return '句子是因果主张的说法（' + m[1] + '）——话题词作为相关位置'; }],
     [/^local-rules\/0\.1 · knowledge can sit in more than one place$/, function () { return '本地规则 0.1 · 知识可以属于不止一个位置'; }],
+    [/^School City skill card · strand: (.+) \/ (.+)$/, function (m) { return '学校之城技能卡 · 分支：' + m[2]; }],
     [/^Limits:$/, function () { return '局限：'; }],
     [/^Limits: (.+)$/, function (m) { return '局限：' + t(m[1]); }],
     [/^Source: (.+)$/, function (m) { return '出处：' + m[1]; }],

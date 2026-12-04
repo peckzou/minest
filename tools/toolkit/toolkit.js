@@ -4,7 +4,8 @@
      Knowledge Graph (connection).
    Level 1 (manual) works with no engine at all; the local Compass engine only adds suggestions (provenance 'rule'),
    which the user confirms or changes. Entry points for later hosts (e.g. a Philosophers' Island scene):
-     MinestToolkit.open(card, { objectId | input | conceptId, model, lab, anchor })   and   #ko=<id>&card=<card>&lab=<id>&model=<id> */
+     MinestToolkit.open(card, { objectId | input | conceptId, model, lab, anchor })   and   #ko=<id>&card=<card>&lab=<id>&model=<id>
+   A School City skill card as a read-only reference (skills.js): MinestToolkit.openSkill(id, card)  and  #skill=<id>&card=<card> */
 (function () {
   'use strict';
   var C = window.MinestCompass, M = window.MinestMicro, KS = window.MinestKS;
@@ -112,12 +113,13 @@
     }
     if (o.objectId) TK.ko = ks.object(o.objectId);
     if (!TK.ko) return home();
+    TK.skill = null;   // a knowledge object replaces a skill card's reference view
     TK.opts = o; TK.card = card && TK.cards[card] ? card : null;
     var h = '#' + (EMBED ? 'embed=1&' : '') + 'ko=' + TK.ko.id + (TK.card ? '&card=' + TK.card : '') + (o.lab ? '&lab=' + o.lab : '') + (o.model ? '&model=' + o.model : '');
     if (location.hash !== h) history.replaceState(null, '', h);
     render();
   };
-  function home() { TK.ko = null; TK.card = null; history.replaceState(null, '', location.pathname + location.search + (EMBED ? '#embed=1' : '')); render(); }
+  function home() { TK.ko = null; TK.skill = null; TK.card = null; history.replaceState(null, '', location.pathname + location.search + (EMBED ? '#embed=1' : '')); render(); }
   TK.home = home;
 
   // ------------------------------------------------------------------ rendering
@@ -125,9 +127,13 @@
   function render() {
     if (mounted && mounted.destroy) mounted.destroy(); mounted = null;
     var ko = TK.ko && ks.object(TK.ko.id); TK.ko = ko;
-    $('#tk-start').hidden = !!ko;
-    $('#tk-object').hidden = !ko;
+    var sk = !ko && TK.skill && TK.renderSkill ? TK.skill : null;   // a School City skill card, read-only (skills.js)
+    $('#tk-start').hidden = !!(ko || sk);
+    $('#tk-object').hidden = !(ko || sk);
+    $('#tk-object').classList.toggle('tk-skillmode', !!sk);
     renderRecent();
+    if (TK.skillHero) TK.skillHero(ko);
+    if (sk) { mounted = TK.renderSkill($('#tk-tabs'), $('#tk-stage')); return; }
     if (!ko) { $('#tk-q').focus(); return; }
     header(ko);
     $('#tk-tabs').innerHTML = '<button type="button" data-go="" class="' + (!TK.card ? 'on' : '') + '">' + TK.icon('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>') + '<span>Five cards</span></button>' +
@@ -162,6 +168,7 @@
     if (TK.quiet) return;
     clearTimeout(pending);
     pending = setTimeout(function () {
+      if (!TK.ko && TK.skill) return render();   // e.g. the skill card was just added somewhere else
       if (!TK.ko) return renderRecent();
       TK.ko = ks.object(TK.ko.id);
       if (!TK.card) return render();
@@ -210,6 +217,7 @@
   // ---------------------------------------------------------------- commands from My World's input (omni.js)
   function command(m) {
     if (!TK.data.models || !TK.booted) { setTimeout(function () { command(m); }, 120); return; }   // still loading
+    if (m.cmd === 'open' && m.skill && TK.openSkill) { TK.openSkill(String(m.skill), m.card || null, m.model ? { model: String(m.model) } : null); return; }
     if (m.cmd === 'open') {
       var input = String(m.input || '').trim(), k = TK.ko && ks.object(TK.ko.id);
       if (input && !(k && k.original_input === input)) { var same = ks.objects().filter(function (o) { return o.original_input === input; })[0]; if (same) TK.open(m.card || null, { objectId: same.id }); else TK.open(m.card || null, { input: input }); }
@@ -230,9 +238,12 @@
     var models = TK.recommendModels ? TK.recommendModels(fake) : [], labs = TK.recommendLabs ? TK.recommendLabs(fake).filter(function (x) { return x.s > 0; }) : [];
     var tplId = seed ? seed.template : (r.type.id === 'concept' || r.type.id === 'question' ? 'concept-analysis' : 'problem-analysis'), tpl = TK.data.templates.filter(function (x) { return x.id === tplId; })[0];
     var mine = ks.objects().filter(function (o) { return o.original_input === text; })[0];
+    var sks = TK.skillPractice ? TK.skillPractice(fake.placement.suggested, text, 3) : [];
     return { type: t(r.type.label), place: r.primary ? r.primary.names.map(t).join(' › ') : null, uncertain: r.uncertain, related: r.related.map(function (x) { return t(x.names[x.names.length - 1]); }),
       framework: tpl ? t(tpl.title) : null, frameworks: r.frameworks.slice(0, 2).map(function (f) { return t(f.title); }), model: models[0] ? t(models[0].title) : null, lab: labs[0] ? t(labs[0].d.title) : null,
-      links: mine ? ks.relations({ ko: mine.id }).length : 0, concepts: mine ? mine.concept_ids.length : 0, saved: !!mine };
+      links: mine ? ks.relations({ ko: mine.id }).length : 0, concepts: mine ? mine.concept_ids.length : 0, saved: !!mine,
+      // 去学校之城练一练: School City skill cards that fit (read-only; nothing is created)
+      skills: sks.map(function (x) { return { id: x.id, zh: x.skill.zh, en: x.skill.en, icon: x.skill.icon }; }), skill: sks[0] ? sks[0].skill.icon + ' ' + sks[0].skill.zh : null };
   };
 
   // ---------------------------------------------------------------- My World (only when the toolkit runs inside the app)
@@ -265,6 +276,7 @@
   function route() {
     var h = {}; location.hash.slice(1).split('&').forEach(function (p) { var kv = p.split('='); if (kv[0]) h[kv[0]] = decodeURIComponent(kv[1] || ''); });
     if (h.ko && ks.object(h.ko)) TK.open(h.card || null, { objectId: h.ko, lab: h.lab, model: h.model });
+    else if (h.skill && TK.openSkill) TK.openSkill(h.skill, h.card || null, h.model ? { model: h.model } : null);
     else if (h.input) TK.open(h.card || null, { input: h.input, lab: h.lab, model: h.model });
     else render();
     if (h.nebula) setTimeout(function () { TK.nebula(h.only ? { onlyClose: true } : null); }, 50);
@@ -287,12 +299,14 @@
         var ext = all[1].frameworks || {}; fws.forEach(function (f) { if (ext[f.id] && ext[f.id].zh) names[f.name] = ext[f.id].zh; });
         Object.keys(ext).forEach(function (id) { if (ext[id].name && ext[id].zh) names[ext[id].name] = ext[id].zh; });
         I.add(names);
-        I.onChange(function () { if (TK.ko) render(); });
+        I.onChange(function () { if (TK.ko || TK.skill) render(); });
       }
       C.load({ taxonomy: all[0], ext: all[1], frameworks: fws, store: backend });
       TK.data.templates = all[2].templates; TK.data.seeds = all[3].seeds; TK.data.models = all[4].models; TK.data.angles = all[4].angles; TK.data.concepts = all[4].concepts || [];
       TK.data.labs = all.slice(5, n); TK.data.labs.forEach(function (d) { M.register(d); });
-      return ready.then(function () { wire(); route(); if (window.MinestI18n) MinestI18n.start(); TK.booted = true;
+      return ready.then(function () { var had = !!(TK.SK && TK.SK.table()); wire(); route(); if (window.MinestI18n) MinestI18n.start(); TK.booted = true;
+      // School City's skill cards (skills.js): inlined in toolkit.html, else fetched — optional, never blocks the toolkit
+      if (TK.skillsReady) TK.skillsReady().then(function (t) { var sid = TK.ko && TK.skillIdOf(TK.ko); if (t && !had && !TK.skill && (sid || !TK.card || TK.card === 'compass') && TK.ko) render(); });
       if (EMBED) try { window.parent.postMessage({ type: 'minest-toolkit', action: 'ready', id: 0 }, '*'); } catch (e) {}
       if (window.MinestToolkitCloud) MinestToolkitCloud.init(backend, function () { if (TK.ko && !ks.object(TK.ko.id)) TK.ko = null; render(); }); });
     }).catch(function (e) { document.body.insertAdjacentHTML('afterbegin', '<p class="err">Could not load the toolkit data: ' + esc(e.message) + '</p>'); });

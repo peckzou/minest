@@ -471,3 +471,46 @@ html.tk-panel main { padding-bottom: 24px !important; }
 .md-concept h4 { margin: 14px 0 4px; font-size: 12.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; } .md-concept p { margin: 0; line-height: 1.6; }
 .md-def { font-size: 16px; } .md-ask { font-weight: 650; color: var(--acc); }
 
+
+/* School City skill cards in the five cards (skills.js) — read-only references, the card's own domain colour --dc */
+.tk-skillmode #tk-export, .tk-skillmode #tk-delete, .tk-skillmode #tk-tomw { display: none; }
+.sk-hero { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; background: linear-gradient(150deg, color-mix(in srgb, var(--dc, #e07a3f) 14%, var(--card)), var(--card) 60%); border: 1px solid color-mix(in srgb, var(--dc, #e07a3f) 40%, var(--line)); border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; }
+.sk-hero small { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); font-weight: 700; }
+.sk-hero p { margin: 2px 0; }
+.sk-name { font-weight: 800; font-size: 17px; } .sk-sub { color: var(--dim); font-size: 13px; }
+.sk-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--dim); } .sk-meta b { color: var(--ink); }
+.sk-lesson { font-size: 14px; line-height: 1.5; max-width: 70ch; }
+.sk-act { display: grid; gap: 6px; justify-items: end; max-width: 230px; } .sk-ro { font-size: 11.5px; text-align: right; }
+.sk-slot { grid-column: 1 / -1; }
+.sk-art { position: relative; display: grid; place-items: center; width: 96px; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--dc, #e07a3f) 30%, var(--card)); flex: none; }
+.sk-art.big { width: 160px; } .sk-art .sk-ic { font-size: 34px; } .sk-art.big .sk-ic { font-size: 48px; }
+.sk-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sk-ev { margin-top: 6px; } .sk-evrow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; }
+.sk-stars { color: #f2b01e; font-size: 18px; letter-spacing: 1px; }
+.sk-refl { font-size: 13px; margin-top: 4px; } .sk-refl ul { margin: 4px 0; padding-left: 18px; } .sk-src { font-size: 11.5px; }
+.sk-why { display: block; font-size: 11.5px; color: var(--dim); font-weight: 500; } .sk-why b { color: var(--ink); font-weight: 600; }
+.sk-ladder h3 { margin: 4px 0; font-size: 15px; }
+.sk-bands { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.sk-band { display: grid; grid-template-columns: 58px 1fr; gap: 8px; align-items: start; padding: 6px; border-radius: 12px; border: 1px solid var(--line); }
+.sk-band.at { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 7%, transparent); } .sk-band.empty { opacity: .55; }
+.sk-bn { font-size: 12px; padding-top: 6px; } .sk-band ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sk-rung { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 5px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 13px; }
+.sk-rung.cur { border-color: var(--acc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 22%, transparent); font-weight: 700; }
+.sk-rung .sk-rn { flex: 1; } .sk-rung em { font-style: normal; font-size: 11px; color: var(--acc); } .sk-st { font-style: normal; color: #f2b01e; }
+.sk-pn { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.sk-fw { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 14px; align-items: start; } .sk-fw > .sk-ladder-box { grid-row: span 2; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.fw-side > .sk-ladder-box { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.sk-plist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; } .sk-plist li { display: flex; gap: 6px; align-items: stretch; }
+.sk-pcard { flex: 1; display: flex; gap: 8px; align-items: center; text-align: left; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.sk-pcard small { display: block; font-size: 11px; color: var(--dim); }
+.sk-try { margin-bottom: 14px; } .sk-tryrow { display: flex; gap: 12px; align-items: start; } .sk-try h3 { font-size: 16px; }
+.sk-playhd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--dim); margin: 8px 0 6px; }
+.sk-frame { width: 100%; height: min(72vh, 640px); border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.sk-chip { max-width: none; } .sk-wait { text-align: center; padding: 40px 10px; }
+.sk-graph { width: 100%; height: auto; max-height: 64vh; display: block; } .sk-gl { stroke-width: 1.6; stroke-dasharray: 5 4; opacity: .7; }
+.sk-gn { cursor: pointer; } .sk-gn circle { stroke: var(--card); stroke-width: 2.5; } .sk-gn.me { cursor: default; }
+.sk-gn text { font-size: 8.5px; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; } .sk-gn .sk-gi { font-size: 20px; stroke: none; } .sk-gn.me text { font-size: 10px; font-weight: 700; } .sk-gn.me .sk-gi { font-size: 20px; font-weight: 400; }
+.sk-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.gr-n.virt circle { stroke-dasharray: 3 2; stroke: var(--dim); }
+.sk-steps .md-step { cursor: default; }
+@media (max-width: 760px) { .sk-hero { grid-template-columns: 1fr; } .sk-act { justify-items: start; max-width: none; } .sk-ro { text-align: left; } .sk-fw { grid-template-columns: 1fr; } }

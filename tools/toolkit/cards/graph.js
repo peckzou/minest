@@ -8,6 +8,8 @@
   'use strict';
   var TK = window.MinestToolkit, esc = TK.esc;
   var KC = { concept: '#6b4ce6', philosopher: '#f08c3a', theory: '#00a6a6', question: '#e8566c', case: '#c9a227', note: '#8c87a8', 'model-run': '#1f9d55', 'lab-run': '#ff8a3d', topic: '#9b5de5' };
+  // read-only nodes from School City's tables (skills.js graphParts): never stored, drawn dashed
+  var VC = { skill: '#e07a3f', tmodel: '#2f9e8f', place: '#b58cff' }, VL = { skill: 'School City skill card', tmodel: 'Thinking model (matched)', place: 'Compass place' };
 
   function nodeInfo(ref, ko) {
     var ks = TK.ks;
@@ -37,7 +39,7 @@
       return '<span class="pv-graph"><b>' + Object.keys(n).length + '</b> nodes · <b>' + rels.length + '</b> links</span><span class="pv-list">' + Object.keys(by).slice(0, 4).map(function (t) { return '<i style="color:' + TK.ks.RELBY[t].color + '">' + esc(TK.ks.RELBY[t].label.replace(' (my judgment)', '')) + ' ' + by[t] + '</i>'; }).join('') + '</span>';
     },
     mount: function (el, ko, opts) {
-      var ks = TK.ks, view = { x: 0, y: 0, k: 1 }, nodes = [], edges = [], byRef = {}, selN = null, selE = null, connectFrom = null, sim = 0;
+      var ks = TK.ks, view = { x: 0, y: 0, k: 1 }, nodes = [], edges = [], byRef = {}, selN = null, selE = null, connectFrom = null, sim = 0, V = null;
       var filt = { types: {}, prov: 'all', others: false };
       ks.REL.forEach(function (r) { filt.types[r.id] = true; });
       el.innerHTML = '<div class="gr-wrap"><div class="gr-canvas"><svg class="gr-svg" role="img" aria-label="Knowledge graph"><defs>' +
@@ -54,12 +56,15 @@
         k.concept_ids.forEach(function (c) { refs['cc:' + c] = 1; });
         rels.forEach(function (r) { refs[r.from] = 1; refs[r.to] = 1; });
         if (filt.others) { Object.keys(refs).filter(function (x) { return x.indexOf('cc:') === 0; }).forEach(function (x) { ks.relations({ node: x }).forEach(function (r) { if (r.ko !== ko.id && (r.from.indexOf('cc:') === 0 && r.to.indexOf('cc:') === 0)) { rels.push(r); refs[r.from] = 1; refs[r.to] = 1; } }); }); }
+        // made from a School City skill card: the card, its rungs, cards at its place, its models and place (in memory only)
+        V = TK.skillGraph ? TK.skillGraph(k) : null;
+        var vby = {}; if (V) { V.nodes.forEach(function (n) { vby[n.ref] = n; refs[n.ref] = 1; }); rels = rels.concat(V.edges); }
         var old = byRef; byRef = {}; nodes = [];
         Object.keys(refs).forEach(function (ref, i) {
-          var inf = nodeInfo(ref, k); if (!inf) return;
+          var inf = vby[ref] ? Object.assign({}, vby[ref]) : nodeInfo(ref, k); if (!inf) return;
           var o = old[ref], p = pos[ref];
           inf.x = o ? o.x : p ? p[0] : Math.cos(i * 2.4) * (80 + i * 9); inf.y = o ? o.y : p ? p[1] : Math.sin(i * 2.4) * (80 + i * 9);
-          inf.vx = 0; inf.vy = 0; inf.pinned = !!(o ? o.pinned : p); inf.external = !k.concept_ids.some(function (c) { return 'cc:' + c === ref; }) && ref.indexOf('cc:') === 0 && !ks.relations({ ko: ko.id }).some(function (r) { return r.from === ref || r.to === ref; });
+          inf.vx = 0; inf.vy = 0; inf.pinned = !!(o ? o.pinned : p); inf.external = !!inf.virtual || !k.concept_ids.some(function (c) { return 'cc:' + c === ref; }) && ref.indexOf('cc:') === 0 && !ks.relations({ ko: ko.id }).some(function (r) { return r.from === ref || r.to === ref; });
           if (inf.kind === 'topic' && !p && !o) { inf.x = 0; inf.y = 0; }
           nodes.push(inf); byRef[ref] = inf;
         });
@@ -92,18 +97,29 @@
         }).join('');
         el.querySelector('.gr-nodes').innerHTML = nodes.map(function (n) {
           var r = rad(n), lab = n.label.length > 28 ? n.label.slice(0, 27) + '…' : n.label;
-          return '<g class="gr-n k-' + n.kind + (selN === n.ref ? ' sel' : '') + (connectFrom === n.ref ? ' from' : '') + (n.external ? ' ext' : '') + '" data-n="' + esc(n.ref) + '" transform="translate(' + n.x + ' ' + n.y + ')"><circle r="' + r + '" fill="' + (KC[n.kind] || KC.concept) + '"/>' + (n.kind === 'note' ? '<text class="gr-ic" y="4">✎</text>' : n.kind === 'model-run' ? '<text class="gr-ic" y="4">≡</text>' : n.kind === 'lab-run' ? '<text class="gr-ic" y="4">⚗</text>' : '') + '<text class="gr-nl" y="' + (r + 14) + '">' + esc(lab) + '</text></g>';
+          return '<g class="gr-n k-' + n.kind + (selN === n.ref ? ' sel' : '') + (connectFrom === n.ref ? ' from' : '') + (n.external ? ' ext' : '') + (n.virtual ? ' virt' : '') + '" data-n="' + esc(n.ref) + '" transform="translate(' + n.x + ' ' + n.y + ')"><circle r="' + r + '" fill="' + (VC[n.kind] || KC[n.kind] || KC.concept) + '"/>' + (n.kind === 'note' ? '<text class="gr-ic" y="4">✎</text>' : n.kind === 'model-run' ? '<text class="gr-ic" y="4">≡</text>' : n.kind === 'lab-run' ? '<text class="gr-ic" y="4">⚗</text>' : '') + '<text class="gr-nl" y="' + (r + 14) + '"' + (n.virtual ? ' data-noi18n' : '') + '>' + esc(lab) + '</text></g>';
         }).join('');
       }
-      function rad(n) { return n.kind === 'topic' ? 22 : n.kind === 'concept' || n.kind === 'philosopher' || n.kind === 'theory' ? 13 : 10; }
+      function rad(n) { return n.kind === 'skill' ? (n.skill && TK.skillIdOf(ks.object(ko.id)) === n.skill ? 18 : 12) : n.kind === 'topic' ? 22 : n.kind === 'concept' || n.kind === 'philosopher' || n.kind === 'theory' ? 13 : 10; }
 
       // ---------------------------------------------------------------- side panel
       function panel() {
         var h = '', show = '<section class="gr-sec"><h3>Show</h3><div class="gr-filt">' + ks.REL.map(function (r) { return '<label style="--c:' + r.color + '"><input type="checkbox" data-ft="' + r.id + '"' + (filt.types[r.id] ? ' checked' : '') + '><i></i>' + esc(r.label) + '</label>'; }).join('') + '</div>' +
           '<label class="gr-sel">Made by<select data-fp><option value="all">Everyone</option><option value="user"' + (filt.prov === 'user' ? ' selected' : '') + '>Only me</option><option value="other"' + (filt.prov === 'other' ? ' selected' : '') + '>Minest library & suggestions</option></select></label>' +
           '<label class="kl-chk"><input type="checkbox" data-fo' + (filt.others ? ' checked' : '') + '> Include links from my other objects</label>' +
-          '<div class="gr-legend">' + Object.keys(KC).map(function (k) { return '<span><i style="background:' + KC[k] + '"></i>' + esc(k === 'topic' ? 'Topic' : ks.KINDS[k] || k) + '</span>'; }).join('') + '<span><i class="dash"></i>Suggested / library (dashed)</span></div></section>';   // filters go below the selection
-        if (selE) {
+          '<div class="gr-legend">' + Object.keys(KC).map(function (k) { return '<span><i style="background:' + KC[k] + '"></i>' + esc(k === 'topic' ? 'Topic' : ks.KINDS[k] || k) + '</span>'; }).join('') + '<span><i class="dash"></i>Suggested / library (dashed)</span>' +
+          (V ? Object.keys(VC).map(function (k) { return '<span><i style="background:' + VC[k] + '"></i>' + esc(VL[k]) + '</span>'; }).join('') : '') + '</div>' +
+          (V ? '<p class="dim">Read-only links from School City’s tables — not saved in your graph.</p>' : '') + '</section>';   // filters go below the selection
+        var ve = selE && V ? V.edges.filter(function (x) { return x.id === selE; })[0] : null;
+        if (ve) {
+          h += '<section class="gr-sec"><h3>Link</h3><p><b data-noi18n>' + esc(lab(ve.from)) + '</b> <span style="color:' + ks.RELBY[ve.type].color + '">' + esc(ks.RELBY[ve.type].label) + '</span> <b data-noi18n>' + esc(lab(ve.to)) + '</b></p><p>' + esc(ve.note) + '</p><p class="dim">Read-only reference from School City — not saved as a link.</p></section>';
+        } else if (selN && byRef[selN] && byRef[selN].virtual) {
+          var vn = byRef[selN], vr = edges.filter(function (x) { return x.from === selN || x.to === selN; });
+          h += '<section class="gr-sec"><h3 data-noi18n>' + esc(vn.label) + '</h3><p class="dim">' + esc(VL[vn.kind] || '') + '</p><p class="dim">Read-only reference from School City — not saved as a link.</p>' +
+            '<ul class="gr-rels">' + vr.map(function (r) { var out = r.from === selN, R = ks.RELBY[r.type]; return '<li><button type="button" data-pick="' + esc(r.id) + '"><span style="color:' + R.color + '">' + esc(out ? R.label : R.inverse) + '</span> <span data-noi18n>' + esc(lab(out ? r.to : r.from)) + '</span><small>' + esc(r.note || '') + '</small></button></li>'; }).join('') + '</ul>' +
+            '<div class="row">' + (vn.skill ? '<button type="button" class="primary" data-skopen="' + esc(vn.skill) + '">Open this skill card</button><button type="button" data-skplay="' + esc(vn.skill) + '">▶ Play the activity</button>' : '') +
+            (vn.model ? '<button type="button" class="primary" data-vmodel="' + esc(vn.model) + '">Open this model</button>' : '') + (vn.place ? '<button type="button" data-go="compass">Show on the Compass</button>' : '') + '<button type="button" data-focus>Center</button></div></section>';
+        } else if (selE) {
           var e = ks.relations().filter(function (x) { return x.id === selE; })[0];
           if (e) h += '<section class="gr-sec"><h3>Link</h3><p><b>' + esc(lab(e.from)) + '</b> <span style="color:' + ks.RELBY[e.type].color + '">' + esc(ks.RELBY[e.type].label) + '</span> <b>' + esc(lab(e.to)) + '</b></p>' +
             '<p class="dim">Kind: ' + esc(ks.CONTENT[ks.contentKind(e)] || '—') + ' · made by: ' + esc(ks.PROV[e.provenance] || e.provenance) + (e.review === 'pending' ? ' · review pending' : '') + '<br>Source: ' + esc(sourceText(e)) + '</p>' +
@@ -160,7 +176,7 @@
       function center(ref) { var n = byRef[ref], b = svg.getBoundingClientRect(); if (!n) return; view.x = b.width / 2 - n.x * view.k; view.y = b.height / 2 - n.y * view.k; draw(); }
 
       function clickNode(ref) {
-        if (connectFrom && connectFrom !== ref) return connectPick(connectFrom, ref);
+        if (connectFrom && connectFrom !== ref) { if (byRef[ref] && byRef[ref].virtual) { TK.toast('Read-only reference from School City — not saved as a link.'); return; } return connectPick(connectFrom, ref); }
         selN = ref; selE = null; draw(); panel();
       }
       function connectPick(a, b) {
@@ -190,6 +206,7 @@
         if (b.hasAttribute('data-addc')) return addConcept();
         if (b.hasAttribute('data-holo')) return holoMap();
         if (b.hasAttribute('data-export')) return document.getElementById('tk-export').click();
+        if (b.hasAttribute('data-vmodel')) return TK.open('models', { objectId: ko.id, model: b.getAttribute('data-vmodel') });
         if (b.hasAttribute('data-pick')) { selE = b.getAttribute('data-pick'); selN = null; draw(); return panel(); }
         if (b.hasAttribute('data-connect')) { connectFrom = selN; hint.textContent = 'Tap the node to connect “' + lab(selN) + '” to — or tap the background to cancel'; return draw(); }
         if (b.hasAttribute('data-focus')) return center(selN);

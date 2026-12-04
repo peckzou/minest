@@ -53,6 +53,7 @@
     var ds = L.dis || {}; if (typeof ds.word === 'string') d.dis.word = ds.word; if (/^(morph|chunk|sent)$/.test(ds.level)) d.dis.level = ds.level;   // letters / strokes / syllables are gone (the user: letters mean nothing)
     var r = L.rings || {}; if (r.assign && typeof r.assign === 'object') Object.keys(r.assign).slice(0, 2000).forEach(function (k) { if (typeof r.assign[k] === 'string') d.rings.assign[k] = r.assign[k]; });
     d.rings.page = Math.max(0, r.page | 0);
+    var st = L.stars || {}; if (/^(all|skills|mine)$/.test(st.filter)) d.stars.filter = st.filter;   // 知识星图: 全部 / 只看技能卡 / 只看我的
     return d;
   }
   var layout = defLayout();
@@ -225,10 +226,14 @@
   HL.wrap = wrap;
   function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   HL.rr = rr;
-  HL.KIND = { word: ['单词', 'WORD'], card: ['卡片', 'CARD'], chart: ['Anchor Chart', 'CHART'], knowledge: ['知识', 'NOTE'], work: ['3D Type', 'WORK'], group: ['分组', 'GROUP'], wiki: ['维基', 'WIKI'] };
+  HL.KIND = { word: ['单词', 'WORD'], card: ['卡片', 'CARD'], chart: ['Anchor Chart', 'CHART'], knowledge: ['知识', 'NOTE'], work: ['3D Type', 'WORK'], group: ['分组', 'GROUP'], wiki: ['维基', 'WIKI'],
+    skill: ['技能卡', 'SKILL'], place: ['罗盘位置', 'PLACE'], model: ['思维模型', 'MODEL'], ko: ['知识对象', 'OBJECT'] };
+  /** kinds that are School City's or the Cognitive Toolkit's own content: shown here, edited where they live */
+  HL.READONLY = { skill: 1, place: 1, model: 1, ko: 1 };
   HL.kindColor = function (it) {
     if (it.kind === 'chart' && it.ink) return it.ink;
-    return { word: '#6fe3ff', card: '#9fc4ff', knowledge: '#b58cff', work: it.lookCss || '#ff7a4a', group: '#ffd27a', wiki: '#5ee7ff' }[it.kind] || '#6fe3ff';
+    if (it.kind === 'skill' && it.dcolor) return it.dcolor;
+    return { skill: '#7fffc8', place: '#7dffb0', model: '#ffa15e', ko: '#ff8fd8', word: '#6fe3ff', card: '#9fc4ff', knowledge: '#b58cff', work: it.lookCss || '#ff7a4a', group: '#ffd27a', wiki: '#5ee7ff' }[it.kind] || '#6fe3ff';
   };
   /** a glass card canvas for an item (title + text + footer) */
   HL.cardCanvas = function (it, W, H, opt) {
@@ -556,6 +561,39 @@
       var look = LOOK[w.look] ? w.look : 'neon';
       out.works.push({ kind: 'work', id: String(w.id != null ? w.id : 'w' + i), title: str(w.word, 40), text: '', mode: str(w.mode, 20) || 'neon', look: look, lookCss: LOOK[look], group: 'works', groupTitle: '3D Type 作品' });
     });
+    /* one sky (知识星图): School City skill cards, the Compass places and thinking models they are matched to, and the
+       toolkit's knowledge objects. Optional (Living Knowledge sends none); links = ids of other stars to join. */
+    var ID = /^[\w-]{1,80}$/, PL = /^[a-z]+(\.[a-z-]+)*$/, MID = /^[a-z0-9-]{1,80}$/, dz = '学校之城 · ';
+    out.skills = []; out.places = []; out.models = []; out.kos = [];
+    arr(d.skills).slice(0, 400).forEach(function (k) {
+      if (!k || typeof k !== 'object' || !ID.test(String(k.id)) || !k.title) return;
+      var stars = Math.max(0, Math.min(3, k.stars | 0)), band = str(k.band, 12), refl = arr(k.refl).map(function (x) { return str(x, 200); }).filter(Boolean).slice(-2);
+      var head = (k.collected ? '★★★'.slice(0, stars) + '☆☆☆'.slice(0, 3 - stars) + (k.firstTry ? ' · 一次做对 first try' : '') : '☆☆☆ · 还没收集 not collected yet');
+      var lines = [head, [band, str(k.school, 40) + (k.schoolEn ? ' ' + str(k.schoolEn, 60) : ''), str(k.strand, 20) + (k.strandEn ? ' ' + str(k.strandEn, 30) : '')].filter(Boolean).join(' · ')];
+      if (k.en) lines.push(str(k.en, 80));
+      if (k.lesson) lines.push('', str(k.lesson, 220)); if (k.lessonEn) lines.push(str(k.lessonEn, 260));
+      if (refl.length) lines.push('', '反思 Reflections:'); refl.forEach(function (r) { lines.push('“' + r + '”'); });
+      out.skills.push({ kind: 'skill', t: +k.t || 0, id: 'school:' + k.id, skill: String(k.id), title: str(k.title, 80), text: lines.join('\n'), tags: k.strand ? [str(k.strand, 24)] : [],
+        icon: str(k.icon, 8), dcolor: hexOk(k.dcolor), band: band, collected: !!k.collected, stars: stars, firstTry: !!k.firstTry, thumb: !!k.thumb,
+        links: [PL.test(k.place) ? 'place:' + k.place : ''].concat(arr(k.models).filter(function (m) { return MID.test(m); }).slice(0, 3).map(function (m) { return 'tm:' + m; })).filter(Boolean),
+        group: 'sd:' + (str(k.domain, 20) || 'other'), groupTitle: dz + (str(k.dzh, 12) + ' ' + str(k.den, 24)).trim(), hubColor: hexOk(k.dcolor) });
+    });
+    arr(d.places).slice(0, 60).forEach(function (p) {
+      if (!p || !PL.test(String(p.id))) return;
+      out.places.push({ kind: 'place', id: 'place:' + p.id, place: String(p.id), title: str(p.title, 40) || p.id, text: (str(p.en, 60) ? str(p.en, 60) + ' · ' : '') + '认知罗盘里的位置 · a place on the Compass', tags: [], links: [], group: 'pl', groupTitle: '认知罗盘 · Compass places', hubColor: '#7dffb0' });
+    });
+    arr(d.models).slice(0, 120).forEach(function (m) {
+      if (!m || !MID.test(String(m.id))) return;
+      out.models.push({ kind: 'model', id: 'tm:' + m.id, model: String(m.id), title: str(m.title, 60) || m.id, text: (str(m.en, 80) ? str(m.en, 80) + '\n' : '') + '认知工具箱 · 思维模型 Cognitive Toolkit · Thinking model', tags: [], links: [], group: 'tm', groupTitle: '思维模型 · Thinking Models', hubColor: '#ffa15e' });
+    });
+    arr(d.kos).slice(0, 200).forEach(function (o) {
+      if (!o || !/^[A-Za-z0-9_-]{1,80}$/.test(String(o.id)) || !(o.title || o.text)) return;
+      out.kos.push({ kind: 'ko', t: +o.t || 0, id: 'ko:' + o.id, title: str(o.title, 80) || '（无标题）', text: str(o.text, 1200), tags: arr(o.tags).map(function (t) { return str(t, 24); }).filter(Boolean).slice(0, 6),
+        skill: ID.test(String(o.skill || '')) ? String(o.skill) : '', links: [ID.test(String(o.skill || '')) ? 'school:' + o.skill : '', PL.test(String(o.place || '')) ? 'place:' + o.place : ''].filter(Boolean),
+        group: 'ko', groupTitle: '我的知识对象 · My knowledge objects', hubColor: '#ff8fd8' });
+    });
+    out.sky = out.skills.concat(out.places, out.models, out.kos);   // not in out.all: the other modes keep showing the user's own content only
+    out.sky.forEach(function (it) { it.uid = it.kind + ':' + it.id; out.byUid[it.uid] = it; });
     out.lk = !!d.lk;   // from Living Knowledge (living-knowledge/): its pages are the whole picture, so the star map shows more of them
     out.lists.forEach(function (l) { out.words = out.words.concat(l.items); });
     out.all = out.words.concat(out.charts, out.knowledge, out.works);
@@ -598,7 +636,8 @@
     el('sample').classList.toggle('on', c.isSample);
     var n = c.all.length;
     el('sub').textContent = (c.isSample ? '示例 · ' : '') + c.lists.length + ' 个单词表 · ' + c.charts.length + ' 张 Anchor Chart · ' + c.knowledge.length + ' 条知识 · ' + c.works.length + ' 件作品';
-    if (!n) el('sub').textContent = '还没有内容 · Nothing to project yet';
+    if (c.skills.length || c.kos.length) el('sub').textContent += ' · ' + c.skills.filter(function (k) { return k.collected; }).length + '/' + c.skills.length + ' 张技能卡' + (c.kos.length ? ' · ' + c.kos.length + ' 个知识对象' : '');
+    if (!n && !c.sky.length) el('sub').textContent = '还没有内容 · Nothing to project yet';
     if (HL.detail.item && !c.byUid[HL.detail.item.uid]) HL.detail.close();
     var want = HL.wantMode && HL.modes[HL.wantMode] ? HL.wantMode : HL.modes[layout.mode] ? layout.mode : 'panels'; HL.wantMode = null;
     if (HL.active && HL.active.id === want) { if (HL.active.onContent) HL.active.onContent(); else setMode(want, true); }
@@ -658,7 +697,26 @@
   HL.openItem = function (it) {
     if (!HL.canSync()) { HL.toast(EMBED ? '示例内容没有原卡 · Sample has no original' : '从 Spatial Home 或 My World 进入后可打开原卡'); return; }
     post({ holo: 1, op: 'open', kind: it.kind, id: it.id });
-    HL.toast(it.kind === 'work' ? '正在打开 3D Type…' : '正在打开原卡…');
+    HL.toast(it.kind === 'work' ? '正在打开 3D Type…' : it.kind === 'skill' ? '正在打开学校之城… · Opening School City' : HL.READONLY[it.kind] ? '正在打开认知工具箱… · Opening the toolkit' : '正在打开原卡…');
+  };
+
+  /* the actions of a skill card, a Compass place, a thinking model, a knowledge object (知识星图's one sky) */
+  function toToolkit(msg, label) {
+    if (!HL.canSync()) { HL.toast(EMBED ? '示例内容 · Sample only' : '从 Spatial Home 或 My World 进入后可打开工具箱 · Open the lab from Minest first'); return; }
+    msg.holo = 1; msg.op = 'toolkit'; post(msg); HL.toast(label || '正在打开认知工具箱… · Opening the toolkit');
+  }
+  HL.itemActions = function (it) {
+    var out = [], play = function (id) { return function () { HL.openItem({ kind: 'skill', id: 'school:' + id }); }; };
+    if (it.kind === 'skill') {
+      out.push(['▶ 去玩这一关 Play it', play(it.skill), 'pri']);
+      out.push(['◇ 在工具箱里看 In the toolkit', function () { toToolkit({ skill: it.skill }); }]);
+    } else if (it.kind === 'model') out.push(['◇ 在工具箱里打开 Open in the toolkit', function () { HL.openItem(it); }, 'pri']);
+    else if (it.kind === 'place') out.push(['◇ 在罗盘里看 On the Compass', function () { toToolkit({ card: 'compass', input: it.title }); }, 'pri']);
+    else if (it.kind === 'ko') {
+      out.push(['↗ 在工具箱里打开 Open in the toolkit', function () { HL.openItem(it); }, 'pri']);
+      if (it.skill) out.push(['▶ 去玩这一关 Play its card', play(it.skill)]);
+    }
+    return out;
   };
 
   /* ───────────────────────── detail sheet ───────────────────────── */
@@ -692,16 +750,18 @@
       if (ex.sub) { var sb = document.createElement('div'); sb.className = 'sub'; sb.textContent = ex.sub; D.appendChild(sb); }
       var body = ex.body != null ? ex.body : it.text;
       if (body) { var t = document.createElement('div'); t.className = 'tx'; t.textContent = body; D.appendChild(t); }
-      else if (it.kind !== 'work' && it.kind !== 'group' && !it.wiki) { var t0 = document.createElement('div'); t0.className = 'note'; t0.textContent = '还没有释义 · No meaning yet'; D.appendChild(t0); }
+      else if (it.kind !== 'work' && it.kind !== 'group' && !it.wiki && !HL.READONLY[it.kind]) { var t0 = document.createElement('div'); t0.className = 'note'; t0.textContent = '还没有释义 · No meaning yet'; D.appendChild(t0); }
       var tags = (it.tags || []).slice(); if (it.learned || it.mastered) tags.unshift(it.kind === 'chart' ? '✓ 已掌握 mastered' : '✓ 已学会 learned');
       if (tags.length) { var tg = document.createElement('div'); tg.className = 'tags'; tags.forEach(function (s) { var sp = document.createElement('span'); sp.textContent = s; tg.appendChild(sp); }); D.appendChild(tg); }
       var list = [];
       if (it.wiki) { /* a Wikipedia star: nothing to edit or open in Minest — its own actions come in ex.actions */ }
+      else if (HL.READONLY[it.kind]) { /* School City / toolkit content: its own actions (HL.itemActions), no edit here */ }
       else if (it.kind !== 'work' && it.kind !== 'group') list.push(['✎ 编辑 Edit', function () { self.render(true); }]);
-      if (it.wiki) {}
+      if (it.wiki || HL.READONLY[it.kind]) {}
       else if (it.kind === 'work') list.push(['↗ 在 3D Type 打开', function () { HL.openItem(it); }, 'pri']);
       else if (it.kind !== 'group') list.push(['↗ 打开原卡 Open', function () { HL.openItem(it); }, 'pri']);
       else if (it.listKey) list.push(['↗ 打开列表 Open list', function () { if (!HL.canSync()) { HL.toast(EMBED ? '示例内容没有原列表 · Sample' : '从 Spatial Home 或 My World 进入后可打开列表'); return; } post({ holo: 1, op: 'open', kind: 'list', key: it.listKey }); HL.toast('正在打开列表…'); }, 'pri']);
+      if (HL.itemActions) HL.itemActions(it).forEach(function (a) { list.push(a); });   // per kind, whichever way the sheet was opened
       (ex.actions || []).forEach(function (a) { list.push(a); });
       acts(list);
       function acts(L) { var a = document.createElement('div'); a.className = 'acts'; L.forEach(function (b) { var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = b[0]; if (b[2]) bt.className = b[2]; bt.onclick = b[1]; a.appendChild(bt); }); D.appendChild(a); }

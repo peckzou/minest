@@ -43,6 +43,22 @@ A host such as a Philosophers' Island scene can open the toolkit in two ways:
 
 Everything works in Level 1 (manual mode). The local engine only adds suggestions.
 
+## School City skill cards
+
+`skills.js` shows School City's skill cards in the five cards. The card table is `school-city/skills.json`, read by
+`tools/knowledge/skill-knowledge.js`. `build.py` copies the table into `toolkit.html`. The standalone page fetches it.
+
+- A skill card opens as a **read-only reference** through `MinestToolkit.openSkill(id, card)`, `#skill=<id>&card=<card>`, `MinestToolkitHost.openSkill(id, card)` or `MinestOmni.openSkill(id, card)`. The view shows the card's art, name, school, grade band, lesson and stars, and each card shows one part:
+  - Compass: the card's place on the rings.
+  - Framework: the strand ladder from K-2 to college.
+  - Thinking Models: the models matched to the card's place, with the reason for each.
+  - Thinking Lab: "亲手试一试", which plays the School City activity.
+  - Knowledge Graph: the card's rungs, other cards at the same place, and its models.
+- Nothing is stored automatically. Only **Add to my knowledge** creates a knowledge object, with `sources: [{kind:'school-skill', id}]`, and only once. That object then shows the same parts inside the cards. In the Graph they are dashed nodes held in memory, never `kr:` records. The object also shows the learner's evidence: stars, first try and reflections.
+- Evidence is calculated each time it is shown. In Minest it comes from `uv:school:learner` / `uv:city:skills` through the host's read-only `school-learner` action. The standalone page says it has no record.
+- In Minest, **Play** asks the host (`school`) to run `MinestSchoolCity.open(id)` in the page, so progress is saved to the account. Without the host, the activity opens in a frame inside the Lab card, and a note says progress may not reach the account.
+- Reverse direction: when the Compass places a thought, its side panel lists "去学校之城练一练" skill cards that fit. `MinestToolkit.preview(text).skills` gives the same list to My World's input.
+
 ## Chinese
 
 The 中 button (`i18n.js`) switches the whole page to Chinese:

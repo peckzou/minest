@@ -561,17 +561,22 @@
     S.clear();
     if (HL.wikiLoading) { HL.empty('正在读取维基百科… · Reading Wikipedia…', HL.wikiLoading); return; }
     var wk = HL.wiki ? S.wikiGraph(HL.wiki) : null;
-    var c = HL.content, items = [];
-    if (!wk) items = items.concat(c.charts.slice(0, 24), c.knowledge.slice(0, c.lk ? 112 : 48));
+    var c = HL.content, items = [], f = S.filter(), mine = f !== 'skills';
+    if (!wk && mine) items = items.concat(c.charts.slice(0, 24), c.knowledge.slice(0, c.lk ? 112 : 48), (c.kos || []).slice(0, f === 'mine' ? 48 : 24));
     var lists = c.lists.slice(0, 12).map(function (l) { return l.items.slice(); }), room = 112 - items.length, more = true;
-    if (wk) room = 0;
+    if (wk || !mine) room = 0;
     while (room > 0 && more) { more = false; for (var li = 0; li < lists.length && room > 0; li++) { var x = lists[li].shift(); if (x) { items.push(x); room--; more = true; } } }
-    if (!items.length && !wk) { HL.empty('还没有可连接的内容 · Nothing to connect yet', '单词表、Anchor Chart 和知识卡会在这里连成星图'); return; }
+    if (!wk && f !== 'mine') items = items.concat(S.skyItems(c, f === 'skills', items));   // skill cards have their own budget: they never push the user's notes out
+    if (!items.length && !wk) {
+      if (f === 'skills') HL.empty('技能卡还没有载入 · No skill cards here yet', '学校之城的技能卡会在这里出现 · School City skill cards appear here when Minest sends them');
+      else HL.empty('还没有可连接的内容 · Nothing to connect yet', '单词表、Anchor Chart 和知识卡会在这里连成星图');
+      return;
+    }
     HL.empty('');
     var hubs = {}, nodes = wk ? wk.nodes : [], edges = wk ? wk.edges : [], R0 = u.rng(7);
     items.forEach(function (it) {
       if (!hubs[it.group]) { var h = { hub: true, uid: 'hub:' + it.group, it: { kind: 'group', id: it.group, title: it.groupTitle, text: '', uid: 'hub:' + it.group, groupTitle: '', tags: [], listKey: /^l:/.test(it.group) ? it.group.slice(2) : null }, members: [], color: '#ffd27a' }; hubs[it.group] = h; nodes.push(h); }
-      if (it.kind === 'chart') hubs[it.group].color = it.ink;
+      if (it.kind === 'chart') hubs[it.group].color = it.ink; else if (it.hubColor) hubs[it.group].color = it.hubColor;
     });
     var nh = nodes.length;
     items.forEach(function (it) { var n = { uid: it.uid, it: it, color: HL.kindColor(it), hub: false }; nodes.push(n); var h = hubs[it.group]; h.members.push(it); edges.push([nodes.length - 1, nodes.indexOf(h), 0]); });
@@ -584,6 +589,8 @@
     // the same words appearing in different lists/subjects (same title) → link
     var byTitle = {}; nodes.forEach(function (n, i) { if (n.hub) return; var k = (n.it.title || '').toLowerCase(); (byTitle[k] = byTitle[k] || []).push(i); });
     Object.keys(byTitle).forEach(function (k) { var a = byTitle[k]; for (var i = 0; i < a.length - 1 && edges.length < 440; i++) edges.push([a[i], a[i + 1], 1]); });
+    // one sky: skill card ↔ its Compass place ↔ its thinking models, knowledge object ↔ its skill card and place (type 3)
+    nodes.forEach(function (n, i) { if (n.hub || !n.it.links) return; n.it.links.forEach(function (id) { var j = byId[id]; if (j != null && j !== i && edges.length < 900) edges.push([i, j, 3]); }); });
     nodes.forEach(function (n) { if (n.hub && !n.it.wiki) n.it.text = n.members.slice(0, 40).map(function (m) { return '· ' + m.title; }).join('\n') + (n.members.length > 40 ? '\n…' : ''); });
     var RX = HL.narrow ? 1.5 : 2.4, RY = 1.05;
     nodes.forEach(function (n, i) {
@@ -600,7 +607,7 @@
     S.root = new T.Group(); S.root.position.copy(HL.CENTER); HL.contentRoot.add(S.root);
     var N = nodes.length;
     S.glow = S.bag.add(HL.Billboards(N)); S.root.add(S.glow.mesh);
-    S.atlas = S.bag.add(HL.Atlas(384, 72, 2048));
+    S.atlas = S.bag.add(HL.Atlas(384, 72, N > 136 ? 3072 : 2048));   // 140 label cells at 2048, 336 at 3072
     S.lab = S.bag.add(HL.Billboards(N, S.atlas)); S.root.add(S.lab.mesh);
     var col = new T.Color();
     nodes.forEach(function (n, i) {
@@ -608,10 +615,11 @@
       n.uv = S.atlas.alloc(n.hub ? HL.labelDraw(n.it.title, n.members.length + ' 项', n.color, { plate: true, size: 34 }) : HL.labelDraw(n.it.title, null, n.color, { size: 36 }));
       S.lab.uv(i, n.uv);
     });
+    S.buildThumbs(nodes);
     // edges: one LineSegments, positions rewritten while the layout settles
     var E = edges.length, pos = new Float32Array(E * 6), aT = new Float32Array(E * 2), aSeed = new Float32Array(E * 2), aHi = new Float32Array(E * 2), aCol = new Float32Array(E * 6);
     edges.forEach(function (e, i) { aT[i * 2] = 0; aT[i * 2 + 1] = 1; var sd = u.rng(i + 3)(); aSeed[i * 2] = aSeed[i * 2 + 1] = sd;
-      var ca = nodes[e[0]].col, cb = e[2] === 2 ? new T.Color('#ffffff') : e[2] ? new T.Color('#b58cff') : nodes[e[1]].col; aCol.set([ca.r, ca.g, ca.b, cb.r, cb.g, cb.b], i * 6); });
+      var ca = nodes[e[0]].col, cb = e[2] === 2 ? new T.Color('#ffffff') : e[2] === 3 ? nodes[e[1]].col : e[2] ? new T.Color('#b58cff') : nodes[e[1]].col; aCol.set([ca.r, ca.g, ca.b, cb.r, cb.g, cb.b], i * 6); });
     var eg = S.bag.add(new T.BufferGeometry());
     eg.setAttribute('position', new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage)); eg.setAttribute('aT', new T.BufferAttribute(aT, 1)); eg.setAttribute('aSeed', new T.BufferAttribute(aSeed, 1));
     eg.setAttribute('aHi', new T.BufferAttribute(aHi, 1).setUsage(T.DynamicDrawUsage)); eg.setAttribute('aCol', new T.BufferAttribute(aCol, 3));
@@ -623,6 +631,74 @@
     }));
     S.lines = new T.LineSegments(eg, em); S.lines.frustumCulled = false; S.root.add(S.lines);
     S.eg = eg;
+  };
+  /* ── one sky: School City skill cards + the Compass places and thinking models they are matched to ──
+     S.filter(): 全部 all · 只看技能卡 skills · 只看我的 mine (kept in the lab layout, stars.filter).
+     skyItems: the skill cards to show — collected ones first (newest win first), then the cards the user's knowledge
+     objects point at, then the rest dealt round the domains (a mix, not one subject) — within their own budget, plus the
+     places and models those cards (and the objects) link to. */
+  S.filter = function () { var f = L().stars && L().stars.filter; return f === 'skills' || f === 'mine' ? f : 'all'; };
+  S.skyItems = function (c, wide, shown) {
+    var sk = c.skills || [], out = [], want = {}, have = {};
+    if (!sk.length) return out;
+    (shown || []).forEach(function (it) { if (it.kind === 'ko' && it.skill) want['school:' + it.skill] = 1; });
+    var max = wide ? 84 : 36, pick = function (it) { if (!have[it.id] && out.length < max) { have[it.id] = 1; out.push(it); } };
+    sk.filter(function (k) { return k.collected; }).sort(function (a, b) { return b.t - a.t; }).forEach(pick);
+    sk.forEach(function (k) { if (want[k.id]) pick(k); });
+    var byDom = {}, doms = []; sk.forEach(function (k) { if (have[k.id]) return; if (!byDom[k.group]) { byDom[k.group] = []; doms.push(k.group); } byDom[k.group].push(k); });
+    for (var more = true; more && out.length < max;) { more = false; doms.forEach(function (g) { var k = byDom[g].shift(); if (k) { pick(k); more = true; } }); }
+    // the places and models they link to (models: the best 2 of each card here)
+    var byId = {}; (c.places || []).concat(c.models || []).forEach(function (x) { byId[x.id] = x; });
+    var link = {}, lp = [], lm = [], per = 2;
+    out.concat(shown || []).forEach(function (it) { var nm = 0; (it.links || []).forEach(function (id) {
+      var x = byId[id]; if (!x) return; if (x.kind === 'model' && nm++ >= per) return; if (link[id]) return;
+      link[id] = 1; (x.kind === 'model' ? lm : lp).push(x); }); });
+    return out.concat(lp.slice(0, 30), lm.slice(0, wide ? 30 : 20));
+  };
+  /* skill stars wear their card's art: a poster frame (school-city/skill-thumbs/<id>.svg, same site as the lab), drawn
+     into an atlas of its own; until it arrives — or if it cannot be had — the card's icon on its domain colour. */
+  var THUMBS = {};   // skill id → {canvas} once loaded, {fail:true} if not
+  function thumbUrl(id) { return /^https?:$/.test(location.protocol) && /^[\w-]{1,80}$/.test(id) ? new URL('../school-city/skill-thumbs/' + id + '.svg', location.href).href : null; }
+  function thumbFace(it) {
+    return function (x, w, h) {
+      var col = it.dcolor || '#7fffc8';
+      x.fillStyle = col; x.globalAlpha = 0.28; HL.rr(x, 4, 4, w - 8, h - 8, 16); x.fill(); x.globalAlpha = 1;
+      x.strokeStyle = col; x.lineWidth = 3; HL.rr(x, 4, 4, w - 8, h - 8, 16); x.stroke();
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '64px ' + HL.FONT; x.fillStyle = '#fff'; x.fillText(it.icon || '◆', w / 2, h / 2 + 2);
+    };
+  }
+  function thumbArt(cv, it) {
+    return function (x, w, h) { x.save(); HL.rr(x, 2, 2, w - 4, h - 4, 14); x.clip(); x.drawImage(cv, 0, 0, w, h); x.restore(); x.strokeStyle = it.dcolor || '#7fffc8'; x.lineWidth = 3; HL.rr(x, 3, 3, w - 6, h - 6, 14); x.stroke(); };
+  }
+  function loadThumb(id, done) {
+    var u = thumbUrl(id), t = THUMBS[id]; if (!u || (t && t.fail)) return done(null);
+    if (t && t.canvas) return done(t.canvas);
+    if (t && t.wait) { t.wait.push(done); return; }
+    t = THUMBS[id] = { wait: [done] };
+    var fin = function (cv) { var w = t.wait; t.wait = null; if (cv) t.canvas = cv; else t.fail = true; w.forEach(function (f) { try { f(cv); } catch (e) {} }); };
+    fetch(u).then(function (r) { return r.ok ? r.text() : null; }).then(function (svg) {
+      if (!svg || svg.indexOf('<svg') < 0) return fin(null);
+      svg = svg.replace('<svg ', '<svg width="320" height="240" ');   // an intrinsic size, so every browser draws it
+      var img = new Image();
+      img.onload = function () {
+        var cv = document.createElement('canvas'); cv.width = 320; cv.height = 240;
+        try { var x = cv.getContext('2d'); x.drawImage(img, 0, 0, 320, 240); x.getImageData(0, 0, 1, 1); fin(cv); } catch (e) { fin(null); }   // a tainted picture never reaches the GPU
+      };
+      img.onerror = function () { fin(null); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }).catch(function () { fin(null); });
+  }
+  S.buildThumbs = function (nodes) {
+    S.thumbs = null; var sk = [];
+    nodes.forEach(function (n, i) { n.ti = -1; if (!n.hub && n.it.kind === 'skill') sk.push(i); });
+    if (!sk.length) return;
+    var tok = S._tok = (S._tok || 0) + 1, atlas = S.thumbAtlas = S.bag.add(HL.Atlas(160, 120, sk.length > 190 ? 3072 : 2048));
+    S.thumbs = S.bag.add(HL.Billboards(sk.length, atlas)); S.root.add(S.thumbs.mesh);
+    sk.forEach(function (i, k) {
+      var n = nodes[i], it = n.it; n.ti = k; n.tuv = atlas.alloc(thumbFace(it)); S.thumbs.uv(k, n.tuv);
+      if (it.thumb) loadThumb(it.skill, function (cv) { if (cv && tok === S._tok && S.nodes[i] === n) atlas.redraw(n.tuv, thumbArt(cv, it)); });
+    });
+    S.thumbs.commit();
   };
   /* 维基概览: a Wikipedia article as a bubble map in this same constellation (data: tools/toolkit/wiki-map.js).
      The concept is the middle star; each part of the article is a cluster round it; the ideas that part links to most
@@ -670,7 +746,7 @@
       }
     }
     S.edges.forEach(function (e) {
-      var A = n[e[0]], B = n[e[1]], L0 = e[2] === 2 ? 0.34 : e[2] ? 0.7 : 0.42, k = (e[2] === 2 ? 0.09 : e[2] ? 0.02 : 0.06) * a, dx = B.p.x - A.p.x, dy = B.p.y - A.p.y, dz = B.p.z - A.p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-3, f = (d - L0) * k / d;
+      var A = n[e[0]], B = n[e[1]], L0 = e[2] === 2 ? 0.34 : e[2] === 3 ? 0.55 : e[2] ? 0.7 : 0.42, k = (e[2] === 2 ? 0.09 : e[2] === 3 ? 0.03 : e[2] ? 0.02 : 0.06) * a, dx = B.p.x - A.p.x, dy = B.p.y - A.p.y, dz = B.p.z - A.p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-3, f = (d - L0) * k / d;
       A.v.x += dx * f; A.v.y += dy * f; A.v.z += dz * f; B.v.x -= dx * f; B.v.y -= dy * f; B.v.z -= dz * f;
     });
     for (i = 0; i < n.length; i++) {
@@ -693,15 +769,20 @@
     for (var i = 0; i < n.length; i++) {
       var N0 = n[i], a = HL.appear(Math.min(i, 60) * 0.3, 0.03), wv = WB ? WB.vis(i) : 1;
       _w.copy(WB ? WB.pos(i) : N0.p).multiplyScalar(a);
-      var hi = (foc < 0 ? 1 : (i === foc ? 1.6 : nb[i] ? 1.1 : 0.25)) * (WB ? WB.hi(i) : 1);
+      var hi = (foc < 0 ? 1 : (i === foc ? 1.6 : nb[i] ? 1.1 : 0.25)) * (WB ? WB.hi(i) : 1), dim = N0.it.kind === 'skill' && !N0.it.collected ? 0.35 : 1;   // collected cards bright, the rest dim
+      hi *= dim;
       var gs = (N0.hub ? 0.36 : 0.18) * NW * (i === foc ? 1.5 : 1) * a * (0.92 + 0.08 * Math.sin(t * 2 + i));
       gs *= wv; S.glow.set(i, _w, gs, gs); S.glow.tintC(i, N0.col, hi);
       var many = n.length > 70, la = foc < 0 ? (N0.hub ? 1 : many ? 0.42 : 0.9) : (i === foc || nb[i] ? 1 : 0.12);
       var lw = (N0.hub ? 0.95 : many ? 0.6 : 0.8) * NW * (i === foc ? 1.6 : nb && nb[i] ? 1.2 : 1);
-      la *= wv * (WB ? WB.hi(i) : 1); lw *= wv > 0.05 ? 1 : 0;
+      la *= wv * (WB ? WB.hi(i) : 1) * (dim < 1 ? 0.6 : 1); lw *= wv > 0.05 ? 1 : 0;
+      if (N0.ti >= 0 && S.thumbs) {   // the card's art just above its star
+        var tw = 0.2 * NW * (i === foc ? 1.6 : nb && nb[i] ? 1.2 : 1) * a * (wv > 0.05 ? wv : 0), ta = (foc < 0 ? 1 : i === foc || nb[i] ? 1 : 0.15) * (WB ? WB.hi(i) : 1) * wv * a, tc = dim < 1 ? 0.5 : 1;
+        _w.y += 0.12 * NW; S.thumbs.set(N0.ti, _w, tw, tw * 0.75); S.thumbs.tint(N0.ti, tc, tc, tc, Math.min(1, ta * (dim < 1 ? 0.55 : 1))); _w.y -= 0.12 * NW;
+      }
       _w.y -= (N0.hub ? 0.22 : 0.13) * NW; S.lab.set(i, _w, lw * a, lw * 72 / 384 * a); S.lab.tint(i, 1, 1, 1, la * a);
     }
-    S.glow.commit(); S.lab.commit();
+    S.glow.commit(); S.lab.commit(); if (S.thumbs) S.thumbs.commit();
     var pos = S.eg.attributes.position.array, hiA = S.eg.attributes.aHi.array, ea = HL.appear(20, 0.03);
     S.edges.forEach(function (e, k) {
       var A = WB ? WB.pos(e[0]) : n[e[0]].p, B = WB ? WB.pos(e[1]) : n[e[1]].p; pos[k * 6] = A.x * ea; pos[k * 6 + 1] = A.y * ea; pos[k * 6 + 2] = A.z * ea; pos[k * 6 + 3] = B.x * ea; pos[k * 6 + 4] = B.y * ea; pos[k * 6 + 5] = B.z * ea;
@@ -718,7 +799,7 @@
     S.nodes.forEach(function (N0, i) {
       if (S.wb && S.wb.vis(i) < 0.3) return;
       var s = HL.screenOf(S.world(i)); if (s.behind) return;
-      var r = Math.max(20, (N0.hub ? 0.2 : 0.11) * s.ppu), d = Math.hypot(s.x - x, s.y - y);
+      var r = Math.max(20, (N0.hub ? 0.2 : N0.ti >= 0 ? 0.15 : 0.11) * s.ppu), d = Math.hypot(s.x - x, s.y - y);
       if (d < r && d < bd) { bd = d; best = { i: i, drag: true }; }
     });
     return best;
@@ -760,11 +841,20 @@
       if (!S.nodes.length) return;
       ui.sep(box);
     }
+    if (!HL.wiki && !HL.wikiLoading && ((HL.content.skills || []).length || (HL.content.kos || []).length)) {
+      var f = S.filter(), setF = function (v) { return function () { L().stars = L().stars || {}; L().stars.filter = v; HL.save(); S.focus = -1; HL.detail.close(); HL.home(); S.build(false); HL.appearAt = HL.now; HL.refreshTools(); }; };
+      ui.chip(box, '全部 All', f === 'all', setF('all'), '我的内容和技能卡在同一片星空 · Your notes and the skill cards in one sky');
+      ui.chip(box, '只看技能卡 Skills', f === 'skills', setF('skills'), '学校之城的技能卡，和它们连到的罗盘位置、思维模型 · School City cards with their places and models');
+      ui.chip(box, '只看我的 Mine', f === 'mine', setF('mine'), '只看我的单词、卡片、知识和知识对象 · Only your own content');
+      ui.sep(box);
+    }
     if (!S.nodes.length) return;
     ui.chip(box, '↻ 重新布局', false, function () { S.focus = -1; HL.detail.close(); HL.home(); S.build(false); HL.appearAt = HL.now; });
     ui.chip(box, '◎ 回中心', false, function () { S.focus = -1; HL.detail.close(); HL.home(); });
     ui.sep(box);
-    if (!HL.wiki) [['#6fe3ff', '单词'], ['#9fc4ff', '卡片'], ['#e0a060', 'Anchor'], ['#b58cff', '知识'], ['#ffd27a', '分组']].forEach(function (l) { var s = document.createElement('span'); s.className = 'lab'; s.innerHTML = '<b style="color:' + l[0] + '">●</b> ' + l[1]; box.appendChild(s); });
+    if (!HL.wiki) (S.filter() === 'skills' ? [['#ffd27a', '分组']] : [['#6fe3ff', '单词'], ['#9fc4ff', '卡片'], ['#e0a060', 'Anchor'], ['#b58cff', '知识'], ['#ffd27a', '分组']]).concat(
+      S.nodes.some(function (n) { return n.it.kind === 'skill'; }) ? [['#7fffc8', '技能卡（亮=已收集）'], ['#7dffb0', '罗盘位置'], ['#ffa15e', '思维模型']] : [],
+      S.nodes.some(function (n) { return n.it.kind === 'ko'; }) ? [['#ff8fd8', '知识对象']] : []).forEach(function (l) { var s = document.createElement('span'); s.className = 'lab'; s.innerHTML = '<b style="color:' + l[0] + '">●</b> ' + l[1]; box.appendChild(s); });
     ui.sep(box); ui.lab(box, S.nodes.length + ' 节点 · ' + S.edges.length + ' 连线');
     if (S.wb && S.wb.tools) S.wb.tools(box);
   };

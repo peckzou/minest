@@ -6,13 +6,18 @@
    · charts     every card of the EC–6 Anchor Charts board (subject = its column), today's picks first
    · knowledge  cards of boards titled knowledge / 知识
    · works      Type Workshop works (MinestBackpack.works)
-   · knowledge  also the School City's skill cards the learner collected (MinestKnowledge 'uv:school:learner' and City
-                mode's 'uv:city:skills'; names from school-city/skills.json): skill → its domain → thinking models of the
-                Cognitive Toolkit that work in that domain (a fixed, hand-chosen list, SCHOOL_MODELS below); the newest 12
+   · skills     one sky in 知识星图: every School City skill card (school-city/skills.json through
+                tools/knowledge/skill-knowledge.js) with what the learner did with it — stars, first try, reflections —
+                worked out when the lab asks, from MinestKnowledge 'uv:school:learner' / 'uv:city:skills' (read only,
+                nothing is written back); the lab shows collected cards bright and the rest dim
+   · places / models  the Compass places and thinking models the cards are matched to (by data, in skills.json)
+   · kos        the Cognitive Toolkit's knowledge objects (this device's toolkit store, 'minest.lab.kw.ko:*', read only),
+                linked to their skill card (sources {kind:'school-skill'}) and their Compass place
    · layout     the lab's own layout, kept in MinestKnowledge 'holo:layout' (and this device as a copy)
-   Messages ({holo:1}): ready → content · save → keep the layout · edit → MinestAI.patchCard on the real card ·
-   open → close the lab and open the original · close. Nothing here invents data; an edit is written only to the card
-   whose id the lab sends back. */
+   Messages ({holo:1}): ready → content · save → keep the layout · edit → MinestAI.patchCard on the real card (skill
+   cards, places, models and knowledge objects are refused) · open → close the lab and open the original (a skill card:
+   School City at it; a model or knowledge object: the toolkit) · toolkit {input, card} or {skill} → the toolkit · close.
+   Nothing here invents data; an edit is written only to the card whose id the lab sends back. */
 (function (root) {
   'use strict';
   if (root.SpatialHoloLab) return;
@@ -31,51 +36,77 @@
   var SUBS = [['ela', /language\s*arts|\bela\b|英语语言|reading|writing/i, 'Language Arts', '#2f6fd6'], ['math', /math/i, 'Math', '#d9463e'], ['sci', /science|科学/i, 'Science', '#2f9a5a'], ['ss', /social\s*studies|社会|history|geograph/i, 'Social Studies', '#b8862b']];
   function subOf(title) { for (var i = 0; i < SUBS.length; i++) if (SUBS[i][1].test(title || '')) return SUBS[i]; return ['other', null, 'Other', '#8a5ad0']; }
 
-  /* ---- the School City's skill cards in 知识星图 */
-  var SCHOOL_MODELS = {   // domain → Cognitive Toolkit thinking models (tools/toolkit/data/models.json ids) that are used in it
-    math: [['first-principles', '第一性原理'], ['reductio', '归谬法'], ['base-rate', '基础比率检查']],
-    ela: [['argument-map', '论证地图'], ['perspectives', '多重视角'], ['hermeneutic-circle', '诠释循环']],
-    science: [['falsification-test', '证伪检验'], ['causal-analysis', '因果分析'], ['competing-hypotheses', '竞争假设分析']],
-    social: [['stakeholder-ethics', '利益相关者分析'], ['systems-thinking', '系统思维'], ['social-contract', '社会契约检验']],
-    tech: [['systems-thinking', '系统思维'], ['first-principles', '第一性原理'], ['premortem', '事前验尸']],
-    arts: [['perspectives', '多重视角'], ['analogy-check', '类比检验'], ['phenomenological-description', '现象学描述']],
-    life: [['stoic-control', '斯多葛控制二分'], ['opportunity-cost', '机会成本'], ['consequences-weighing', '后果权衡']]
-  };
-  var skillsTable = null, skillsAsked = false;
+  /* ---- one sky: the School City's skill cards, the Compass places and thinking models they link to, and the
+     Cognitive Toolkit's knowledge objects (tools/knowledge/skill-knowledge.js reads school-city/skills.json) */
+  var skillsTable = null, skillsAsked = false, ID = /^[\w-]{1,80}$/;
+  function SKM() { var w = HW(); return (w && w.MinestSkillKnowledge) || root.MinestSkillKnowledge || null; }
   function skillsUrl() {
     if (/^https?:$/.test(location.protocol)) return /\/spatial-home\//.test(location.pathname) ? '../school-city/skills.json' : 'school-city/skills.json';
     return 'https://minest-app.vercel.app/school-city/skills.json';
   }
   function askSkills() {
     if (skillsAsked || typeof fetch !== 'function') return; skillsAsked = true;
-    fetch(skillsUrl()).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (!d || d.v !== 1 || !Array.isArray(d.skills)) return; skillsTable = d;
+    var M = SKM(), p = M && M.load ? M.load() : fetch(skillsUrl()).then(function (r) { return r.ok ? r.json() : null; });
+    p.then(function (d) {
+      if (!d || !(d.v >= 1) || !Array.isArray(d.skills)) { skillsAsked = false; return; } skillsTable = d;   // v2 keeps the v1 fields
       if (el && frame) post({ holo: 1, op: 'content', data: snapshot() });
     }).catch(function () { skillsAsked = false; });
   }
-  function collected() {   // skill id → when it was last won (0: learned, time unknown), on any device of this account
-    var K = KN(), done = {}, add = function (p) { if (p && typeof p === 'object') Object.keys(p).forEach(function (id) { if (p[id] && p[id].done === true && !(id in done)) done[id] = 0; }); };
-    try { var l = K && K.get && K.get('uv:school:learner'); if (typeof l === 'string') l = JSON.parse(l);
-      add(l && l.p); (l && Array.isArray(l.j) ? l.j : []).forEach(function (e) { if (Array.isArray(e) && e[1] === 3 && typeof e[2] === 'string' && e[2] in done) done[e[2]] = Math.max(done[e[2]], +e[0] || 0); }); } catch (e) {}
-    try { var a = K && K.get && K.get('uv:city:skills'); if (typeof a === 'string') a = JSON.parse(a); add(a); } catch (e) {}
-    return done;
+  function learner() { var K = KN(), o = { l: null, c: null }; try { o.l = K && K.get ? K.get('uv:school:learner') : null; } catch (e) {} try { o.c = K && K.get ? K.get('uv:city:skills') : null; } catch (e) {} return o; }
+  function parse(v) { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { return null; } } return v && typeof v === 'object' ? v : null; }
+  /* what the learner did with each card — worked out now from the School City's own record, never written back.
+     With skill-knowledge.js: stars as School City counts them, first try, reflections. Without it: learned or not. */
+  function evidence() {
+    var L = learner(), M = SKM(), out = {};
+    if (M && M.collected) { try { var c = M.collected(L.l, L.c); Object.keys(c).forEach(function (id) { var e = M.evidenceOf(id, L.l, L.c); out[id] = { stars: e.stars, lastWin: e.lastWin, firstTry: e.firstTry, wins: e.wins, refl: e.reflections.slice(-2) }; }); } catch (e) {} return out; }
+    var l = parse(L.l), a = parse(L.c), add = function (p) { if (p) Object.keys(p).forEach(function (id) { if (ID.test(id) && p[id] && p[id].done === true && !out[id]) out[id] = { stars: 1, lastWin: 0, firstTry: false, wins: 0, refl: [] }; }); };
+    add(l && l.v === 1 ? l.p : null); add(a);
+    (l && Array.isArray(l.j) ? l.j : []).forEach(function (e) { if (Array.isArray(e) && e[1] === 3 && typeof e[2] === 'string' && ID.test(e[2])) { var o = out[e[2]] || (out[e[2]] = { stars: 1, lastWin: 0, firstTry: false, wins: 0, refl: [] }); o.wins++; o.lastWin = Math.max(o.lastWin, +e[0] || 0); } });
+    return out;
   }
-  /* first in the knowledge list (知识星图 shows its first 48): the newest 12 cards, their domains, two models a domain */
-  function schoolStars(out) {
-    if (!skillsTable) return;
-    var done = collected(), dom = {}, mine = [], used = {}, models = {}, B = '学校之城 · 技能卡', D = '学校之城 · 领域', M = '思维模型 · Thinking Models';
-    skillsTable.domains.forEach(function (d) { dom[d.id] = d; });
-    skillsTable.skills.filter(function (k) { return k.id in done; }).sort(function (a, b) { return done[b.id] - done[a.id]; }).slice(0, 12).forEach(function (k) {
-      used[k.d] = 1;
-      mine.push({ id: 'school:' + k.id, t: done[k.id], title: clip((k.icon ? k.icon + ' ' : '') + k.zh, 80), text: clip(k.en + ' · ' + k.school + (k.s ? ' · ' + k.s : ''), 220), tags: k.s ? [k.s] : [], board: B, parents: dom[k.d] ? ['school:d:' + k.d] : [] });
+  function starsText(n) { n = Math.max(0, Math.min(3, n | 0)); return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
+  /* the toolkit's knowledge objects ('minest.lab.kw.ko:*', this device's copy of the toolkit store) — read only */
+  function knowledgeObjects() {
+    var o = [], cc = {};
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!k || k.indexOf(TKP) !== 0) continue; var kk = k.slice(TKP.length);
+      if (/^ko:/.test(kk)) { var v = JSON.parse(localStorage.getItem(k)); if (v && typeof v === 'object' && v.id) o.push(v); }
+      else if (/^cc:/.test(kk)) { var c = JSON.parse(localStorage.getItem(k)); if (c && c.id) cc[c.id] = c; } } } catch (e) {}
+    o.sort(function (a, b) { return (+b.updated_at || 0) - (+a.updated_at || 0); });
+    return { kos: o.slice(0, 120), cc: cc };
+  }
+  function idOf(p) { return typeof p === 'string' ? p : p && typeof p.id === 'string' ? p.id : ''; }
+  function placeOfKo(ko) { var p = ko.placement || {}, q = p.confirmed || p.suggested || null; return q ? idOf(q.primary) : ''; }
+  function skillOfKo(ko) { var s = (Array.isArray(ko.sources) ? ko.sources : []).filter(function (x) { return x && x.kind === 'school-skill' && ID.test(String(x.id || '')); })[0]; return s ? String(s.id) : ''; }
+  /* skills: every card (the lab picks which to show), places and models: the ones some card or object links to */
+  function sky(out) {
+    var M = SKM(), T = skillsTable || (M && M.table && M.table()) || null, ev = evidence(), dom = {}, used = { p: {}, m: {} }, K = knowledgeObjects();
+    out.skills = []; out.places = []; out.models = []; out.kos = [];
+    if (T) {
+      (T.domains || []).forEach(function (d) { dom[d.id] = d; });
+      T.skills.forEach(function (k) {
+        if (!k || !ID.test(String(k.id))) return;
+        var e = ev[k.id] || null, d = dom[k.d] || {};
+        out.skills.push({ id: k.id, title: clip((k.icon ? k.icon + ' ' : '') + k.zh, 80), en: clip(k.en, 80), icon: k.icon || '', domain: k.d, dzh: d.zh || '', den: d.en || '', dcolor: d.color || '',
+          band: k.g || '', strand: k.s || '', strandEn: k.se || '', school: clip(k.school, 40), schoolEn: clip(k.sce || '', 60), lesson: clip(k.lz || '', 220), lessonEn: clip(k.le || '', 260),
+          place: k.place || '', models: (k.models || []).slice(0, 3), thumb: !!k.th,
+          collected: !!e, stars: e ? e.stars : 0, firstTry: !!(e && e.firstTry), wins: e ? e.wins : 0, t: e ? e.lastWin : 0, refl: e ? e.refl.map(function (s) { return clip(s, 200); }) : [] });
+        if (k.place) used.p[k.place] = 1; (k.models || []).forEach(function (m) { used.m[m] = 1; });
+      });
+    }
+    K.kos.forEach(function (ko) {
+      var sk = skillOfKo(ko), pl = placeOfKo(ko), e = sk ? ev[sk] : null, s = sk && T ? T.skills.filter(function (x) { return x.id === sk; })[0] : null;
+      var concepts = (ko.concept_ids || []).map(function (id) { var c = K.cc[id]; return c && c.labels ? (c.labels.zh || c.labels.en || '') : ''; }).filter(Boolean).slice(0, 6);
+      var notes = (Array.isArray(ko.notes) ? ko.notes : []).map(function (n) { return n && (n.text || n); }).filter(function (x) { return typeof x === 'string'; }).slice(-2);
+      var txt = [clip(ko.original_input || '', 220)].concat(notes.map(function (n) { return '· ' + clip(n, 120); }));
+      if (s) txt.push('学校之城 · School City: ' + (s.icon ? s.icon + ' ' : '') + s.zh + (e ? ' ' + starsText(e.stars) + (e.firstTry ? ' · 一次做对 first try' : '') : ' · 还没玩过 not played yet'));
+      if (e && e.refl.length) txt.push('反思 Reflection: “' + clip(e.refl[e.refl.length - 1], 160) + '”');
+      if (pl) used.p[pl] = 1;
+      out.kos.push({ id: String(ko.id), t: +ko.updated_at || +ko.created_at || 0, title: clip(ko.title || ko.original_input || '', 80), text: txt.filter(Boolean).join('\n'), place: pl, skill: sk, tags: concepts });
     });
-    Object.keys(used).forEach(function (d) {
-      var info = dom[d]; if (!info) return;
-      var ms = (SCHOOL_MODELS[d] || []).slice(0, 2);
-      mine.push({ id: 'school:d:' + d, t: 0, title: info.icon + ' ' + info.zh, text: info.en + ' · 这个领域里常用的思维模型', tags: [], board: D, parents: ms.map(function (m) { return 'tm:' + m[0]; }) });
-      ms.forEach(function (m) { if (!models[m[0]]) { models[m[0]] = 1; mine.push({ id: 'tm:' + m[0], t: 0, title: m[1], text: '认知工具箱 · Cognitive Toolkit', tags: [], board: M, parents: [] }); } });
-    });
-    out.knowledge = mine.concat(out.knowledge);
+    if (T) {
+      (T.places || []).forEach(function (p) { if (p && used.p[p.id]) out.places.push({ id: p.id, title: p.zh || p.id, en: p.en || '', parent: p.parent || '' }); });
+      (T.models || []).forEach(function (m) { if (m && used.m[m.id]) out.models.push({ id: m.id, title: m.zh || m.en || m.id, en: m.en || '', angle: m.angle || '' }); });
+    }
   }
   function snapshot() {
     var out = { lists: [], charts: [], knowledge: [], works: [], layout: null, demo: false }, B = boards(), E = root.SpatialEC6 && root.SpatialEC6._;
@@ -111,7 +142,7 @@
       out.knowledge.push({ id: k.id, t: +k.createdAt || 0, bd: bdOf(k), title: clip(k.title, 80), text: textOf(k), tags: tagsOf(k).concat([plain(c.title)]).filter(Boolean), board: clip(b.title, 40), parents: par.slice(0, 6) }); }); }); });
     /* 3D Type works */
     try { var BP = root.MinestBackpack; if (BP && BP.works) out.works = BP.works().slice(-60).reverse().map(function (it) { return { id: it.id, word: clip(it.word, 40), mode: it.mode || 'neon', look: (it.look && it.look.gas) || it.gas || 'neon' }; }); } catch (e) {}
-    schoolStars(out);
+    sky(out);
     out.layout = loadLayout();
     return out;
   }
@@ -141,10 +172,17 @@
     if (m.op === 'ready') { if (want) post({ holo: 1, op: 'mode', id: want }); if (wiki) post({ holo: 1, op: 'wiki', topic: wiki.topic, lang: wiki.lang }); post({ holo: 1, op: 'content', data: snapshot() }); if (el && (el.classList.contains('from-watch') || wiki)) post({ holo: 1, op: 'boot' }); }   // the watch or ◉ 全息概览 already was the tap
     else if (m.op === 'wb-get') post({ holo: 1, op: 'wb', data: wbAll() });
     else if (m.op === 'wb-write' && typeof m.key === 'string' && /^(kr|cc):[A-Za-z0-9_-]+$/.test(m.key)) wbWrite(m.key, m.value);
-    else if (m.op === 'toolkit') { var tw = HW(), q = { input: String(m.input || '').slice(0, 200), card: m.card || null }; finish(null); setTimeout(function () { try { var O = tw.MinestOmni || root.MinestOmni; if (O) O.openCard(q.card || 'compass', q.input); else (tw.MinestToolkitHost || root.MinestToolkitHost).open(q); } catch (er) {} }, 360); }
+    else if (m.op === 'toolkit') {
+      var tw = HW(), q = { input: String(m.input || '').slice(0, 200), card: typeof m.card === 'string' && /^[a-z]{1,20}$/.test(m.card) ? m.card : null }, skid = typeof m.skill === 'string' && ID.test(m.skill) ? m.skill : null;
+      if (skid) { var T0 = skillsTable || (SKM() && SKM().table && SKM().table()), sk0 = T0 && T0.skills.filter(function (x) { return x.id === skid; })[0]; q.input = sk0 ? sk0.zh : ''; q.card = 'compass'; }
+      finish(null);
+      setTimeout(function () { try { var O = tw.MinestOmni || root.MinestOmni;
+        if (skid && O && typeof O.openSkill === 'function') O.openSkill(skid);
+        else if (O) O.openCard(q.card || 'compass', q.input); else (tw.MinestToolkitHost || root.MinestToolkitHost).open(q); } catch (er) {} }, 360);
+    }
     else if (m.op === 'close') finish(null);
     else if (m.op === 'save' && m.layout && typeof m.layout === 'object') { clearTimeout(saveT); var l = m.layout; saveT = setTimeout(function () { saveLayout(l); }, 400); }
-    else if (m.op === 'edit' && m.id && /^(school|tm):/.test(String(m.id))) post({ holo: 1, op: 'toast', text: '这是学校之城和认知工具箱的内容，不在这里修改' });
+    else if (m.op === 'edit' && m.id && /^(school|tm|place|ko):/.test(String(m.id))) post({ holo: 1, op: 'toast', text: '这是学校之城和认知工具箱的内容，不在这里修改 · Edit it in School City or the toolkit' });
     else if (m.op === 'edit' && m.id) {
       var a = AI(); if (!a || !a.patchCard) { post({ holo: 1, op: 'toast', text: 'Minest 还没准备好，没有保存' }); return; }
       var patch = {}; if (typeof m.title === 'string' && m.title.trim()) patch.title = m.title.trim().slice(0, 200);
@@ -155,11 +193,16 @@
     else if (m.op === 'open') {
       var id = m.id;
       var sk = /^school:(?!d:)([\w-]{1,80})$/.exec(String(id || '')), w0 = HW();
-      if (/^(school|tm):/.test(String(id || ''))) {   // a skill card opens the School City at it; a domain or a model, the School City / the toolkit
+      var ko = /^ko:([A-Za-z0-9_-]{1,80})$/.exec(String(id || '')), tm = /^tm:([a-z0-9-]{1,80})$/.exec(String(id || ''));
+      if (/^(school|tm|place|ko):/.test(String(id || ''))) {   // a skill card opens the School City at it; a model or knowledge object, the toolkit
         finish(null);
         setTimeout(function () { try {
-          if (/^tm:/.test(id)) { var O = w0.MinestOmni || root.MinestOmni; if (O && O.openCard) O.openCard('models', ''); }
+          var H = w0.MinestToolkitHost || root.MinestToolkitHost, O = w0.MinestOmni || root.MinestOmni;
+          if (tm) { if (H && H.open) H.open({ card: 'models', model: tm[1] }); else if (O && O.openCard) O.openCard('models', ''); }
+          else if (ko) { if (H && H.open) H.open({ objectId: ko[1], card: 'compass' }); else if (O && O.openCard) O.openCard('compass', ''); }
+          else if (/^place:/.test(id)) { if (O && O.openCard) O.openCard('compass', ''); }
           else if (w0.MinestSchoolCity) w0.MinestSchoolCity.open(sk ? sk[1] : '');
+          else if (sk && O && typeof O.openSkill === 'function') O.openSkill(sk[1], 'lab');   // pages without MinestSchoolCity: the toolkit's 亲手试一试 tile plays it
         } catch (er) {} }, 340);
       }
       else if (m.kind === 'work') finish({ feature: 'type3d' });

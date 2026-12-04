@@ -87,6 +87,8 @@
       el.innerHTML = '<div class="fw-wrap"><aside class="fw-side"><h3>Frameworks</h3><div class="fw-list"></div><button type="button" class="primary" data-new>+ New framework</button>' +
         '<h3>Notes from other cards</h3><div class="fw-notes"></div></aside><section class="fw-main"></section></div><div class="fw-modal" hidden></div>';
       var list = el.querySelector('.fw-list'), main = el.querySelector('.fw-main'), notes = el.querySelector('.fw-notes'), modal = el.querySelector('.fw-modal');
+      // a knowledge object made from a School City skill card: its strand ladder on top, read-only (skills.js)
+      var skillId = TK.skillIdOf && TK.skillIdOf(ko); if (skillId && TK.skillLadderInto) TK.skillLadderInto(el.querySelector('.fw-side'), skillId);
 
       function load() {
         var fs = ks.frameworksOf(ko.id);

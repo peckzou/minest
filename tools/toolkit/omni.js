@@ -124,7 +124,7 @@
   function paintPreview(d) {
     CARDS.forEach(function (c) {
       var el = cardsEl.querySelector('[data-card="' + c.id + '"] .mo-pv'), t = c.line;
-      if (d) t = c.id === 'compass' ? (d.place || '还不确定 · uncertain') : c.id === 'framework' ? (d.framework || t) : c.id === 'models' ? (d.model || t) : c.id === 'lab' ? (d.lab || '选一个实验') : (d.saved ? d.concepts + ' 个概念 · ' + d.links + ' 条连线' : (d.related && d.related.length ? '连向 ' + d.related.slice(0, 2).join('、') : t));
+      if (d) t = c.id === 'compass' ? (d.place || '还不确定 · uncertain') : c.id === 'framework' ? (d.framework || t) : c.id === 'models' ? (d.model || t) : c.id === 'lab' ? (d.skill ? '去学校之城练一练 · ' + d.skill : d.lab || '选一个实验') : (d.saved ? d.concepts + ' 个概念 · ' + d.links + ' 条连线' : (d.related && d.related.length ? '连向 ' + d.related.slice(0, 2).join('、') : t));
       if (el.textContent === t) return;
       el.classList.remove('in'); void el.offsetWidth; el.textContent = t; el.classList.add('in');
     });
@@ -276,5 +276,7 @@
   ].join('\n');
   (document.head || document.documentElement).appendChild(css);
 
-  window.MinestOmni = { open: open, close: close, toggle: function () { if (isOpen()) close(); else open(); }, isOpen: isOpen, openCard: function (id, q) { open({ input: q, card: id }); } };
+  window.MinestOmni = { open: open, close: close, toggle: function () { if (isOpen()) close(); else open(); }, isOpen: isOpen, openCard: function (id, q) { open({ input: q, card: id }); },
+    // a School City skill card in the five cards (read-only reference; the toolkit full screen, tools/toolkit/skills.js)
+    openSkill: function (id, card) { if (!/^[\w-]{1,80}$/.test(String(id || ''))) return; if (isOpen()) close(); if (window.MinestToolkitHost && MinestToolkitHost.open) MinestToolkitHost.open({ skill: id, card: card }); } };
 })();

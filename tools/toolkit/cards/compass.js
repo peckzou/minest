@@ -17,6 +17,31 @@
   }
   function short(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 
+  /* the rings, still, for a School City skill card's reference view (skills.js): the outer ring turned so the card's
+     domain sits under the pointer (its place lit, the strand's related places marked), the middle ring lighting the
+     thinking angles the strand asks for, the place's name in the core. o = { primary, related[], angles[], core } */
+  TK.compassRings = function (o) {
+    var C = TK.C, ang = TK.data.angles || [], prim = o.primary, top = prim ? C.path(prim)[0] : null, t = function (x) { return window.MinestI18n ? MinestI18n.t(x) : x; };
+    var relTop = (o.related || []).map(function (r) { return C.path(r)[0]; }), zh = window.MinestI18n && MinestI18n.lang() === 'zh';
+    var s = '<svg class="cp-svg sk-rings" viewBox="-200 -200 400 400" role="img" aria-label="' + esc(t('Thought Compass')) + '"><circle r="198" class="cp-rim"/>';
+    for (var k = 0; k < 120; k++) { var a = k * 3 * Math.PI / 180, l = k % 10 === 0 ? 8 : 4; s += '<line class="cp-tick" x1="' + Math.sin(a) * 196 + '" y1="' + -Math.cos(a) * 196 + '" x2="' + Math.sin(a) * (196 - l) + '" y2="' + -Math.cos(a) * (196 - l) + '"/>'; }
+    [['outer', COLS.map(function (c) { return { id: c, label: C.node(c) ? C.node(c).en : c }; })], ['middle', ang.map(function (a) { return { id: a.id, label: a.label }; })]].forEach(function (ring) {
+      var r = ring[0], list = ring[1], n = list.length || 1, sg = 2 * Math.PI / n, rr = R[r], mid = (rr[0] + rr[1]) / 2, at = r === 'outer' ? Math.max(0, COLS.indexOf(top)) : -1;
+      var rot = at >= 0 ? -(at + 0.5) * 360 / n : 0;
+      s += '<g class="cp-ring cp-' + r + '" style="transform:rotate(' + rot + 'deg)">';
+      list.forEach(function (it, i) {
+        var a0 = i * sg, a1 = a0 + sg, hue = r === 'outer' ? HUE[it.id] : '#6b4ce6';
+        var on = r === 'outer' ? it.id === top : (o.angles || []).indexOf(it.id) >= 0, rel = r === 'outer' && it.id !== top && relTop.indexOf(it.id) >= 0;
+        s += '<path class="cp-seg' + (on ? ' on place' : '') + (rel ? ' rel' : '') + '" style="--h:' + hue + '" d="' + arc(rr[0], rr[1], a0 + 0.012, a1 - 0.012) + '"/>';
+        var am = a0 + sg / 2, x = Math.sin(am) * mid, y = -Math.cos(am) * mid, deg = am * 180 / Math.PI, maxc = Math.max(6, Math.floor(sg * mid / 6.2));
+        s += '<text class="cp-lab' + (on ? ' on' : '') + '" transform="translate(' + x + ' ' + y + ') rotate(' + deg + ')">' + esc(short(t(it.label), zh ? Math.max(4, Math.round(maxc / 1.8)) : maxc)) + '</text>';
+      });
+      s += '</g>';
+    });
+    s += '<circle r="' + R.inner[1] + '" class="cp-core"/><foreignObject x="-70" y="-40" width="140" height="80"><div xmlns="http://www.w3.org/1999/xhtml" class="cp-q" data-noi18n>' + esc(short(o.core || '', 40)) + '</div></foreignObject></svg>';
+    return s + '<div class="cp-pointer" aria-hidden="true"></div>';
+  };
+
   TK.register({
     id: 'compass', en: 'Thought Compass', zh: '思想罗盘', color: '#9b5de5', line: 'Find where a thought sits and which way to think next.',
     icon: TK.icon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><path d="M13.6 10.4 9.5 14.5l1-3.4 3.1-0.7z" fill="currentColor"/>'),
@@ -153,6 +178,7 @@
         } else {
           h += '<section class="cp-sec"><h3>No concepts yet</h3><p class="dim">Concepts appear here when you add them in the Framework Card or the Graph.</p><button type="button" data-open="framework">Open Framework Card</button></section>';
         }
+        if (TK.skillPracticeHTML) h += TK.skillPracticeHTML(ko2);   // 去学校之城练一练: School City skill cards that fit (skills.js)
         h += '<section class="cp-sec cp-jump"><h3>Go on with this thought</h3><div class="row">' + ['framework', 'models', 'lab', 'graph'].map(function (id) { var cd = TK.cards[id]; return '<button type="button" data-go="' + id + '" style="--cc:' + cd.color + '">' + cd.icon + esc(cd.en) + '</button>'; }).join('') + '</div></section>';
         panel.innerHTML = h;
       }

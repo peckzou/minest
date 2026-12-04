@@ -12,7 +12,13 @@ def data():
     urls = ['../compass/taxonomy.json', '../compass/frameworks-ext.json', 'data/templates.json', 'data/seeds.json', 'data/models.json',
             '../compass/micro/kant-causality.json', 'labs/locke-room.json', 'labs/plato-cave.json', 'labs/aristotle-causes.json', 'labs/hegel-concept.json', 'i18n/zh.json']
     urls += ['../knowledge/frameworks/%s.json' % c for c in ('philosophy', 'knowledge', 'nature', 'psychology', 'society', 'systems', 'life')]
-    return {u: json.loads(read(u)) for u in urls}
+    out = {u: json.loads(read(u)) for u in urls}
+    # School City's skill cards (school-city/skills.json, written by tools/little-city/export-skills.mjs): read by
+    # tools/toolkit/skills.js outside the boot chain, so the toolkit still opens if the table is missing
+    sk = '../../school-city/skills.json'
+    if os.path.exists(os.path.normpath(os.path.join(HERE, sk))):
+        out[sk] = json.loads(read(sk))
+    return out
 
 def build():
     page = read('index.html')

@@ -8,7 +8,11 @@
                           where it goes — nothing is written to a board without that)
          cloud-*        → reads / writes users/{uid}/focusboard/toolkit with the app's signed-in Firebase user, and relays
                           remote changes; no other document is touched
-   Entry from code: MinestToolkitHost.open({ input, card, objectId, lab, model }). */
+         school         → opens a School City skill card's activity in the page (MinestSchoolCity.open(id)), so its own
+                          learner link saves to the account — never inside the toolkit's frame
+         school-learner → READ-ONLY: the learner's School City record (MinestKnowledge 'uv:school:learner' and
+                          'uv:city:skills'), for the evidence a skill card shows; nothing is written
+   Entry from code: MinestToolkitHost.open({ input, card, objectId, lab, model, skill }), MinestToolkitHost.openSkill(id, card). */
 (function () {
   'use strict';
   if (window.MinestToolkitHost) return;
@@ -24,6 +28,7 @@
     if (o.lab) h.push('lab=' + encodeURIComponent(o.lab));
     if (o.model) h.push('model=' + encodeURIComponent(o.model));
     if (o.input) h.push('input=' + encodeURIComponent(o.input));
+    if (o.skill && /^[\w-]{1,80}$/.test(String(o.skill))) h.push('skill=' + encodeURIComponent(o.skill));
     if (o.nebula) h.push('nebula=1');
     if (o.only) h.push('only=1');
     ov = document.createElement('div'); ov.className = 'mn-tk-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Cognitive Toolkit');
@@ -109,6 +114,15 @@
     if (m.action === 'ready') return;
     if (m.action === 'island') { if (m.which === 'cathedrals') cathedrals(); else if (m.which === 'themepark') themepark(); else if (m.which === 'workshop') workshop(); else island(); return reply(src, m.id, { ok: true }); }
     if (m.action === 'phil') { var okp = typeof m.file === 'string' && /^minest_[a-z_]+\.html$/.test(m.file); if (okp) phil(m.file, String(m.title || '').slice(0, 60)); return reply(src, m.id, { ok: okp }); }
+    if (m.action === 'school') {   // the skill card's own activity, full screen over the toolkit (which stays underneath)
+      var sid = String(m.skill || ''), oks = /^[\w-]{1,80}$/.test(sid) && !!(window.MinestSchoolCity && window.MinestSchoolCity.open);
+      if (oks) { try { window.MinestSchoolCity.open(sid); } catch (x) { oks = false; } }
+      return reply(src, m.id, { ok: oks });
+    }
+    if (m.action === 'school-learner') {   // read-only: the values as MinestKnowledge holds them (JSON strings or objects)
+      var K = window.MinestKnowledge, kg = function (k) { try { return K && K.get ? K.get(k) : null; } catch (x) { return null; } };
+      return reply(src, m.id, { available: !!(K && K.get), learner: kg('uv:school:learner') || null, city: kg('uv:city:skills') || null });
+    }
     if (m.action === 'holo') { close(); setTimeout(function () { holo(m.wiki); }, 260); return reply(src, m.id, { ok: !!window.SpatialHoloLab }); }
     if (m.action === 'capture') {
       close();
@@ -230,5 +244,5 @@
   (document.head || document.documentElement).appendChild(css);
 
   var adopted = [];   // other toolkit frames this page answers (My World's input, tools/toolkit/omni.js)
-  window.MinestToolkitHost = { island: island, cathedrals: cathedrals, themepark: themepark, workshop: workshop, adopt: function (f) { if (adopted.indexOf(f) < 0) adopted.push(f); }, open: open, close: close, constellation: holo, isOpen: function () { return !!ov; }, items: items };
+  window.MinestToolkitHost = { island: island, cathedrals: cathedrals, themepark: themepark, workshop: workshop, adopt: function (f) { if (adopted.indexOf(f) < 0) adopted.push(f); }, open: open, openSkill: function (id, card) { open({ skill: id, card: card }); }, close: close, constellation: holo, isOpen: function () { return !!ov; }, items: items };
 })();

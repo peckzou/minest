@@ -68,11 +68,13 @@
     },
     mount: function (el, ko, opts) {
       var ks = TK.ks, cur = null, inp = {}, runId = null, compare = [];
-      el.innerHTML = '<div class="md-wrap"><aside class="md-side"><button type="button" class="md-island" data-island><span aria-hidden="true">🏛️</span><b>Philosophers’ Island</b><small>Walk to the homes of 20 philosophers — compass teleport, thought experiments</small></button><h3>Suggested for this question</h3><div class="md-rec"></div><h3>Concept tools for this question</h3><div class="md-crec"></div><button type="button" class="md-call" data-concepts></button><h3>All models</h3><div class="md-all"></div><h3>Saved analyses</h3><div class="md-runs"></div></aside><section class="md-main"></section></div>';
+      var skillId = TK.skillIdOf && TK.skillIdOf(ko);   // made from a School City skill card: its matched models first (skills.js)
+      el.innerHTML = '<div class="md-wrap"><aside class="md-side">' + (skillId ? '<h3>Models for this skill</h3><p class="dim">Matched by place — best first</p><div class="md-skill"></div>' : '') + '<button type="button" class="md-island" data-island><span aria-hidden="true">🏛️</span><b>Philosophers’ Island</b><small>Walk to the homes of 20 philosophers — compass teleport, thought experiments</small></button><h3>Suggested for this question</h3><div class="md-rec"></div><h3>Concept tools for this question</h3><div class="md-crec"></div><button type="button" class="md-call" data-concepts></button><h3>All models</h3><div class="md-all"></div><h3>Saved analyses</h3><div class="md-runs"></div></aside><section class="md-main"></section></div>';
       var main = el.querySelector('.md-main');
 
       function side() {
         var rec = recommend(ks.object(ko.id)), runs = ks.modelRunsOf(ko.id);
+        var skb = el.querySelector('.md-skill'); if (skb && TK.skillModelsHTML) skb.innerHTML = TK.skillModelsHTML(skillId, cur && !runId ? cur.id : null);
         el.querySelector('.md-rec').innerHTML = rec.slice(0, 3).map(function (m) { return btn(m, true); }).join('') || '<p class="dim">No suggestion — pick any model.</p>';
         // every model, grouped by the kind of question it answers (data/models.json angles); the group in use stays open
         el.querySelector('.md-all').innerHTML = (TK.data.angles || []).map(function (a) {
@@ -248,7 +250,8 @@
       }
 
       side();
-      var first = (opts && opts.model && model(opts.model)) || recommend(ks.object(ko.id))[0] || TK.data.models[0];
+      var skFirst = skillId && TK.SK && TK.SK.modelsFor(skillId).map(function (m) { return model(m.id); }).filter(Boolean)[0];
+      var first = (opts && opts.model && model(opts.model)) || skFirst || recommend(ks.object(ko.id))[0] || TK.data.models[0];
       open(first);
       return { refresh: function () { side(); } };
     }
