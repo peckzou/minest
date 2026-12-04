@@ -184,11 +184,17 @@ def module_text(f, s):
 # modules with a language choice of their own: it follows Minest's one setting, and its own key changes that setting
 BRIDGES = {
     # Little City keeps 'little-city.lang' and builds its interface once, in that language; its 中文 / EN key
-    # (data-ui="school-lang") reloads the page. Read before its module script runs, so it opens in Minest's language.
+    # (data-ui="school-lang") and its own Language menu (nine languages) save that key and reload the page.
+    # Read before its module script runs, so it opens in Minest's language, unless the Language menu chose a language
+    # Minest has no setting for (Español, 日本語 …), which is kept, also when Minest's language changes meanwhile.
+    # Choosing 中文 or English in that menu changes Minest's setting as the page goes, so the reload does not put the old language back.
     'school-city/index.html': (
         "(function () { var L = window.MinestLang, K = 'little-city.lang'; if (!L) return;"
-        " function sync() { try { localStorage.setItem(K, L.lang()); } catch (e) {} }"
-        " sync(); if (L.on) L.on(sync);"
+        " function get() { try { return localStorage.getItem(K) || ''; } catch (e) { return ''; } }"
+        " function put(v) { try { localStorage.setItem(K, v); } catch (e) {} }"
+        " var mine = get(); if (!mine || /^(zh|en)$/.test(mine)) put(L.lang()); var seen = get();"
+        " if (L.on) L.on(function (l) { var v = get(); if (!v || /^(zh|en)$/.test(v)) put(l); seen = get(); });"
+        " addEventListener('pagehide', function () { var v = get(); if (v !== seen && /^(zh|en)$/.test(v)) L.set(v); });"
         " document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-ui=\"school-lang\"]');"
         " if (b) L.set(/^zh/.test(b.getAttribute('lang') || '') ? 'zh' : 'en'); }, true); })();"),
 }

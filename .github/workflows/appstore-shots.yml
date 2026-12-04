@@ -1,0 +1,46 @@
+# App Store screenshots (tools/appstore). Runs on the App Store work branch when its tools change,
+# and on demand. Opens the iPhone app page in WebKit (Safari's engine), takes the scenes in tools/appstore/scenes.mjs,
+# and commits the pictures back to the branch under appstore/out, so they can be read without downloading an artifact.
+# tools/appstore/job.txt holds the arguments for capture.mjs (for example: --survey, or --lang both --scale 3).
+name: appstore-shots
+on:
+  push:
+    branches: ['claude/project-thread-m9fzts']
+    paths: ['tools/appstore/**', '.github/workflows/appstore-shots.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: appstore-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install WebKit
+        run: |
+          npm i --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps webkit
+      - name: Capture
+        run: |
+          grep -q -- --only tools/appstore/job.txt || rm -rf appstore/out
+          node tools/appstore/capture.mjs $(cat tools/appstore/job.txt) | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Commit pictures to the branch
+        if: success()   # a failed capture may have removed the last pictures without replacing them
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A appstore/out
+          git diff --cached --quiet && exit 0
+          git commit -m "appstore: screenshots from $(cat tools/appstore/job.txt) at ${GITHUB_SHA::7}"
+          for i in 1 2 3; do git pull --rebase --no-edit origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
