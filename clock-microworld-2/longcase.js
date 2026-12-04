@@ -67,6 +67,15 @@
     outer.holes.push(new T.Path(inner.getPoints().reverse()));
     return outer;
   }
+  // The Berlin's trunk door: straight sides, a shouldered ogee rising to a broad crown.
+  function trunkOutline(w, bottom, spring, rise) {
+    const s=new T.Shape(), h=w/2;
+    s.moveTo(-h,bottom); s.lineTo(h,bottom); s.lineTo(h,spring);
+    s.bezierCurveTo(h*.78,spring,h*.62,spring+rise*.9,0,spring+rise);
+    s.bezierCurveTo(-h*.62,spring+rise*.9,-h*.78,spring,-h,spring);
+    s.closePath();
+    return s;
+  }
   function hoodOutline(w, bottom, spring, rise) {
     const shape=new T.Shape();
     shape.moveTo(-w/2,bottom); shape.lineTo(w/2,bottom); shape.lineTo(w/2,spring);
@@ -84,6 +93,30 @@
     return material(0xffffff, .12, .46, { map, ...options });
   }
   // Hermle Berlin 01210-031171 proportions: 2200 × 710 × 360 mm, arched moon dial 280 × 396 mm,
+  // Cast gilt scrollwork on a canvas: a C-scroll curling into an eye, shadow, gilt and a highlight.
+  function castScroll(c,x,y,r,a0,dir,w) {
+    const pts=[];
+    for(let i=0;i<=30;i++) {
+      const t=i/30, a=a0+dir*t*Math.PI*2.4, rr=r*(1-.78*t);
+      pts.push([x+rr*Math.cos(a),y+rr*Math.sin(a)]);
+    }
+    return {pts,w};
+  }
+  function gild(c,strokes,shadow='rgba(0,0,0,.75)') {
+    const pass=(style,extra,dx,dy,scale=1) => {
+      c.strokeStyle=style;
+      for(const s of strokes) {
+        c.lineWidth=s.w*scale+extra;
+        c.beginPath(); s.pts.forEach(([x,y],i) => i ? c.lineTo(x+dx,y+dy) : c.moveTo(x+dx,y+dy)); c.stroke();
+      }
+    };
+    c.lineCap='round'; c.lineJoin='round';
+    if(shadow) pass(shadow,2,1.5,2);
+    pass('#6a4813',2,0,0);
+    pass('#c99d45',0,0,0);
+    pass('#e8c878',0,-.4,-.5,.55);
+    pass('rgba(255,244,200,.8)',0,-.8,-1,.2);
+  }
   // W-1171-type movement (plates 220 × 152 mm, 40 mm apart), nine tubes, lyre pendulum.
   const dialHeight=1.64, dialScale=.28/.605, dialSquare=.3025, dialArch=.2507, lunette=.165;
   const MOVE=.055;
@@ -288,14 +321,14 @@
     // Trunk: glazed sides, front frame with columns, a glazed arched door with brass bead.
     box(group,interior,0,1.2,-.165,.50,1.52,.02).name='Backboard';
     sideWindows(.52,1.36,.248,-.155,.105);
-    const trunkFrame=surround(panel(.46,.84,.002),hoodOutline(.352,-.405,.225,.14));
+    const trunkFrame=surround(panel(.46,.84,.002),trunkOutline(.352,-.405,.225,.14));
     facing(group,veneer,trunkFrame,0,.94,.105,.022,.004).name='Trunk front frame';
     for(const side of [-1,1]) column(side*.236,.142,.52,1.36,.017);
     const trunkDoor=turn(group,'Hinged trunk door',.176,0,.128);
     const door=turn(trunkDoor,'Glazed arched trunk door',-.176,.94,0);
-    facing(door,edge,surround(hoodOutline(.352,-.405,.225,.14),hoodOutline(.29,-.375,.225,.108)),0,0,0,.022,.004);
-    facing(door,bright,surround(hoodOutline(.298,-.379,.225,.112),hoodOutline(.29,-.375,.225,.108)),0,0,.022,.002,.001);
-    mesh(door,new T.ShapeGeometry(hoodOutline(.292,-.376,.225,.109),48),glass,0,0,.010,false).name='Trunk door glass';
+    facing(door,edge,surround(trunkOutline(.352,-.405,.225,.14),trunkOutline(.29,-.375,.225,.108)),0,0,0,.022,.004);
+    facing(door,bright,surround(trunkOutline(.298,-.379,.225,.112),trunkOutline(.29,-.375,.225,.108)),0,0,.022,.002,.001);
+    mesh(door,new T.ShapeGeometry(trunkOutline(.292,-.376,.225,.109),48),glass,0,0,.010,false).name='Trunk door glass';
     for(const y of [-.25,.18]) {
       box(door,bright,.168,y,.024,.010,.05,.006);
       mesh(door,new T.CylinderGeometry(.0035,.0035,.056,16),bright,.172,y,.028);
@@ -1081,46 +1114,77 @@
     rod(pendulum,steel,[0,0,0],[0,-.42,0],.012).name='Suspension spring';
     box(pendulum,brass,0,-.9,0,.16,.96,.03);
     rod(pendulum,brass,[0,-1.35,0],[0,-8.4,0],.055).name='Pendulum rod';
-    // Lyre: two scrolled cheeks, strings and a rosette.
+    // Lyre: a wide pierced brass plate, crested with horn scrolls, S-shaped cheeks, strings between.
     const lyre=turn(pendulum,'Lyre pendulum',0,-8.4,0);
-    for(const side of [-1,1]) {
-      const curve=new T.CatmullRomCurve3([[.05,0],[.75,-.55],[1.25,-1.6],[.8,-3.0],[1.3,-4.4],[.95,-5.6],[.2,-6.0]]
-        .map(([x,y])=>new T.Vector3(side*x,y,0)));
-      mesh(lyre,new T.TubeGeometry(curve,64,.085,10),bright,0,0,0).name='Lyre cheek';
-      mesh(lyre,new T.TorusGeometry(.22,.06,8,24,4.4),bright,side*1.05,-1.0,0).rotation.z=side>0 ? -.6 : Math.PI+.6;
-    }
-    for(const x of [-.36,-.12,.12,.36]) rod(lyre,nickel,[x,-1.0,.02],[x,-5.4,.02],.018);
-    mesh(lyre,new T.CylinderGeometry(.42,.42,.08,32),bright,0,-3.0,.06).rotation.x=Math.PI/2;
-    for(let i=0;i<8;i++){
-      const petal=new T.Shape();
-      petal.moveTo(0,0); petal.bezierCurveTo(.12,.18,.10,.48,0,.62); petal.bezierCurveTo(-.10,.48,-.12,.18,0,0);
-      profile(lyre,brass,petal,0,-3.0,.11,.03,.01).rotation.z=i*tau/8;
-    }
-    box(lyre,bright,0,-6.0,0,.9,.14,.08);
+    const lyreArt=painted(512,640,c => {
+      const P=(x,y)=>[256+x,y], strokes=[], strings=[];
+      for(const side of [-1,1]) {
+        const S=(x,y)=>[256+side*x,y];
+        const curve=(pts,w) => strokes.push({pts:pts.map(([x,y])=>S(x,y)),w});
+        const bez=(p0,p1,p2,p3,n=24) => Array.from({length:n+1},(_,i)=>{ const t=i/n,u=1-t;
+          return [u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]; });
+        curve(bez([0,40],[60,0],[190,10],[205,70]),20);
+        strokes.push({...castScroll(c,...S(165,92),42,side>0 ? -.3 : Math.PI+.3,side,18)});
+        curve(bez([95,135],[250,170],[80,300],[150,360]),22);
+        curve(bez([150,360],[230,420],[120,520],[60,560]),20);
+        strokes.push({...castScroll(c,...S(92,530),36,side>0 ? 2.4 : Math.PI-2.4,-side,16)});
+        strokes.push({...castScroll(c,...S(150,250),30,side>0 ? 0 : Math.PI,side,12)});
+        strokes.push({...castScroll(c,...S(80,420),26,side>0 ? Math.PI : 0,-side,11)});
+        curve([[20,132],[110,132]],18);
+        curve([[30,575],[110,560]],16);
+      }
+      strokes.push({pts:[P(0,585),P(0,630)],w:24});
+      for(const x of [-60,-36,-12,12,36,60]) strings.push({pts:[P(x,140),P(x,565)],w:6});
+      gild(c,strings,'rgba(0,0,0,.5)');
+      gild(c,strokes);
+      c.fillStyle='#d9b360'; c.strokeStyle='#6a4813'; c.lineWidth=3;
+      for(const [y,r] of [[132,28],[575,22],[34,20]]) { c.beginPath(); c.arc(256,y,r,0,tau); c.fill(); c.stroke(); }
+    },{metalness:.85,roughness:.3,alphaTest:.5,side:T.DoubleSide});
+    const plate=mesh(lyre,new T.PlaneGeometry(5.1,6.4),lyreArt,0,-3.2,.03,true);
+    plate.name='Pierced brass lyre plate';
     rod(pendulum,brass,[0,-14.4,0],[0,-18.75,0],.055);
     const bobY=-18.75;
     const bob=mesh(pendulum,turned([[0,-.12],[.9,-.11],[1.7,-.07],[1.98,-.02],[2.0,.02],[1.85,.07],[1.0,.12],[0,.14]]),
       bright,0,bobY,0);
     bob.name='Pendulum bob';
     bob.rotation.x=Math.PI/2;
-    const filigree=painted(256,256,c => {
-      c.fillStyle='#1d1409'; c.fillRect(0,0,256,256);
-      c.strokeStyle='#e2bd6a'; c.lineWidth=6; c.lineCap='round';
-      for(let i=0;i<12;i++){
-        const a=i*Math.PI/6;
-        c.beginPath(); c.arc(128+60*Math.cos(a),128+60*Math.sin(a),34,a+1.2,a+5); c.stroke();
-        c.beginPath(); c.arc(128+100*Math.cos(a+.26),128+100*Math.sin(a+.26),18,a,a+4); c.stroke();
+    const filigree=painted(512,512,c => {
+      c.fillStyle='#14110c'; c.fillRect(0,0,512,512);
+      const strokes=[];
+      for(let i=0;i<8;i++) {
+        const a=i*Math.PI/4, ca=Math.cos(a), sa=Math.sin(a);
+        const at=(r,o)=>[256+r*Math.cos(a+o),256+r*Math.sin(a+o)];
+        strokes.push(castScroll(c,...at(70,0),34,a+1.6,1,13));
+        strokes.push(castScroll(c,...at(150,.2),40,a+2.2,-1,13));
+        strokes.push(castScroll(c,...at(150,-.2),40,a-2.2,1,13));
+        strokes.push(castScroll(c,...at(215,Math.PI/8),30,a+Math.PI,1,11));
+        strokes.push({pts:[at(100,0),at(122,.12),at(150,.2)].map(p=>p),w:11});
+        strokes.push({pts:[[256+ca*20,256+sa*20],at(60,0)],w:12});
       }
-      c.fillStyle='#f0d18a'; c.beginPath(); c.arc(128,128,22,0,6.3); c.fill();
-    },{metalness:.8,roughness:.38});
-    mesh(pendulum,new T.CircleGeometry(1.25,64),filigree,0,bobY,.145,false).name='Pierced bob centre';
-    molding(pendulum,brass,0,bobY,.14,1.28,.06);
+      gild(c,strokes);
+      c.strokeStyle='#c99d45'; c.lineWidth=12;
+      c.beginPath(); c.arc(256,256,246,0,tau); c.stroke();
+      c.fillStyle='#d9b360'; c.beginPath(); c.arc(256,256,22,0,tau); c.fill();
+    },{metalness:.75,roughness:.36});
+    mesh(pendulum,new T.CircleGeometry(1.3,64),filigree,0,bobY,.145,false).name='Pierced bob centre';
+    molding(pendulum,brass,0,bobY,.14,1.33,.06);
     const rating=mesh(pendulum,new T.CylinderGeometry(.13,.13,.18,20),brass,0,bobY-2.12,0);
     rating.name='Pendulum regulator';
     rod(pendulum,brass,[0,bobY-2.0,0],[0,bobY-2.3,0],.04);
     // Three cable weights, Ø60 × 278 mm brass shells on 2:1 pulleys.
     const weights=[];
     const pulleyR=.15, shellR=.545, shellL=5.05, wz=-.12;
+    const weightBand=painted(512,128,c => {
+      c.fillStyle='#14110c'; c.fillRect(0,0,512,128);
+      const strokes=[];
+      for(let i=0;i<6;i++) {
+        const x=i*512/6+42;
+        strokes.push(castScroll(c,x-18,44,26,Math.PI*.9,1,9),castScroll(c,x+18,84,26,-Math.PI*.1,1,9));
+        strokes.push({pts:[[x-40,70],[x,62],[x+40,58]],w:9});
+      }
+      gild(c,strokes);
+      c.fillStyle='#c99d45'; c.fillRect(0,0,512,8); c.fillRect(0,120,512,8);
+    },{metalness:.75,roughness:.34});
     for(const [g,side] of [[great,1],[strikeGreat,-1],[chimeGreat,1]]){
       const edgeX=g.position.x+side*cableRadius, x=edgeX-side*pulleyR*(g===great ? 1 : -1);
       const pulley=turn(m,'Cable pulley and driving weight',x,-6,wz);
@@ -1131,7 +1195,10 @@
         .rotation.x=Math.PI;
       const shell=mesh(pulley,new T.CylinderGeometry(shellR,shellR,shellL,40),bright,0,-.55-shellL/2,0);
       shell.name='Brass weight shell';
-      for(const y of [-.55-shellL*.18,-.55-shellL*.82]) mesh(pulley,new T.CylinderGeometry(shellR+.025,shellR+.025,.09,40),brass,0,y,0);
+      const bandTop=-.55-shellL*.05, bandBottom=-.55-shellL*.24;
+      mesh(pulley,new T.CylinderGeometry(shellR+.012,shellR+.012,bandTop-bandBottom,48,1,true),weightBand,0,(bandTop+bandBottom)/2,0)
+        .name='Pierced weight band';
+      for(const y of [bandTop,bandBottom,-.55-shellL*.9]) mesh(pulley,new T.CylinderGeometry(shellR+.03,shellR+.03,.09,40),brass,0,y,0);
       mesh(pulley,turned([[0,0],[shellR+.04,0],[shellR+.04,.10],[.2,.22],[.06,.40],[0,.46]]),bright,0,-.55-shellL,0)
         .rotation.x=Math.PI;
       const pulleyLine=mesh(m,new T.CylinderGeometry(.014,.014,1,8),cable,edgeX,0,wz);
