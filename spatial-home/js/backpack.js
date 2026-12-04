@@ -233,7 +233,7 @@
   }
 
   /* ---------------------------------------------------------------- the backpack UI */
-  var CATS = [['all', 'All Items', '全部'], ['index', 'Index 索引', '全部已上线的建筑、物件、室内和世界'], ['creations', 'My Creations', '我的作品'], ['fixtures', 'Display Fixtures', '陈列装置'], ['tools', 'Workshop Tools', '工坊工具'], ['magic', 'Magic Items', '魔法道具'], ['collections', 'My Collections', '我的收藏'], ['fav', 'Favorites', '收藏夹']];
+  var CATS = [['all', 'All Items', '全部'], ['index', 'Index 索引', '全部已上线的建筑、物件、室内和世界'], ['creations', 'My Creations', '我的作品'], ['fixtures', 'Display Fixtures', '陈列装置'], ['tools', 'Workshop Tools', '工坊工具'], ['magic', 'Magic Items', '魔法道具'], ['collections', 'My Collections', '我的收藏'], ['skills', 'Skill Cards 技能卡', '学校之城的技能卡：在学校之城赢一次就收进来'], ['fav', 'Favorites', '收藏夹']];
   var ui = null;
   function css() {
     if (document.getElementById('mn-bp-css')) return;
@@ -271,6 +271,7 @@
       '#mn-bp .pv h4{margin:2px 0 0;font-size:15px}#mn-bp .pv p{margin:0;font-size:12px;color:#5a4128}#mn-bp .pv dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:12px}#mn-bp .pv dt{color:#8a6a48}',
       '#mn-bp .pv .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}#mn-bp .pv .acts button{flex:1 1 45%;border:0;border-radius:10px;padding:9px 6px;font:inherit;font-weight:700;cursor:pointer;background:#e6d3b0;color:#3a2412}',
       '#mn-bp .pv .acts button.pri{background:#2f6fd6;color:#fff}#mn-bp .pv .acts button:disabled{opacity:.4;cursor:default}',
+      '#mn-bp .grid.skg{display:block;overflow:hidden}#mn-bp .grid.skg iframe{width:100%;height:100%;border:0;border-radius:12px;display:block;background:#4b3019}#mn-bp .inside.sk .pv{display:none}',
       '#mn-bp .lists{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}#mn-bp .lists button{text-align:left;border:1px solid #d9c3a0;background:#fffaf0;border-radius:9px;padding:6px 8px;font:inherit;font-size:12px;cursor:pointer}',
       '@media (max-width:640px){#mn-bp{height:calc(100vh - 80px)}#mn-bp .inside{flex-direction:column}#mn-bp .pv{width:auto;flex:0 0 auto;max-height:46%}#mn-bp .pv canvas{width:100%;height:150px}}',
       '#mn-hotbar{position:fixed;z-index:2147483602;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));display:flex;gap:5px;padding:5px;border-radius:14px;background:rgba(74,44,22,.82);box-shadow:0 8px 20px rgba(40,22,8,.35)}',
@@ -444,10 +445,28 @@
       '<dt>编号</dt><dd>' + esc(id) + '</dd><dt>状态</dt><dd>' + (canPut ? '已上线 · 可以放到这座岛上' : here ? '已上线 · 岛的外观，在 Island Gallery 里选用' : '已上线 · 在 My World 的「建造」里摆放') + '</dd></dl>';
     if (LIB.thumb) LIB.thumb(id).then(function (src) { var pic = pv.querySelector('.ixpic'); if (pic && src && ui.lib === id) pic.outerHTML = '<img class="ixpic" alt="' + esc(row.name) + '" src="' + src + '">'; else if (pic) pic.textContent = ''; }, function () {});
   }
+  /* 技能卡: the School City's skill cards (school-city/?cards=1, little-city/src/app/cards-page.ts) — the learner kept with
+     the account (tools/city-mode/city-mode.js answers its frame). A card's 去学 / 练习 closes the backpack and opens the
+     School City at that skill (window.MinestSchoolCity, in the main pages). */
+  function skillCards(grid) {
+    if (grid.querySelector('iframe.skf')) return;
+    var http = /^https?:$/.test(location.protocol), lang = 'zh';
+    try { if (localStorage.getItem('minest.city.lang') === 'en') lang = 'en'; } catch (e) {}
+    var url = (http ? new URL('school-city/index.html', location.href).href : 'https://minest-app.vercel.app/school-city/index.html') + '?cards=1&lang=' + lang;
+    grid.innerHTML = '<iframe class="skf" title="技能卡 · Skill Cards" src="' + esc(url) + '"></iframe>';
+  }
+  if (root.addEventListener) root.addEventListener('message', function (e) {
+    var m = e.data, f = ui && ui.el.querySelector('iframe.skf');
+    if (!m || m.type !== 'minest-school' || m.op !== 'open' || !f || e.source !== f.contentWindow) return;
+    var go = root.MinestSchoolCity, id = String(m.skill || ''); if (!/^[\w-]{1,80}$/.test(id)) return;
+    if (go) { close(false); go.open(id); } else f.src = f.src.replace('cards=1', 'skill=' + id);   // a page without the School City's entry: it opens here
+  });
   function render() {
     var all = items(), host = ui.host, p = pref(), queue = [], grid = ui.el.querySelector('.grid'), scroll = grid.scrollTop;
     ui.el.querySelector('.tabs').innerHTML = CATS.map(function (c) { return '<button type="button" data-cat="' + c[0] + '" class="' + (ui.cat === c[0] ? 'on' : '') + '" title="' + c[2] + '">' + c[1] + '</button>'; }).join('');
     grid.classList.toggle('ixg', ui.cat === 'index');
+    var sk = ui.cat === 'skills'; grid.classList.toggle('skg', sk); ui.el.querySelector('.inside').classList.toggle('sk', sk);
+    if (sk) { skillCards(grid); hotbar(host); return; }
     if (ui.cat === 'index') { renderIndex(all, grid); preview(); hotbar(host); return; }
     var list = all.filter(function (it) { return ui.cat === 'all' || (ui.cat === 'fav' ? p.fav.indexOf(it.key) >= 0 : it.cat === ui.cat); })
       .filter(function (it) { return !ui.q || (it.name + ' ' + (it.note || '') + ' ' + (it.en || '')).toLowerCase().indexOf(ui.q) >= 0; });

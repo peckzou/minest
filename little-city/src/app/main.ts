@@ -69,6 +69,7 @@ import { setStyle } from '@/core/style'; // minest
 import type { Decor } from '@/minest/decor'; // minest
 import { consoleAnswers, consoleHello, consoleLang, consoleMode, rest, sendConsole } from './console'; // minest: My World's console
 import { connectConsole } from '@/ui/console-keys'; // minest
+import { askLearner, linkLearner } from './learner-link'; // minest: the learner kept with the Minest account
 import { currentLang, LANG_KEY, loadLanguage, pickLang, t, type Lang } from '@/i18n';
 import { festivalStyleFor, setFestivalStyle } from '@/style/festival-style';
 
@@ -90,12 +91,23 @@ function freshIsland(seed: number, pinned?: TerrainGen): GameStart {
 const townOf = (world: World): GameStart => ({ world, terrain: terrainOf(world) });
 const newSeed = (): number => hash(Date.now() | 0, 'island', Math.floor(Math.random() * 0x7fffffff)) | 0;
 
+// minest: asked now, used before the School City's panels read the learner (the town loads meanwhile).
+const learnerAsked = askLearner();
+// minest: ?skill=<id> opens that skill's card (My World's backpack sends here); ?cards=1 is the cards alone (below).
+const askedSkill = ((s) => (s && /^[\w-]{1,80}$/.test(s) ? s : null))(new URLSearchParams(location.search).get('skill'));
+const cardsOnly = new URLSearchParams(location.search).get('cards') === '1' && !consoleMode;
+
 // ── which language (src/i18n) ────────────────────────────────────────────
 // Before anything says a word: ?lang= (a preview), then the player's choice, else English.
 // minest: the browser's languages are not asked; the 中文 / EN button on the page switches.
 await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY) }));
 // The festival the winter brings follows the language: the Spring Festival for Chinese speakers.
 setFestivalStyle(festivalStyleFor(currentLang()));
+if (cardsOnly) {
+  // minest: My World's 技能卡 tab — the shelf, and no town. The rest of this module is never reached on that page.
+  await (await import('./cards-page')).cardsPage(learnerAsked, currentLang() === 'zh' ? 'zh' : 'en');
+  await new Promise<never>(() => {});
+}
 // The tab's name in the player's language (a link shared in another opens with that language's title).
 document.title = t('Little City: A hand-drawn city builder in your browser');
 
@@ -609,6 +621,9 @@ ui = createInterface({
 });
 // minest: the School City's learner (a figure in the town that wears what is learned) and its sheet.
 let schoolPanel: SchoolPanel | null = null;
+// In My World the answers are Minest's; the rest of the learner is this frame's, merged with the account's copy first.
+const schoolAnswers = consoleMode ? consoleAnswers(asked?.answers ?? null) : storage();
+await linkLearner(learnerAsked, storage(), schoolAnswers);
 const placesFound = readPlaces(storage());
 setBonusXpSource(() => placesXp(placesFound));
 const schoolLearner = () => learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()), placesXp(placesFound));
@@ -620,7 +635,7 @@ const hero = createHero({
   found: placesFound,
   reducedMotion: () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
-schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answers ?? null) : undefined, (x, y, z) => ui.glideTo([x, y, z], 5), {
+schoolPanel = mountSchoolPanel(ui.el, schoolAnswers, (x, y, z) => ui.glideTo([x, y, z], 5), {
   learned(outcome, from, onEnd) {
     heroPanel.refresh();
     hero.learned(outcome, from, () => {
@@ -666,6 +681,7 @@ schools.story.extra = (k) => quest?.transferFor(k) ?? null;
 schools.story.changed = () => quest?.refresh();
 schools.story.navigate = (s, k) => quest?.navigate(s, k);
 schools.story.card = (k) => (schools.close(), heroPanel.openCard(k.id)); // minest: a result screen's 🃏 opens the card in the backpack
+if (askedSkill && !consoleMode) heroPanel.openCard(askedSkill);
 if (consoleMode) {
   decorNow = connectConsole({ ui, game, view, schools, flush: () => autosave.flush(), chooseLanguage, look: asked?.look ?? {}, decor: asked?.decor, hero, places: placesFound, air: { wind: (x, z) => signals.wind(x, z), night: () => signals.time.isNight }, sky: {
     state: () => ({ time: signals.holding, season: signals.seasonHolding, weather: signals.weatherHolding }),

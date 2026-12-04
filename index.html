@@ -181452,7 +181452,9 @@ button.mn-fx-scan::after {
   function pocketcity() { full(SITE + 'staubbach.html?framed=1', '施陶巴赫瀑布 · Pocket City'); }
   /* RV World (rv-world/): a round-the-world RV trip planner on real map data, with a 3D drive, a globe and a picture book */
   /* 学校之城 School City (school-city/, Kiro): build schools out of blocks, Little City style, and learn a skill in each */
-  function schoolcity() { fullApart(SITE + 'school-city/index.html', '学校之城 · School City'); }
+  function schoolcity(q) { fullApart(SITE + 'school-city/index.html' + (q || ''), '学校之城 · School City'); }
+  /* the backpack's 技能卡 (spatial-home/js/backpack.js): a card's 去学 opens the School City at that skill */
+  window.MinestSchoolCity = { open: function (skill) { schoolcity(/^[\w-]{1,80}$/.test(String(skill || '')) ? '?skill=' + skill : ''); } };
   function rvworld() { fullApart(SITE + 'rv-world/index.html', 'RV World · 环球房车旅行'); }
   /* 大堡礁潜水 Great Barrier Reef (great-barrier-reef/): a procedural WebGL2 reef to dive through */
   function reefdive() { fullApart(SITE + 'great-barrier-reef/index.html', '大堡礁潜水 · Great Barrier Reef'); }
@@ -182809,7 +182811,7 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
   }
 
   /* ---------------------------------------------------------------- the backpack UI */
-  var CATS = [['all', 'All Items', '全部'], ['index', 'Index 索引', '全部已上线的建筑、物件、室内和世界'], ['creations', 'My Creations', '我的作品'], ['fixtures', 'Display Fixtures', '陈列装置'], ['tools', 'Workshop Tools', '工坊工具'], ['magic', 'Magic Items', '魔法道具'], ['collections', 'My Collections', '我的收藏'], ['fav', 'Favorites', '收藏夹']];
+  var CATS = [['all', 'All Items', '全部'], ['index', 'Index 索引', '全部已上线的建筑、物件、室内和世界'], ['creations', 'My Creations', '我的作品'], ['fixtures', 'Display Fixtures', '陈列装置'], ['tools', 'Workshop Tools', '工坊工具'], ['magic', 'Magic Items', '魔法道具'], ['collections', 'My Collections', '我的收藏'], ['skills', 'Skill Cards 技能卡', '学校之城的技能卡：在学校之城赢一次就收进来'], ['fav', 'Favorites', '收藏夹']];
   var ui = null;
   function css() {
     if (document.getElementById('mn-bp-css')) return;
@@ -182847,6 +182849,7 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
       '#mn-bp .pv h4{margin:2px 0 0;font-size:15px}#mn-bp .pv p{margin:0;font-size:12px;color:#5a4128}#mn-bp .pv dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:12px}#mn-bp .pv dt{color:#8a6a48}',
       '#mn-bp .pv .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}#mn-bp .pv .acts button{flex:1 1 45%;border:0;border-radius:10px;padding:9px 6px;font:inherit;font-weight:700;cursor:pointer;background:#e6d3b0;color:#3a2412}',
       '#mn-bp .pv .acts button.pri{background:#2f6fd6;color:#fff}#mn-bp .pv .acts button:disabled{opacity:.4;cursor:default}',
+      '#mn-bp .grid.skg{display:block;overflow:hidden}#mn-bp .grid.skg iframe{width:100%;height:100%;border:0;border-radius:12px;display:block;background:#4b3019}#mn-bp .inside.sk .pv{display:none}',
       '#mn-bp .lists{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}#mn-bp .lists button{text-align:left;border:1px solid #d9c3a0;background:#fffaf0;border-radius:9px;padding:6px 8px;font:inherit;font-size:12px;cursor:pointer}',
       '@media (max-width:640px){#mn-bp{height:calc(100vh - 80px)}#mn-bp .inside{flex-direction:column}#mn-bp .pv{width:auto;flex:0 0 auto;max-height:46%}#mn-bp .pv canvas{width:100%;height:150px}}',
       '#mn-hotbar{position:fixed;z-index:2147483602;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));display:flex;gap:5px;padding:5px;border-radius:14px;background:rgba(74,44,22,.82);box-shadow:0 8px 20px rgba(40,22,8,.35)}',
@@ -183020,10 +183023,28 @@ html.sh-main-dock-disabled body .mn-bdock { display: none !important; }
       '<dt>编号</dt><dd>' + esc(id) + '</dd><dt>状态</dt><dd>' + (canPut ? '已上线 · 可以放到这座岛上' : here ? '已上线 · 岛的外观，在 Island Gallery 里选用' : '已上线 · 在 My World 的「建造」里摆放') + '</dd></dl>';
     if (LIB.thumb) LIB.thumb(id).then(function (src) { var pic = pv.querySelector('.ixpic'); if (pic && src && ui.lib === id) pic.outerHTML = '<img class="ixpic" alt="' + esc(row.name) + '" src="' + src + '">'; else if (pic) pic.textContent = ''; }, function () {});
   }
+  /* 技能卡: the School City's skill cards (school-city/?cards=1, little-city/src/app/cards-page.ts) — the learner kept with
+     the account (tools/city-mode/city-mode.js answers its frame). A card's 去学 / 练习 closes the backpack and opens the
+     School City at that skill (window.MinestSchoolCity, in the main pages). */
+  function skillCards(grid) {
+    if (grid.querySelector('iframe.skf')) return;
+    var http = /^https?:$/.test(location.protocol), lang = 'zh';
+    try { if (localStorage.getItem('minest.city.lang') === 'en') lang = 'en'; } catch (e) {}
+    var url = (http ? new URL('school-city/index.html', location.href).href : 'https://minest-app.vercel.app/school-city/index.html') + '?cards=1&lang=' + lang;
+    grid.innerHTML = '<iframe class="skf" title="技能卡 · Skill Cards" src="' + esc(url) + '"></iframe>';
+  }
+  if (root.addEventListener) root.addEventListener('message', function (e) {
+    var m = e.data, f = ui && ui.el.querySelector('iframe.skf');
+    if (!m || m.type !== 'minest-school' || m.op !== 'open' || !f || e.source !== f.contentWindow) return;
+    var go = root.MinestSchoolCity, id = String(m.skill || ''); if (!/^[\w-]{1,80}$/.test(id)) return;
+    if (go) { close(false); go.open(id); } else f.src = f.src.replace('cards=1', 'skill=' + id);   // a page without the School City's entry: it opens here
+  });
   function render() {
     var all = items(), host = ui.host, p = pref(), queue = [], grid = ui.el.querySelector('.grid'), scroll = grid.scrollTop;
     ui.el.querySelector('.tabs').innerHTML = CATS.map(function (c) { return '<button type="button" data-cat="' + c[0] + '" class="' + (ui.cat === c[0] ? 'on' : '') + '" title="' + c[2] + '">' + c[1] + '</button>'; }).join('');
     grid.classList.toggle('ixg', ui.cat === 'index');
+    var sk = ui.cat === 'skills'; grid.classList.toggle('skg', sk); ui.el.querySelector('.inside').classList.toggle('sk', sk);
+    if (sk) { skillCards(grid); hotbar(host); return; }
     if (ui.cat === 'index') { renderIndex(all, grid); preview(); hotbar(host); return; }
     var list = all.filter(function (it) { return ui.cat === 'all' || (ui.cat === 'fav' ? p.fav.indexOf(it.key) >= 0 : it.cat === ui.cat); })
       .filter(function (it) { return !ui.q || (it.name + ' ' + (it.note || '') + ' ' + (it.en || '')).toLowerCase().indexOf(ui.q) >= 0; });
@@ -194117,6 +194138,21 @@ html:has(.ins[data-core-panel]) .lg-toast-host{z-index:2147483563}
     else if (m.op === 'lang') { lang = m.lang === 'zh' ? 'zh' : 'en'; try { localStorage.setItem(LANG, lang); } catch (x) {} s.state = null; s.wait.hidden = false; s.wait.textContent = t('loading'); if (S === s) draw(); }
     else if (m.op === 'trouble') { s.bad = true; toast(t('bad')); }
   });
+
+  /* ---- the School City's learner (little-city/src/app/learner-link.ts): any School City frame of this page — City
+     mode, or full() on the web — asks for the learner kept with the account and sends it back, merged, after a change.
+     Kept in MinestKnowledge 'uv:school:learner' (synced with the rest of My World when signed in); like the towns, it
+     is written at most every half minute, and when the page is hidden. */
+  var LEARNER = 'uv:school:learner', learnerNext = null, learnerTimer = 0;
+  function ourFrame(w) { var fs = document.querySelectorAll('iframe'); for (var i = 0; i < fs.length; i++) if (fs[i].contentWindow === w) return true; return false; }
+  function learnerFlush() { clearTimeout(learnerTimer); learnerTimer = 0; if (learnerNext !== null && knSet(LEARNER, learnerNext)) learnerNext = null; }
+  window.addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'minest-school' || e.origin !== ORIGIN || !e.source || !ourFrame(e.source)) return;
+    if (m.op === 'hello') { var v = learnerNext !== null ? learnerNext : knGet(LEARNER); try { e.source.postMessage({ type: 'minest-school', op: 'learner', data: typeof v === 'string' ? v : '' }, ORIGIN); } catch (x) {} }
+    else if (m.op === 'save') { if (typeof m.data !== 'string' || !m.data || m.data.length > BIG) return; learnerNext = m.data; if (!learnerTimer) learnerTimer = setTimeout(learnerFlush, SYNC_MS); }
+  });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') learnerFlush(); });
+  window.addEventListener('pagehide', learnerFlush);
 
   function begin(s, what) {
     var had = town(mem[s.bid]) || s.had;

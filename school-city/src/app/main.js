@@ -37,6 +37,7 @@ import { setBaseLook, setCoat } from '../style/coats.js';
 import { setStyle } from '../core/style.js';
 import { consoleAnswers, consoleHello, consoleLang, consoleMode, rest, sendConsole } from './console.js';
 import { connectConsole } from '../ui/console-keys.js';
+import { askLearner, linkLearner } from './learner-link.js';
 import { currentLang, LANG_KEY, loadLanguage, pickLang, t } from '../i18n/index.js';
 import { festivalStyleFor, setFestivalStyle } from '../style/festival-style.js';
 function storage() {
@@ -59,11 +60,18 @@ const townOf = (world)=>({
         terrain: terrainOf(world)
     });
 const newSeed = ()=>hash(Date.now() | 0, 'island', Math.floor(Math.random() * 0x7fffffff)) | 0;
+const learnerAsked = askLearner();
+const askedSkill = ((s)=>s && /^[\w-]{1,80}$/.test(s) ? s : null)(new URLSearchParams(location.search).get('skill'));
+const cardsOnly = new URLSearchParams(location.search).get('cards') === '1' && !consoleMode;
 await loadLanguage(pickLang({
     param: new URLSearchParams(location.search).get('lang'),
     chosen: storage()?.getItem(LANG_KEY)
 }));
 setFestivalStyle(festivalStyleFor(currentLang()));
+if (cardsOnly) {
+    await (await import('./cards-page.js')).cardsPage(learnerAsked, currentLang() === 'zh' ? 'zh' : 'en');
+    await new Promise(()=>{});
+}
 document.title = t('Little City: A hand-drawn city builder in your browser');
 const params = new URLSearchParams(location.search);
 const scenarioName = params.get('scenario');
@@ -553,6 +561,8 @@ ui = createInterface({
     }
 });
 let schoolPanel = null;
+const schoolAnswers = consoleMode ? consoleAnswers(asked?.answers ?? null) : storage();
+await linkLearner(learnerAsked, storage(), schoolAnswers);
 const placesFound = readPlaces(storage());
 setBonusXpSource(()=>placesXp(placesFound));
 const schoolLearner = ()=>learnerOfProgress(schoolPanel?.progress() ?? readProgress(storage()), placesXp(placesFound));
@@ -564,7 +574,7 @@ const hero = createHero({
     found: placesFound,
     reducedMotion: ()=>typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 });
-schoolPanel = mountSchoolPanel(ui.el, consoleMode ? consoleAnswers(asked?.answers ?? null) : undefined, (x, y, z)=>ui.glideTo([
+schoolPanel = mountSchoolPanel(ui.el, schoolAnswers, (x, y, z)=>ui.glideTo([
         x,
         y,
         z
@@ -627,6 +637,7 @@ schools.story.extra = (k)=>quest?.transferFor(k) ?? null;
 schools.story.changed = ()=>quest?.refresh();
 schools.story.navigate = (s, k)=>quest?.navigate(s, k);
 schools.story.card = (k)=>(schools.close(), heroPanel.openCard(k.id));
+if (askedSkill && !consoleMode) heroPanel.openCard(askedSkill);
 if (consoleMode) {
     decorNow = connectConsole({
         ui,

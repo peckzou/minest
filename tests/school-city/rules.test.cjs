@@ -159,7 +159,9 @@ test('progress: tries are counted, solved skills are kept and scored', async () 
 
 test('the panel and the default town are wired into the built page', () => {
   const main = fs.readFileSync(path.join(repo, 'school-city/src/app/main.js'), 'utf8');
-  assert.match(main, /mountSchoolPanel\(ui\.el, consoleMode \?/);   // in My World (City mode) the answers are Minest's
+  // in My World (City mode) the answers are Minest's
+  assert.match(main, /const schoolAnswers = consoleMode \? consoleAnswers\(/);
+  assert.match(main, /mountSchoolPanel\(ui\.el, schoolAnswers,/);
   assert.match(main, /school-city\.scenario/);
   assert.ok(fs.existsSync(path.join(repo, 'school-city/src/ui/school/school-panel.css')));
 });

@@ -389,6 +389,21 @@
     else if (m.op === 'trouble') { s.bad = true; toast(t('bad')); }
   });
 
+  /* ---- the School City's learner (little-city/src/app/learner-link.ts): any School City frame of this page — City
+     mode, or full() on the web — asks for the learner kept with the account and sends it back, merged, after a change.
+     Kept in MinestKnowledge 'uv:school:learner' (synced with the rest of My World when signed in); like the towns, it
+     is written at most every half minute, and when the page is hidden. */
+  var LEARNER = 'uv:school:learner', learnerNext = null, learnerTimer = 0;
+  function ourFrame(w) { var fs = document.querySelectorAll('iframe'); for (var i = 0; i < fs.length; i++) if (fs[i].contentWindow === w) return true; return false; }
+  function learnerFlush() { clearTimeout(learnerTimer); learnerTimer = 0; if (learnerNext !== null && knSet(LEARNER, learnerNext)) learnerNext = null; }
+  window.addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'minest-school' || e.origin !== ORIGIN || !e.source || !ourFrame(e.source)) return;
+    if (m.op === 'hello') { var v = learnerNext !== null ? learnerNext : knGet(LEARNER); try { e.source.postMessage({ type: 'minest-school', op: 'learner', data: typeof v === 'string' ? v : '' }, ORIGIN); } catch (x) {} }
+    else if (m.op === 'save') { if (typeof m.data !== 'string' || !m.data || m.data.length > BIG) return; learnerNext = m.data; if (!learnerTimer) learnerTimer = setTimeout(learnerFlush, SYNC_MS); }
+  });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') learnerFlush(); });
+  window.addEventListener('pagehide', learnerFlush);
+
   function begin(s, what) {
     var had = town(mem[s.bid]) || s.had;
     if (had && s.sure !== 'start:' + what) { s.sure = 'start:' + what; return draw(); }
