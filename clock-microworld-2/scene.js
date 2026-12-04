@@ -13,8 +13,10 @@
   const hood = document.querySelector('#hood');
   const trunk = document.querySelector('#trunk');
   const winding = document.querySelector('#winding');
-  const keys = ['#going-key','#strike-key'].map(id => document.querySelector(id));
-  const meters = ['#going-level','#strike-level'].map(id => document.querySelector(id));
+  const keys = ['#going-key','#strike-key','#chime-key'].map(id => document.querySelector(id));
+  const meters = ['#going-level','#strike-level','#chime-level'].map(id => document.querySelector(id));
+  const melody = document.querySelector('#melody');
+  const melodyNames = ['报时：西敏寺','报时：惠廷顿','报时：圣米迦勒','报时：静音'];
   const sound = document.querySelector('#sound');
   const shutter = document.querySelector('#shutter');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -25,7 +27,7 @@
   } catch {
     caption.textContent = '此浏览器无法显示三维画面。请在支持 WebGL 的浏览器中打开。';
     enter.hidden = true;
-    hood.hidden = sound.hidden = true;
+    hood.hidden = sound.hidden = melody.hidden = true;
     return;
   }
   renderer.outputEncoding = T.sRGBEncoding;
@@ -71,7 +73,6 @@
   const clock = createLongcase(scene);
   const dial=clock.face.dial.position;
   const dialScale=clock.face.dial.scale.x;
-  const movementScale=clock.movement.scale.x/.15;
   function paint(w,h,draw,repeatX=1,repeatY=1) {
     const c=document.createElement('canvas');
     c.width=w; c.height=h;
@@ -239,8 +240,15 @@
   const camera = new T.PerspectiveCamera(39, 1, .01, 130);
   const target = new T.Vector3();
   const look = (x,y,z,a,b,c) => { camera.position.set(x,y,z); camera.lookAt(target.set(a,b,c)); };
-  const lookMovement=(x,y,z,a,b,c)=>look(x*movementScale,dial.y+(y-2.048)*movementScale,z*movementScale,
-    a*movementScale,dial.y+(b-2.048)*movementScale,c*movementScale);
+  const orbit=new T.Vector3();
+  // Frame a point of the movement (in movement units) from a direction, far enough to hold `span` units across.
+  function lookMovement(at,direction,span,drift=0) {
+    const distance=span/(Math.tan(T.MathUtils.degToRad(camera.fov/2))*Math.min(1,camera.aspect));
+    orbit.set(...direction).normalize().multiplyScalar(distance).add(target.set(...at));
+    orbit.x+=drift;
+    camera.position.copy(clock.movement.localToWorld(orbit));
+    camera.lookAt(clock.movement.localToWorld(target.set(...at)));
+  }
   const ease = t => t*t*(3-2*t);
   const lerp = T.MathUtils.lerp;
   const optics = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')
@@ -300,7 +308,7 @@
     gaze.x=event.clientX; gaze.y=event.clientY;
   });
   for (const name of ['pointerup','pointercancel','pointerleave']) canvas.addEventListener(name, () => { gaze=undefined; });
-  const overview = '八日重锤机芯：左侧走时，右侧报时，中央长摆每秒释放擒纵轮。';
+  const overview = '八日三锤管钟机芯（W-1171 式）：左报时、中走时、右音乐；上方滚筒拨动九把音锤，铜管挂在后面。';
   function ring(partials, delay=0) {
     const start = audio.currentTime+delay;
     for (const [hz, level, decay] of partials) {
@@ -313,11 +321,15 @@
       oscillator.start(start); oscillator.stop(start+decay);
     }
   }
-  function bell(n,count) {
-    if (state==='city' && movementView==='strike') caption.textContent='钟锤落下：第 '+n+' 下，共 '+count+' 下。';
+  function bell(e) {
+    if (state==='city' && movementView==='strike') caption.textContent=e.kind==='strike'
+      ? '整点：低音管敲第 '+e.n+' 下，共 '+e.count+' 下。'
+      : e.tune+' · 第 '+e.quarter+' 刻 · 第 '+e.n+'/'+e.total+' 音（第 '+e.tube+' 号管）';
     if (!audible || audio?.state !== 'running') return;
-    ring([[92,.05,.09],[2140,.012,.03]]);
-    ring([[157,.035,6.2],[315,.055,5.8],[379,.034,4.3],[467,.025,3.4],[634,.022,2.8],[791,.012,1.5],[1229,.009,.61]]);
+    // A struck tube: free-bar partials over the strike note, with a short leather-faced knock.
+    const f=clock.tubeHz[e.tube], loud=e.kind==='strike' ? 1.25 : 1;
+    ring([[f*12,.004*loud,.025],[180,.02,.05]]);
+    ring([[f*.5,.006*loud,3.4],[f,.045*loud,7.5],[f*2,.02*loud,4.6],[f*2.76,.014*loud,3.1],[f*5.4,.007*loud,1.5],[f*8.93,.003*loud,.6]]);
   }
   function wind(train, radians) {
     const clicks=clock.wind(train,radians);
@@ -368,8 +380,8 @@
     strike.textContent=view==='strike' ? '查看整座机芯' : '演示报时';
     trunk.textContent=view==='trunk' ? '查看整座机芯' : '查看重锤与钟摆';
     trunk.setAttribute('aria-expanded',view==='trunk');
-    if (state==='city') caption.textContent=view==='strike' ? '蜗形盘定报时次数，齿条落下；销轮抬起钟锤，飞扇调速。'
-      : view==='trunk' ? '左侧重锤驱动走时，右侧驱动报时；长摆每秒摆向一侧。' : overview;
+    if (state==='city') caption.textContent=view==='strike' ? '音乐滚筒的销钉依次抬起音锤；整点奏完四段后，蜗形盘定次数，低音管敲点。'
+      : view==='trunk' ? '三枚重锤：左报时、中走时、右音乐；竖琴摆标称摆长 114 cm，每秒摆向一侧。' : overview;
   }
   function show(next) {
     state = next;
@@ -396,11 +408,11 @@
     camera.updateProjectionMatrix();
     enter.textContent = next === 'city' ? '回到书房' : '穿过表盘';
     pause.hidden = strike.hidden = trunk.hidden = next !== 'city';
-    sound.hidden=next==='dive';
+    sound.hidden=melody.hidden=next==='dive';
     pause.textContent = paused ? '继续' : '暂停';
-    caption.textContent = open ? '按住曲柄顺时针转动，观察下方对应的重锤上升。'
+    caption.textContent = open ? '三个上弦孔：左报时、中走时、右音乐。按住曲柄顺时针转动，观察对应的重锤上升。'
       : walking ? '步行模式：方向键或 W A S D 行走，拖动画面环顾。抬头看，齿轮就在屋顶上方转动。' : next === 'city' ? overview
-      : next === 'dive' ? '正在穿过表盘…' : '穿过落地钟的表盘，看看一秒钟里藏着什么。';
+      : next === 'dive' ? '正在穿过表盘…' : '柏林式月相管钟：穿过表盘，看看一秒钟里藏着什么。';
   }
   paused = motion.matches;
   hood.addEventListener('click', () => show(state==='wind' ? 'study' : 'wind'));
@@ -420,6 +432,14 @@
     pause.textContent = paused ? '继续' : '暂停';
   });
   trunk.addEventListener('click', () => showMovement(movementView==='trunk' ? 'trains' : 'trunk'));
+  let chimeSetting = 0;
+  melody.addEventListener('click', () => {
+    chimeSetting = (chimeSetting+1) % melodyNames.length;
+    if (chimeSetting < 3) clock.select(chimeSetting);
+    clock.silence(chimeSetting === 3);
+    melody.textContent = melodyNames[chimeSetting];
+    melody.setAttribute('aria-pressed', chimeSetting === 3);
+  });
   if (!window.AudioContext) sound.disabled = true;
   sound.addEventListener('click', async () => {
     if (!audible) {
@@ -474,8 +494,8 @@
       moteHome[i*3+1]+.04*Math.sin(mechanism*.07+i*1.7),moteHome[i*3+2]+.03*Math.cos(mechanism*.09+i*2.3));
     motePosition.needsUpdate=true;
     if (state==='wind') {
-      const x=tall ? -.055 : .025;
-      look(x,1.61,Math.max(2.32,.85/camera.aspect),x,1.61,.10);
+      const x=tall ? -.03 : .03;
+      look(x,1.40,Math.max(2.3,.92/camera.aspect),x,1.40,.10);
       camera.updateMatrixWorld();
       const cranks=clock.face.keys.map(key => {
         key.getWorldPosition(pivot);
@@ -487,7 +507,8 @@
         const diameter=Math.max(44,(pivot.project(camera).y-point.y)*innerHeight);
         return {x,y,diameter};
       });
-      const maxWidth=Math.abs(cranks[1].x-cranks[0].x)-2;
+      const xs=cranks.map(c=>c.x).sort((a,b)=>a-b);
+      const maxWidth=Math.min(xs[1]-xs[0],xs[2]-xs[1])-2;
       clock.levels().forEach((level,i) => {
         const percent=Math.round(level*100);
         if (meters[i].value!==percent) meters[i].value=percent;
@@ -502,21 +523,19 @@
       camera.lookAt(clock.town.localToWorld(target.set(walker.x+Math.sin(walker.yaw)*cos,eye+Math.sin(walker.pitch),
         walker.z-Math.cos(walker.yaw)*cos)));
     } else if (trunkView) {
-      const x=tall ? -.048 : .02;
-      look(x,1.23,Math.max(1.55,.70/camera.aspect),x,1.23,.03);
+      const x=tall ? -.03 : .02;
+      look(x,.98,Math.max(1.75,.86/camera.aspect),x,.98,.03);
     } else if (exterior) {
       const q = state === 'study' ? 0 : ease(Math.min(1, elapsed / 2.32));
-      look(lerp(tall ? .30 : .86, 0, q), lerp(1.43,dial.y,q), lerp(tall ? 4.37 : 3.91, dial.z+.025, q),
-        lerp(tall ? 0 : -.19,0,q), lerp(1.32,dial.y,q), dial.z);
+      look(lerp(tall ? .28 : .80, 0, q), lerp(1.30,dial.y,q), lerp(tall ? 3.95 : 3.55, dial.z+.025, q),
+        lerp(tall ? 0 : -.17,0,q), lerp(1.12,dial.y,q), dial.z);
       focus = Math.max(.018, camera.position.distanceTo(target));
       if (state === 'dive') shutter.style.opacity = ease(Math.max(0,(q-.88)/.12));
     } else {
       const q = state === 'dive' ? ease((elapsed-2.32)/(4.65-2.32)) : 1;
-      if (strikeView) lookMovement(.47,2.28,tall ? Math.max(1.15,.69/camera.aspect) : .85,tall ? .16 : .092,2.103,.065);
       const drift=motion.matches || state!=='city' ? 0 : Math.sin(mechanism*.21);
-      if (!strikeView) lookMovement(lerp(.39,.27,q)+.05*drift, lerp(2.28,2.22,q)+.012*Math.sin(mechanism*.13)*Math.abs(drift),
-        lerp(.63,Math.max(.86,1.22/camera.aspect),q),
-        lerp(0,tall ? .016 : -.10,q),lerp(2.06,2.045,q),-.025);
+      if (strikeView) lookMovement([0,1.75,-1.1],[.28,.62,1],3.7);
+      else lookMovement([0,lerp(0,.55,q),0],[lerp(0,.12,q),lerp(0,.10,q),1],lerp(.9,3.9,q),.9*drift);
       focus = camera.position.distanceTo(target);
       if (state === 'dive') shutter.style.opacity = Math.max(0,1-(elapsed-2.32)*2.5);
     }

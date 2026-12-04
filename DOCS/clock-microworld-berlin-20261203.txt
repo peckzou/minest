@@ -1,0 +1,70 @@
+钟里有城 · Berlin moon-phase tubular chime (iteration of clock-microworld-2)
+
+Open /clock-microworld-2/index.html on a static server. The page, controls and walking mode work as before
+(see DOCS/clock-microworld-20261202.txt); the clock itself is replaced.
+
+Reference: Hermle Berlin 01210-031171, walnut, nine-tube version (Hermle Reichenbach product page and dealer
+photos: front view, moon dial close-up, bonnet detail). The model follows the published envelope and the
+candidate movement data from the owner's replica dossier (V1.0); figures there graded B are used as stated.
+  Case        2200 × 710 × 360 mm (checked by the test to ±12 / 15 / 20 mm)
+  Dial        280 × 396 mm arched dial, Ø240 mm chapter ring, seconds subdial, moon arch
+  Movement    W-1171-type: plates 220 × 152 mm, 40 mm apart, three cable trains
+  Pendulum    lyre, nominal length 114 cm to the regulator, Ø220 mm bob (B-grade figure)
+  Weights     three Ø60 × 278 mm brass shells on 2:1 pulleys
+Nothing on the dial or plate uses the maker's name; the dial bar and back plate read "Minest".
+
+Case (second pass, matched against the dealer photographs: front, dial, bonnet, inlays, base)
+- Bell-top bonnet: flat ears, concave sweep and a broad dome under one heavy moulding, swept along the curve
+  (2.20 m at the crest, ears 710 mm wide). Inlaid burr tympanum straight above the hood door, with the
+  light-wood vine following the door arch; three-step entablature over the hood columns.
+- Wood: the existing sapele veneer texture tinted to walnut for frames and mouldings, dark walnut for the
+  bonnet body, columns, skirt and door edges, canvas-painted burr for the side and inlaid panels. (A noise-
+  painted walnut was tried and dropped at the owner's request.)
+- Turned brass bases and capitals on walnut columns; brass escutcheon on the hood door, hinges on the right.
+- Plinth: walnut box with a cut-cornered burr panel and floral marquetry spray, bracket-foot skirt.
+- A walnut mask board fills the hood opening round the dial, so nothing shows below it.
+
+Dial (rebuilt after the moon-dial close-up)
+- Square corners and centre: pierced gilt scrollwork on a black ground (C-scrolls joined by leafy stems, laid
+  out in one quarter and mirrored; the centre is an eightfold rosette). Gilt border round the plate.
+- Arch: black band with a braided gilt border and the moon's age 5 … 25 in black oval cartouches; gilt rims.
+- Moon disc: deep blue with gold stars, two engraved gilt moon faces; silvered hemispheres engraved with
+  graticule and continents (Americas left, Europe/Africa/Asia right) standing on the full-width gilt bar,
+  with the moon setting nut and the script "Minest" under it.
+- Chapter ring: silvered, railway minute track with five-minute dots, a round boss for each hour with an
+  applied (raised) gilt Roman numeral read from the centre, engraved flowers between the bosses, gilt rims.
+- Seconds ring at the top of the centre; three winding holes with gilt collars; blackened pierced hands.
+
+Movement
+- Going: 96/12, 64/8, 60/8, 30-tooth escape wheel, Graham deadbeat anchor (no recoil), crutch behind the
+  back plate, suspension from a back cock.
+- Strike (left): 84/12 to an eight-pin wheel, 48/6, 44/8, 36/8 fly; rack and 12-step snail mirrored to the
+  left. The pin wheel lifts the hour hammer through a lifting rod.
+- Chime (right): 80/10 to the second wheel, bevel drive to a pinned barrel on top of the movement, 60/6,
+  40/8 fly. The barrel turns once an hour (ten phrases) and slides sideways to select a tune.
+- Nine hammers on a bank over nine brass tubes hung from a rack behind the movement. Tubes 1–8 are a major
+  octave (D4–D5 in the sound), tube 0 is the hour tube (D3). Lengths follow 1/√f.
+
+Chimes
+- Westminster (four bells, mapped onto bells 1 4 5 6 of the octave), Whittington (8 bells, Herschede version)
+  and St Michael's (8 bells), quarter sequences from the clockguy.com chime table.
+- Quarters: one, two, three, four phrases; at the hour the four phrases, then the hour on tube 0.
+- Automatic night shut-off: quiet after 22:00, the 07:00 chime sounds again. Silenced quarters cost no reserve.
+- Reserves: 24 drum turns = 8 days; the chime barrel's ten phrases an hour cost the same whatever the tune;
+  the strike pays per blow. Weights start about two-thirds wound so the bob shows below them.
+- The 报时 button cycles 西敏寺 → 惠廷顿 → 圣米迦勒 → 静音. 演示报时 plays the full hour of the displayed time.
+- Sound: each tube is synthesised from free-bar partials (1, 2, 2.76, 5.4, 8.93) with a short knock.
+
+Views
+- The movement views frame movement-space points from a direction and widen for tall screens.
+- 演示报时 looks down on the barrel, hammer bank and tube tops; 查看重锤与钟摆 frames the trunk.
+
+Check: node --test tests/spatial-home/clock-microworld.test.cjs
+The test checks the case, dial, plate, pendulum, bob and weight sizes; every gear mesh distance; that each pin
+reaches the top of the barrel under its hammer at the moment the note sounds; the Westminster hour and
+three strikes at 15:00; quarters in all three tunes; the silent lever; night shut-off; the moon step; demo
+queuing; winding three trains; the chime running down first; the rack shoe on every snail step; and the
+page (three cranks, the 报时 button, framing, walking).
+
+Not modelled: the dossier's C-grade items (tube diameters and wall, hammer positions, case board thickness,
+inlay sizes) are estimates, not measurements.

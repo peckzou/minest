@@ -9,12 +9,12 @@
 </head>
 <body>
   <main id="exhibit">
-    <canvas id="view" aria-label="落地摆钟与钟芯微观城市的三维模型"></canvas>
+    <canvas id="view" aria-label="柏林式月相管钟落地钟与钟芯微观城市的三维模型"></canvas>
     <div id="shutter"></div>
     <header>
       <p id="place">Minest 书房</p>
       <h1>钟里有城</h1>
-      <p id="caption" aria-live="polite">穿过落地钟的表盘，看看一秒钟里藏着什么。</p>
+      <p id="caption" aria-live="polite">柏林式月相管钟：穿过表盘，看看一秒钟里藏着什么。</p>
     </header>
     <div class="controls">
       <button id="enter" type="button">穿过表盘</button>
@@ -23,6 +23,7 @@
 <button id="walk" type="button" hidden>步行进入微观世界</button>
       <button id="trunk" type="button" aria-expanded="false" hidden>查看重锤与钟摆</button>
       <button id="hood" type="button" aria-expanded="false">打开钟门上弦</button>
+      <button id="melody" type="button">报时：西敏寺</button>
       <button id="sound" type="button" aria-pressed="false">开启钟声</button>
     </div>
     <div id="pad" hidden>
@@ -34,9 +35,11 @@
     <div id="winding" hidden>
       <button class="crank" id="going-key" type="button" aria-label="走时上弦，顺时针拖转或按回车"></button>
       <button class="crank" id="strike-key" type="button" aria-label="报时上弦，顺时针拖转或按回车"></button>
+      <button class="crank" id="chime-key" type="button" aria-label="音乐上弦，顺时针拖转或按回车"></button>
       <div class="reserves">
         <label>走时 <meter id="going-level" min="0" max="100" value="0"></meter></label>
         <label>报时 <meter id="strike-level" min="0" max="100" value="0"></meter></label>
+        <label>音乐 <meter id="chime-level" min="0" max="100" value="0"></meter></label>
       </div>
     </div>
   </main>
