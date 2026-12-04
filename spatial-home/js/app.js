@@ -664,6 +664,12 @@
       var w = { o: o, sp: sp, g: g, mov: mov, ring: ring, t: -9, on: false }; hit.userData.sw = w; SWS.push(w); SWHITS.push(hit);
     });
   })();
+  function envTapAt(e) {
+    var L = (window.SpatialEnvTaps || []).filter(function (t) { var m = t.mesh && t.mesh(); return m && m.parent; }); if (!L.length) return null;
+    ndc.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    var best = null, bd = 1e9; L.forEach(function (t) { var h = ray.intersectObject(t.mesh(), false)[0]; if (h && h.distance < bd) { bd = h.distance; best = t; } });
+    return best && bd < 14 ? best : null;
+  }
   function swAt(e) {
     if (!SWHITS.length) return null; ndc.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
     var h = ray.intersectObjects(SWHITS.filter(function (m) { var o = m.userData.sw.o; return !o.stashed && o.group.visible; }), false); return h.length ? h[0].object.userData.sw : null;
@@ -750,6 +756,7 @@
     var nb = nearestAt(e), o = nb.o, x = nb.x;
     if (o) { activate(o); return; }
     if (x) { if (x.press) { try { var said = x.press(); if (said) toast(said); } catch (er) {} return; } extraCard(x); return; }   // a thing with its own control (the light switch) works on a tap
+    var et = envTapAt(e); if (et) { try { var said2 = et.press(); if (said2) toast(said2); } catch (er) {} return; }   // the room's own dressing that answers a tap (the study's painting)
     if (mode !== 'explore') return;
     var hit = ray.ray.intersectPlane(floor, v3a);                                  // pick() has set the ray
     if (hit && inArea(hit.x, hit.z) && ray.ray.direction.y < -0.05) { if (third()) walkPath(hit.x, hit.z, { face: true }); else walkTo = { x: hit.x, z: hit.z, stuck: 0 }; }
@@ -966,7 +973,7 @@
       var alone = false;                                                           // a room's own dress can stand alone (no realistic one over it)
       [room.dress && room.dress[o.id], real ? function (ob) { return window.SpatialRealistic.dress(ob); } : null].forEach(function (f, k) {
         if (!f || (k && alone)) return;
-        try { var r = f(o); if (!r || !r.group) return; if (!k && r.alone) alone = true; r.group.name = 'dress-' + o.id + (k ? '-real' : ''); o.group.add(r.group); DRESSED.push(r.group); if (r.tick) DTICK.push(r.tick);
+        try { var r = f(o); if (!r || !r.group) return; if (!k && r.alone) alone = true; if (window.SpatialMerge && (!r.tick || r.keep)) try { window.SpatialMerge(r.group, r.keep); } catch (er) {} r.group.name = 'dress-' + o.id + (k ? '-real' : ''); o.group.add(r.group); DRESSED.push(r.group); if (r.tick) DTICK.push(r.tick);
           if (r.hideAll) {                                                     // the room's dress replaces the thing's look entirely: its meshes and its lights go (the switch stays)
             var hl = []; o.group.traverse(function (m) {
               for (var p = m.parent; p && p !== o.group; p = p.parent) if (/^(dress-|switch-)/.test(p.name || '')) return;
@@ -983,6 +990,7 @@
         } catch (e) { if (window.console) console.warn('Spatial Home: dressing ' + o.id, e); }
       });
     });
+    precompile();
   }
 
   /* ---- display furniture, works, machines and collection things set out in the room (instances: layout().extras)
@@ -996,14 +1004,18 @@
     if (OW) Lb.extras = (Lb.extras || []).filter(function (e) { if (!e.ref) return true; var o = OW.get(e.ref); return !o || (o.w === 'home' && o.env === room.envId && o.uid === e.uid); });
     if (Lb.extras && Lb.extras.length !== n0) saveLayout(room.envId, Lb);
     (Lb.extras || []).forEach(function (e) {
-      var m = BP.model(THREE, e), hb = m.hb, hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.05, hb[0]), Math.max(0.05, hb[1]), Math.max(0.05, hb[2])), new THREE.MeshBasicMaterial({ visible: false }));
+      var m = BP.model(THREE, e), hb = m.hb; if (window.SpatialMerge && !m.press && !m.machine && !m.piano && (!m.tick || m.keep)) try { window.SpatialMerge(m.group, m.keep); } catch (er) {}   // static batching: one draw per material
+      var hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.05, hb[0]), Math.max(0.05, hb[1]), Math.max(0.05, hb[2])), new THREE.MeshBasicMaterial({ visible: false }));
       hit.position.set(0, m.hbY != null ? m.hbY : hb[1] / 2, m.hbZ || 0); m.group.add(hit);
       m.group.position.fromArray(e.p); m.group.rotation.y = e.ry || 0; scene.add(m.group);
       if (room.envId === 'victorian' && e.kind === 'vic-armour') m.press = function () { var st = window.MinestStudySecret = window.MinestStudySecret || { open: false, progress: 0 }; st.reduced = !!S.motion; st.open = !st.open; return st.open ? '咔哒——书架正在转开。' : '机关书架正在合拢。'; };
       var x = { e: e, group: m.group, hit: hit, place: m.place, tick: m.tick, machine: m.machine, press: m.press }; hit.userData.extra = x; XS.push(x);
       if (m.piano) x.press = function () { pianoOpen(x, m.piano); return '🎹 魔法钢琴 · 弹起来吧'; };   // the study's grand: sit down and play
     });
+    precompile();
   }
+  var pcT = 0;
+  function precompile() { clearTimeout(pcT); pcT = setTimeout(function () { try { renderer.compile(scene, camera); } catch (e) {} }, 350); }
   /* ------------------------------------------------------------ the magic piano (2026-11-20, the user): sit at the
      study's grand and play it — the computer keyboard (two octaves: Z…/ and Q…P, [ ] for the octave), a tap on the
      3D keys, or the keys on the screen (several fingers, slides); each note sounds and the key throws up light */
@@ -1378,7 +1390,7 @@
       if (sp && isFinite(sp.x) && inArea(sp.x, sp.z)) { P.x = sp.x; P.z = sp.z; P.yaw = sp.yaw; P.pitch = sp.pitch || 0; }
       else { P.x = room.start.pos[0]; P.z = room.start.pos[2]; P.yaw = room.start.yaw; P.pitch = room.start.pitch; }
       deskBase = (function () { var p = room.desk.pos, l = room.desk.look, dx = l[0] - p[0], dy = l[1] - p[1], dz = l[2] - p[2]; return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) }; })();
-      $('brandName').textContent = room.name; canvas.setAttribute('aria-label', room.name); $('credit').textContent = room.credit || '';
+      $('brandName').textContent = room.name; canvas.setAttribute('aria-label', room.name); $('credit').textContent = room.credit || ''; body.setAttribute('data-room', room.envId);
       if (window.SpatialMedia) window.SpatialMedia.audio.setEnv(room.envId);
       camAuto = true; autoPose(camera.position, camera.quaternion); S.env = room.envId; save(); cover();
       return veilFade(0, 0.35);
@@ -1527,7 +1539,7 @@
       geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls,
       released: window.SpatialRoom.releaseStats(), models: window.SpatialGLB ? window.SpatialGLB.stats() : null };
   });
-  $('brandName').textContent = room.name; $('credit').textContent = room.credit || '';   // a scanned room's licence credit stays on screen
+  $('brandName').textContent = room.name; $('credit').textContent = room.credit || ''; body.setAttribute('data-room', room.envId);   // a scanned room's licence credit stays on screen
   setMode(mode, true); autoPose(camera.position, camera.quaternion);
   window.addEventListener('pagehide', save);
   if (!EMBED && S.preload) setTimeout(function () { B.load(); }, 1500);
@@ -1567,6 +1579,7 @@
   window.addEventListener('spatialhome:envready', function (e) {
     if (!e.detail || !room || e.detail.env !== room.envId) return;
     if (!e.detail.ok) { uncover(); return; }
+    precompile();
     requestAnimationFrame(function () { requestAnimationFrame(function () { requestAnimationFrame(uncover); }); });   // the model is drawn first
     setTimeout(function () { var k = snapKey(), has = null; try { has = localStorage.getItem(k); } catch (er) {} if (!has) snapSave(); }, 2000);   // a first picture
   });

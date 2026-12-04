@@ -140,14 +140,56 @@
     });
   }
   function lathe(T, pts, m, seg) { return new T.Mesh(new T.LatheGeometry(pts.map(function (q) { return new T.Vector2(q[0], q[1]); }), seg || 24), m); }
-  F['kh-plinth'] = function (T) {                                                          // the same height and top as the pedestal it replaces (0.91)
-    var M = kmats(T), g = new T.Group();
-    box(T, g, M.verde, 0, 0.04, 0, 0.44, 0.08, 0.44); box(T, g, M.marble, 0, 0.1, 0, 0.38, 0.04, 0.38);
-    var base = lathe(T, [[0, 0.12], [0.16, 0.12], [0.165, 0.14], [0.15, 0.16], [0.14, 0.18], [0, 0.18]], M.gilt); g.add(base);
-    var shaft = lathe(T, [[0, 0.18], [0.125, 0.18], [0.13, 0.4], [0.12, 0.66], [0.11, 0.74], [0, 0.74]], M.marble); shaft.castShadow = true; g.add(shaft);
-    var cap = lathe(T, [[0, 0.74], [0.12, 0.74], [0.13, 0.76], [0.12, 0.78], [0.15, 0.8], [0.17, 0.83], [0, 0.83]], M.gilt); g.add(cap);
-    box(T, g, M.marble, 0, 0.855, 0, 0.38, 0.05, 0.38); box(T, g, M.gilt, 0, 0.83, 0, 0.39, 0.008, 0.39); box(T, g, M.verde, 0, 0.895, 0, 0.42, 0.03, 0.42);
-    return { group: g, hb: [0.44, 0.91, 0.44], place: 'floor' };
+  /* kh-plinth (2026-12-03, the user: the columns looked cheap): a fluted Carrara column with an Attic base and an ormolu
+     egg-and-dart capital, on a verde antico plinth, its top verde antico in a gilt edge. Height and top as before (0.91). */
+  F['kh-plinth'] = function (T) {
+    var M = kmats(T), K = kh2(T), g = new T.Group(), i;
+    if (!F._carr) { var c = K.cv(512, 1024), x = c.getContext('2d'), rnd = K.rnd; x.fillStyle = '#efe9e0'; x.fillRect(0, 0, 512, 1024);
+      for (i = 0; i < 60; i++) { var gx = rnd() * 512, gy = rnd() * 1024, rr = 30 + rnd() * 140, gr = x.createRadialGradient(gx, gy, 0, gx, gy, rr); gr.addColorStop(0, rnd() < 0.7 ? 'rgba(206,200,192,.22)' : 'rgba(236,226,206,.3)'); gr.addColorStop(1, 'rgba(200,196,190,0)'); x.fillStyle = gr; x.fillRect(gx - rr, gy - rr, 2 * rr, 2 * rr); }
+      /* Carrara's veins: soft grey drifts, a few finer threads, all a little blurred into the stone */
+      x.filter = 'blur(3px)';
+      for (i = 0; i < 9; i++) { var px = rnd() * 512, py = -20; x.strokeStyle = 'rgba(128,128,134,' + (0.16 + rnd() * 0.16) + ')'; x.lineWidth = 2 + rnd() * 5;
+        x.beginPath(); x.moveTo(px, py); while (py < 1044) { px += (rnd() - 0.5) * 60 + 8; py += 30 + rnd() * 50; x.lineTo(px, py); } x.stroke(); }
+      x.filter = 'blur(0.8px)';
+      for (i = 0; i < 16; i++) { var qx = rnd() * 512, qy = -20; x.strokeStyle = 'rgba(120,122,130,' + (0.1 + rnd() * 0.2) + ')'; x.lineWidth = 0.6 + rnd() * 1.1;
+        x.beginPath(); x.moveTo(qx, qy); while (qy < 1044) { qx += (rnd() - 0.5) * 34 + 4; qy += 12 + rnd() * 26; x.lineTo(qx, qy); } x.stroke(); }
+      x.filter = 'none';
+      F._carr = new T.MeshStandardMaterial({ map: K.tex(c, true), roughness: 0.2, metalness: 0, envMapIntensity: 1.0 });
+      /* verde antico: a breccia — angular clasts of pale and deep green in a dark serpentine, a little veined */
+      var v = K.cv(512, 512), y = v.getContext('2d'); y.fillStyle = '#16302a'; y.fillRect(0, 0, 512, 512);
+      for (i = 0; i < 260; i++) { var cx = rnd() * 512, cy = rnd() * 512, cr = 3 + Math.pow(rnd(), 2) * 30, n = 5 + (rnd() * 4 | 0);
+        y.fillStyle = ['rgba(52,98,78,.75)', 'rgba(28,60,48,.8)', 'rgba(176,196,176,.55)', 'rgba(90,130,104,.6)', 'rgba(8,20,16,.7)'][i % 5];
+        y.beginPath(); for (var k = 0; k < n; k++) { var aa = k / n * 6.283 + rnd() * 0.6, rr2 = cr * (0.6 + rnd() * 0.5); y.lineTo(cx + Math.cos(aa) * rr2, cy + Math.sin(aa) * rr2); } y.closePath(); y.fill(); }
+      y.filter = 'blur(0.6px)'; y.strokeStyle = 'rgba(200,214,196,.35)'; y.lineWidth = 1;
+      for (i = 0; i < 14; i++) { var sx = rnd() * 512, sy = rnd() * 512; y.beginPath(); y.moveTo(sx, sy); for (var j = 0; j < 6; j++) { sx += (rnd() - 0.5) * 80; sy += (rnd() - 0.5) * 80; y.lineTo(sx, sy); } y.stroke(); }
+      y.filter = 'none';
+      F._verde = new T.MeshStandardMaterial({ map: K.tex(v, true), roughness: 0.12, metalness: 0.02, envMapIntensity: 1.3 }); }
+    var CM = F._carr, VM = F._verde;
+    box(T, g, VM, 0, 0.045, 0, 0.46, 0.09, 0.46); box(T, g, K.ormolu, 0, 0.093, 0, 0.465, 0.008, 0.465); box(T, g, CM, 0, 0.115, 0, 0.4, 0.035, 0.4);
+    g.add(lat(T, [[0, 0.132], [0.165, 0.132], [0.168, 0.142], [0.158, 0.152], [0.146, 0.154], [0.15, 0.164], [0.14, 0.174], [0.132, 0.176], [0, 0.176]], CM, 40));   // the Attic base: torus, scotia, torus
+    var tor = new T.Mesh(new T.TorusGeometry(0.152, 0.008, 8, 48), K.ormolu); tor.rotation.x = Math.PI / 2; tor.position.y = 0.143; g.add(tor);
+    var sg = new T.CylinderGeometry(1, 1, 1, 120, 12), sp = sg.attributes.position;          // the shaft: 20 flutes, a little entasis
+    for (i = 0; i < sp.count; i++) { var vx = sp.getX(i), vz = sp.getZ(i), vy = sp.getY(i) + 0.5, a = Math.atan2(vz, vx), r0 = Math.hypot(vx, vz); if (r0 < 0.5) continue;
+      var r = (0.125 - 0.014 * vy * vy) * (1 - 0.06 * Math.pow(Math.max(0, Math.cos(a * 20)), 0.6)); sp.setX(i, Math.cos(a) * r); sp.setZ(i, Math.sin(a) * r); sp.setY(i, 0.176 + vy * 0.55); }
+    sg.computeVertexNormals(); var shaft = new T.Mesh(sg, CM); shaft.castShadow = true; g.add(shaft);
+    var nk = new T.Mesh(new T.TorusGeometry(0.112, 0.009, 8, 48), K.ormolu); nk.rotation.x = Math.PI / 2; nk.position.y = 0.73; g.add(nk);
+    /* round 4: a Corinthian capital in ormolu — the bell in two rows of acanthus, volutes at the corners, a hollow-sided
+       abacus with its rosettes — and a moulded verde antico top */
+    g.add(lat(T, [[0, 0.736], [0.11, 0.736], [0.112, 0.76], [0.122, 0.8], [0.14, 0.832], [0, 0.832]], K.ormolu, 40));
+    var lm = acanthus(T);
+    for (i = 0; i < 8; i++) { var la = i / 8 * Math.PI * 2, l1 = new T.Mesh(new T.PlaneGeometry(0.06, 0.06), lm); l1.position.set(Math.sin(la) * 0.118, 0.766, Math.cos(la) * 0.118); l1.rotation.set(0, la, 0); l1.rotateX(-0.22); g.add(l1);
+      var l2 = new T.Mesh(new T.PlaneGeometry(0.06, 0.075), lm), lb = la + Math.PI / 8; l2.position.set(Math.sin(lb) * 0.13, 0.8, Math.cos(lb) * 0.13); l2.rotation.set(0, lb, 0); l2.rotateX(-0.38); g.add(l2); }
+    var ab = new T.Shape(), AS = 0.185; ab.moveTo(-AS, -AS); [[AS, -AS], [AS, AS], [-AS, AS], [-AS, -AS]].forEach(function (q, k, arr) { var pr = k ? arr[k - 1] : [-AS, -AS]; ab.quadraticCurveTo((pr[0] + q[0]) * 0.36, (pr[1] + q[1]) * 0.36, q[0], q[1]); });
+    var abm = new T.Mesh(new T.ExtrudeGeometry(ab, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1, curveSegments: 10 }), K.ormolu); abm.rotation.x = -Math.PI / 2; abm.position.y = 0.832; g.add(abm);
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (q) { var vo = new T.Mesh(new T.TorusGeometry(0.014, 0.0055, 6, 16, Math.PI * 1.6), K.ormolu); vo.position.set(q[0] * 0.15, 0.818, q[1] * 0.15); vo.rotation.y = Math.atan2(q[0], q[1]) + Math.PI / 2; g.add(vo); });
+    [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(function (q) { var ro = new T.Mesh(new T.SphereGeometry(0.012, 10, 8), K.ormolu); ro.scale.set(1, 1, 0.5); ro.position.set(q[0] * 0.118, 0.846, q[1] * 0.118); ro.lookAt(q[0] * 2, 0.846, q[1] * 2); g.add(ro); });
+    box(T, g, VM, 0, 0.866, 0, 0.39, 0.012, 0.39); box(T, g, K.ormolu, 0, 0.874, 0, 0.405, 0.005, 0.405);
+    box(T, g, VM, 0, 0.888, 0, 0.43, 0.024, 0.43); box(T, g, K.ormolu, 0, 0.9015, 0, 0.434, 0.004, 0.434);
+    box(T, g, VM, 0, 0.906, 0, 0.415, 0.008, 0.415);
+    g.children.forEach(function (o) { var gp = o.geometry && o.geometry.parameters; if (!o.isMesh || o.geometry.type !== 'BoxGeometry' || (o.material !== VM && o.material !== CM)) return;   // the stone's grain at its true scale on the thin edges
+      var uv = o.geometry.attributes.uv; for (var f = 0; f < 6; f++) { if (f === 2 || f === 3) continue; var k = gp.height / (f < 2 ? gp.depth : gp.width); for (var q = f * 4; q < f * 4 + 4; q++) uv.setY(q, uv.getY(q) * k); } uv.needsUpdate = true; });
+    g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return { group: g, hb: [0.46, 0.91, 0.46], place: 'floor' };
   };
   F['kh-carpet'] = function (T) {
     if (!F._kc) {
@@ -177,161 +219,471 @@
     m.position.y = 0.055; m.receiveShadow = true; g.add(m);                         // the scanned floor stands ~5 cm proud
     return { group: g, hb: [CW, 0.07, CD], place: 'floor' };
   };
-  F['kh-girandole'] = function (T) {                                                       // a gilt torchère, three candles
-    var M = kmats(T), g = new T.Group(), i, flames = [];
-    for (i = 0; i < 3; i++) { var a = i / 3 * Math.PI * 2, ft = new T.Mesh(new T.BoxGeometry(0.05, 0.03, 0.2), M.gilt); ft.position.set(Math.sin(a) * 0.1, 0.03, Math.cos(a) * 0.1); ft.rotation.y = a; ft.rotation.x = -0.35; g.add(ft); }
-    var col = lathe(T, [[0, 0.04], [0.06, 0.04], [0.07, 0.1], [0.04, 0.16], [0.06, 0.3], [0.035, 0.5], [0.025, 0.9], [0.045, 0.98], [0.03, 1.08], [0.05, 1.18], [0.065, 1.22], [0, 1.22]], M.gilt, 16); col.castShadow = true; g.add(col);
+  /* 2026-12-03 (round 4, the user: every piece finished properly): a Louis XIV girandole — a tripod of C-scroll feet on a
+     concave plinth, a baluster stem in ormolu with a collar of acanthus, and a four-arm candelabrum of S-scrolls with
+     five candles, each drip-pan hung with crystal drops */
+  F['kh-girandole'] = function (T) {
+    var M = kmats(T), K = kh2(T), g = new T.Group(), i, flames = [], orm = K.ormolu;
+    var cry = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0.5, transparent: true, opacity: 0.86, envMapIntensity: 2.6 });
+    function tube(pts, r, m) { var cu = new T.CatmullRomCurve3(pts.map(function (q) { return new T.Vector3(q[0], q[1], q[2] || 0); })); var t = new T.Mesh(new T.TubeGeometry(cu, 28, r, 8, false), m); t.castShadow = true; return t; }
+    /* the plinth: a triangle with hollowed sides */
+    var sh = new T.Shape(); for (i = 0; i < 3; i++) { var a0 = i / 3 * Math.PI * 2 + Math.PI / 2, a1 = a0 + Math.PI * 2 / 3, R = 0.13, am = (a0 + a1) / 2;
+      if (!i) sh.moveTo(Math.cos(a0) * R, Math.sin(a0) * R); sh.quadraticCurveTo(Math.cos(am) * R * 0.32, Math.sin(am) * R * 0.32, Math.cos(a1) * R, Math.sin(a1) * R); }
+    var pl = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 }), orm); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.1; pl.castShadow = true; g.add(pl);
+    var pl2 = pl.clone(); pl2.scale.set(0.72, 0.72, 0.8); pl2.position.y = 0.15; g.add(pl2);
+    /* the three C-scroll feet, each ending in a little ball, a leaf on its back */
+    for (i = 0; i < 3; i++) { var f = new T.Group(); f.rotation.y = i / 3 * Math.PI * 2 + Math.PI / 6 * 3; g.add(f);
+      f.add(tube([[0.06, 0.12], [0.12, 0.115], [0.165, 0.075], [0.17, 0.03], [0.14, 0.018], [0.125, 0.04], [0.14, 0.055]], 0.013, orm));
+      var bl = new T.Mesh(new T.SphereGeometry(0.018, 12, 8), orm); bl.position.set(0.17, 0.018, 0); f.add(bl); }
+    /* the stem */
+    var col = lathe(T, [[0, 0.185], [0.06, 0.185], [0.066, 0.2], [0.05, 0.215], [0.042, 0.24], [0.062, 0.3], [0.07, 0.34], [0.06, 0.38], [0.036, 0.41], [0.04, 0.43], [0.058, 0.46], [0.04, 0.5],
+      [0.03, 0.56], [0.024, 0.8], [0.026, 0.9], [0.04, 0.92], [0.03, 0.95], [0.046, 0.99], [0.058, 1.03], [0.05, 1.06], [0.066, 1.08], [0.07, 1.1], [0, 1.1]], orm, 28); col.castShadow = true; g.add(col);
+    /* acanthus collar round the urn */
+    var lm = acanthus(T);
+
+    for (i = 0; i < 8; i++) { var lf = new T.Mesh(new T.PlaneGeometry(0.05, 0.085), lm), la = i / 8 * Math.PI * 2; lf.position.set(Math.sin(la) * 0.066, 0.3, Math.cos(la) * 0.066); lf.rotation.set(0, la, 0); lf.rotateX(-0.28); g.add(lf);
+      var lf2 = lf.clone(); lf2.scale.set(0.8, 0.8, 0.8); lf2.position.set(Math.sin(la + 0.39) * 0.06, 1.05, Math.cos(la + 0.39) * 0.06); lf2.rotation.set(0, la + 0.39, 0); lf2.rotateX(0.35); g.add(lf2); }
     var fT = (function () { var c = document.createElement('canvas'); c.width = 32; c.height = 64; var x = c.getContext('2d'), gr = x.createRadialGradient(16, 46, 2, 16, 40, 30); gr.addColorStop(0, 'rgba(255,245,200,1)'); gr.addColorStop(0.4, 'rgba(255,190,90,.8)'); gr.addColorStop(1, 'rgba(255,120,30,0)'); x.fillStyle = gr; x.beginPath(); x.moveTo(16, 2); x.quadraticCurveTo(30, 40, 24, 60); x.lineTo(8, 60); x.quadraticCurveTo(2, 40, 16, 2); x.fill(); var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; })();
     var fm = new T.MeshBasicMaterial({ map: fT, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
-    [[0, 0, 1.34], [-0.17, 0, 1.28], [0.17, 0, 1.28]].forEach(function (q, k) {
-      if (k) { var arm = new T.Mesh(new T.TorusGeometry(0.085, 0.01, 6, 16, Math.PI), M.gilt); arm.position.set(q[0] / 2, 1.2, 0); arm.rotation.z = q[0] > 0 ? 0 : 0; arm.scale.y = 0.5; g.add(arm); }
-      var cup = lathe(T, [[0, 0], [0.03, 0], [0.04, 0.025], [0, 0.025]], M.gilt, 12); cup.position.set(q[0], q[2] - 0.08, q[1]); g.add(cup);
-      var cd = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.1, 10), M.wax); cd.position.set(q[0], q[2] - 0.03, q[1]); g.add(cd);
-      var fl = new T.Mesh(new T.PlaneGeometry(0.035, 0.07), fm); fl.position.set(q[0], q[2] + 0.055, q[1]); g.add(fl); flames.push(fl);
-      var fl2 = fl.clone(); fl2.rotation.y = Math.PI / 2; g.add(fl2); flames.push(fl2);
-    });
-    var light = new T.PointLight(0xffc27a, 0.35, 3.2, 2); light.position.set(0, 1.4, 0); g.add(light);
-    return { group: g, hb: [0.3, 1.42, 0.3], place: 'floor',
-      tick: function (t) { var f = 0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 4.3); light.intensity = 0.35 * f; flames.forEach(function (m, k) { m.scale.y = 0.85 + 0.2 * Math.sin(t * (9 + k) + k); }); } };
+    function light(x, z, y) {               /* a drip-pan, its crystal drops, a cup, the candle and its flame */
+      var dp = lathe(T, [[0, 0], [0.038, 0.004], [0.042, 0.012], [0.03, 0.01], [0.016, 0.014], [0.018, 0.03], [0.022, 0.034], [0, 0.034]], orm, 20); dp.position.set(x, y, z); g.add(dp);
+      for (var k = 0; k < 8; k++) { var ka = k / 8 * Math.PI * 2, dr = new T.Mesh(new T.OctahedronGeometry(0.0075, 0), cry); dr.scale.y = 1.9; dr.position.set(x + Math.cos(ka) * 0.036, y - 0.012, z + Math.sin(ka) * 0.036); g.add(dr);
+        var pe = new T.Mesh(new T.SphereGeometry(0.0035, 6, 4), cry); pe.position.set(x + Math.cos(ka) * 0.036, y - 0.002, z + Math.sin(ka) * 0.036); g.add(pe); }
+      var cd = new T.Mesh(new T.CylinderGeometry(0.011, 0.012, 0.11, 12), M.wax); cd.position.set(x, y + 0.09, z); g.add(cd);
+      var wick = new T.Mesh(new T.CylinderGeometry(0.0015, 0.0015, 0.008, 4), new T.MeshBasicMaterial({ color: 0x1a120a })); wick.position.set(x, y + 0.15, z); g.add(wick);
+      var fl = new T.Mesh(new T.PlaneGeometry(0.03, 0.062), fm); fl.position.set(x, y + 0.178, z); g.add(fl); flames.push(fl);
+      var fl2 = fl.clone(); fl2.rotation.y = Math.PI / 2; g.add(fl2); flames.push(fl2); }
+    /* four S-scroll arms from a gadrooned bowl, the fifth light on a spire above */
+    var bowl = lathe(T, [[0, 1.1], [0.07, 1.1], [0.09, 1.12], [0.075, 1.14], [0.03, 1.15], [0.02, 1.2], [0.03, 1.23], [0.016, 1.26], [0, 1.26]], orm, 24); g.add(bowl);
+    for (i = 0; i < 4; i++) { var arm = new T.Group(); arm.rotation.y = i / 4 * Math.PI * 2 + Math.PI / 4; g.add(arm);
+      arm.add(tube([[0.05, 1.12], [0.1, 1.1], [0.15, 1.12], [0.165, 1.17], [0.15, 1.2], [0.135, 1.185], [0.142, 1.17]], 0.0085, orm));
+      arm.add(tube([[0.06, 1.13], [0.08, 1.19], [0.12, 1.215], [0.155, 1.21]], 0.006, orm));
+      var cup = new T.Object3D(); cup.position.set(0.155, 1.215, 0); arm.add(cup); }
+    g.updateMatrixWorld(true);
+    var V = new T.Vector3(); g.children.forEach(function (c) { if (c.children.length && c.children[c.children.length - 1].isObject3D && !c.children[c.children.length - 1].isMesh) { c.children[c.children.length - 1].getWorldPosition(V); light(V.x, V.z, V.y); } });
+    light(0, 0, 1.26);
+    var pt = new T.PointLight(0xffc27a, 0.4, 3.4, 2); pt.position.set(0, 1.42, 0); g.add(pt);
+    return { group: g, hb: [0.38, 1.46, 0.38], place: 'floor', keep: flames.concat([pt]),          // only the flames and the light move: the rest batches
+      tick: function (t) { var f = 0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 4.3); pt.intensity = 0.4 * f; flames.forEach(function (m, k) { m.scale.y = 0.85 + 0.2 * Math.sin(t * (9 + k) + k); }); } };
   };
-  [{ id: 'kh-plinth', name: '大理石展示柱', en: 'Marble column', size: [0.44, 0.91, 0.44] }, { id: 'kh-carpet', name: '宫廷地毯', en: 'Savonnerie carpet', size: [2.6, 0.01, 3.6] }, { id: 'kh-girandole', name: '镀金烛台', en: 'Gilt girandole', size: [0.3, 1.42, 0.3] }].forEach(function (c) {
+  [{ id: 'kh-plinth', name: '大理石展示柱', en: 'Marble column', size: [0.44, 0.91, 0.44] }, { id: 'kh-cabinet', name: '布勒镶嵌展示柜', en: 'Boulle cabinet', size: [1.5, 1.02, 0.66] }, { id: 'kh-carpet', name: '宫廷地毯', en: 'Savonnerie carpet', size: [2.6, 0.01, 3.6] }, { id: 'kh-girandole', name: '镀金烛台', en: 'Gilt girandole', size: [0.38, 1.46, 0.38] }].forEach(function (c) {
     if (!CAT.some(function (x) { return x.id === c.id; })) CAT.push({ id: c.id, name: c.name, en: c.en, icon: '▣', place: 'floor', size: c.size, note: '国王大厅的家具' }); });
 
   /* ───────── the King's Hall presidential desk and its one chair (2026-11-13). A grand partners-style desk: two carved
      pedestals, a closed front with a gilt laurel-and-crown medallion (it faces the room), drawers and the kneehole on the
      chair side, a tooled leather top. The chair: a high-backed, buttoned crimson velvet armchair in walnut and gilt. */
-  function emblem(T) {
-    if (F._em) return F._em;
-    var c = document.createElement('canvas'); c.width = c.height = 256; var x = c.getContext('2d'), i;
-    x.fillStyle = '#2a170d'; x.fillRect(0, 0, 256, 256);
-    x.strokeStyle = '#d9b46a'; x.lineWidth = 6; x.beginPath(); x.arc(128, 128, 118, 0, 6.3); x.stroke();
-    for (var sd = -1; sd <= 1; sd += 2) for (i = 0; i < 9; i++) { var a = Math.PI / 2 + sd * (0.35 + i * 0.27), r = 92; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(a + sd * 0.9); x.fillStyle = '#c9a24a'; x.beginPath(); x.ellipse(0, 0, 15, 6, 0, 0, 6.3); x.fill(); x.restore(); }
-    x.fillStyle = '#d9b46a'; x.beginPath(); x.moveTo(78, 150); x.lineTo(178, 150); x.lineTo(186, 92); x.lineTo(156, 118); x.lineTo(128, 78); x.lineTo(100, 118); x.lineTo(70, 92); x.closePath(); x.fill();
-    x.fillRect(76, 152, 104, 14); [[70, 88], [128, 72], [186, 88]].forEach(function (q) { x.beginPath(); x.arc(q[0], q[1], 8, 0, 6.3); x.fill(); });
-    x.fillStyle = '#8a1f2c'; x.beginPath(); x.arc(128, 132, 7, 0, 6.3); x.fill(); x.fillStyle = '#1f5ad0'; x.beginPath(); x.arc(100, 140, 5, 0, 6.3); x.arc(156, 140, 5, 0, 6.3); x.fill();
-    var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return (F._em = new T.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.5 }));
-  }
-  F['kh-desk'] = function (T) {
-    var V = vmats(T), K = kmats(T), L = function (h) { return new T.Color(h).convertSRGBToLinear(); };
-    var oak = F._oak || (F._oak = new T.MeshStandardMaterial({ color: L(0x3a2214), roughness: 0.36, metalness: 0.05 })), oakL = F._oakL || (F._oakL = new T.MeshStandardMaterial({ color: L(0x5c3820), roughness: 0.32, metalness: 0.05 }));
-    var g = new T.Group(), W = 1.95, D = 1.1, H = 0.79, PW = 0.56, i;                        // the closed front faces +z (the room), the chair sits at −z
-    box(T, g, oak, 0, 0.045, 0, W + 0.06, 0.09, D + 0.06); box(T, g, K.gilt, 0, 0.092, 0, W + 0.04, 0.008, D + 0.04);   // plinth
-    box(T, g, oak, 0, (0.09 + H - 0.11) / 2, 0, W, H - 0.2, D);                            // the carcass
-    box(T, g, oakL, 0, H - 0.075, 0, W + 0.02, 0.07, D + 0.02); box(T, g, K.gilt, 0, H - 0.11, 0, W + 0.025, 0.01, D + 0.025);   // frieze
-    box(T, g, oak, 0, H - 0.022, 0, W + 0.1, 0.045, D + 0.1); box(T, g, oakL, 0, H - 0.05, 0, W + 0.07, 0.015, D + 0.07);         // the top, moulded
-    var top = new T.Mesh(new T.PlaneGeometry(W - 0.12, D - 0.12), V.leather); top.rotation.x = -Math.PI / 2; top.position.y = H + 0.0008; top.receiveShadow = true; g.add(top);
-    /* the front: two pedestal panels and a centre door with the medallion, pilasters between */
-    var fz = D / 2 + 0.004;
-    [-1, 1].forEach(function (sd) { var cx = sd * (W / 2 - PW / 2);
-      box(T, g, oakL, cx, 0.4, fz, PW - 0.1, 0.46, 0.012); box(T, g, oak, cx, 0.4, fz + 0.008, PW - 0.2, 0.36, 0.01);
-      [[0, 0.18], [0, -0.18]].forEach(function (q) { box(T, g, K.gilt, cx, 0.4 + q[1], fz + 0.014, PW - 0.2, 0.008, 0.004); }); [-1, 1].forEach(function (k) { box(T, g, K.gilt, cx + k * (PW - 0.2) / 2, 0.4, fz + 0.014, 0.008, 0.36, 0.004); });
-      var ros = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.012, 16), K.gilt); ros.rotation.x = Math.PI / 2; ros.position.set(cx, 0.4, fz + 0.02); g.add(ros);
-      [cx - sd * (PW / 2), sd * (W / 2)].forEach(function (px) { var pil = new T.Mesh(new T.CylinderGeometry(0.035, 0.04, H - 0.22, 14), oakL); pil.position.set(px, (0.1 + H - 0.12) / 2, fz); g.add(pil);
-        var cap = new T.Mesh(new T.CylinderGeometry(0.05, 0.035, 0.04, 14), K.gilt); cap.position.set(px, H - 0.135, fz); g.add(cap); var bs = new T.Mesh(new T.CylinderGeometry(0.045, 0.05, 0.03, 14), K.gilt); bs.position.set(px, 0.11, fz); g.add(bs); }); });
-    var CW = W - 2 * PW - 0.08;
-    box(T, g, oakL, 0, 0.38, fz, CW, 0.5, 0.012);
-    var med = new T.Mesh(new T.CircleGeometry(0.16, 40), emblem(T)); med.position.set(0, 0.4, fz + 0.012); g.add(med);
-    var ring = new T.Mesh(new T.TorusGeometry(0.165, 0.012, 8, 40), K.gilt); ring.position.set(0, 0.4, fz + 0.014); g.add(ring);
-    [[0, 0.62], [0, 0.14]].forEach(function (q) { box(T, g, K.gilt, 0, q[1], fz + 0.008, CW - 0.06, 0.01, 0.006); });
-    /* the chair side: drawers in the pedestals, a centre drawer over the kneehole */
-    var bz = -D / 2 - 0.004;
-    [-1, 1].forEach(function (sd) { var cx = sd * (W / 2 - PW / 2);
-      for (i = 0; i < 3; i++) { var yc = 0.19 + i * 0.17; box(T, g, oakL, cx, yc, bz, PW - 0.08, 0.15, 0.012);
-        var pull = new T.Mesh(new T.TorusGeometry(0.032, 0.006, 6, 14, Math.PI), V.brass); pull.rotation.z = Math.PI; pull.position.set(cx, yc + 0.01, bz - 0.006); g.add(pull); } });
-    box(T, g, oak, 0, (0.09 + H - 0.2) / 2, 0, CW + 0.06, H - 0.31, D - 0.3);              // the kneehole is open at the back: carve it out visually with a dark recess
-    var hole = new T.Mesh(new T.PlaneGeometry(CW - 0.02, H - 0.34), new T.MeshStandardMaterial({ color: 0x120a06, roughness: 1 })); hole.rotation.y = Math.PI; hole.position.set(0, (0.1 + H - 0.24) / 2, bz - 0.001); g.add(hole);
-    box(T, g, oakL, 0, H - 0.165, bz, CW, 0.08, 0.012);
-    return { group: g, hb: [W + 0.1, H, D + 0.1], place: 'floor' };
-  };
-  F['kh-exec'] = function (T) {
-    var K = kmats(T), L = function (h) { return new T.Color(h).convertSRGBToLinear(); }, g = new T.Group(), i, j;
-    var vel = F._vel || (F._vel = new T.MeshStandardMaterial({ color: L(0x7a1a22), roughness: 0.82 })), wal = F._oak || (F._oak = new T.MeshStandardMaterial({ color: L(0x3a2214), roughness: 0.36, metalness: 0.05 }));
-    var SW = 0.66, SD = 0.6, SH = 0.47, BH = 1.36;                                          // the seat faces +z
-    box(T, g, wal, 0, SH - 0.05, 0, SW, 0.08, SD); box(T, g, K.gilt, 0, SH - 0.09, SD / 2 - 0.002, SW, 0.012, 0.01);
-    var cush = new T.Mesh(new T.BoxGeometry(SW - 0.06, 0.09, SD - 0.06), vel); cush.position.set(0, SH + 0.03, 0.01); g.add(cush);
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (q) { var lg = new T.Mesh(new T.LatheGeometry([[0, 0], [0.035, 0], [0.04, 0.03], [0.026, 0.1], [0.032, 0.2], [0.024, 0.3], [0.03, SH - 0.09], [0, SH - 0.09]].map(function (p) { return new T.Vector2(p[0], p[1]); }), 12), wal);
-      lg.position.set(q[0] * (SW / 2 - 0.05), 0, q[1] * (SD / 2 - 0.05)); g.add(lg); var ft = new T.Mesh(new T.SphereGeometry(0.03, 10, 8), K.gilt); ft.position.set(q[0] * (SW / 2 - 0.05), 0.02, q[1] * (SD / 2 - 0.05)); g.add(ft); });
-    var back = new T.Group(); back.position.set(0, SH, -SD / 2 + 0.04); back.rotation.x = -0.1; g.add(back);
-    [-1, 1].forEach(function (sd) { box(T, back, wal, sd * (SW / 2 - 0.035), (BH - SH) / 2, 0, 0.06, BH - SH, 0.07); var fn = new T.Mesh(new T.SphereGeometry(0.035, 12, 8), K.gilt); fn.position.set(sd * (SW / 2 - 0.035), BH - SH + 0.03, 0); back.add(fn); });
-    box(T, back, wal, 0, BH - SH - 0.04, 0, SW, 0.09, 0.07); box(T, back, K.gilt, 0, BH - SH + 0.03, 0, 0.22, 0.07, 0.03);
-    var pad = new T.Mesh(new T.BoxGeometry(SW - 0.1, BH - SH - 0.16, 0.06), vel); pad.position.set(0, (BH - SH) / 2 - 0.02, 0.02); back.add(pad);
-    var btn = new T.SphereGeometry(0.01, 6, 4);
-    for (i = 0; i < 4; i++) for (j = 0; j < 3 + (i % 2); j++) { var bm = new T.Mesh(btn, K.gilt); bm.position.set((j - (2 + (i % 2)) / 2) * 0.14, 0.18 + i * 0.17, 0.052); back.add(bm); }
-    box(T, back, K.gilt, 0, 0.05, 0.055, SW - 0.1, 0.012, 0.01);
-    [-1, 1].forEach(function (sd) { var ax = sd * (SW / 2 - 0.02);                      // the arms: padded rests on carved supports
-      box(T, g, wal, ax, SH + 0.21, -0.02, 0.07, 0.04, SD - 0.06); var ap = new T.Mesh(new T.BoxGeometry(0.065, 0.04, SD - 0.2), vel); ap.position.set(ax, SH + 0.245, -0.04); g.add(ap);
-      var sup = new T.Mesh(new T.CylinderGeometry(0.022, 0.028, 0.21, 10), wal); sup.position.set(ax, SH + 0.1, SD / 2 - 0.07); g.add(sup);
-      var sc = new T.Mesh(new T.SphereGeometry(0.035, 12, 8), K.gilt); sc.position.set(ax, SH + 0.235, SD / 2 - 0.05); g.add(sc); });
-    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
-    return { group: g, hb: [SW, BH, SD], place: 'floor' };
-  };
   [{ id: 'kh-desk', name: '总统大书桌', en: 'Presidential desk', size: [2.05, 0.79, 1.2] }, { id: 'kh-exec', name: '高背御座椅', en: 'High-back chair', size: [0.66, 1.36, 0.6] }].forEach(function (c) {
     if (!CAT.some(function (x) { return x.id === c.id; })) CAT.push({ id: c.id, name: c.name, en: c.en, icon: '▣', place: 'floor', size: c.size, note: '国王大厅的家具' }); });
 
   /* ───────── the King's Hall as a state study (after the oval-office arrangement the user showed): a great oval carpet
      with a crown-and-laurel emblem, two standards behind the desk, console tables with bronze busts either side */
-  F['kh-oval'] = function (T) {
-    if (!F._ov) {
-      var c = document.createElement('canvas'); c.width = 1536; c.height = 1312; var x = c.getContext('2d'), W = c.width, H = c.height, cx = W / 2, cy = H / 2, i;
-      x.clearRect(0, 0, W, H);
-      function ell(rx, ry, col) { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.fill(); }
-      ell(W / 2 - 2, H / 2 - 2, '#c9a24a'); ell(W / 2 - 22, H / 2 - 22, '#1b2a5c'); ell(W / 2 - 40, H / 2 - 40, '#d9b46a'); ell(W / 2 - 50, H / 2 - 50, '#13204a');
-      for (i = 0; i < 2600; i++) { var a = Math.random() * 6.3, r = Math.random(); x.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.03) + ')'; x.fillRect(cx + Math.cos(a) * r * (W / 2 - 60), cy + Math.sin(a) * r * (H / 2 - 60), 3, 1); }
-      x.strokeStyle = 'rgba(201,162,74,.5)'; x.lineWidth = 3; x.beginPath(); x.ellipse(cx, cy, W / 2 - 90, H / 2 - 90, 0, 0, 6.3); x.stroke();
-      for (i = 0; i < 72; i++) { var b = i / 72 * Math.PI * 2; x.save(); x.translate(cx + Math.cos(b) * (W / 2 - 70), cy + Math.sin(b) * (H / 2 - 70)); x.rotate(b + Math.PI / 2); x.fillStyle = '#c9a24a'; x.beginPath(); x.ellipse(0, 0, 9, 4, 0, 0, 6.3); x.fill(); x.restore(); }
-      /* the emblem: a crimson ring, gold beads, a ring of stars, a laurel wreath round a crown */
-      var R = 380; x.fillStyle = '#a8202c'; x.beginPath(); x.arc(cx, cy, R, 0, 6.3); x.fill();
-      x.fillStyle = '#e0b850'; x.beginPath(); x.arc(cx, cy, R - 22, 0, 6.3); x.fill(); x.fillStyle = '#13204a'; x.beginPath(); x.arc(cx, cy, R - 40, 0, 6.3); x.fill();
-      for (i = 0; i < 48; i++) { var g2 = i / 48 * Math.PI * 2; x.fillStyle = '#f4d77a'; x.beginPath(); x.arc(cx + Math.cos(g2) * (R - 31), cy + Math.sin(g2) * (R - 31), 8, 0, 6.3); x.fill(); }
-      function star(px, py, r1, r2) { x.beginPath(); for (var k = 0; k < 10; k++) { var q = k / 10 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r2 : r1; x.lineTo(px + Math.cos(q) * rr, py + Math.sin(q) * rr); } x.closePath(); x.fill(); }
-      x.fillStyle = '#f2ecd8'; for (i = 0; i < 40; i++) { var st = i / 40 * Math.PI * 2; star(cx + Math.cos(st) * (R - 80), cy + Math.sin(st) * (R - 80), 15, 6); }
-      for (var sd = -1; sd <= 1; sd += 2) for (i = 0; i < 13; i++) { var la = Math.PI / 2 + sd * (0.3 + i * 0.19), lr = R - 150; x.save(); x.translate(cx + Math.cos(la) * lr, cy + Math.sin(la) * lr); x.rotate(la + sd * 0.8); x.fillStyle = i % 2 ? '#5f8a3a' : '#7aa04a'; x.beginPath(); x.ellipse(0, 0, 30, 11, 0, 0, 6.3); x.fill(); x.restore(); }
-      x.fillStyle = '#e0b850'; x.beginPath(); x.moveTo(cx - 120, cy + 70); x.lineTo(cx + 120, cy + 70); x.lineTo(cx + 140, cy - 70); x.lineTo(cx + 70, cy - 10); x.lineTo(cx, cy - 110); x.lineTo(cx - 70, cy - 10); x.lineTo(cx - 140, cy - 70); x.closePath(); x.fill();
-      x.fillRect(cx - 125, cy + 72, 250, 34); x.fillStyle = '#f4e3a0'; [[cx - 140, cy - 78], [cx, cy - 122], [cx + 140, cy - 78]].forEach(function (q) { x.beginPath(); x.arc(q[0], q[1], 16, 0, 6.3); x.fill(); });
-      x.fillStyle = '#a8202c'; x.beginPath(); x.arc(cx, cy + 89, 11, 0, 6.3); x.fill(); x.fillStyle = '#2f6fd6'; x.beginPath(); x.arc(cx - 60, cy + 89, 9, 0, 6.3); x.arc(cx + 60, cy + 89, 9, 0, 6.3); x.fill();
-      x.fillStyle = '#a8202c'; x.beginPath(); x.moveTo(cx - 110, cy + 60); x.quadraticCurveTo(cx, cy - 40, cx + 110, cy + 60); x.closePath(); x.globalAlpha = 0.55; x.fill(); x.globalAlpha = 1;
-      var im = x.getImageData(0, 0, W, H), D = im.data; for (i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; var n = (Math.random() - 0.5) * 14; D[i] += n; D[i + 1] += n; D[i + 2] += n; } x.putImageData(im, 0, 0);
-      var tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; tx.anisotropy = 8; F._ov = new T.MeshStandardMaterial({ map: tx, roughness: 0.95, transparent: true, alphaTest: 0.5 });
+  /* ───────── the King's Hall, raised to the study's standard (2026-12-03): a Louis XIV bureau plat in ebony with
+     Boulle marquetry (red tortoiseshell and brass) and ormolu mounts; a carved giltwood fauteuil in crimson silk velvet
+     with a crown on its crest; standards of embroidered velvet with bullion fringe; an Aubusson oval in ivory, rose
+     and old gold; the console tables in giltwood under portoro marble. The ids, sizes and anchors are the old ones. */
+  function kh2(T) {
+    if (F._k2) return F._k2;
+    var L = function (h) { return new T.Color(h).convertSRGBToLinear(); }, i, x, c;
+    function cv(w, h) { var e = document.createElement('canvas'); e.width = w; e.height = h; return e; }
+    function tex(e, rep) { var t = new T.CanvasTexture(e); t.encoding = T.sRGBEncoding; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
+    var seed = 1661; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    /* Boulle: red tortoiseshell, mottled, with brass arabesques in mirror symmetry inside a brass fillet */
+    c = cv(512, 512); x = c.getContext('2d');
+    x.fillStyle = '#3c0d08'; x.fillRect(0, 0, 512, 512);
+    for (i = 0; i < 320; i++) { var px = rnd() * 512, py = rnd() * 512, r = 6 + rnd() * 34, gr = x.createRadialGradient(px, py, 0, px, py, r), tn = rnd();
+      gr.addColorStop(0, tn < 0.45 ? 'rgba(160,58,22,.5)' : tn < 0.8 ? 'rgba(18,4,2,.6)' : 'rgba(200,110,40,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px - r, py - r, 2 * r, 2 * r); }
+    function leaf(px, py, a, s) { x.save(); x.translate(px, py); x.rotate(a); x.beginPath(); x.moveTo(-s, 0); x.quadraticCurveTo(0, -s * 0.55, s, 0); x.quadraticCurveTo(0, s * 0.55, -s, 0); x.fill(); x.restore(); }
+    [1, -1].forEach(function (sx) { [1, -1].forEach(function (sy) {
+      x.save(); x.translate(256, 256); x.scale(sx, sy); x.strokeStyle = '#d9b062'; x.fillStyle = '#d9b062'; x.lineCap = 'round';
+      x.lineWidth = 6; x.beginPath(); x.moveTo(4, -196); x.bezierCurveTo(96, -190, 158, -124, 128, -56); x.bezierCurveTo(108, -8, 46, -6, 58, -44); x.bezierCurveTo(66, -70, 96, -64, 92, -44); x.stroke();
+      x.lineWidth = 3.5; x.beginPath(); x.moveTo(128, -56); x.bezierCurveTo(196, -66, 220, -150, 182, -200); x.stroke();
+      x.beginPath(); x.moveTo(60, -150); x.bezierCurveTo(40, -110, 10, -110, 6, -80); x.stroke();
+      [[150, -150, -0.6, 13], [176, -112, -1.2, 11], [100, -176, 0.1, 12], [196, -170, -1.6, 10], [34, -100, 0.9, 10], [200, -84, -0.3, 9]].forEach(function (q) { leaf(q[0], q[1], q[2], q[3]); });
+      x.beginPath(); x.arc(92, -44, 5, 0, 6.3); x.fill(); x.restore(); }); });
+    x.fillStyle = '#d9b062'; x.beginPath(); for (i = 0; i < 16; i++) { var a = i / 16 * Math.PI * 2, rr = i % 2 ? 18 : 34; x.lineTo(256 + Math.cos(a) * rr, 256 + Math.sin(a) * rr); } x.closePath(); x.fill();
+    x.fillStyle = '#3c0d08'; x.beginPath(); x.arc(256, 256, 9, 0, 6.3); x.fill();
+    x.strokeStyle = '#d9b062'; x.lineWidth = 7; x.strokeRect(12, 12, 488, 488); x.lineWidth = 2.5; x.strokeRect(28, 28, 456, 456);
+    var boulleT = tex(c);
+    /* crimson (and navy) silk velvet: a fine nap, a little crushed */
+    function nap(base) { var e = cv(256, 256), y = e.getContext('2d'); y.fillStyle = base; y.fillRect(0, 0, 256, 256);
+      var im = y.getImageData(0, 0, 256, 256), D = im.data; for (var k = 0; k < D.length; k += 4) { var n = (rnd() - 0.5) * 18 + 10 * Math.sin((k / 4 % 256) * 0.07 + ((k / 4 / 256) | 0) * 0.05); D[k] += n; D[k + 1] += n * 0.4; D[k + 2] += n * 0.5; } y.putImageData(im, 0, 0); return tex(e, true); }
+    /* the desk's top: burgundy morocco with a gilt-tooled border and fleurons */
+    c = cv(1024, 576); x = c.getContext('2d'); x.fillStyle = '#300e10'; x.fillRect(0, 0, 1024, 576);
+    var im = x.getImageData(0, 0, 1024, 576), D = im.data; for (i = 0; i < D.length; i += 4) { var n = (rnd() - 0.5) * 16; D[i] += n; D[i + 1] += n * 0.6; D[i + 2] += n * 0.6; } x.putImageData(im, 0, 0);
+    x.strokeStyle = '#c9a050'; x.lineWidth = 4; x.strokeRect(26, 26, 972, 524); x.lineWidth = 1.5; x.strokeRect(38, 38, 948, 500); x.strokeRect(58, 58, 908, 460);
+    x.fillStyle = '#c9a050'; for (i = 0; i < 74; i++) { var t = i / 74, per = 2 * (948 - 20) + 2 * (500 - 20), d = t * per, fx, fy;
+      if (d < 928) { fx = 48 + d; fy = 48; } else if ((d -= 928) < 480) { fx = 976; fy = 48 + d; } else if ((d -= 480) < 928) { fx = 976 - d; fy = 528; } else { d -= 928; fx = 48; fy = 528 - d; }
+      x.beginPath(); x.moveTo(fx, fy - 5); x.lineTo(fx + 4, fy); x.lineTo(fx, fy + 5); x.lineTo(fx - 4, fy); x.closePath(); x.fill(); }
+    [[58, 58], [966, 58], [58, 518], [966, 518]].forEach(function (q) { for (var k = 0; k < 4; k++) leaf(q[0] + Math.cos(k * 1.571 + 0.785) * 14, q[1] + Math.sin(k * 1.571 + 0.785) * 14, k * 1.571 + 0.785, 11); });
+    var topT = tex(c);
+    /* gold galloon (braid) */
+    c = cv(128, 16); x = c.getContext('2d'); x.fillStyle = '#a8822e'; x.fillRect(0, 0, 128, 16); x.strokeStyle = '#f0d58a'; x.lineWidth = 2.5;
+    for (i = -2; i < 20; i++) { x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 8, 16); x.stroke(); } x.fillStyle = 'rgba(90,60,10,.6)'; x.fillRect(0, 0, 128, 2); x.fillRect(0, 14, 128, 2);
+    var galT = tex(c, true);
+    /* buttoned velvet for a chair back */
+    c = cv(256, 256); x = c.getContext('2d'); x.fillStyle = '#c8c0c0'; x.fillRect(0, 0, 256, 256);
+    for (var gy = 0; gy <= 4; gy++) for (var gx = 0; gx <= 4; gx++) { var bx2 = gx * 64 + (gy % 2 ? 32 : 0), by2 = gy * 64, rg = x.createRadialGradient(bx2, by2, 2, bx2, by2, 40); rg.addColorStop(0, 'rgba(0,0,0,.55)'); rg.addColorStop(0.3, 'rgba(0,0,0,.12)'); rg.addColorStop(1, 'rgba(255,255,255,.06)'); x.fillStyle = rg; x.fillRect(bx2 - 40, by2 - 40, 80, 80); }
+    x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1.4; for (gx = -4; gx <= 8; gx++) { x.beginPath(); x.moveTo(gx * 64, 0); x.lineTo(gx * 64 + 256, 256); x.stroke(); x.beginPath(); x.moveTo(gx * 64 + 256, 0); x.lineTo(gx * 64, 256); x.stroke(); }
+    var tuftT = tex(c, true);
+    return (F._k2 = {
+      L: L, rnd: rnd, cv: cv, tex: tex,
+      ebony: new T.MeshStandardMaterial({ color: L(0x17100c), roughness: 0.26, metalness: 0.04 }),
+      boulle: new T.MeshStandardMaterial({ map: boulleT, roughness: 0.22, metalness: 0.25 }),
+      ormolu: new T.MeshStandardMaterial({ color: L(0xd8ac54), roughness: 0.27, metalness: 1 }),
+      giltwood: new T.MeshStandardMaterial({ color: L(0xc89d4a), roughness: 0.4, metalness: 0.85 }),
+      velvet: new T.MeshStandardMaterial({ map: nap('#8c1424'), roughness: 0.86 }),
+      navy: new T.MeshStandardMaterial({ map: nap('#1b2760'), roughness: 0.86 }),
+      tufted: new T.MeshStandardMaterial({ map: tuftT, color: L(0x9a1828), roughness: 0.86 }),
+      top: new T.MeshStandardMaterial({ map: topT, roughness: 0.5 }),
+      galloon: new T.MeshStandardMaterial({ map: galT, roughness: 0.38, metalness: 0.8 })
+    });
+  }
+  /* a gilt relief drawn on a canvas (shaded as if cast): a transparent cut-out on a metal material */
+  function leafOn(x) { return function (px, py, a, s) { x.save(); x.translate(px, py); x.rotate(a); x.beginPath(); x.moveTo(-s, 0); x.quadraticCurveTo(0, -s * 0.55, s, 0); x.quadraticCurveTo(0, s * 0.55, -s, 0); x.fill(); x.restore(); }; }
+  function acanthus(T) {                                                                 // a cast acanthus leaf (girandole collars, capitals)
+    return F._khLeaf || (F._khLeaf = relief(T, 96, 160, function (x) { x.fillStyle = '#000';
+      x.beginPath(); x.moveTo(48, 156); x.bezierCurveTo(10, 120, 6, 60, 30, 24); x.bezierCurveTo(36, 10, 48, 2, 48, 2); x.bezierCurveTo(48, 2, 60, 10, 66, 24); x.bezierCurveTo(90, 60, 86, 120, 48, 156); x.fill();
+      x.globalCompositeOperation = 'destination-out'; x.lineWidth = 4; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(48, 150); x.lineTo(48, 20); x.stroke();
+      for (var k = 0; k < 5; k++) { x.beginPath(); x.moveTo(48, 140 - k * 24); x.quadraticCurveTo(28, 128 - k * 24, 14, 100 - k * 18); x.stroke(); x.beginPath(); x.moveTo(48, 140 - k * 24); x.quadraticCurveTo(68, 128 - k * 24, 82, 100 - k * 18); x.stroke(); } }));  }
+  function kmount(T) {                                                                   // an acanthus mount in gilt bronze: a shell between scrolls
+    return F._kmnt || (F._kmnt = relief(T, 256, 128, function (x) { x.fillStyle = '#000'; x.strokeStyle = '#000'; x.lineWidth = 8;
+      x.beginPath(); x.ellipse(128, 64, 26, 34, 0, 0, 6.3); x.fill(); [-1, 1].forEach(function (s) { x.beginPath(); x.moveTo(128 + s * 22, 64); x.bezierCurveTo(128 + s * 70, 20, 128 + s * 110, 40, 128 + s * 118, 70); x.bezierCurveTo(128 + s * 100, 60, 128 + s * 86, 70, 128 + s * 92, 90); x.stroke();
+        for (var k = 0; k < 5; k++) { x.save(); x.translate(128 + s * (40 + k * 16), 46 + Math.abs(k - 2) * 5); x.rotate(s * (0.6 + k * 0.25)); x.beginPath(); x.ellipse(0, 0, 13, 6, 0, 0, 6.3); x.fill(); x.restore(); } }); }));
+  }
+  function relief(T, w, h, draw) {
+    var K = kh2(T), e = K.cv(w, h), x = e.getContext('2d'); draw(x, w, h);
+    var im = x.getImageData(0, 0, w, h), D = im.data, A = new Float32Array(w * h), i;
+    for (i = 0; i < w * h; i++) A[i] = D[i * 4 + 3] / 255;
+    for (var y = 1; y < h - 1; y++) for (var xx = 1; xx < w - 1; xx++) { var k = y * w + xx; if (!A[k]) continue;
+      var sl = (A[k - w - 1] - A[k + w + 1]) * 0.9 + (A[k - 1] - A[k + 1]) * 0.4, v = Math.max(0.35, Math.min(1.35, 0.92 + sl * 1.6));
+      D[k * 4] = Math.min(255, 222 * v); D[k * 4 + 1] = Math.min(255, 176 * v); D[k * 4 + 2] = Math.min(255, 92 * v); D[k * 4 + 3] = A[k] > 0.4 ? 255 : 0; }
+    x.putImageData(im, 0, 0);
+    var rt = K.tex(e); return new T.MeshStandardMaterial({ map: rt, emissiveMap: rt, emissive: new T.Color(0x4a3418), alphaTest: 0.5, roughness: 0.32, metalness: 0.85, envMapIntensity: 1.8, side: T.DoubleSide });   // a little of its own light: cast gilt reads dark in a dim reflection
+  }
+  function crownPath(x, cx, cy, s) {                                                     // a royal crown: band, five points with pearls, arches
+    x.beginPath(); x.moveTo(cx - 70 * s, cy + 40 * s); x.lineTo(cx + 70 * s, cy + 40 * s); x.lineTo(cx + 82 * s, cy - 30 * s); x.lineTo(cx + 42 * s, cy - 2 * s); x.lineTo(cx + 22 * s, cy - 46 * s);
+    x.lineTo(cx, cy - 8 * s); x.lineTo(cx - 22 * s, cy - 46 * s); x.lineTo(cx - 42 * s, cy - 2 * s); x.lineTo(cx - 82 * s, cy - 30 * s); x.closePath(); x.fill();
+    x.fillRect(cx - 74 * s, cy + 42 * s, 148 * s, 20 * s);
+    [[-82, -36, 9], [-22, -52, 8], [22, -52, 8], [82, -36, 9]].forEach(function (q) { x.beginPath(); x.arc(cx + q[0] * s, cy + q[1] * s, q[2] * s, 0, 6.3); x.fill(); });
+    x.beginPath(); x.arc(cx, cy - 34 * s, 14 * s, 0, 6.3); x.fill(); x.fillRect(cx - 3 * s, cy - 66 * s, 6 * s, 24 * s); x.fillRect(cx - 11 * s, cy - 58 * s, 22 * s, 6 * s);
+  }
+  function wreath(x, cx, cy, R, s, leaf) {
+    for (var sd = -1; sd <= 1; sd += 2) for (var i = 0; i < 12; i++) { var a = Math.PI / 2 + sd * (0.32 + i * 0.205); leaf(cx + Math.cos(a) * R, cy + Math.sin(a) * R, a + sd * 1.0, 15 * s); leaf(cx + Math.cos(a + sd * 0.1) * (R + 14 * s), cy + Math.sin(a + sd * 0.1) * (R + 14 * s), a + sd * 0.4, 12 * s); }
+    x.lineWidth = 5 * s; x.beginPath(); x.arc(cx, cy, R + 6 * s, Math.PI / 2 + 0.25, Math.PI / 2 + 2.75); x.stroke(); x.beginPath(); x.arc(cx, cy, R + 6 * s, Math.PI / 2 - 2.75, Math.PI / 2 - 0.25); x.stroke();
+  }
+  function lat(T, pts, m, seg) { return new T.Mesh(new T.LatheGeometry(pts.map(function (q) { return new T.Vector2(q[0], q[1]); }), seg || 24), m); }
+
+  F['kh-desk'] = function (T) {
+    var K = kh2(T), V = vmats(T), g = new T.Group(), W = 1.95, D = 1.1, H = 0.79, PW = 0.56, i, sd;   // the closed front faces +z (the room), the chair sits at −z
+    var fz = D / 2, bz = -D / 2, PY0 = 0.12, PY1 = 0.6, FY1 = H - 0.04;
+    /* the medallion: a laurel wreath round a crown, a gilt-bronze relief */
+    var medM = F._kmed || (F._kmed = relief(T, 512, 512, function (x) { x.fillStyle = '#000'; x.strokeStyle = '#000'; var lf = function (px, py, a, s) { x.save(); x.translate(px, py); x.rotate(a); x.beginPath(); x.moveTo(-s, 0); x.quadraticCurveTo(0, -s * 0.55, s, 0); x.quadraticCurveTo(0, s * 0.55, -s, 0); x.fill(); x.restore(); };
+      x.lineWidth = 12; x.beginPath(); x.arc(256, 256, 236, 0, 6.3); x.stroke(); x.lineWidth = 4; x.beginPath(); x.arc(256, 256, 218, 0, 6.3); x.stroke();
+      for (var k = 0; k < 48; k++) { var a = k / 48 * Math.PI * 2; x.beginPath(); x.arc(256 + Math.cos(a) * 227, 256 + Math.sin(a) * 227, 4, 0, 6.3); x.fill(); }
+      wreath(x, 256, 270, 150, 1.6, lf); crownPath(x, 256, 250, 1.25); }));
+    var mountM = kmount(T);
+    function panel(px, py, pz, w, h, ry) {                                                // a Boulle panel in an ormolu frame
+      var p = new T.Group(); p.position.set(px, py, pz); p.rotation.y = ry || 0; g.add(p);
+      var b = new T.Mesh(new T.PlaneGeometry(w, h), K.boulle); b.position.z = 0.003; p.add(b);
+      [[0, h / 2, w + 0.02, 0.014], [0, -h / 2, w + 0.02, 0.014]].forEach(function (q) { var m = new T.Mesh(new T.BoxGeometry(q[2], q[3], 0.012), K.ormolu); m.position.set(q[0], q[1], 0.004); p.add(m); });
+      [-1, 1].forEach(function (s) { var m = new T.Mesh(new T.BoxGeometry(0.014, h + 0.02, 0.012), K.ormolu); m.position.set(s * w / 2, 0, 0.004); p.add(m); });
+      return p;
     }
-    var g = new T.Group(), RW = 8.0, RD = 6.8, m = new T.Mesh(new T.PlaneGeometry(RW, RD), F._ov); m.rotation.x = -Math.PI / 2; m.position.y = 0.058; m.receiveShadow = true; g.add(m);
-    return { group: g, hb: [RW, 0.07, RD], place: 'floor' };
+    /* the two pedestals: toupie feet, a moulded plinth, ebony carcasses, Boulle panels on the room side and the outer sides */
+    [-1, 1].forEach(function (s) { var cx = s * (W / 2 - PW / 2);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { var ft = lat(T, [[0, 0], [0.028, 0], [0.042, 0.02], [0.045, 0.04], [0.034, 0.062], [0.04, 0.07], [0.04, 0.082], [0, 0.082]], K.ormolu, 18); ft.position.set(cx + q[0] * (PW / 2 - 0.05), 0, q[1] * (D / 2 - 0.05)); g.add(ft); });
+      box(T, g, K.ebony, cx, 0.1, 0, PW + 0.03, 0.04, D + 0.03); box(T, g, K.ormolu, cx, 0.123, 0, PW + 0.036, 0.008, D + 0.036);
+      box(T, g, K.ebony, cx, (PY0 + PY1) / 2 + 0.005, 0, PW, PY1 - PY0 + 0.01, D);
+      panel(cx, (PY0 + PY1) / 2 + 0.01, fz, PW - 0.12, PY1 - PY0 - 0.1);
+      var mt = new T.Mesh(new T.PlaneGeometry(0.2, 0.1), mountM); mt.position.set(cx, PY1 - 0.07, fz + 0.012); g.add(mt);
+      panel(s * W / 2, (PY0 + PY1) / 2 + 0.01, 0, D - 0.16, PY1 - PY0 - 0.1, s * Math.PI / 2);
+      /* the corner chutes: tall ormolu mounts on the pedestals' outer front and back corners */
+      [[s * (W / 2) , fz], [s * (W / 2 - PW), fz], [s * (W / 2), bz], [s * (W / 2 - PW), bz]].forEach(function (q) {
+        var ch = lat(T, [[0, 0], [0.024, 0], [0.03, 0.02], [0.018, 0.05], [0.02, 0.3], [0.028, 0.36], [0.036, 0.4], [0.03, 0.44], [0, 0.46]], K.ormolu, 14); ch.position.set(q[0], PY0 + 0.01, q[1]); g.add(ch); });
+      /* the chair side: three drawers, Boulle fronts, bail handles and escutcheons */
+      for (i = 0; i < 3; i++) { var yc = PY0 + 0.085 + i * 0.155; panel(cx, yc, bz, PW - 0.1, 0.125, Math.PI);
+        var bail = new T.Mesh(new T.TorusGeometry(0.03, 0.005, 6, 16, Math.PI), K.ormolu); bail.rotation.z = Math.PI; bail.position.set(cx, yc + 0.005, bz - 0.016); g.add(bail);
+        [-1, 1].forEach(function (k) { var ro = new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.01, 12), K.ormolu); ro.rotation.x = Math.PI / 2; ro.position.set(cx + k * 0.03, yc + 0.006, bz - 0.012); g.add(ro); }); }
+    });
+    /* the frieze, the full width over both pedestals and the kneehole */
+    box(T, g, K.ebony, 0, (PY1 + FY1) / 2, 0, W, FY1 - PY1, D);
+    box(T, g, K.ormolu, 0, PY1 + 0.006, 0, W + 0.012, 0.012, D + 0.012); box(T, g, K.ormolu, 0, FY1 - 0.006, 0, W + 0.012, 0.012, D + 0.012);
+    [-1, 0, 1].forEach(function (k) { var w = k ? PW - 0.06 : W - 2 * PW - 0.06; panel(k * (W / 2 - PW / 2), (PY1 + FY1) / 2, fz, w, FY1 - PY1 - 0.05); if (k) panel(k * (W / 2 - PW / 2), (PY1 + FY1) / 2, bz, w, FY1 - PY1 - 0.05, Math.PI); });
+    panel(0, (PY1 + FY1) / 2, bz, W - 2 * PW - 0.06, FY1 - PY1 - 0.05, Math.PI);
+    [-1, 1].forEach(function (s) { panel(s * W / 2, (PY1 + FY1) / 2, 0, D - 0.06, FY1 - PY1 - 0.05, s * Math.PI / 2); });
+    /* the top: an ebony slab with an ormolu astragal, the morocco inset */
+    box(T, g, K.ebony, 0, H - 0.02, 0, W + 0.08, 0.04, D + 0.08); box(T, g, K.ormolu, 0, H - 0.035, 0, W + 0.092, 0.016, D + 0.092);
+    var top = new T.Mesh(new T.PlaneGeometry(W - 0.06, D - 0.06), K.top); top.rotation.x = -Math.PI / 2; top.position.y = H + 0.0008; top.receiveShadow = true; g.add(top);
+    /* the front between the pedestals: a closed Boulle panel and the medallion */
+    var CW = W - 2 * PW;
+    box(T, g, K.ebony, 0, (PY0 + PY1) / 2 + 0.005, fz - 0.03, CW, PY1 - PY0 + 0.01, 0.04);
+    panel(0, (PY0 + PY1) / 2 + 0.01, fz - 0.008, CW - 0.12, PY1 - PY0 - 0.08);
+    var med = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), medM); med.position.set(0, (PY0 + PY1) / 2 + 0.01, fz + 0.008); g.add(med);
+    var hole = new T.Mesh(new T.PlaneGeometry(CW - 0.01, PY1 - 0.06), new T.MeshStandardMaterial({ color: 0x0c0705, roughness: 1 })); hole.rotation.y = Math.PI; hole.position.set(0, (PY1 + 0.06) / 2, fz - 0.06); g.add(hole);
+    /* the desk set: an ormolu inkstand would crowd the things that stand here; the top stays the user's */
+    g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return { group: g, hb: [W + 0.1, H, D + 0.1], place: 'floor' };
   };
-  function banner(T, col, trim) {
-    var K = kmats(T), g = new T.Group(), i;
-    for (i = 0; i < 3; i++) { var a = i / 3 * Math.PI * 2, ft = new T.Mesh(new T.BoxGeometry(0.05, 0.04, 0.26), K.gilt); ft.position.set(Math.sin(a) * 0.12, 0.03, Math.cos(a) * 0.12); ft.rotation.y = a; ft.rotation.x = -0.3; g.add(ft); }
-    var pole = new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 2.55, 10), K.gilt); pole.position.y = 1.3; g.add(pole);
-    var orb = new T.Mesh(new T.SphereGeometry(0.045, 14, 10), K.gilt); orb.position.y = 2.62; g.add(orb); var sp = new T.Mesh(new T.ConeGeometry(0.03, 0.16, 8), K.gilt); sp.position.y = 2.74; g.add(sp);
-    var c = document.createElement('canvas'); c.width = 256; c.height = 512; var x = c.getContext('2d');
-    x.fillStyle = col; x.fillRect(0, 0, 256, 512); x.strokeStyle = trim; x.lineWidth = 10; x.strokeRect(14, 14, 228, 484);
-    x.fillStyle = trim; x.beginPath(); x.moveTo(78, 280); x.lineTo(178, 280); x.lineTo(188, 210); x.lineTo(156, 236); x.lineTo(128, 190); x.lineTo(100, 236); x.lineTo(68, 210); x.closePath(); x.fill(); x.fillRect(76, 282, 104, 16);
-    for (i = 0; i < 12; i++) { x.fillRect(16 + i * 20, 470, 10, 42); }
-    var tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding;
-    var geo = new T.PlaneGeometry(0.6, 1.2, 12, 1), pos = geo.attributes.position;          // the cloth hangs in soft folds
-    for (i = 0; i < pos.count; i++) pos.setZ(i, Math.sin((pos.getX(i) + 0.3) * 22) * 0.025);
+
+  F['kh-exec'] = function (T) {
+    var K = kh2(T), g = new T.Group(), i, j;
+    var SW = 0.66, SD = 0.6, SH = 0.47, BH = 1.36;                                          // the seat faces +z
+    /* baluster legs and an H-stretcher, carved and gilt */
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (q) {
+      var lg = lat(T, [[0, 0], [0.03, 0], [0.036, 0.018], [0.028, 0.045], [0.044, 0.11], [0.05, 0.16], [0.034, 0.23], [0.028, 0.29], [0.04, 0.315], [0.032, SH - 0.1], [0.042, SH - 0.085], [0, SH - 0.085]], K.giltwood, 18);
+      lg.position.set(q[0] * (SW / 2 - 0.06), 0, q[1] * (SD / 2 - 0.06)); g.add(lg); });
+    [-1, 1].forEach(function (s) { var r = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, SD - 0.12, 10), K.giltwood); r.rotation.x = Math.PI / 2; r.position.set(s * (SW / 2 - 0.06), 0.1, 0); g.add(r); });
+    var hr = new T.Mesh(new T.CylinderGeometry(0.013, 0.013, SW - 0.12, 10), K.giltwood); hr.rotation.z = Math.PI / 2; hr.position.set(0, 0.1, 0); g.add(hr);
+    var hb2 = lat(T, [[0, -0.03], [0.022, -0.02], [0.03, 0], [0.022, 0.02], [0, 0.03]], K.giltwood, 14); hb2.position.set(0, 0.1, 0); g.add(hb2);
+    /* the seat rail with a carved shell at the front, the cushion in velvet with a galloon */
+    box(T, g, K.giltwood, 0, SH - 0.05, 0, SW, 0.08, SD);
+    var shell = new T.Mesh(new T.PlaneGeometry(0.2, 0.1), kmount(T));
+    shell.position.set(0, SH - 0.07, SD / 2 + 0.003); g.add(shell);
+    var cg = new T.BoxGeometry(1, 1, 1, 10, 4, 10), cp = cg.attributes.position;
+    for (i = 0; i < cp.count; i++) { var px = cp.getX(i), pz = cp.getZ(i), py = cp.getY(i); if (py > 0) cp.setY(i, py + 0.45 * (1 - 4 * px * px) * (1 - 4 * pz * pz)); }
+    cg.computeVertexNormals();
+    var cush = new T.Mesh(cg, K.velvet); cush.scale.set(SW - 0.04, 0.07, SD - 0.04); cush.position.set(0, SH + 0.025, 0.01); g.add(cush);
+    var gal = new T.Mesh(new T.BoxGeometry(SW - 0.035, 0.014, SD - 0.035), K.galloon); gal.position.set(0, SH + 0.0, 0.01); g.add(gal);
+    /* the back: a carved giltwood frame with an arched crest, the buttoned velvet inside, a crown on the crest */
+    var back = new T.Group(); back.position.set(0, SH + 0.02, -SD / 2 + 0.05); back.rotation.x = -0.12; g.add(back);
+    var bw = SW - 0.04, bh = BH - SH - 0.06;
+    function bshape(w, h, cr) { var s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - cr * 1.6);
+      s.bezierCurveTo(w / 2, h - cr * 0.6, w * 0.3, h - cr * 0.9, w * 0.16, h - cr * 0.55); s.bezierCurveTo(w * 0.08, h - cr * 0.3, w * 0.05, h, 0, h);
+      s.bezierCurveTo(-w * 0.05, h, -w * 0.08, h - cr * 0.3, -w * 0.16, h - cr * 0.55); s.bezierCurveTo(-w * 0.3, h - cr * 0.9, -w / 2, h - cr * 0.6, -w / 2, h - cr * 1.6); s.closePath(); return s; }
+    var fr = new T.Mesh(new T.ExtrudeGeometry(bshape(bw, bh, 0.2), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 24 }), K.giltwood); fr.position.z = -0.05; back.add(fr);
+    var ish = bshape(bw - 0.12, bh - 0.12, 0.16), ig = new T.ExtrudeGeometry(ish, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.01, bevelSegments: 4, curveSegments: 24 });
+    var uv = ig.attributes.uv; for (i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.6, uv.getY(i) * 2.6);
+    var pad = new T.Mesh(ig, K.tufted); pad.position.set(0, 0.06, 0.012); back.add(pad);
+    var gbtn = new T.SphereGeometry(0.008, 8, 6);
+    for (i = 0; i < 5; i++) for (j = 0; j < 3 + (i % 2); j++) { var bm = new T.Mesh(gbtn, K.ormolu); bm.position.set((j - (2 + (i % 2)) / 2) * 0.13, 0.2 + i * 0.14, 0.066); back.add(bm); }
+    var crown = new T.Group(); crown.position.set(0, bh + 0.03, 0.0); back.add(crown);
+    var band = new T.Mesh(new T.CylinderGeometry(0.055, 0.05, 0.035, 20, 1, true), K.ormolu); band.material.side = T.DoubleSide; crown.add(band);
+    for (i = 0; i < 8; i++) { var a = i / 8 * Math.PI * 2, pt = new T.Mesh(new T.ConeGeometry(0.012, 0.04, 6), K.ormolu); pt.position.set(Math.cos(a) * 0.052, 0.035, Math.sin(a) * 0.052); crown.add(pt); var pe = new T.Mesh(new T.SphereGeometry(0.006, 6, 4), new T.MeshStandardMaterial({ color: 0xf4eee0, roughness: 0.3 })); pe.position.set(Math.cos(a) * 0.052, 0.058, Math.sin(a) * 0.052); crown.add(pe); }
+    var cap2 = new T.Mesh(new T.SphereGeometry(0.045, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), K.velvet); cap2.position.y = 0.01; crown.add(cap2);
+    var orb = new T.Mesh(new T.SphereGeometry(0.014, 10, 8), K.ormolu); orb.position.y = 0.066; crown.add(orb); box(T, crown, K.ormolu, 0, 0.092, 0, 0.006, 0.03, 0.006); box(T, crown, K.ormolu, 0, 0.096, 0, 0.022, 0.006, 0.006);
+    /* the arms: scrolled giltwood, padded manchettes, curved supports */
+    [-1, 1].forEach(function (s) { var ax = s * (SW / 2 - 0.035);
+      var arm = new T.CatmullRomCurve3([new T.Vector3(ax, SH + 0.3, -SD / 2 + 0.07), new T.Vector3(ax + s * 0.02, SH + 0.25, -0.05), new T.Vector3(ax + s * 0.03, SH + 0.24, SD / 2 - 0.12), new T.Vector3(ax + s * 0.03, SH + 0.2, SD / 2 - 0.02), new T.Vector3(ax + s * 0.025, SH + 0.15, SD / 2 - 0.06)]);
+      g.add(new T.Mesh(new T.TubeGeometry(arm, 40, 0.02, 10, false), K.giltwood));
+      var vol = new T.Mesh(new T.SphereGeometry(0.03, 12, 10), K.giltwood); vol.position.set(ax + s * 0.028, SH + 0.17, SD / 2 - 0.04); g.add(vol);
+      var sup = new T.CatmullRomCurve3([new T.Vector3(ax, SH - 0.02, SD / 2 - 0.07), new T.Vector3(ax + s * 0.01, SH + 0.07, SD / 2 - 0.1), new T.Vector3(ax + s * 0.03, SH + 0.15, SD / 2 - 0.07)]);
+      g.add(new T.Mesh(new T.TubeGeometry(sup, 20, 0.018, 8, false), K.giltwood));
+      var man = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.26, 14), K.velvet); man.rotation.x = Math.PI / 2; man.scale.set(1.2, 1, 0.75); man.position.set(ax + s * 0.02, SH + 0.265, -0.06); g.add(man);
+    });
+    g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; } });
+    return { group: g, hb: [SW, BH, SD], place: 'floor' };
+  };
+
+  function banner(T, col, cloth) {
+    var K = kh2(T), g = new T.Group(), i;
+    /* the stand: three scrolled feet on ball-and-claw, a turned vase, a reeded gilt pole, a spear finial */
+    for (i = 0; i < 3; i++) { var a = i / 3 * Math.PI * 2 + 0.5, sx = Math.sin(a), sz = Math.cos(a);
+      var c3 = new T.CatmullRomCurve3([new T.Vector3(sx * 0.03, 0.2, sz * 0.03), new T.Vector3(sx * 0.1, 0.13, sz * 0.1), new T.Vector3(sx * 0.17, 0.05, sz * 0.17), new T.Vector3(sx * 0.2, 0.035, sz * 0.2)]);
+      g.add(new T.Mesh(new T.TubeGeometry(c3, 16, 0.017, 8, false), K.ormolu)); var bl = new T.Mesh(new T.SphereGeometry(0.03, 12, 10), K.ormolu); bl.position.set(sx * 0.21, 0.028, sz * 0.21); g.add(bl); }
+    g.add(lat(T, [[0, 0.16], [0.05, 0.16], [0.07, 0.2], [0.05, 0.27], [0.035, 0.31], [0.05, 0.34], [0.03, 0.37], [0, 0.37]], K.ormolu, 20));
+    var pole = lat(T, [[0, 0.37], [0.021, 0.37], [0.019, 1.4], [0.026, 1.42], [0.026, 1.45], [0.018, 1.47], [0.017, 2.48], [0, 2.48]], K.ormolu, 16); g.add(pole);
+    g.add(lat(T, [[0, 2.47], [0.024, 2.47], [0.034, 2.52], [0.028, 2.56], [0.034, 2.58], [0, 2.58]], K.ormolu, 16));
+    var spear = lat(T, [[0, 2.58], [0.012, 2.58], [0.036, 2.64], [0.03, 2.7], [0.006, 2.8], [0, 2.82]], K.ormolu, 4); spear.rotation.y = Math.PI / 4; spear.scale.z = 0.25; g.add(spear);
+    var bar = new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.72, 10), K.ormolu); bar.rotation.z = Math.PI / 2; bar.position.set(0.35, 2.44, 0); g.add(bar);
+    var kn = lat(T, [[0, -0.02], [0.016, -0.01], [0.02, 0.005], [0.01, 0.02], [0, 0.028]], K.ormolu, 12); kn.rotation.z = -Math.PI / 2; kn.position.set(0.71, 2.44, 0); g.add(kn);
+    /* the cloth: velvet, the border embroidered in gold, a crown over a laurel wreath and the cipher; pointed at the foot */
+    var e = K.cv(512, 1024), x = e.getContext('2d');
+    x.fillStyle = col; x.fillRect(0, 0, 512, 1024);
+    var im = x.getImageData(0, 0, 512, 1024), D = im.data; for (i = 0; i < D.length; i += 4) { var n = (K.rnd() - 0.5) * 16; D[i] += n; D[i + 1] += n * 0.5; D[i + 2] += n * 0.6; } x.putImageData(im, 0, 0);
+    var gold = x.createLinearGradient(0, 0, 512, 1024); gold.addColorStop(0, '#f2d687'); gold.addColorStop(0.5, '#c8973c'); gold.addColorStop(1, '#ecc874');
+    var lfb = leafOn(x); x.strokeStyle = gold; x.fillStyle = gold;
+    x.lineWidth = 8; x.beginPath(); x.moveTo(26, 40); x.lineTo(486, 40); x.lineTo(486, 880); x.lineTo(256, 990); x.lineTo(26, 880); x.closePath(); x.stroke();
+    x.lineWidth = 3; x.beginPath(); x.moveTo(46, 60); x.lineTo(466, 60); x.lineTo(466, 866); x.lineTo(256, 966); x.lineTo(46, 866); x.closePath(); x.stroke();
+    for (i = 0; i < 22; i++) { var yy = 80 + i * 36; lfb(36, yy, 1.2 + (i % 2) * 0.7, 9); lfb(476, yy, -1.2 - (i % 2) * 0.7, 9); }
+    for (i = 0; i < 11; i++) lfb(66 + i * 38, 50, (i % 2) * 0.8 - 0.4, 9);
+    x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowOffsetY = 3; x.shadowBlur = 4;
+    crownPath(x, 256, 300, 1.35);
+    x.fillStyle = '#b01828'; x.beginPath(); x.arc(256, 362, 9, 0, 6.3); x.fill(); x.fillStyle = '#2050c0'; x.beginPath(); x.arc(206, 362, 7, 0, 6.3); x.arc(306, 362, 7, 0, 6.3); x.fill(); x.fillStyle = '#2a8a4a'; x.beginPath(); x.arc(156, 362, 6, 0, 6.3); x.arc(356, 362, 6, 0, 6.3); x.fill();
+    x.fillStyle = gold; x.strokeStyle = gold; wreath(x, 256, 600, 140, 1.4, lfb);
+    x.font = 'italic bold 190px "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('M', 256, 610);
+    x.restore();
+    /* the cut: transparent beyond the pointed foot */
+    x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.moveTo(0, 896); x.lineTo(256, 1010); x.lineTo(512, 896); x.lineTo(512, 1024); x.lineTo(0, 1024); x.closePath(); x.fill(); x.globalCompositeOperation = 'source-over';
+    var tx = K.tex(e);
+    var CWd = 0.62, CH = 1.3, geo = new T.PlaneGeometry(CWd, CH, 30, 24), pos = geo.attributes.position;
+    function fold(px, py) { var v = (CH / 2 - py) / CH; return Math.sin((px + 0.31) * 19 + 0.6) * 0.018 * (0.35 + 0.9 * v) + Math.sin((px + 0.31) * 41) * 0.006 * v - 0.03 * v * v; }
+    for (i = 0; i < pos.count; i++) pos.setZ(i, fold(pos.getX(i), pos.getY(i)));
     geo.computeVertexNormals();
-    var cloth = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tx, roughness: 0.75, side: T.DoubleSide })); cloth.position.set(0.33, 1.9, 0); g.add(cloth);
-    var bar = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 0.66, 8), K.gilt); bar.rotation.z = Math.PI / 2; bar.position.set(0.33, 2.5, 0); g.add(bar);
-    var tas = new T.Mesh(new T.ConeGeometry(0.03, 0.12, 8), K.gilt); tas.position.set(0.02, 2.4, 0.03); g.add(tas);
+    var mat = new T.MeshStandardMaterial({ map: tx, roughness: 0.78, metalness: 0.05, side: T.DoubleSide, alphaTest: 0.5 });
+    var clm = new T.Mesh(geo, mat); clm.position.set(0.35, 2.44 - 0.03 - CH / 2, 0); clm.castShadow = true; g.add(clm);
+    /* bullion fringe along the two edges of the point */
+    var fr = K.cv(256, 64), fx = fr.getContext('2d'); for (i = 0; i < 128; i++) { var gg = fx.createLinearGradient(i * 2, 0, i * 2 + 2, 0); gg.addColorStop(0, '#8a6420'); gg.addColorStop(0.5, '#f4d888'); gg.addColorStop(1, '#8a6420'); fx.fillStyle = gg; fx.fillRect(i * 2, 0, 1.6, 56 + (i % 3) * 3); }
+    fx.fillStyle = '#e8c870'; fx.fillRect(0, 0, 256, 8);
+    var fm = new T.MeshStandardMaterial({ map: K.tex(fr, true), roughness: 0.35, metalness: 0.85, side: T.DoubleSide, alphaTest: 0.4 }); fm.map.repeat.set(3, 1);
+    var top0 = 2.44 - 0.03, yS = top0 - CH * (896 / 1024), yP = top0 - CH * (1010 / 1024);
+    [[-CWd / 2, yS, 0, yP], [CWd / 2, yS, 0, yP]].forEach(function (q) {
+      var dx = q[2] - q[0], dy = q[3] - q[1], len = Math.hypot(dx, dy), fg = new T.PlaneGeometry(len, 0.075, 12, 1), fp = fg.attributes.position;
+      var fmesh = new T.Mesh(fg, fm); fmesh.position.set(0.35 + (q[0] + q[2]) / 2, (q[1] + q[3]) / 2 - 0.035, fold((q[0] + q[2]) / 2, ((q[1] + q[3]) / 2) - (2.44 - 0.03 - CH / 2)) + 0.002); fmesh.rotation.z = Math.atan2(dy, dx); g.add(fmesh); });
+    /* the cords and tassels from the crossbar */
+    var tm = lat(T, [[0, 0], [0.012, -0.005], [0.016, -0.025], [0.01, -0.035], [0.024, -0.09], [0.026, -0.12], [0, -0.125]], K.ormolu, 12);
+    [0.06, 0.66].forEach(function (cx) { var cd = new T.CatmullRomCurve3([new T.Vector3(cx, 2.44, 0.012), new T.Vector3(cx + 0.01, 2.2, 0.03), new T.Vector3(cx, 1.9, 0.04)]); g.add(new T.Mesh(new T.TubeGeometry(cd, 16, 0.005, 6, false), K.ormolu)); var t2 = tm.clone(); t2.position.set(cx, 1.9, 0.04); g.add(t2); });
     return { group: g, hb: [0.7, 2.8, 0.3], place: 'floor' };
   }
-  F['kh-banner'] = function (T) { return banner(T, '#8a1a24', '#e0b850'); };
-  F['kh-banner2'] = function (T) { return banner(T, '#16245a', '#e0b850'); };
-  F['kh-console'] = function (T) {                                                          // a carved pedestal table and a bronze bust on it
-    var K = kmats(T), L = function (h) { return new T.Color(h).convertSRGBToLinear(); }, g = new T.Group();
-    var oak = F._oak || (F._oak = new T.MeshStandardMaterial({ color: L(0x3a2214), roughness: 0.36, metalness: 0.05 })), bronze = F._brz || (F._brz = new T.MeshStandardMaterial({ color: L(0x4a3424), roughness: 0.35, metalness: 0.75 }));
-    box(T, g, oak, 0, 0.8, 0, 0.95, 0.05, 0.42); box(T, g, oak, 0, 0.75, 0, 0.88, 0.06, 0.36); box(T, g, K.gilt, 0, 0.775, 0.183, 0.88, 0.008, 0.004);
-    var col = new T.Mesh(new T.LatheGeometry([[0, 0.1], [0.09, 0.1], [0.1, 0.16], [0.05, 0.26], [0.08, 0.42], [0.045, 0.6], [0.06, 0.7], [0.08, 0.72], [0, 0.72]].map(function (p) { return new T.Vector2(p[0], p[1]); }), 16), oak); g.add(col);
-    for (var i = 0; i < 4; i++) { var a = i / 4 * Math.PI * 2 + Math.PI / 4, f = new T.Mesh(new T.BoxGeometry(0.06, 0.08, 0.34), oak); f.position.set(Math.sin(a) * 0.14, 0.05, Math.cos(a) * 0.14); f.rotation.y = a; g.add(f);
-      var paw = new T.Mesh(new T.SphereGeometry(0.035, 10, 8), K.gilt); paw.position.set(Math.sin(a) * 0.29, 0.03, Math.cos(a) * 0.29); g.add(paw); }
+  F['kh-banner'] = function (T) { return banner(T, '#7c1020'); };
+  F['kh-banner2'] = function (T) { return banner(T, '#16225a'); };
+
+  F['kh-console'] = function (T) {                                                          // a giltwood pedestal table under portoro marble, a bronze bust on it
+    var K = kh2(T), P = portoro(T), g = new T.Group(), i;
+    var bronze = F._brz2 || (F._brz2 = new T.MeshStandardMaterial({ color: K.L(0x5a3c22), roughness: 0.32, metalness: 0.85 }));
+    box(T, g, P.stone, 0, 0.805, 0, 0.98, 0.04, 0.44); box(T, g, K.ormolu, 0, 0.782, 0, 0.99, 0.008, 0.45);
+    box(T, g, K.giltwood, 0, 0.745, 0, 0.9, 0.07, 0.38);
+    var apr = new T.Mesh(new T.PlaneGeometry(0.3, 0.12), kmount(T)); apr.position.set(0, 0.71, 0.192); g.add(apr);
+    g.add(lat(T, [[0, 0.1], [0.09, 0.1], [0.1, 0.16], [0.05, 0.26], [0.085, 0.42], [0.045, 0.6], [0.06, 0.68], [0.085, 0.71], [0, 0.71]], K.giltwood, 22));
+    for (i = 0; i < 4; i++) { var a = i / 4 * Math.PI * 2 + Math.PI / 4, sx = Math.sin(a), sz = Math.cos(a);
+      var c3 = new T.CatmullRomCurve3([new T.Vector3(sx * 0.05, 0.2, sz * 0.05), new T.Vector3(sx * 0.16, 0.12, sz * 0.16), new T.Vector3(sx * 0.27, 0.05, sz * 0.27), new T.Vector3(sx * 0.3, 0.03, sz * 0.3)]);
+      g.add(new T.Mesh(new T.TubeGeometry(c3, 16, 0.025, 8, false), K.giltwood)); var paw = new T.Mesh(new T.SphereGeometry(0.035, 12, 10), K.giltwood); paw.position.set(sx * 0.3, 0.03, sz * 0.3); g.add(paw); }
+    box(T, g, P.stone, 0, 0.05, 0, 0.42, 0.06, 0.42);
+    /* the bust: a socle, draped shoulders, a head on a long neck */
     var bust = new T.Group(); bust.position.y = 0.825; g.add(bust);
-    var pl = new T.Mesh(new T.CylinderGeometry(0.07, 0.09, 0.1, 16), bronze); pl.position.y = 0.05; bust.add(pl);
-    var sh = new T.Mesh(new T.SphereGeometry(0.14, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), bronze); sh.scale.set(1.2, 0.8, 0.7); sh.position.y = 0.1; bust.add(sh);
-    var nk = new T.Mesh(new T.CylinderGeometry(0.045, 0.05, 0.1, 12), bronze); nk.position.y = 0.2; bust.add(nk);
-    var hd = new T.Mesh(new T.SphereGeometry(0.085, 18, 14), bronze); hd.scale.set(0.9, 1.12, 1); hd.position.y = 0.32; bust.add(hd);
-    var hair = new T.Mesh(new T.SphereGeometry(0.088, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), bronze); hair.scale.set(0.95, 1.05, 1.05); hair.position.set(0, 0.335, -0.008); bust.add(hair);
-    var nose = new T.Mesh(new T.ConeGeometry(0.014, 0.04, 6), bronze); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.31, 0.088); bust.add(nose);
+    bust.add(lat(T, [[0, 0], [0.075, 0], [0.08, 0.02], [0.05, 0.05], [0.055, 0.09], [0.07, 0.1], [0, 0.1]], P.stone, 20));
+    var sh = new T.Mesh(new T.SphereGeometry(0.15, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), bronze); sh.scale.set(1.15, 0.72, 0.62); sh.position.y = 0.1; bust.add(sh);
+    var nk = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 0.11, 14), bronze); nk.position.y = 0.2; bust.add(nk);
+    var hd = new T.Mesh(new T.SphereGeometry(0.08, 22, 16), bronze); hd.scale.set(0.88, 1.12, 1.02); hd.position.set(0, 0.32, 0.008); bust.add(hd);
+    var wig = new T.Mesh(new T.SphereGeometry(0.086, 20, 12, 0, Math.PI * 2, 0, Math.PI / 1.7), bronze); wig.scale.set(1.05, 1.08, 1.06); wig.position.set(0, 0.335, -0.012); bust.add(wig);
+    [-1, 1].forEach(function (s) { var cu = new T.Mesh(new T.SphereGeometry(0.045, 12, 10), bronze); cu.scale.set(0.8, 1.6, 0.9); cu.position.set(s * 0.07, 0.25, -0.02); bust.add(cu); });
+    var nose = new T.Mesh(new T.ConeGeometry(0.013, 0.04, 6), bronze); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.315, 0.095); bust.add(nose);
     g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
-    return { group: g, hb: [0.95, 1.25, 0.42], place: 'floor' };
+    return { group: g, hb: [0.98, 1.25, 0.44], place: 'floor' };
+  };
+  /* kh-cabinet (2026-12-03, the user: "put the things in order, like the study"): a pair flank the east door, as the
+     study's bookcase keeps its things in one bay. A Louis XIV bas d'armoire in ebony: two Boulle doors in ormolu
+     fillets, gilt pilasters, a portoro top, and at its back a gradin (a low stepped shelf) so the things stand in two
+     rows — the front row on the top (0.80 m), the back row on the gradin (1.02 m). Its front faces +z. */
+  F['kh-cabinet'] = function (T) {
+    var K = kh2(T), P = portoro(T), g = new T.Group(), W = 1.5, D = 0.66, H = 0.8, GD = 0.2, GH = 0.2, i;
+    var fz = D / 2 - 0.02;                                                                    // the carcass front
+    box(T, g, K.ebony, 0, 0.045, 0, W, 0.09, D); box(T, g, K.ormolu, 0, 0.094, 0.002, W + 0.004, 0.01, D + 0.004);   // the plinth and its fillet
+    box(T, g, K.ebony, 0, 0.43, -0.01, W - 0.04, 0.68, D - 0.04);
+    [-1, 1].forEach(function (s) {                                                            // the two doors: Boulle in an ormolu fillet, a mount at the centre
+      var cx = s * (W / 4 - 0.01), pw = W / 2 - 0.16, ph = 0.5;
+      var pn = new T.Mesh(new T.PlaneGeometry(pw, ph), K.boulle); pn.position.set(cx, 0.44, fz + 0.002); g.add(pn);
+      [[0, ph / 2], [0, -ph / 2]].forEach(function (q) { box(T, g, K.ormolu, cx, 0.44 + q[1], fz + 0.006, pw + 0.02, 0.014, 0.01); });
+      [-1, 1].forEach(function (k) { box(T, g, K.ormolu, cx + k * pw / 2, 0.44, fz + 0.006, 0.014, ph + 0.02, 0.01); });
+      var mt = new T.Mesh(new T.PlaneGeometry(0.2, 0.1), kmount(T)); mt.position.set(cx, 0.44, fz + 0.012); g.add(mt);
+      var ky = new T.Mesh(new T.SphereGeometry(0.012, 10, 8), K.ormolu); ky.position.set(s * 0.03, 0.44, fz + 0.012); g.add(ky);   // the escutcheons where the doors meet
+    });
+    box(T, g, K.ormolu, 0, 0.44, fz + 0.004, 0.012, 0.56, 0.01);                              // the meeting stile
+    [-1, 1].forEach(function (s) {                                                            // gilt pilasters, a capital and a base each
+      var px = s * (W / 2 - 0.035); box(T, g, K.giltwood, px, 0.44, fz + 0.012, 0.05, 0.62, 0.03);
+      box(T, g, K.ormolu, px, 0.75, fz + 0.016, 0.07, 0.03, 0.04); box(T, g, K.ormolu, px, 0.125, fz + 0.016, 0.07, 0.03, 0.04);
+    });
+    box(T, g, K.giltwood, 0, 0.745, fz + 0.006, W - 0.04, 0.04, 0.02);                        // the frieze under the top
+    box(T, g, P.stone, 0, H - 0.02, 0, W + 0.03, 0.04, D + 0.03); box(T, g, K.ormolu, 0, H - 0.043, 0, W + 0.035, 0.006, D + 0.035);   // the portoro top (its face at 0.80)
+    var gz = -D / 2 + GD / 2 + 0.015;                                                         // the gradin at the back
+    box(T, g, K.ebony, 0, H + GH / 2, gz, W - 0.08, GH, GD);
+    var gp = new T.Mesh(new T.PlaneGeometry(W - 0.2, GH - 0.06), K.boulle); gp.position.set(0, H + GH / 2, gz + GD / 2 + 0.002); g.add(gp);
+    box(T, g, K.ormolu, 0, H + GH - 0.025, gz + GD / 2 + 0.004, W - 0.18, 0.01, 0.008); box(T, g, K.ormolu, 0, H + 0.025, gz + GD / 2 + 0.004, W - 0.18, 0.01, 0.008);
+    for (i = -1; i <= 1; i += 2) box(T, g, K.ormolu, i * (W / 2 - 0.09), H + GH / 2, gz + GD / 2 + 0.004, 0.01, GH - 0.04, 0.008);
+    box(T, g, P.stone, 0, H + GH + 0.01, gz, W - 0.06, 0.02, GD + 0.02);                      // its top: the back row stands at 1.02
+    var cr = new T.Mesh(new T.PlaneGeometry(0.26, 0.13), kmount(T)); cr.position.set(0, H + GH / 2, gz + GD / 2 + 0.01); g.add(cr);
+    g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return { group: g, hb: [W, H + GH + 0.02, D], place: 'floor' };
+  };
+
+  /* kh-oval (2026-12-03, third pass — the user: "royal standard, the next level"): a Savonnerie oval. A deep tabac
+     ground filled, in mirror symmetry, with gold acanthus rinceaux that end in roses; a garland of roses round a
+     lobed ivory cartouche with the crowned cipher; a broad border in the curtains' grey-blue with a running acanthus
+     and flowers between gold and claret guards. A pile (bump) map from the design itself so it reads woven, not printed. */
+  F['kh-oval'] = function (T) {
+    if (!F._ov3) {
+      var K = kh2(T), W = 2560, H = 2176, cx = W / 2, cy = H / 2, c = K.cv(W, H), x = c.getContext('2d'), i, rnd = K.rnd;
+      var RX = W / 2 - 4, RY = H / 2 - 4, BW = 210;                                          // the outer edge; the border's width
+      function ell(rx, ry, col) { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.fill(); }
+      function ring(rx, ry, col, lw) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.stroke(); }
+      /* shaded motifs, as a weaver gives them: a light and a dark of each colour, outlined */
+      var GOLD = ['#f0d28a', '#c99a46', '#8a5e22'], ROSE = ['#f2c4b8', '#d0706c', '#8a2830'], BLUE = ['#c8d4e0', '#7a90ac', '#3c4c66'], SAGE = ['#c4cc98', '#7e9050', '#44542a'], IVORY = ['#fbf3de', '#e6d6b2', '#b8a47a'];
+      function leaf(px, py, a, s, P, w) {                                                   // a lobed acanthus leaf, its tip curling up
+        x.save(); x.translate(px, py); x.rotate(a); var ww = s * (w || 0.36), g = x.createLinearGradient(0, -ww, 0, ww * 0.5); g.addColorStop(0, P[0]); g.addColorStop(0.6, P[1]); g.addColorStop(1, P[2]); x.fillStyle = g;
+        x.beginPath(); x.moveTo(0, 0);
+        x.bezierCurveTo(s * 0.08, -ww * 0.95, s * 0.28, -ww * 1.15, s * 0.36, -ww * 0.55); x.bezierCurveTo(s * 0.44, -ww * 1.05, s * 0.64, -ww * 1.0, s * 0.68, -ww * 0.42);
+        x.bezierCurveTo(s * 0.78, -ww * 0.78, s * 0.98, -ww * 0.72, s * 1.02, -ww * 0.18); x.bezierCurveTo(s * 0.9, ww * 0.1, s * 0.86, ww * 0.42, s * 0.62, ww * 0.38); x.bezierCurveTo(s * 0.38, ww * 0.46, s * 0.12, ww * 0.38, 0, 0);
+        x.closePath(); x.fill(); x.strokeStyle = 'rgba(36,18,6,.6)'; x.lineWidth = Math.max(1, s * 0.03); x.stroke();
+        x.strokeStyle = P === GOLD ? 'rgba(255,244,210,.55)' : 'rgba(255,250,230,.35)'; x.lineWidth = Math.max(1, s * 0.025); x.beginPath(); x.moveTo(s * 0.04, -ww * 0.05); x.bezierCurveTo(s * 0.35, -ww * 0.3, s * 0.7, -ww * 0.25, s * 0.95, -ww * 0.2); x.stroke(); x.restore();
+      }
+      function rose(px, py, r, P) {
+        var k, p; for (k = 0; k < 4; k++) { var rr = r * (1 - k * 0.21); for (p = 0; p < 7; p++) { var a = p / 7 * Math.PI * 2 + k * 0.45, g = x.createRadialGradient(px + Math.cos(a) * rr * 0.5, py + Math.sin(a) * rr * 0.5, 0, px + Math.cos(a) * rr * 0.5, py + Math.sin(a) * rr * 0.5, rr * 0.6);
+          g.addColorStop(0, k < 2 ? P[0] : P[1]); g.addColorStop(1, k < 2 ? P[1] : P[2]); x.fillStyle = g; x.beginPath(); x.ellipse(px + Math.cos(a) * rr * 0.45, py + Math.sin(a) * rr * 0.45, rr * 0.52, rr * 0.4, a, 0, 6.3); x.fill(); } }
+        x.fillStyle = P[2]; x.beginPath(); x.arc(px, py, r * 0.16, 0, 6.3); x.fill(); x.strokeStyle = 'rgba(40,10,10,.35)'; x.lineWidth = 1.2; x.beginPath(); x.arc(px, py, r * 0.98, 0, 6.3); x.stroke();
+      }
+      function bud(px, py, r, P) { var g = x.createRadialGradient(px - r * 0.3, py - r * 0.3, 0, px, py, r); g.addColorStop(0, P[0]); g.addColorStop(1, P[2]); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.3); x.fill(); }
+      /* a rinceau: a stem that curls inward, leaves on alternate sides, a rose at the heart of the curl */
+      function rinceau(px, py, a0, len, turn, s, P, flower) {
+        var pts = [], N = 48, a = a0, X = px, Y = py, k;
+        for (k = 0; k <= N; k++) { pts.push([X, Y, a]); var st = len / N * (1 - k / N * 0.55); X += Math.cos(a) * st; Y += Math.sin(a) * st; a += turn / N * (0.4 + 1.6 * k / N); }
+        x.strokeStyle = P[2]; x.lineWidth = s * 0.16; x.lineCap = 'round'; x.beginPath(); pts.forEach(function (q, j) { j ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); x.stroke();
+        x.strokeStyle = P[1]; x.lineWidth = s * 0.08; x.stroke();
+        for (k = 3; k < N - 1; k += 5) { var q = pts[k], sd = (k / 5 | 0) % 2 ? 1 : -1, sc = s * (1.2 - k / N * 0.6); leaf(q[0], q[1], q[2] + sd * (0.75 + 0.25 * rnd()), sc, P); }
+        var e = pts[N]; if (flower) flower(e[0], e[1], s * 0.55);
+        return pts;
+      }
+      /* the ground, the guards and the border band */
+      ell(RX, RY, '#3a1418'); ring(RX - 10, RY - 10, GOLD[1], 8);
+      ell(RX - 22, RY - 22, '#4a5c74'); ring(RX - 22, RY - 22, GOLD[2], 3);
+      ell(RX - BW, RY - BW, '#3a1418'); ring(RX - BW + 2, RY - BW + 2, GOLD[1], 9); ring(RX - BW - 10, RY - BW - 10, IVORY[1], 3);
+      ell(RX - BW - 16, RY - BW - 16, '#2a1a12');
+      /* the field, one quadrant drawn and mirrored to the other three */
+      var q = K.cv(W / 2, H / 2), qx = q.getContext('2d'), save = x; x = qx;
+      x.fillStyle = '#2a1a12'; x.fillRect(0, 0, W / 2, H / 2);
+      var gi = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2); gi.addColorStop(0, 'rgba(70,40,24,.35)'); gi.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gi; x.fillRect(0, 0, W / 2, H / 2);
+      /* (in quadrant space the carpet's centre is the corner (W/2, H/2)) */
+      /* a gold diaper under it all: small quatrefoils on a lattice */
+      x.strokeStyle = 'rgba(150,104,44,.22)'; x.lineWidth = 2; for (i = -30; i < 30; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64 + H / 2, H / 2); x.stroke(); x.beginPath(); x.moveTo(i * 64 + H / 2, 0); x.lineTo(i * 64, H / 2); x.stroke(); }
+      x.fillStyle = 'rgba(200,150,70,.4)'; for (var dy = 0; dy < H / 2; dy += 64) for (var dx = (dy / 64) % 2 ? 32 : 0; dx < W / 2; dx += 64) for (var f4 = 0; f4 < 4; f4++) { x.beginPath(); x.arc(dx + Math.cos(f4 * 1.571) * 5, dy + Math.sin(f4 * 1.571) * 5, 3.6, 0, 6.3); x.fill(); }
+      /* the rinceaux sit in the band between the garland and the border (an elliptical annulus round the quadrant's corner) */
+      var FX = RX - BW - 16, FY = RY - BW - 16, Q = [];
+      [[0.8, 7, 300, 50], [0.66, 5, 220, 40], [0.93, 6, 200, 34]].forEach(function (row, rk) { for (var k = 0; k < row[1]; k++) {
+        var t = Math.PI + (k + 0.5 + (rk === 1 ? 0.3 : 0)) / row[1] * Math.PI / 2, f = row[0], px = W / 2 + Math.cos(t) * FX * f, py = H / 2 + Math.sin(t) * FY * f, dir = (k + rk) % 2 ? 1 : -1;
+        Q.push([px, py, t + dir * Math.PI / 2 + (rk === 2 ? 0.4 * dir : 0), row[2] * 1.15, dir * 2.2, row[3]]); } });
+      Q.forEach(function (r, k) { rinceau(r[0], r[1], r[2], r[3], r[4], r[5], GOLD, function (fx, fy, fr) { rose(fx, fy, fr * 1.4, [ROSE, BLUE, IVORY][k % 3]); }); });
+      for (i = 0; i < 80; i++) { var tt = Math.PI + rnd() * Math.PI / 2, ff = 0.6 + rnd() * 0.36, bx = W / 2 + Math.cos(tt) * FX * ff, by = H / 2 + Math.sin(tt) * FY * ff; leaf(bx, by, rnd() * 6.3, 14 + rnd() * 8, SAGE, 0.5); bud(bx + 9, by - 7, 5 + rnd() * 3, [ROSE, BLUE, GOLD][i % 3]); }
+      x = save;
+      x.save(); x.beginPath(); x.ellipse(cx, cy, RX - BW - 16, RY - BW - 16, 0, 0, 6.3); x.clip();
+      [[1, 1, 0, 0], [-1, 1, W, 0], [1, -1, 0, H], [-1, -1, W, H]].forEach(function (m) { x.save(); x.translate(m[2], m[3]); x.scale(m[0], m[1]); x.drawImage(q, 0, 0); x.restore(); });
+      x.restore();
+      /* the medallion: a rose garland, then a lobed ivory cartouche, the cipher crowned in gold within a laurel */
+      var MR = 520, MY = 420;
+      for (i = 0; i < 56; i++) { var t = i / 56 * Math.PI * 2, gx = cx + Math.cos(t) * (MR + 70), gy = cy + Math.sin(t) * (MY + 66);
+        leaf(gx, gy, t + 1.7, 40, SAGE, 0.46); leaf(gx, gy, t - 1.4, 34, SAGE, 0.46); if (i % 2 === 0) rose(gx + Math.cos(t) * 8, gy + Math.sin(t) * 8, 24, [ROSE, IVORY, ROSE, BLUE][(i / 2) % 4]); else bud(gx, gy, 9, GOLD); }
+      x.fillStyle = IVORY[1]; x.beginPath();
+      for (i = 0; i <= 360; i++) { var a2 = i / 360 * Math.PI * 2, lob = 1 + 0.045 * Math.cos(a2 * 12) + 0.03 * Math.cos(a2 * 4); x.lineTo(cx + Math.cos(a2) * MR * lob, cy + Math.sin(a2) * MY * lob); } x.closePath();
+      var mg = x.createRadialGradient(cx, cy, 0, cx, cy, MR); mg.addColorStop(0, IVORY[0]); mg.addColorStop(0.8, IVORY[1]); mg.addColorStop(1, IVORY[2]); x.fillStyle = mg; x.fill(); x.strokeStyle = GOLD[1]; x.lineWidth = 12; x.stroke(); x.strokeStyle = '#3a1418'; x.lineWidth = 3; x.stroke();
+      ell(MR - 70, MY - 58, '#56687e'); ring(MR - 70, MY - 58, GOLD[1], 8); ring(MR - 92, MY - 78, IVORY[0], 2);
+      /* corner acanthus inside the cartouche */
+      [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (m) { x.save(); x.translate(cx, cy); x.scale(m[0], m[1]); for (var k = 0; k < 4; k++) leaf(MR - 120 - k * 26, MY - 170 + k * 34, 3.6 + k * 0.25, 46 - k * 6, GOLD); x.restore(); });
+      var lfg = function (px, py, a, s) { leaf(px, py, a, s * 1.6, SAGE, 0.38); };
+      x.fillStyle = GOLD[1]; x.strokeStyle = GOLD[2]; wreath(x, cx, cy + 30, 196, 1.9, lfg);
+      /* the crown, shaded as cast gold, with jewels and an ermine band */
+      x.save(); var cg = x.createLinearGradient(0, cy - 180, 0, cy + 90); cg.addColorStop(0, GOLD[0]); cg.addColorStop(0.6, GOLD[1]); cg.addColorStop(1, GOLD[2]); x.fillStyle = cg; x.shadowColor = 'rgba(30,20,10,.5)'; x.shadowBlur = 6; x.shadowOffsetY = 4;
+      crownPath(x, cx, cy - 34, 1.55); x.restore();
+      x.fillStyle = '#f6f0e2'; x.fillRect(cx - 112, cy + 30, 224, 22); x.fillStyle = '#1a1410'; for (i = 0; i < 9; i++) { x.beginPath(); x.ellipse(cx - 100 + i * 25, cy + 41, 3, 6, 0, 0, 6.3); x.fill(); }
+      [[0, -0.2, '#a01828', 13], [-60, -0.1, '#1f4aa0', 10], [60, -0.1, '#1f4aa0', 10], [-110, 0, '#2a7a44', 8], [110, 0, '#2a7a44', 8]].forEach(function (j) { x.fillStyle = j[2]; x.beginPath(); x.arc(cx + j[0], cy + 6, j[3], 0, 6.3); x.fill(); x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(cx + j[0] - j[3] * 0.3, cy + 6 - j[3] * 0.3, j[3] * 0.3, 0, 6.3); x.fill(); });
+      x.save(); x.font = 'italic 700 190px "Times New Roman", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      var tg = x.createLinearGradient(0, cy + 90, 0, cy + 260); tg.addColorStop(0, GOLD[0]); tg.addColorStop(1, GOLD[2]); x.fillStyle = tg; x.shadowColor = 'rgba(30,20,10,.5)'; x.shadowBlur = 5; x.shadowOffsetY = 3;
+      x.fillText('M', cx, cy + 168); x.restore();
+      /* the border's running acanthus and flowers */
+      var NB = 44;
+      for (i = 0; i < NB; i++) { var tb = i / NB * Math.PI * 2, mx = cx + Math.cos(tb) * (RX - BW / 2 - 10), my = cy + Math.sin(tb) * (RY - BW / 2 - 10), tan = Math.atan2(Math.cos(tb) * RY, -Math.sin(tb) * RX);
+        x.save(); x.translate(mx, my); x.rotate(tan); x.strokeStyle = GOLD[2]; x.lineWidth = 14; x.beginPath(); x.moveTo(-150, 0); x.bezierCurveTo(-80, -70, 10, 70, 90, 0); x.stroke(); x.strokeStyle = GOLD[1]; x.lineWidth = 6; x.stroke();
+        leaf(-130, -10, -1.0, 70, GOLD); leaf(-70, 22, 0.8, 64, GOLD); leaf(-10, -20, -0.8, 60, GOLD); leaf(50, 18, 0.7, 52, GOLD); leaf(-100, 8, 2.4, 40, SAGE); x.restore();
+        rose(mx, my, 34, [ROSE, IVORY, ROSE, BLUE][i % 4]); }
+      /* wool: the knots, a faint abrash along the warp, the pile catching the light */
+      var im = x.getImageData(0, 0, W, H), D = im.data, B = K.cv(W / 2, H / 2), bx2 = B.getContext('2d'), bi = bx2.createImageData(W / 2, H / 2), BD = bi.data;
+      for (i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; var pxl = i / 4, xx = pxl % W, yy = (pxl / W) | 0, n = (rnd() - 0.5) * 20 + ((xx + yy) % 2 ? 3 : -3) + 7 * Math.sin(yy * 0.0031 + Math.sin(xx * 0.002) * 2);
+        D[i] = D[i] * 0.97 + n; D[i + 1] = D[i + 1] * 0.96 + n; D[i + 2] = D[i + 2] * 0.95 + n;
+        if (!(xx & 1) && !(yy & 1)) { var j = ((yy >> 1) * (W / 2) + (xx >> 1)) * 4, lum = (D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15); BD[j] = BD[j + 1] = BD[j + 2] = Math.max(0, Math.min(255, lum * 0.8 + 40 + (rnd() - 0.5) * 60)); BD[j + 3] = 255; } }
+      x.putImageData(im, 0, 0); bx2.putImageData(bi, 0, 0);
+      var tx = K.tex(c), bt = new T.CanvasTexture(B); bt.anisotropy = 8;
+      F._ov3 = new T.MeshStandardMaterial({ map: tx, bumpMap: bt, bumpScale: 0.012, roughness: 0.92, alphaTest: 0.5 });
+    }
+    var g = new T.Group(), RW = 8.0, RD = 6.8, m = new T.Mesh(new T.PlaneGeometry(RW, RD), F._ov3); m.rotation.x = -Math.PI / 2; m.position.y = 0.074; m.receiveShadow = true; g.add(m);
+    var es = new T.Shape(); es.absellipse(0, 0, RW / 2 - 0.004, RD / 2 - 0.004, 0, Math.PI * 2, false, 0);   // the carpet's edge, a little thick
+    var edge = new T.Mesh(new T.ExtrudeGeometry(es, { depth: 0.016, bevelEnabled: false, curveSegments: 120 }), new T.MeshStandardMaterial({ color: kh2(T).L(0x3a1418), roughness: 1 })); edge.rotation.x = -Math.PI / 2; edge.position.y = 0.0575; edge.receiveShadow = true; g.add(edge);
+    return { group: g, hb: [RW, 0.07, RD], place: 'floor' };
   };
   [{ id: 'kh-oval', name: '椭圆国事地毯', en: 'State oval carpet', size: [8, 0.07, 6.8] }, { id: 'kh-banner', name: '深红旗帜', en: 'Crimson standard', size: [0.7, 2.8, 0.3] }, { id: 'kh-banner2', name: '藏蓝旗帜', en: 'Navy standard', size: [0.7, 2.8, 0.3] }, { id: 'kh-console', name: '雕花边桌 · 铜像', en: 'Console with bust', size: [0.95, 1.25, 0.42] }].forEach(function (c) {
     if (!CAT.some(function (x) { return x.id === c.id; })) CAT.push({ id: c.id, name: c.name, en: c.en, icon: '▣', place: 'floor', size: c.size, note: '国王大厅的家具' }); });
@@ -365,6 +717,17 @@
      a moulded top with an ogee edge and a stepped plinth. The chair side has the drawers with brass bail pulls.
      Chair: brown leather, a tall camel-back with deep diamond tufting (buttons and the creases between them), rolled
      arms, brass nailheads round the back, the arms and the seat, turned legs on brass castors. */
+  /* a hide's grain: fine pebbling, a few creases, a soft burnish in the middle (shared by the study's leather) */
+  var LEATHER_TX = null;
+  function leatherGrain(T) {
+    if (LEATHER_TX) return LEATHER_TX;
+    var c = document.createElement('canvas'); c.width = c.height = 256; var x = c.getContext('2d'), i;
+    x.fillStyle = '#b4a496'; x.fillRect(0, 0, 256, 256);
+    var g = x.createRadialGradient(128, 128, 10, 128, 128, 180); g.addColorStop(0, 'rgba(255,230,200,.18)'); g.addColorStop(1, 'rgba(0,0,0,.12)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    for (i = 0; i < 3000; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(40,20,10,' + (0.03 + Math.random() * 0.06) + ')' : 'rgba(255,235,210,' + Math.random() * 0.06 + ')'; x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, 0.6 + Math.random() * 1.6, 0, 6.3); x.fill(); }
+    x.strokeStyle = 'rgba(40,18,8,.12)'; for (i = 0; i < 24; i++) { x.lineWidth = 0.6 + Math.random(); x.beginPath(); var px = Math.random() * 256, py = Math.random() * 256; x.moveTo(px, py); x.quadraticCurveTo(px + (Math.random() - 0.5) * 40, py + (Math.random() - 0.5) * 40, px + (Math.random() - 0.5) * 70, py + (Math.random() - 0.5) * 70); x.stroke(); }
+    LEATHER_TX = new T.CanvasTexture(c); LEATHER_TX.encoding = T.sRGBEncoding; LEATHER_TX.wrapS = LEATHER_TX.wrapT = T.RepeatWrapping; return LEATHER_TX;
+  }
   function emats(T) {
     if (F._e) return F._e;
     var L = function (h) { return new T.Color(h).convertSRGBToLinear(); };
@@ -380,7 +743,7 @@
       groove: new T.MeshStandardMaterial({ color: L(0x1c0f08), roughness: 0.6 }),
       brass: new T.MeshStandardMaterial({ color: L(0xc79a48), roughness: 0.28, metalness: 0.9 }),
       blotter: new T.MeshStandardMaterial({ color: L(0x2a1a12), roughness: 0.55 }),
-      leather: new T.MeshStandardMaterial({ color: L(0x6a3a22), roughness: 0.38, metalness: 0.03 }),
+      leather: new T.MeshStandardMaterial({ map: leatherGrain(T), color: L(0x6e3a20), roughness: 0.5, metalness: 0.02 }),   // 2026-12-01: a grained, slightly worn chestnut (it read as plastic)
       leatherD: new T.MeshStandardMaterial({ color: L(0x3c1e10), roughness: 0.5, metalness: 0.02 }),
       crease: new T.MeshStandardMaterial({ color: L(0x2a1208), roughness: 0.6 })
     });
@@ -697,30 +1060,62 @@
       piano: { keys: KEYS, noteOn: noteOn, noteOff: noteOff, body: g, keyboard: { y: 0.72, z: 0.17 + 0.42, w: 1.3 } } };
   };
 
-  /* 2 · the Thinker, a white marble replica about 76 cm high, on a veined marble pedestal */
+  /* 2 · the Thinker (Rodin, 1880–1904), a white marble replica about 76 cm high, on a veined marble pedestal.
+     2026-12-02: a real scan — "Scan the World – The Thinker (Auguste Rodin)", by Scan the World / MyMiniFactory,
+     CC BY-SA 4.0 (Wikimedia Commons). Reduced here (quadric-error clustering, 837k → 66k triangles) and packed as
+     spatial-home/art/thinker.bin, which is itself CC BY-SA 4.0: 'THK1', vertex and triangle counts, the bounding box
+     (mm, Z up), Uint16 positions, Int8 normals, Uint16 indices. Fetched once and shared; the pedestal stands bare until
+     it arrives. */
+  var THINKER = null, THINK_WAIT = [], THINK_H = 0.76, THINK_FACE = 0;
+  function thinkerGeometry(T, cb) {
+    if (THINKER) return cb(THINKER);
+    THINK_WAIT.push(cb); if (THINK_WAIT.length > 1) return;
+    var base = /^https?:$/.test(location.protocol) ? (/\/spatial-home\//.test(location.pathname) ? '../' : '') : 'https://minest-app.vercel.app/';
+    fetch(base + 'spatial-home/art/thinker.bin').then(function (r) { if (!r.ok) throw new Error('thinker ' + r.status); return r.arrayBuffer(); }).then(function (ab) {
+      var dv = new DataView(ab), V = dv.getUint32(4, true), N = dv.getUint32(8, true), lo = [0, 1, 2].map(function (k) { return dv.getFloat32(12 + k * 4, true); }), ex = [0, 1, 2].map(function (k) { return dv.getFloat32(24 + k * 4, true); });
+      var pq = new Uint16Array(ab, 36, V * 3), off = 36 + V * 6; if (off % 4) off += 2;
+      var nq = new Int8Array(ab, off, V * 3), io = off + Math.ceil(V * 3 / 4) * 4, iq = V > 65535 ? new Uint32Array(ab, io, N * 3) : new Uint16Array(ab, io, N * 3);
+      var s = THINK_H / ex[2], pos = new Float32Array(V * 3), nrm = new Float32Array(V * 3), i;
+      for (i = 0; i < V; i++) {                                                                       // Z-up millimetres → Y-up metres, centred on the base
+        var x = pq[i * 3] / 65535 * ex[0] - ex[0] / 2, y = pq[i * 3 + 1] / 65535 * ex[1] - ex[1] / 2, z = pq[i * 3 + 2] / 65535 * ex[2];
+        pos[i * 3] = x * s; pos[i * 3 + 1] = z * s; pos[i * 3 + 2] = -y * s;
+        nrm[i * 3] = nq[i * 3] / 127; nrm[i * 3 + 1] = nq[i * 3 + 2] / 127; nrm[i * 3 + 2] = -nq[i * 3 + 1] / 127;
+      }
+      var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nrm, 3)); geo.setIndex(new T.BufferAttribute(iq, 1));
+      geo.rotateY(THINK_FACE); geo.computeBoundingSphere(); THINKER = geo;
+      var w = THINK_WAIT; THINK_WAIT = []; w.forEach(function (f) { try { f(geo); } catch (e) {} });
+    }).catch(function (e) { THINK_WAIT = []; if (root.console) console.warn('Spatial Home: thinker', e); });
+  }
+  /* 2026-12-03: the pedestal in nero portoro (black marble with gold veins), polished, with gilt-bronze fillets and a
+     gilt panel moulding on each face, so the white figure stands out against it */
+  function portoro(T) {
+    if (F._pm) return F._pm;
+    var L = function (h) { return new T.Color(h).convertSRGBToLinear(); }, c = document.createElement('canvas'); c.width = c.height = 512; var x = c.getContext('2d'), sd = 41;
+    function r() { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }
+    x.fillStyle = '#141113'; x.fillRect(0, 0, 512, 512);
+    for (var i = 0; i < 90; i++) { x.fillStyle = 'rgba(' + (r() < 0.5 ? '40,34,36' : '8,6,8') + ',.5)'; x.beginPath(); x.arc(r() * 512, r() * 512, 10 + r() * 40, 0, 6.3); x.fill(); }
+    for (i = 0; i < 26; i++) { var a = r() * 512, b = r() * 512, an = r() * 6.283, main = i < 7;
+      x.strokeStyle = main ? 'rgba(196,160,96,' + (0.45 + r() * 0.35) + ')' : 'rgba(' + (r() < 0.6 ? '186,150,92' : '220,214,200') + ',' + (0.12 + r() * 0.25) + ')'; x.lineWidth = main ? 1.6 + r() * 2.4 : 0.5 + r();
+      x.beginPath(); x.moveTo(a, b); for (var k = 0; k < 12; k++) { an += (r() - 0.5) * 0.9; a += Math.cos(an) * 26; b += Math.sin(an) * 26; x.lineTo(a, b); } x.stroke(); }
+    var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8;
+    return (F._pm = { stone: new T.MeshStandardMaterial({ map: t, roughness: 0.14, metalness: 0, envMapIntensity: 1.3 }),
+      gilt: new T.MeshStandardMaterial({ color: L(0xc9a24e), roughness: 0.26, metalness: 1, envMapIntensity: 1.4 }) });
+  }
   F['vic-thinker'] = function (T) {
-    var M = dmats(T), g = new T.Group(), H = 1.0, i;
-    box(T, g, M.marble, 0, 0.05, 0, 0.6, 0.1, 0.6); box(T, g, M.marble, 0, 0.13, 0, 0.54, 0.06, 0.54);
-    box(T, g, M.marble, 0, 0.55, 0, 0.44, 0.78, 0.44);
-    [-1, 1].forEach(function (s) { box(T, g, M.statue, s * 0.221, 0.55, 0, 0.004, 0.62, 0.32); box(T, g, M.statue, 0, 0.55, s * 0.221, 0.32, 0.62, 0.004); });
-    box(T, g, M.marble, 0, 0.96, 0, 0.54, 0.05, 0.54); box(T, g, M.marble, 0, 0.99, 0, 0.58, 0.03, 0.58);
-    var s = new T.Group(); s.position.y = H; s.scale.setScalar(1.8); g.add(s);                      // 1.8×: about 76 cm, readable across the room
-    box(T, s, M.statue, 0, 0.015, 0.02, 0.2, 0.03, 0.26);                                             // its own base
-    var rock = new T.Mesh(new T.DodecahedronGeometry(0.075, 1), M.statue); rock.scale.set(1.15, 1.0, 1.3); rock.position.set(0, 0.095, -0.02); rock.castShadow = true; s.add(rock);
-    var J = { hipL: [-0.035, 0.16, 0], hipR: [0.035, 0.16, 0], kneeL: [-0.045, 0.17, 0.12], kneeR: [0.045, 0.165, 0.11], ftL: [-0.05, 0.04, 0.13], ftR: [0.05, 0.04, 0.1],
-      shL: [-0.062, 0.29, 0.055], shR: [0.062, 0.29, 0.055], elR: [-0.025, 0.19, 0.115], hdR: [0.0, 0.305, 0.13], elL: [-0.085, 0.215, 0.085], hdL: [-0.058, 0.18, 0.155] };
-    limb(T, s, M.statue, J.hipL, J.kneeL, 0.026, 0.02, true); limb(T, s, M.statue, J.hipR, J.kneeR, 0.026, 0.02, true);
-    limb(T, s, M.statue, J.kneeL, J.ftL, 0.019, 0.013, true); limb(T, s, M.statue, J.kneeR, J.ftR, 0.019, 0.013, true);
-    [J.ftL, J.ftR].forEach(function (f) { var ft = new T.Mesh(new T.BoxGeometry(0.026, 0.016, 0.06), M.statue); ft.position.set(f[0], f[1] - 0.006, f[2] + 0.02); s.add(ft); });
-    var torso = ball(T, s, M.statue, [0, 0.235, 0.035], 0.07, [0.95, 1.2, 0.68]); torso.rotation.x = 0.45;
-    ball(T, s, M.statue, [0, 0.17, 0.01], 0.055, [1.1, 0.7, 0.9]);
-    limb(T, s, M.statue, J.shL, J.shR, 0.024, 0.024, true);
-    limb(T, s, M.statue, J.shR, J.elR, 0.017, 0.014, true); limb(T, s, M.statue, J.elR, J.hdR, 0.014, 0.012, true);
-    limb(T, s, M.statue, J.shL, J.elL, 0.017, 0.014, true); limb(T, s, M.statue, J.elL, J.hdL, 0.014, 0.012, true);
-    ball(T, s, M.statue, [J.hdR[0], J.hdR[1] - 0.004, J.hdR[2] + 0.004], 0.016, [1, 1.2, 0.8]); ball(T, s, M.statue, J.hdL, 0.015, [1, 0.8, 1.2]);
-    limb(T, s, M.statue, [0, 0.3, 0.07], [0, 0.322, 0.1], 0.016, 0.015);
-    var head = ball(T, s, M.statue, [0, 0.345, 0.122], 0.031, [0.92, 1.08, 1.0]); head.rotation.x = 0.5;
-    ball(T, s, M.statue, [0, 0.36, 0.11], 0.031, [0.95, 0.8, 0.95]);                                    // the hair's cap
+    var M = dmats(T), P = portoro(T), g = new T.Group(), H = 1.0;
+    box(T, g, P.stone, 0, 0.045, 0, 0.62, 0.09, 0.62); box(T, g, P.stone, 0, 0.105, 0, 0.56, 0.03, 0.56); box(T, g, P.gilt, 0, 0.124, 0, 0.545, 0.008, 0.545);
+    box(T, g, P.stone, 0, 0.142, 0, 0.5, 0.028, 0.5);
+    box(T, g, P.stone, 0, 0.525, 0, 0.42, 0.74, 0.42);                                               // the die
+    [0, 1, 2, 3].forEach(function (f) { var fg = new T.Group(); fg.rotation.y = f * Math.PI / 2; g.add(fg);   // a gilt panel moulding and a rosette on each face
+      box(T, fg, P.gilt, 0, 0.84, 0.212, 0.31, 0.01, 0.006); box(T, fg, P.gilt, 0, 0.21, 0.212, 0.31, 0.01, 0.006);
+      box(T, fg, P.gilt, -0.15, 0.525, 0.212, 0.01, 0.64, 0.006); box(T, fg, P.gilt, 0.15, 0.525, 0.212, 0.01, 0.64, 0.006);
+      var ro = new T.Mesh(new T.SphereGeometry(0.03, 16, 8), P.gilt); ro.scale.z = 0.3; ro.position.set(0, 0.58, 0.212); fg.add(ro);
+      var rr = new T.Mesh(new T.TorusGeometry(0.045, 0.005, 6, 28), P.gilt); rr.position.set(0, 0.58, 0.212); fg.add(rr); });
+    box(T, g, P.stone, 0, 0.909, 0, 0.5, 0.028, 0.5); box(T, g, P.gilt, 0, 0.927, 0, 0.505, 0.008, 0.505);
+    box(T, g, P.stone, 0, 0.948, 0, 0.56, 0.034, 0.56); box(T, g, P.stone, 0, 0.983, 0, 0.6, 0.034, 0.6);
+    var s = new T.Group(); s.position.y = H + 0.005; g.add(s);                                       // about 76 cm, readable across the room
+    var sm = M.statue.clone(); sm.roughness = 0.42; sm.side = T.DoubleSide;                          // a scan has the odd pinhole
+    thinkerGeometry(T, function (geo) { var fig = new T.Mesh(geo, sm); fig.castShadow = true; fig.receiveShadow = true; s.add(fig); if (root.SpatialRoom && root.SpatialRoom.invalidate) root.SpatialRoom.invalidate(); });
     return { group: g, hb: [0.62, 1.8, 0.62], place: 'floor' };
   };
 

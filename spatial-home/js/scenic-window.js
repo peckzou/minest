@@ -118,12 +118,13 @@
     var metal = new THREE.MeshStandardMaterial({ color: L(0x1b1d21), roughness: 0.32, metalness: 0.7 });
     var W = 3, H = 2.7;
     /* the glass shows a render target: the scene through the window, drawn from the eye's position each frame */
-    var U = { tex: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOk: { value: 0 }, uCam: { value: new THREE.Vector3() } };
+    var U = { tex: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOk: { value: 0 }, uCam: { value: new THREE.Vector3() }, uLook: { value: 0 } };
     var paneMat = new THREE.ShaderMaterial({
       uniforms: U,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: [
-        'uniform sampler2D tex; uniform vec2 uRes; uniform float uOk; uniform vec3 uCam; varying vec3 vP;',
+        'uniform sampler2D tex; uniform vec2 uRes; uniform float uOk; uniform vec3 uCam; uniform float uLook; varying vec3 vP;',
+        'float hs(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
         'void main(){',
         '  vec3 d = normalize(vP - uCam);',
         '  if (uOk < 0.5 || d.z > -0.01) { gl_FragColor = vec4(0.15, 0.14, 0.13, 1.0); return; }',
@@ -133,6 +134,20 @@
         '  c *= mix(0.62, 1.0, ex * et * eb);',                          // the reveal's shade on the view at the edges of the glass
         '  c += vec3(0.05, 0.036, 0.022) * (0.5 - vP.y) * 0.35;',        // a faint warm reflection of the room, lower on the glass                       // glass: a faint cool sheen at grazing angles
         '  c = mix(c, vec3(0.86, 0.9, 0.96), 0.025 + 0.16 * fr);',
+        /* a room's own look (o.setLook; 0 = none): the photograph brought into the room's light — a little less colour
+           and contrast, the far part of the view softened by air, an old crown glass with the faint ghost of the room
+           in it and a few specks, the sky's light blooming round the bars */
+        '  if (uLook > 0.0) {',
+        '    float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); vec3 g = mix(vec3(l), c, 0.7); g = (g - 0.5) * 0.86 + 0.53;',
+        '    g.g = mix(g.g, (g.r + g.b) * 0.5 + (g.g - (g.r + g.b) * 0.5) * 0.75, 1.0);',   // the photograph's greens toned down toward sage
+        '    float far = smoothstep(-0.25, 0.5, vP.y); g = mix(g, vec3(0.82, 0.86, 0.91), 0.26 * far);',
+        '    vec2 sp = gl_FragCoord.xy / 3.0; float speck = step(0.9975, hs(floor(sp)));',
+        '    float wav = sin(vP.x * 40.0 + sin(vP.y * 23.0) * 1.3) * sin(vP.y * 31.0 + vP.x * 7.0);',
+        '    g *= 1.0 + 0.025 * wav; g = mix(g, vec3(0.92, 0.9, 0.86), 0.25 * speck);',
+        '    g += vec3(0.09, 0.055, 0.03) * smoothstep(0.1, -0.5, vP.y) * (0.35 + fr);',
+        '    g = mix(g, vec3(1.0, 0.98, 0.94), 0.06 * smoothstep(0.42, 0.5, max(abs(vP.x), vP.y)));',
+        '    c = mix(c, g * vec3(0.985, 0.99, 1.0), uLook);',
+        '  }',
         '  gl_FragColor = vec4(c, 1.0);',
         '}'].join('\n')
     });
@@ -229,6 +244,7 @@
       fit: function (a) { fit(a && a.w, a && a.h); },
       panel: function () { return winChoice() ? openEnv() : openScenic(); },
       set: function (k) { light.intensity = 0.4 + 0.4 * k; }, idle: function (t) { render(t); }, grab: grab,
+      setLook: function (v) { U.uLook.value = +v || 0; },                 // a room's own grading of the view (0: none)
       /* before the camera walks up: stand back along the window's axis as far as the plan wants, but stop 0.7 m short of
          the first thing in the way (furniture, a wall) — the room must stay round the window, never in front of the lens */
       aim: function () {
