@@ -248,6 +248,9 @@ const windingClock = windingScene.clock;
 const pulleys = [];
 windingScene.scene.traverse(item => { if (item.name==='Cable pulley and driving weight') pulleys.push(item); });
 windingClock.update(0);
+assert.ok(windingClock.levels().every(level => level===1),'the clock starts fully wound');
+assert.equal(windingClock.wind(0,2*Math.PI),0,'a fully wound train stops the crank');
+windingClock.update(8*3600); // one turn of the going drum
 const initial = windingClock.levels();
 const low = pulleys.map(weight=>weight.position.y);
 assert.equal(windingClock.wind(0,-Math.PI),0,'reversing the crank does not wind the ratchet');
@@ -259,7 +262,7 @@ assert.equal(windingClock.wind(2,Math.PI),12);
 windingClock.update(0);
 assert.ok(pulleys.every((weight,i)=>weight.position.y>low[i]),'winding each train raises its own weight');
 windingClock.nightShutOff(false); // chiming through the night spends the chime reserve before the going one
-const exhausted=17*8*3600; // the going train: 16 + 1 turns of eight hours
+const exhausted=25*8*3600; // the going train: 24 turns, one spent and wound back, eight hours a turn
 const lastHeard=[];
 assert.equal(windingClock.update(exhausted,e=>lastHeard.push(e)).phase,'stalled','the chime runs down first');
 near(windingClock.levels()[0],0);
@@ -413,9 +416,10 @@ for (const [i,train] of ['going','strike','chime'].entries()) {
   crank.pointercancel(event(0));
   for(let j=1;j<=16;j++) crank.pointermove(event(j*Math.PI/8));
   frame(1060+i*10);
-  assert.equal(meter.value,Math.round([17,16,16][i]/24*100),'only the active, captured drag winds the '+train+' train');
-  assert.ok(meter.value>before);
-  assert.ok(windingWeights[i].position.y>weightBefore);
+  assert.equal(before,100,'the '+train+' train starts fully wound');
+  assert.equal(meter.value,100,'a full train stays full');
+  near(windingWeights[i].position.y,weightBefore,1e-9,'the '+train+' weight stays at the top');
+  assert.match(controls.get('#caption').textContent,/已经上满/,'the page says the '+train+' train is full');
 }
 controls.get('#hood').click();
 assert.equal(controls.get('#winding').hidden,true);

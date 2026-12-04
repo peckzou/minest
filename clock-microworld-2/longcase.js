@@ -1534,7 +1534,8 @@
     // full wind of 24 turns pays for 8 days whichever tune is selected; the strike pays per blow.
     const goingSecondsPerTurn=8*3600, strikeBlowsPerTurn=hammerPins*strikeWheelTeeth/strikePinionLeaves;
     const phrasesPerTurn=80, full=24, quarterStart=[0,1,3,6], moonAge=10;
-    const reserve=[16,15,15], winding=[0,0,0], sway=[0,0,0], rung=new Array(9).fill(-99);
+    // Delivered fully wound, as in the maker's photographs: the weights hang at the top, the lyre in view.
+    const reserve=[full,full,full], winding=[0,0,0], sway=[0,0,0], rung=new Array(9).fill(-99);
     let lastTime=0, clockTime=0, stoppedAt=0, melody=0, silenced=false, nightOff=true;
     let nextQuarter=Math.floor(startClock/900)+1;
     let event, queuedDemo, strikes=0, phrasesRun=6, cylinderAt=6, lockTime=0;

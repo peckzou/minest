@@ -333,6 +333,7 @@
   }
   function wind(train, radians) {
     const clicks=clock.wind(train,radians);
+    if (radians>0 && clock.levels()[train]>=1) caption.textContent=['走时','报时','音乐'][train]+'已经上满：重锤到顶，棘轮挡住了曲柄。';
     if (!audible || audio?.state !== 'running') return;
     for(let i=0;i<Math.min(4,clicks);i++) ring([[577,.024,.055],[1351,.014,.032],[2497,.012,.019]],i*.023);
   }

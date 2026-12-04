@@ -53,7 +53,8 @@ Chimes
 - Quarters: one, two, three, four phrases; at the hour the four phrases, then the hour on tube 0.
 - Automatic night shut-off: quiet after 22:00, the 07:00 chime sounds again. Silenced quarters cost no reserve.
 - Reserves: 24 drum turns = 8 days; the chime barrel's ten phrases an hour cost the same whatever the tune;
-  the strike pays per blow. Weights start about two-thirds wound so the bob shows below them.
+  the strike pays per blow. The clock starts fully wound, as photographed: weights at the top, the lyre in
+  view below them. Turning the crank of a full train meets the ratchet, and the page says it is full.
 - The 报时 button cycles 西敏寺 → 惠廷顿 → 圣米迦勒 → 静音. 演示报时 plays the full hour of the displayed time.
 - Sound: each tube is synthesised from free-bar partials (1, 2, 2.76, 5.4, 8.93) with a short knock.
 
