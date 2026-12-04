@@ -52,6 +52,7 @@ const LABELS = {
   licence: { zh: 'MIT 许可声明', en: 'MIT licence' },
   growth: { zh: '成长', en: 'Growth' },
   compass: { zh: '罗盘', en: 'Compass' },
+  enter: { zh: '走进学校', en: 'Go inside' },
 } as const;
 type Label = keyof typeof LABELS;
 const panelLang = (): 'zh' | 'en' => (currentLang() === 'zh' ? 'zh' : 'en');
@@ -72,6 +73,10 @@ export interface SchoolHooks {
   /** A skill was won. `from` is the middle of its card on screen; `onEnd` must be called when the sequence is over. */
   learned(outcome: LearnOutcome, from: { x: number; y: number } | null, onEnd: () => void): void;
   goToSchool(s: School): boolean;
+  /** minest: the school can be walked into (src/school/interiors.ts); its sheet's header then has 🚪 Go inside. */
+  canEnter?(s: School): boolean;
+  /** minest: walks into the school (the sheet is closed first). */
+  enterInterior?(s: School): void;
   /** XP from outside the skills (the Places found), so a level-up is worked out with it. */
   bonusXp?(): number;
 }
@@ -122,6 +127,7 @@ export function mountSchoolPanel(
   /** The activities on screen now; all are destroyed when the page or the panel is left. */
   const active = new Set<Mounted>();
   const stopAll = (): void => {
+    showEnter(null);
     for (const m of active) m.destroy();
     active.clear();
     closeScreen();
@@ -137,10 +143,32 @@ export function mountSchoolPanel(
   const body = el('div', { class: 'lc-school-body', attrs: { 'data-ui': 'school-body' } });
   const heading = el('h2');
   const sub = el('small');
+  const enterBtn = el('button', {
+    class: 'lc-btn lc-school-up lc-school-enter',
+    attrs: { type: 'button', 'data-school': 'enter', hidden: '' },
+    on: { click: () => {
+      const s = enterBtn.dataset.for ? SCHOOLS.find((x) => x.id === enterBtn.dataset.for) : undefined;
+      if (!s || !hooks?.enterInterior) return;
+      api.close();
+      hooks.enterInterior(s);
+    } },
+  });
+  /** minest: 🚪 Go inside in the header, only on the page of a school that can be walked into. */
+  const showEnter = (s: School | null): void => {
+    if (s && hooks?.enterInterior && hooks.canEnter?.(s)) {
+      enterBtn.dataset.for = s.id;
+      enterBtn.textContent = `🚪 ${label('enter')}`;
+      enterBtn.title = `${label('enter')} · ${schoolName(s)}`;
+      enterBtn.removeAttribute('hidden');
+    } else {
+      delete enterBtn.dataset.for;
+      enterBtn.setAttribute('hidden', '');
+    }
+  };
   const upBtn = el('button', { class: 'lc-btn lc-school-up', attrs: { type: 'button', 'data-school': 'up', hidden: '' }, on: { click: () => showList() } });
   const closeBtn = el('button', { class: 'lc-btn lc-school-x', attrs: { type: 'button', 'data-school': 'close' }, on: { click: () => api.close() } });
   const panel = el('div', { class: 'lc-pop lc-school', attrs: { role: 'dialog', 'aria-modal': 'true' } }, [
-    el('div', { class: 'lc-school-head' }, [el('div', { attrs: { style: 'flex:1' } }, [heading, sub]), upBtn, closeBtn]),
+    el('div', { class: 'lc-school-head' }, [el('div', { attrs: { style: 'flex:1' } }, [heading, sub]), enterBtn, upBtn, closeBtn]),
     body,
   ]);
   const back = el('div', { class: 'lc-school-back', attrs: { hidden: '', 'data-ui': 'school' } }, [panel]);
@@ -206,6 +234,7 @@ export function mountSchoolPanel(
     heading.textContent = `${s.icon} ${schoolName(s)}`;
     sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
     upBtn.removeAttribute('hidden');
+    showEnter(s);
     const concepts = conceptLevels(journey);
     const starMap = starsAll(journey);
     const nextUp = s.skills.find((k) => !learned(answers, k));

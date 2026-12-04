@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Minest · School</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f2ede3;color:#3a2f2a;font-family:ui-rounded,'SF Pro Rounded','PingFang SC','Hiragino Sans GB',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.ink{border:2px solid #3a2f2a;background:#fdfaf3;box-shadow:2px 3px 0 #3a2f2a22}
+#top{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 112px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+#place{max-width:100%;padding:7px 13px;border-radius:13px 11px 14px 10px;line-height:1.25}
+#school{display:block;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#where{display:block;font-weight:700;font-size:13px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#found{font-weight:800;font-size:12px;padding:3px 9px;border-radius:9px;background:#fbeec2;border:2px solid #3a2f2a}
+#found:empty{display:none}
+#rep{max-width:min(100%,340px);font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:9px;background:#fdfaf3e6;border:1.5px dashed #7a5540;line-height:1.3}
+#rep[hidden]{display:none}
+#btns{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;gap:8px}
+#btns button{width:44px;height:44px;border-radius:14px 12px 15px 11px;font-size:19px;font-weight:800;display:grid;place-items:center;padding:0}
+#leave{background:#f8dbe0!important}
+#prompt{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);max-width:min(78vw,460px);min-height:46px;padding:9px 18px;border-radius:16px 13px 17px 12px;background:#ffd96e;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prompt[hidden],#stick[hidden],#hint[hidden],#card[hidden],#msg[hidden],#debug[hidden]{display:none}
+#hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);transform:translateX(-50%);max-width:84%;padding:7px 12px;border-radius:10px;background:#3a2f2acc;color:#fff;font-weight:700;font-size:13px;text-align:center;pointer-events:none}
+#stick{position:absolute;left:calc(env(safe-area-inset-left,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:124px;height:124px;border-radius:50%;border:2px solid #3a2f2a;background:#fdfaf399;touch-action:none;padding:0}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:2px solid #3a2f2a;background:#ffd96e;pointer-events:none}
+@media (pointer:coarse){#hint{bottom:calc(env(safe-area-inset-bottom,0px) + 164px)}#prompt{left:auto;right:calc(env(safe-area-inset-right,0px) + 14px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 54px);max-width:calc(100vw - 180px)}}
+#card{position:absolute;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 68px);width:min(370px,calc(100vw - 28px));max-height:calc(100% - 100px);overflow:auto;border-radius:16px 13px 17px 12px;padding:14px 16px 14px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+#card h2{margin:0 34px 8px 0;font-size:18px;line-height:1.3}
+#card p{margin:0 0 10px;font-size:14.5px;line-height:1.55}
+#card-src{font-size:12px;opacity:.7;margin-bottom:8px}
+#card #card-rep{font-size:12px;font-weight:700;opacity:.8;border-left:3px dashed #7a5540;padding-left:8px}
+#card-rep[hidden]{display:none}
+#card-skills{display:flex;flex-wrap:wrap;gap:6px}
+#card .skill{padding:7px 11px;border-radius:11px;border:2px solid #3a2f2a;background:#d8ecd9;font-weight:800;font-size:13px}
+#card .skill.off{background:#efe7d6;border-style:dashed;cursor:default}
+#card-x{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:10px;border:2px solid #3a2f2a;background:#fdfaf3;font-weight:800;font-size:16px;padding:0}
+@media (max-width:640px){#card{left:calc(env(safe-area-inset-left,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:auto;max-height:52%}}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,86vw);padding:18px;border-radius:16px;text-align:center;font-weight:800;box-sizing:border-box}
+#msg button{margin-top:6px;padding:9px 16px;border-radius:12px;border:2px solid #3a2f2a;background:#ffd96e;font-weight:800}
+#debug{position:absolute;left:12px;bottom:4px;font:11px ui-monospace,monospace;opacity:.6;pointer-events:none}
+#shade{position:absolute;inset:0;background:#f2ede3;transition:opacity .26s;pointer-events:none}
+#shade.off{opacity:0;visibility:hidden;transition:opacity .26s,visibility 0s .26s}
+button:focus-visible{outline:3px solid #6d8ccf;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#shade{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"../school-city/vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A 3D scene inside the school"></canvas>
+<div id="top">
+  <div id="place" class="ink"><span id="school"></span><span id="where"></span></div>
+  <div id="rep" hidden></div>
+  <div id="found" role="status"></div>
+</div>
+<div id="btns">
+  <button id="recenter" class="ink" type="button" aria-label="Re-centre">⟲</button>
+  <button id="leave" class="ink" type="button" aria-label="Leave the school">✕</button>
+</div>
+<button id="stick" type="button" aria-label="Walking stick" hidden><span id="knob"></span></button>
+<button id="prompt" class="ink" type="button" hidden></button>
+<div id="hint" role="status" hidden></div>
+<section id="card" class="ink" role="dialog" aria-labelledby="card-t" hidden>
+  <button id="card-x" type="button" aria-label="Close">✕</button>
+  <h2 id="card-t"></h2>
+  <p id="card-p"></p>
+  <p id="card-rep" hidden></p>
+  <div id="card-src"></div>
+  <div id="card-skills"></div>
+</section>
+<div id="msg" class="ink" role="alert" hidden></div>
+<div id="debug" hidden></div>
+<div id="shade"></div>
+<script src="plan.js"></script>
+<script src="words.js"></script>
+<!-- the scene (scenes/<id>.js, listed in plan.js SCENE_FILES) is loaded by engine.js for ?school=<id> -->
+<script type="module" src="engine.js"></script>
+</body>
+</html>

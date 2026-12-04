@@ -420,6 +420,15 @@ school-city/guide/spring/festival.webp	school-city/guide/spring/festival.webp
 school-city/icon-192.png	school-city/icon-192.png
 school-city/index.html	school-city/index.html
 school-city/skills.json	school-city/skills.json
+school-city/vendor/three/three.core.js	school-city/vendor/three/three.core.js
+school-city/vendor/three/three.module.js	school-city/vendor/three/three.module.js
+school-interiors/engine.js	school-interiors/engine.js
+school-interiors/index.html	school-interiors/index.html
+school-interiors/kit.js	school-interiors/kit.js
+school-interiors/plan.js	school-interiors/plan.js
+school-interiors/scenes/demo.js	school-interiors/scenes/demo.js
+school-interiors/scenes/mather.js	school-interiors/scenes/mather.js
+school-interiors/words.js	school-interiors/words.js
 spatial-home/art/grande-jatte.jpg	spatial-home/art/grande-jatte.jpg
 spatial-home/clun-2/index.html	spatial-home/clun-2/index.html
 spatial-home/clun-2/v2-doors.js	spatial-home/clun-2/v2-doors.js

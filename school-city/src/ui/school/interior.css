@@ -1,0 +1,46 @@
+/* minest: walking into a school (./interior.ts): the bubble over the learner, and the full-screen frame over the town. */
+.lc-int-go {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 29; /* over the town, under the sheets (school 30, backpack 31): it hides while they are up */
+  padding: 6px 14px 7px;
+  border-color: var(--lc-ink);
+  background: #f6c48a;
+  color: var(--lc-ink);
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  box-shadow: 2px 3px 0 rgba(58, 47, 42, 0.35);
+  will-change: transform;
+}
+.lc-int-go[hidden] { display: none; }
+.lc-int-go:hover { background: #f9d3a5; }
+.lc-int-go:focus-visible { outline: 2px dashed var(--lc-ink); outline-offset: 3px; }
+.lc-int-back {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* above the story's layers (45), under the big card (70) */
+  background: var(--lc-paper, #f2ede3);
+}
+.lc-int-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.lc-int-x {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
+  border-color: var(--lc-ink);
+  background: var(--lc-paper, #f2ede3);
+  font-weight: 800;
+}
+.lc-int-x[hidden] { display: none; }
+/* the learner's name tag rides the effects layer: hidden while the inside is up */
+body:has(.lc-int-back) .lc-hero-tag { visibility: hidden; }
+.lc-int-open .lc-hero-fx { visibility: hidden; }

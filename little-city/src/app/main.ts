@@ -50,6 +50,7 @@ import { createInterface, type Interface } from '@/ui/interface';
 import { mountSchoolPanel, type SchoolPanel } from '@/ui/school/school-panel'; // minest: the School City's skills panel
 import { mountQuestUi, type QuestUi } from '@/ui/school/journey/quest-ui'; // minest: 求学之旅 story
 import { createHero } from '@/ui/school/hero/hero'; // minest: the School City's learner character
+import { mountInterior, type Interior } from '@/ui/school/interior'; // minest: walking into a school (school-interiors/)
 import { mountHeroPanel } from '@/ui/school/hero/hero-panel';
 import { learnerOfProgress, readProgress, setBonusXpSource } from '@/ui/school/progress';
 import { placesXp, readPlaces } from '@/school/places'; // minest: Places found
@@ -645,6 +646,8 @@ schoolPanel = mountSchoolPanel(ui.el, schoolAnswers, (x, y, z) => ui.glideTo([x,
   },
   goToSchool: (s) => hero.goToSchool(s),
   bonusXp: () => placesXp(placesFound),
+  canEnter: (s) => interior?.can(s) === true,
+  enterInterior: (s) => void interior?.open(s),
 }, chooseLanguage); // minest: the 中文 / EN key, and in My World the answers are Minest's
 const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z) => ui.glideTo([x, y, z], 5), {
   // minest: the backpack's skill cards (the shelf reads the journey; its buttons close the backpack first)
@@ -660,6 +663,18 @@ hero.onDiscover = (found) => {
   schoolPanel?.found(found.map((p) => p.id)); // minest: 求学之旅 logs each Place found
 };
 const schools = schoolPanel;
+// minest: walking into a school (src/school/interiors.ts lists which): its bubble and the sheet's 🚪; not in My World's console.
+const interior: Interior | null = consoleMode ? null : mountInterior({
+  host: ui.el,
+  hero,
+  lang: () => (currentLang() === 'zh' ? 'zh' : 'en'),
+  rest,
+  covered: () => schools.isOpen || heroPanel.isOpen || document.querySelector('.lc-bc-back, .lc-ch-back') !== null,
+  flying: () => ui.fly.active,
+  locateOn: (x, y, z) => ui.glideTo([x, y, z], 5),
+  skill: (s, k) => schools.play(s, k),
+  fallbackFocus: () => schools.button, // the sheet it was opened from is closed: back to its 🏫 key
+});
 // minest: 求学之旅 — the story's quest card, the ❓ over its schools and the character card (not in My World's console).
 const quest: QuestUi | null = consoleMode ? null : mountQuestUi({
   host: ui.el,
@@ -671,7 +686,7 @@ const quest: QuestUi | null = consoleMode ? null : mountQuestUi({
   saveJourney: () => schools.saveJourney(),
   learned: (id) => schools.progress()[id]?.done === true,
   play: (s, k) => schools.play(s, k),
-  covered: () => schools.isOpen || heroPanel.isOpen,
+  covered: () => schools.isOpen || heroPanel.isOpen || interior?.isOpen === true,
   locateOn: (x, y, z) => ui.glideTo([x, y, z], 5),
   fly: { active: () => ui.fly.active, enter: () => ui.fly.enter(), exit: () => ui.fly.exit({ instant: true }), key: (fn) => (ui.fly.extraKey = fn) },
   openSchool: (s) => schools.open(s.id),
@@ -852,6 +867,7 @@ function frame(now: number): void {
   mischief.holdEdits = false;
   hero.frame(real); // minest
   quest?.frame(); // minest: the story's markers follow the camera
+  interior?.frame(); // minest: 🚪 Go inside over the learner at a school that can be walked into
   ui?.beforeRender();
   // A frame that rebuilds what mischief left waiting says nothing of how fast the page draws either.
   if (view.pending() > 0) busyFrames = Math.max(busyFrames, 1);

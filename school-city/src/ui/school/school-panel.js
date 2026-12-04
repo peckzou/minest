@@ -108,6 +108,10 @@ const LABELS = {
     compass: {
         zh: '罗盘',
         en: 'Compass'
+    },
+    enter: {
+        zh: '走进学校',
+        en: 'Go inside'
     }
 };
 const panelLang = ()=>currentLang() === 'zh' ? 'zh' : 'en';
@@ -142,6 +146,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
     const answers = readProgress(store);
     const active = new Set();
     const stopAll = ()=>{
+        showEnter(null);
         for (const m of active)m.destroy();
         active.clear();
         closeScreen();
@@ -161,6 +166,33 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
     });
     const heading = el('h2');
     const sub = el('small');
+    const enterBtn = el('button', {
+        class: 'lc-btn lc-school-up lc-school-enter',
+        attrs: {
+            type: 'button',
+            'data-school': 'enter',
+            hidden: ''
+        },
+        on: {
+            click: ()=>{
+                const s = enterBtn.dataset.for ? SCHOOLS.find((x)=>x.id === enterBtn.dataset.for) : undefined;
+                if (!s || !hooks?.enterInterior) return;
+                api.close();
+                hooks.enterInterior(s);
+            }
+        }
+    });
+    const showEnter = (s)=>{
+        if (s && hooks?.enterInterior && hooks.canEnter?.(s)) {
+            enterBtn.dataset.for = s.id;
+            enterBtn.textContent = `🚪 ${label('enter')}`;
+            enterBtn.title = `${label('enter')} · ${schoolName(s)}`;
+            enterBtn.removeAttribute('hidden');
+        } else {
+            delete enterBtn.dataset.for;
+            enterBtn.setAttribute('hidden', '');
+        }
+    };
     const upBtn = el('button', {
         class: 'lc-btn lc-school-up',
         attrs: {
@@ -200,6 +232,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
                 heading,
                 sub
             ]),
+            enterBtn,
             upBtn,
             closeBtn
         ]),
@@ -329,6 +362,7 @@ export function mountSchoolPanel(parent, store = storage(), locateOn, hooks, cho
         heading.textContent = `${s.icon} ${schoolName(s)}`;
         sub.textContent = panelLang() === 'zh' ? `${s.en} · ${s.motto}` : tr(s.motto, 'en');
         upBtn.removeAttribute('hidden');
+        showEnter(s);
         const concepts = conceptLevels(journey);
         const starMap = starsAll(journey);
         const nextUp = s.skills.find((k)=>!learned(answers, k));

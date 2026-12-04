@@ -20,6 +20,7 @@ import { createInterface } from '../ui/interface.js';
 import { mountSchoolPanel } from '../ui/school/school-panel.js';
 import { mountQuestUi } from '../ui/school/journey/quest-ui.js';
 import { createHero } from '../ui/school/hero/hero.js';
+import { mountInterior } from '../ui/school/interior.js';
 import { mountHeroPanel } from '../ui/school/hero/hero-panel.js';
 import { learnerOfProgress, readProgress, setBonusXpSource } from '../ui/school/progress.js';
 import { placesXp, readPlaces } from '../school/places.js';
@@ -587,7 +588,9 @@ schoolPanel = mountSchoolPanel(ui.el, schoolAnswers, (x, y, z)=>ui.glideTo([
         });
     },
     goToSchool: (s)=>hero.goToSchool(s),
-    bonusXp: ()=>placesXp(placesFound)
+    bonusXp: ()=>placesXp(placesFound),
+    canEnter: (s)=>interior?.can(s) === true,
+    enterInterior: (s)=>void interior?.open(s)
 }, chooseLanguage);
 const heroPanel = mountHeroPanel(schoolPanel.el, ui.el, hero, schoolLearner, placesFound, (x, y, z)=>ui.glideTo([
         x,
@@ -606,6 +609,21 @@ hero.onDiscover = (found)=>{
     schoolPanel?.found(found.map((p)=>p.id));
 };
 const schools = schoolPanel;
+const interior = consoleMode ? null : mountInterior({
+    host: ui.el,
+    hero,
+    lang: ()=>currentLang() === 'zh' ? 'zh' : 'en',
+    rest,
+    covered: ()=>schools.isOpen || heroPanel.isOpen || document.querySelector('.lc-bc-back, .lc-ch-back') !== null,
+    flying: ()=>ui.fly.active,
+    locateOn: (x, y, z)=>ui.glideTo([
+            x,
+            y,
+            z
+        ], 5),
+    skill: (s, k)=>schools.play(s, k),
+    fallbackFocus: ()=>schools.button
+});
 const quest = consoleMode ? null : mountQuestUi({
     host: ui.el,
     view,
@@ -616,7 +634,7 @@ const quest = consoleMode ? null : mountQuestUi({
     saveJourney: ()=>schools.saveJourney(),
     learned: (id)=>schools.progress()[id]?.done === true,
     play: (s, k)=>schools.play(s, k),
-    covered: ()=>schools.isOpen || heroPanel.isOpen,
+    covered: ()=>schools.isOpen || heroPanel.isOpen || interior?.isOpen === true,
     locateOn: (x, y, z)=>ui.glideTo([
             x,
             y,
@@ -809,6 +827,7 @@ function frame(now) {
     mischief.holdEdits = false;
     hero.frame(real);
     quest?.frame();
+    interior?.frame();
     ui?.beforeRender();
     if (view.pending() > 0) busyFrames = Math.max(busyFrames, 1);
     render();
